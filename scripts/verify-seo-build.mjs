@@ -18,7 +18,7 @@ function collectHtml(dir, isRoot = true) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, ent.name);
     if (ent.isDirectory()) {
-      if (!isRoot || ['nguyen-to', 'de-thi', 'phuong-trinh', 'kien-thuc'].includes(ent.name)) {
+      if (!isRoot || ['nguyen-to', 'de-thi', 'phuong-trinh', 'kien-thuc', 'diem-chuan', 'cong-thuc'].includes(ent.name)) {
         out = out.concat(collectHtml(full, false));
       }
     } else if (

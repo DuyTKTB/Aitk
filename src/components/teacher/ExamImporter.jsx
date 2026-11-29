@@ -1380,6 +1380,8 @@ export default function ExamImporter({
   const [showGuide, setShowGuide] = useState(false);
 
   const [filterTab, setFilterTab] = useState('all'); // 'all' | 'p1' | 'p2' | 'p3' | 'img' | 'issue'
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showAuditTools, setShowAuditTools] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   const [title, setTitle] = useState(defaultTitle || '');
@@ -2499,9 +2501,11 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                 </span>
               )}
             </h2>
-            <div className="wimp-brand-sub">
-              Tự phân tách Phần I (Trắc nghiệm), Phần II (Đúng/Sai a-d), Phần III (Trả lời ngắn) và giữ nguyên công thức, hình vẽ
-            </div>
+            {items.length === 0 && (
+              <div className="wimp-brand-sub">
+                Tự phân tách Phần I (Trắc nghiệm), Phần II (Đúng/Sai a-d), Phần III (Trả lời ngắn) và giữ nguyên công thức, hình vẽ
+              </div>
+            )}
           </div>
         </div>
 
@@ -2552,8 +2556,9 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
       )}
 
       {/* ===== BODY 2 CỘT ===== */}
-      <div className="wimp-body">
+      <div className={`wimp-body ${sidebarCollapsed ? 'is-left-collapsed' : ''}`}>
         {/* CỘT TRÁI: NGUỒN ĐỀ + THÔNG TIN + BẢNG ĐÁP ÁN */}
+        {!sidebarCollapsed && (
         <aside className="wimp-left">
           {/* 1. Nguồn đề: File Word / Dán văn bản / JSON */}
           <div className="wimp-panel">
@@ -2835,29 +2840,66 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
             )}
           </div>
         </aside>
+        )}
 
-        {/* CỘT PHẢI: TOOLBAR THỐNG KÊ, LỌC, THẺ CÂU HỎI & TRÌNH SỬA CHI TIẾT */}
+        {/* CỘT PHẢI: TOOLBAR GỌN 2 HÀNG, THẺ CÂU HỎI & TRÌNH SỬA CHI TIẾT */}
         <section className="wimp-right">
-          {/* Thanh thống kê + tìm kiếm + công cụ nhanh */}
+          {/* Thanh lọc + công cụ nhanh (gọn 2 hàng, thoáng rộng) */}
           <div className="wimp-toolbar">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div className="wimp-stats-row">
-                <span className="wimp-stat-pill">Tổng <b>{stats.total}</b> câu</span>
-                <span className="wimp-stat-pill">Phần I <b>{stats.p1}</b></span>
-                <span className="wimp-stat-pill">Phần II (Đ/S) <b>{stats.p2}</b></span>
-                <span className="wimp-stat-pill">Phần III (Ngắn) <b>{stats.p3}</b></span>
-                {stats.essay > 0 && <span className="wimp-stat-pill">Tự luận <b>{stats.essay}</b></span>}
-                <span className={`wimp-stat-pill ${stats.total > 0 && stats.hasAnswer === stats.total ? 'ok' : ''}`}>
-                  Có ĐA <b>{stats.hasAnswer}/{stats.total}</b>
-                </span>
-                {issueCount > 0 && (
-                  <span className="wimp-stat-pill warn">
-                    Cần rà soát <b>{issueCount}</b>
+            {items.length > 0 && (
+              <div className="wimp-filter-row">
+                <div className="wimp-tabs">
+                  {[
+                    { id: 'all', label: 'Tất cả', count: stats.total },
+                    { id: 'p1', label: 'Phần I', count: stats.p1 },
+                    { id: 'p2', label: 'Phần II (Đ/S)', count: stats.p2 },
+                    { id: 'p3', label: 'Phần III', count: stats.p3 },
+                    ...(stats.essay > 0 ? [{ id: 'essay', label: 'Tự luận', count: stats.essay }] : []),
+                    ...(stats.imgCount > 0 ? [{ id: 'img', label: 'Có hình', count: stats.imgCount }] : []),
+                    ...(issueCount > 0 ? [{ id: 'issue', label: 'Cần kiểm tra', count: issueCount }] : []),
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`wimp-tab ${filterTab === tab.id ? 'active' : ''}`}
+                      onClick={() => setFilterTab(tab.id)}
+                    >
+                      <span>{tab.label}</span>
+                      <span className="wimp-tab-count">({tab.count})</span>
+                    </button>
+                  ))}
+                  <span
+                    className={`wimp-stat-pill ${stats.total > 0 && stats.hasAnswer === stats.total ? 'ok' : ''}`}
+                    style={{ padding: '4px 9px', borderRadius: 999 }}
+                    title="Số câu đã có đáp án"
+                  >
+                    ĐA <b>{stats.hasAnswer}/{stats.total}</b>
                   </span>
-                )}
-              </div>
+                </div>
 
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <div className="wimp-search-wrap">
+                  <IcoSearch size={13} />
+                  <input
+                    type="text"
+                    className="wimp-input"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Tìm nội dung câu hỏi..."
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="wimp-action-row">
+              <div className="wimp-action-group">
+                <button
+                  type="button"
+                  className="wimp-btn wimp-btn-xs"
+                  onClick={() => setSidebarCollapsed((v) => !v)}
+                  title={sidebarCollapsed ? 'Mở lại cột nạp file & thông tin đề' : 'Thu gọn cột trái để mở rộng khu vực xem câu hỏi'}
+                >
+                  {sidebarCollapsed ? '▶ Hiện cột nạp file' : '◀ Thu gọn cột trái'}
+                </button>
                 <button type="button" className="wimp-btn wimp-btn-xs wimp-btn-soft" onClick={() => handleAddManualQuestion('single_choice')}>
                   <IcoPlus size={12} /> Thêm câu
                 </button>
@@ -2875,55 +2917,20 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                   </>
                 )}
               </div>
-            </div>
 
-            {items.length > 0 && (
-              <div className="wimp-filter-row">
-                <div className="wimp-tabs">
-                  {[
-                    { id: 'all', label: 'Tất cả', count: stats.total },
-                    { id: 'p1', label: 'Phần I (TN)', count: stats.p1 },
-                    { id: 'p2', label: 'Phần II (Đ/S)', count: stats.p2 },
-                    { id: 'p3', label: 'Phần III (Ngắn)', count: stats.p3 },
-                    ...(stats.essay > 0 ? [{ id: 'essay', label: 'Tự luận', count: stats.essay }] : []),
-                    ...(stats.imgCount > 0 ? [{ id: 'img', label: 'Có hình', count: stats.imgCount }] : []),
-                    ...(issueCount > 0 ? [{ id: 'issue', label: 'Cần kiểm tra', count: issueCount }] : []),
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      className={`wimp-tab ${filterTab === tab.id ? 'active' : ''}`}
-                      onClick={() => setFilterTab(tab.id)}
-                    >
-                      <span>{tab.label}</span>
-                      <span className="wimp-tab-count">({tab.count})</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="wimp-search-wrap">
-                  <IcoSearch size={13} />
-                  <input
-                    type="text"
-                    className="wimp-input"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Tìm nội dung câu hỏi..."
-                  />
-                </div>
-              </div>
-            )}
-
-            {items.length > 0 && (
-              <div className="tps-audit-bar">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <span
+              {items.length > 0 && (
+                <div className="wimp-action-group">
+                  <button
+                    type="button"
+                    onClick={() => setShowAuditTools((v) => !v)}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 5,
-                      padding: '3px 10px',
+                      padding: '4px 10px',
                       borderRadius: 999,
+                      border: '1px solid transparent',
+                      cursor: 'pointer',
                       fontWeight: 800,
                       fontSize: 11.5,
                       background:
@@ -2943,11 +2950,26 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                           ? '#b45309'
                           : '#dc2626',
                     }}
-                    title="Kiểm định chất lượng đề tức thì (0 tốn credit)"
+                    title="Nhấn để mở chi tiết kiểm định, cân bằng A/B/C/D và xuất Moodle/Anki/Kahoot"
                   >
-                    Chất lượng đề: {qualityAudit.score}/100 · {qualityAudit.grade}
-                  </span>
+                    Chất lượng: {qualityAudit.score}/100 {showAuditTools ? '▴' : '▾'}
+                  </button>
+                  <button
+                    type="button"
+                    className="wimp-btn wimp-btn-xs wimp-btn-accent"
+                    disabled={busy || criticBusy}
+                    onClick={handleRunAiCritic}
+                    title="Hội đồng AI Critic chấm điểm đề trên 5 tiêu chí sư phạm"
+                  >
+                    <IcoSparkles size={12} /> {criticBusy ? 'Đang thẩm định...' : 'AI Thẩm định'}
+                  </button>
+                </div>
+              )}
+            </div>
 
+            {items.length > 0 && showAuditTools && (
+              <div className="tps-audit-bar">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   {qualityAudit.mcqCount >= 2 && (
                     <span style={{ color: 'var(--wi-ink2)', fontSize: 11.5, fontVariantNumeric: 'tabular-nums' }}>
                       Đáp án:{' '}
@@ -2959,7 +2981,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                     </span>
                   )}
 
-                  {qualityAudit.issues.slice(0, 2).map((iss) => (
+                  {qualityAudit.issues.slice(0, 3).map((iss) => (
                     <span
                       key={iss.code}
                       style={{
@@ -2977,21 +2999,12 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="wimp-btn wimp-btn-xs wimp-btn-accent"
-                    disabled={busy || criticBusy}
-                    onClick={handleRunAiCritic}
-                    title="Hội đồng AI Critic chấm điểm đề trên 5 tiêu chí sư phạm (Chính xác, Ngôn ngữ, Nhiễu, Bloom, Công thức)"
-                  >
-                    <IcoSparkles size={12} /> {criticBusy ? 'Đang thẩm định...' : 'AI Thẩm định 5 tiêu chí'}
-                  </button>
                   {qualityAudit.mcqCount >= 4 && (
                     <button
                       type="button"
                       className="wimp-btn wimp-btn-xs wimp-btn-soft"
                       onClick={handleBalanceAnswers}
-                      title="Đảo vị trí đáp án A/B/C/D đồng đều ~25% (không đảo câu tham chiếu Cả A và B)"
+                      title="Đảo vị trí đáp án A/B/C/D đồng đều ~25%"
                     >
                       <IcoShuffle size={12} /> Cân bằng A/B/C/D
                     </button>
@@ -3000,7 +3013,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                     type="button"
                     className="wimp-btn wimp-btn-xs"
                     onClick={handleExportMoodleXml}
-                    title="Xuất bộ câu hỏi chuẩn Moodle XML 4.x (.xml) để dùng trên Moodle / LMS"
+                    title="Xuất bộ câu hỏi chuẩn Moodle XML 4.x (.xml)"
                   >
                     <IcoDownload size={12} /> Moodle XML
                   </button>
@@ -3008,7 +3021,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                     type="button"
                     className="wimp-btn wimp-btn-xs"
                     onClick={handleExportAnki}
-                    title="Xuất thành thẻ nhớ Flashcard chuẩn Anki / AnkiDroid (.txt TSV)"
+                    title="Xuất thành thẻ nhớ Flashcard chuẩn Anki (.txt TSV)"
                   >
                     <IcoDownload size={12} /> Anki
                   </button>

@@ -214,8 +214,9 @@ describe('9Study Pro Upgrade — Định hướng Nghề nghiệp AI & Xét Nguy
 
     const publicDir = path.resolve(process.cwd(), 'public');
     for (const o of outfits) {
-      expect(o.src).toMatch(/^\/img\/elec\/outfits\/[a-z0-9_-]+\.webp$/i);
-      const diskPath = path.join(publicDir, o.src.replace(/^\//, ''));
+      expect(o.src).toMatch(/^\/img\/elec\/outfits\/[a-z0-9_-]+\.webp(\?v=\d+)?$/i);
+      const cleanSrc = o.src.split('?')[0];
+      const diskPath = path.join(publicDir, cleanSrc.replace(/^\//, ''));
       expect(fs.existsSync(diskPath), `Missing mascot outfit for ${o.schoolId}: ${diskPath}`).toBe(true);
       const stat = fs.statSync(diskPath);
       expect(stat.size).toBeGreaterThan(2000);
@@ -227,7 +228,7 @@ describe('9Study Pro Upgrade — Định hướng Nghề nghiệp AI & Xét Nguy
       nv1SchoolCode: 'BKA',
     });
     expect(autoResolved.schoolId).toBe('BKA');
-    expect(autoResolved.src).toBe('/img/elec/outfits/bka.webp');
+    expect(autoResolved.src.split('?')[0]).toBe('/img/elec/outfits/bka.webp');
 
     // Kiểm tra lưu và đọc trang phục trường tự chọn (VD: Học viện Hàng Hải HHA)
     saveMascotOutfit('student-9study', { mode: 'uni', value: 'HHA' });
@@ -239,7 +240,7 @@ describe('9Study Pro Upgrade — Định hướng Nghề nghiệp AI & Xét Nguy
       nv1SchoolCode: 'NEU',
     });
     expect(uniResolved.schoolId).toBe('HHA');
-    expect(uniResolved.src).toBe('/img/elec/outfits/hha.webp');
+    expect(uniResolved.src.split('?')[0]).toBe('/img/elec/outfits/hha.webp');
   });
 
   it('cung cấp trọn bộ Thư viện Giáo trình KHTN ELEC AI (100% Hoá - Lý - Sinh · 5 chuyên khoa · 16 đầu sách)', () => {

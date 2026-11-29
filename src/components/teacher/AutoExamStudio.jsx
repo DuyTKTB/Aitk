@@ -1180,7 +1180,7 @@ export default function AutoExamStudio({
           duration: selectedDuration,
         },
       });
-      showToast('Đã tải xuống trọn bộ 4 mã đề (ZIP) thành công!', 'success');
+      showToast('Đã tải xuống trọn bộ ZIP (Đề gốc + 4 mã đề sạch + Đáp án + Excel QM 2025 + Phiếu OMR)!', 'success');
       sound.cheer();
     } catch (err) {
       showToast(`Lỗi tạo file ZIP: ${err.message}`, 'error');

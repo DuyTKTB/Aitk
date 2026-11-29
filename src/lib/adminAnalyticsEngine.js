@@ -74,7 +74,7 @@ export function computeSaasRevenueMetrics(
 
   rows.forEach((u) => {
     const expMs = u?.expiry ? new Date(u.expiry).getTime() : 0;
-    const active = Number.isFinite(expMs) && expMs > nowMs && isProActive(u.expiry);
+    const active = Number.isFinite(expMs) && expMs > nowMs;
     const isStudent = isStudentVipRecord(u);
     const unitPrice = isStudent ? studentPrice : teacherPrice;
 

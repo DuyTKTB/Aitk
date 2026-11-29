@@ -738,8 +738,8 @@ export function autoGenerateSbdRoster(members = []) {
 
   sorted.forEach((m, i) => {
     const name = String(m.name || m.displayName || m.fullName || `Học sinh ${i + 1}`).trim();
-    const codeDigits = String(m.code || m.studentCode || '').replace(/\D/g, '');
-    let sbd = codeDigits && codeDigits.length <= 6 ? codeDigits.padStart(6, '0') : '';
+    const codeDigits = String(m.sbd || m.studentCode || m.code || '').replace(/\D/g, '');
+    let sbd = codeDigits && codeDigits.length <= 8 ? (codeDigits.length >= 6 ? codeDigits : codeDigits.padStart(6, '0')) : '';
     if (!sbd || used.has(sbd)) {
       let seq = i + 1;
       do {

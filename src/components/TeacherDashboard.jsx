@@ -88,6 +88,7 @@ const TeacherProfileSection = lazy(() => import('./teacher/TeacherProfileSection
 const ExamImporter = lazy(() => import('./teacher/ExamImporter.jsx'));
 const WordDocxEditor = lazy(() => import('./teacher/WordDocxEditor.jsx'));
 const ClassroomToolkitModal = lazy(() => import('./teacher/ClassroomToolkitModal.jsx'));
+const CreateClassModal = lazy(() => import('./teacher/CreateClassModal.jsx'));
 import TeacherFloatingChat from './teacher/TeacherFloatingChat.jsx';
 import { ElecFlaskBrandSvg, ElecMascot } from './teacher/ElecBrandMark.jsx';
 import TeacherVipLock from './teacher/TeacherVipLock.jsx';
@@ -1612,17 +1613,24 @@ export default function TeacherDashboard({ onExit } = {}) {
 
   openNewExamRef.current = openNewExam;
 
-  const handleCreateClass = async () => {
-    if (!newClassName.trim()) return;
+  const handleCreateClass = async (payload = null) => {
+    const clsName = String(payload?.name ?? newClassName ?? '').trim();
+    const clsSubject = payload?.subject || newClassSubject;
+    const clsGrade = payload?.grade || newClassGrade;
+    const clsYear = payload?.schoolYear || '';
+    const initialMembers = Array.isArray(payload?.initialMembers) ? payload.initialMembers : [];
+    if (!clsName) return;
     if (!isTeacherVip && classes.length >= FREE_TEACHER_LIMITS.maxClasses) {
       guardTeacherVip(`Tài khoản Giáo viên Free tạo tối đa ${FREE_TEACHER_LIMITS.maxClasses} lớp học. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để tạo không giới hạn.`);
       return;
     }
     try {
       const createdCls = await createClass({
-        name: newClassName.trim(),
-        subject: newClassSubject,
-        grade: newClassGrade,
+        name: clsName,
+        subject: clsSubject,
+        grade: clsGrade,
+        schoolYear: clsYear,
+        initialMembers,
         teacherId: user.uid,
         teacherName: user.displayName || user.email,
         requireApproval: true,
@@ -1632,8 +1640,11 @@ export default function TeacherDashboard({ onExit } = {}) {
         setClasses((prev) => [createdCls, ...prev]);
       }
       setNewClassName('');
+      if (clsSubject) setNewClassSubject(clsSubject);
+      if (clsGrade) setNewClassGrade(String(clsGrade));
       setShowCreateClass(false);
-      say(`Đã tạo lớp ${newClassName.trim()} (${newClassSubject} · Khối ${newClassGrade})`, 'success');
+      const countNote = createdCls?.members?.length ? ` · ${createdCls.members.length} học sinh` : '';
+      say(`Đã tạo lớp ${clsName} (${clsSubject} · Khối ${clsGrade}${clsYear ? ` · ${clsYear}` : ''}${countNote})`, 'success');
       refresh().catch(() => {});
     } catch (e) {
       say('Lỗi: ' + e.message, 'error');
@@ -1955,8 +1966,8 @@ export default function TeacherDashboard({ onExit } = {}) {
     }
     const safe = (cls.name || 'lop').replace(/[^\p{L}\p{N}]+/gu, '-');
     const rosterRows = [
-      ...members.map((m, idx) => ({ stt: idx + 1, name: m.name || 'Học sinh', email: m.email || '', status: 'Chính thức', key: cls.key || '' })),
-      ...pending.map((m, idx) => ({ stt: members.length + idx + 1, name: m.name || 'Học sinh', email: m.email || '', status: 'Chờ duyệt', key: cls.key || '' })),
+      ...members.map((m, idx) => ({ stt: idx + 1, sbd: m.sbd || m.studentCode || m.code || '', name: m.name || 'Học sinh', email: m.email || '', status: 'Chính thức', key: cls.key || '' })),
+      ...pending.map((m, idx) => ({ stt: members.length + idx + 1, sbd: m.sbd || m.studentCode || m.code || '', name: m.name || 'Học sinh', email: m.email || '', status: 'Chờ duyệt', key: cls.key || '' })),
     ];
     await exportStyledWorkbook({
       filename: `danh-sach-hoc-sinh-${safe}.xlsx`,
@@ -1968,8 +1979,9 @@ export default function TeacherDashboard({ onExit } = {}) {
         subtitle: `Chính thức: ${members.length} HS · Chờ duyệt: ${pending.length} HS · Mã lớp: ${cls.key || '—'}`,
         columns: [
           { header: 'STT', key: 'stt', align: 'center', width: 8 },
+          { header: 'Số báo danh', key: 'sbd', align: 'center', width: 15 },
           { header: 'Họ và tên học sinh', key: 'name', align: 'left', width: 28 },
-          { header: 'Email', key: 'email', align: 'left', width: 30 },
+          { header: 'Email / Ghi chú', key: 'email', align: 'left', width: 28 },
           { header: 'Trạng thái', key: 'status', align: 'center', isScoreBand: true, width: 16 },
           { header: 'Mã lớp', key: 'key', align: 'center', width: 14 },
         ],
@@ -5546,65 +5558,17 @@ export default function TeacherDashboard({ onExit } = {}) {
 
       {/* ============ TẠO LỚP ============ */}
       {showCreateClass && (
-        <Modal
-          title="Tạo lớp mới"
-          size="sm"
-          onClose={() => setShowCreateClass(false)}
-          foot={
-            <>
-              <button type="button" className="vt-btn" onClick={() => setShowCreateClass(false)}>Hủy</button>
-              <button
-                type="button"
-                className="vt-btn primary"
-                onClick={handleCreateClass}
-                disabled={!newClassName.trim()}
-              >
-                <IcoCheckCircle size={14} /> Tạo lớp
-              </button>
-            </>
-          }
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <label className="vt-field">
-              <span>Tên lớp</span>
-              <input
-                autoFocus
-                placeholder="VD: 12A1 — Chuyên Hóa"
-                value={newClassName}
-                onChange={(e) => setNewClassName(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleCreateClass()}
-                maxLength={32}
-              />
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-              <label className="vt-field">
-                <span>Môn học chính</span>
-                <select
-                  value={newClassSubject}
-                  onChange={(e) => setNewClassSubject(e.target.value)}
-                >
-                  {['Hóa học', 'Toán', 'Vật lý', 'Sinh học', 'Tiếng Anh', 'Ngữ văn', 'Lịch sử', 'Địa lí', 'Tin học', 'Công nghệ', 'GDKT&PL', 'Khoa học tự nhiên'].map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="vt-field">
-                <span>Khối lớp</span>
-                <select
-                  value={newClassGrade}
-                  onChange={(e) => setNewClassGrade(e.target.value)}
-                >
-                  {['12', '11', '10', '9', '8', '7', '6'].map((g) => (
-                    <option key={g} value={g}>Khối {g}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="vt-muted" style={{ margin: 0 }}>
-              Sau khi tạo, hệ thống sẽ cấp mã lớp và mã QR để học sinh tham gia. Môn và khối lớp sẽ được tự động điền khi bạn tạo đề cho lớp này.
-            </p>
-          </div>
-        </Modal>
+        <Suspense fallback={null}>
+          <CreateClassModal
+            defaultSubject={newClassSubject || primarySubject || 'Hóa học'}
+            defaultGrade={newClassGrade || '10'}
+            defaultSchoolYear="2026 - 2027"
+            maxStudents={isTeacherVip ? null : FREE_TEACHER_LIMITS.maxStudentsPerClass}
+            onClose={() => setShowCreateClass(false)}
+            onSubmit={handleCreateClass}
+            onToast={say}
+          />
+        </Suspense>
       )}
 
       {/* ============ GIAO ĐỀ CÓ SẴN SANG LỚP KHÁC ============ */}

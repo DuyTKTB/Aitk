@@ -294,8 +294,8 @@ export default function TugOfWarGame() {
         </div>
         <div className="tow-gauge-text">
           {ropePosition === 0 && 'Dây đang ở vị trí cân bằng giữa 2 đội'}
-          {ropePosition < 0 && `Đội Đỏ đang kéo lệch ${Math.abs(ropePosition)}/${WIN_THRESHOLD} nấc`}
-          {ropePosition > 0 && `Đội Xanh đang kéo lệch ${ropePosition}/${WIN_THRESHOLD} nấc`}
+          {ropePosition < 0 && `Đội Đỏ đang kéo lệch ${Math.abs(ropePosition)}/${winThreshold} nấc`}
+          {ropePosition > 0 && `Đội Xanh đang kéo lệch ${ropePosition}/${winThreshold} nấc`}
         </div>
       </div>
 

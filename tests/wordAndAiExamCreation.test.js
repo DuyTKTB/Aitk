@@ -5,6 +5,7 @@ const setDocMock = vi.fn();
 
 vi.mock('../src/lib/firebase.js', () => ({
   db: {},
+  auth: { currentUser: null },
 }));
 
 vi.mock('firebase/firestore', () => ({

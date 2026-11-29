@@ -959,7 +959,7 @@ ${questions.slice(0, 3).map((q, i) => `${i + 1}. ${q.q}`).join('\n')}`;
       });
 
       onSay?.(
-        `Đã xuất bản trọn gói kỳ thi "${examName}" (.zip) gồm 4 mã đề, Ma trận & Hướng dẫn chấm!`,
+        `Đã xuất bản trọn gói kỳ thi "${examName}" (.zip) gồm Đề gốc, ${versions.length} mã đề sạch, Đáp án chi tiết, Excel QM 2025, Ma trận & Phiếu OMR A4!`,
         'success'
       );
       setShowPackageModal(false);

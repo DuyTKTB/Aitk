@@ -8,7 +8,8 @@ ELEC Science AI hợp nhất quy trình "Hỏi — Hiểu — Thực hành — K
 
 - [Tài liệu toàn diện ELEC Science AI (LLMs Full Knowledge Base)](https://www.elecai.id.vn/llms-full.txt): Bản mô tả đầy đủ về kiến trúc sư phạm, 15+ phân hệ công cụ, cấu trúc đề thi THPT 2026, chương trình KHTN lớp 10–12, thông tin nhà sáng lập và ngân hàng câu hỏi AEO/GEO.
 - [Tóm tắt nhanh cho AI (LLMs Summary)](https://www.elecai.id.vn/llms.txt): File chỉ mục chuẩn llmstxt.org hiện tại.
-- [Sơ đồ trang web (XML Sitemap)](https://www.elecai.id.vn/sitemap.xml): Danh sách toàn bộ URL công khai chuẩn SEO/AEO.
+- [Sơ đồ trang web tổng hợp (XML Sitemap Index)](https://www.elecai.id.vn/sitemap-index.xml): Chỉ mục hợp nhất toàn bộ `sitemap.xml`, `sitemap-pseo.xml` (500+ trang tĩnh học thuật) và `sitemap-community.xml`.
+- [Sơ đồ trang web chính (XML Sitemap)](https://www.elecai.id.vn/sitemap.xml): Danh sách toàn bộ trang Pillar & công cụ công khai chuẩn SEO/AEO.
 
 ## Thông tin định danh & Nhà sáng lập (Entity & Founder)
 
@@ -40,9 +41,10 @@ ELEC Science AI hợp nhất quy trình "Hỏi — Hiểu — Thực hành — K
 - [Luyện thi THPT Quốc gia & Ôn thi tốt nghiệp THPT](https://www.elecai.id.vn/luyen-thi-thpt-quoc-gia): Luyện thi đại học online chuẩn cấu trúc 3 phần Bộ GD&ĐT 2026 và ĐGNL (HSA, TSA, V-ACT).
 - [ELEC AI cho Giáo viên & Hệ thống quản lý học tập LMS](https://www.elecai.id.vn/cho-giao-vien): Phần mềm quản lý lớp học, quản lý học sinh, dạy học trực tuyến và giám sát phòng thi MediaPipe.
 - [Phần mềm tạo đề thi trắc nghiệm online bằng AI](https://www.elecai.id.vn/phan-mem-tao-de-thi): Tạo đề kiểm tra online siêu tốc từ Word/PDF/Ảnh, trộn mã đề và hỗ trợ 3 dạng câu hỏi GDPT 2018.
+- [Trộn đề trắc nghiệm online chuẩn Bộ GD&ĐT 2025](https://www.elecai.id.vn/tron-de-trac-nghiem): Đảo 4–12 mã đề giữ nhóm độ khó & ngữ liệu đọc hiểu, xuất Word A4 Times New Roman 12pt tự chia cột và trọn bộ ZIP kèm Excel đáp án chuẩn app QM 2025 + Phiếu OMR A4.
 - [Phần mềm chấm bài trắc nghiệm tự động OMR](https://www.elecai.id.vn/cham-bai-trac-nghiem-tu-dong): Quét chấm phiếu thi giấy A4 bằng camera điện thoại/máy tính, xuất báo cáo Excel tức thì.
 - [Học tập THPT theo khối lớp & bộ môn](https://www.elecai.id.vn/kien-thuc): [Lớp 10](https://www.elecai.id.vn/hoc-tap-lop-10), [Lớp 11](https://www.elecai.id.vn/hoc-tap-lop-11), [Lớp 12](https://www.elecai.id.vn/hoc-tap-lop-12), [Học Hóa học online](https://www.elecai.id.vn/hoc-hoa-hoc-online), [Học Vật lý online](https://www.elecai.id.vn/hoc-vat-ly-online), [Học Sinh học online](https://www.elecai.id.vn/hoc-sinh-hoc-online), [Phòng thí nghiệm Sinh học ảo 3D](https://www.elecai.id.vn/phong-thi-nghiem-sinh-hoc).
-- **Kho Dữ liệu Học thuật Mở (Programmatic SEO — xem `/sitemap-pseo.xml`):** [Kho 66+ Đề thi thử THPT & ĐGNL](/de-thi) · [Thư viện 118 Nguyên tố IUPAC](/nguyen-to) · [Thư viện 65+ Phương trình Hóa học THPT](/phuong-trinh) · [Kho 125 Chuyên đề 12 môn THPT](/kien-thuc).
+- **Kho Dữ liệu Học thuật Mở (Programmatic SEO — 500+ trang tĩnh tại `/sitemap-pseo.xml`):** [Điểm chuẩn 105 Trường Đại học 2025–2026](/diem-chuan) · [25 Công thức KHTN chuẩn GDPT 2026](/cong-thuc) · [Kho 66+ Đề thi thử THPT & ĐGNL](/de-thi) · [Thư viện 118 Nguyên tố IUPAC](/nguyen-to) · [Thư viện 65+ Phương trình Hóa học THPT](/phuong-trinh) · [Kho 125 Chuyên đề 12 môn THPT](/kien-thuc).
 
 ## Phân hệ học tập & Công cụ Khoa học Tự nhiên (Dành cho Học sinh)
 

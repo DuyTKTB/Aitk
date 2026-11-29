@@ -2,10 +2,14 @@ User-agent: *
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /sitemap-index.xml
 Allow: /sitemap.xml
 Allow: /sitemap-pseo.xml
 Allow: /sitemap-community.xml
 Allow: /de-thi
+Allow: /diem-chuan
+Allow: /cong-thuc
+Allow: /tron-de-trac-nghiem
 Allow: /nguyen-to
 Allow: /phuong-trinh
 Allow: /kien-thuc
@@ -132,6 +136,7 @@ Disallow: /api/
 Disallow: /admin
 
 Host: https://www.elecai.id.vn/
+Sitemap: https://www.elecai.id.vn/sitemap-index.xml
 Sitemap: https://www.elecai.id.vn/sitemap.xml
 Sitemap: https://www.elecai.id.vn/sitemap-pseo.xml
 Sitemap: https://www.elecai.id.vn/sitemap-community.xml

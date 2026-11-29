@@ -1397,6 +1397,54 @@ export const SEO_PILLAR_ROUTES = [
     ],
     relatedSlugs: ['hoc-sinh-hoc-online', 'phong-thi-nghiem-vat-li', 'cong-thuc-hoa-hoc', 'tro-choi-khoa-hoc'],
   },
+  {
+    slug: 'tron-de-trac-nghiem',
+    appPage: 'pillar-tron-de-trac-nghiem',
+    targetAppHash: '#classroom',
+    kind: 'pillar',
+    group: 6,
+    label: 'Trộn Đề Trắc Nghiệm Online Chuẩn GDPT 2025',
+    title: 'Trộn Đề Trắc Nghiệm Online Miễn Phí 2025 — Xuất Word A4 & Excel QM 2025 · ELEC AI',
+    description:
+      'Phần mềm trộn đề trắc nghiệm online chuẩn 3 phần Bộ GD&ĐT 2025 miễn phí trên ELEC AI: đảo câu giữ nhóm độ khó NB–TH–VD–VDC, tự chia 4/2/1 cột Word Times New Roman 12pt A4, xuất gói ZIP kèm Đề gốc, Excel đáp án QM 2025 và phiếu OMR A4.',
+    keywords:
+      'trộn đề trắc nghiệm, trộn đề online, phần mềm trộn đề trắc nghiệm, trộn đề word 2025, trộn đề 3 phần GDPT 2025, xuất đáp án QM 2025, đảo mã đề trắc nghiệm, trộn đề miễn phí, ELEC AI trộn đề',
+    h1: 'Trộn Đề Trắc Nghiệm Online Chuẩn 3 Phần Bộ GD&ĐT 2025 — Xuất Word A4 & Excel QM 2025',
+    intro:
+      'Công cụ Trộn Đề Trắc Nghiệm Online trên ELEC Science AI giúp giáo viên nạp trực tiếp file Word (.docx), PDF hoặc ảnh đề gốc, tự động tách chuẩn 3 phần GDPT 2025 (Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý a–d, Trả lời ngắn), đảo ra 4–12 mã đề chống nhìn bài và xuất trọn bộ ZIP chuẩn in ấn A4 kèm file Excel đáp án tương thích app chấm phiếu QM 2025 & ELEC OMR.',
+    ctaLabel: 'Mở công cụ Trộn đề Word miễn phí',
+    specs: {
+      subject: 'Tất cả các môn phổ thông (Toán, Vật lí, Hóa học, Sinh học, Tiếng Anh, Sử, Địa, GDKT&PL, Tin học...)',
+      method: 'Hoán vị có hạt giống (Seed) giữ nhóm độ khó & ngữ liệu đọc hiểu + Xuất Word A4 Times New Roman 12pt + Excel QM 2025 (81 cột)',
+      audience: 'Giáo viên THCS, THPT, Tổ chuyên môn và Hội đồng ra đề kiểm tra định kỳ / thi thử THPTQG',
+    },
+    highlights: [
+      'Căn chỉnh Word (.docx) chuẩn in ấn A4: Font Times New Roman 12pt, lề đóng ghim 2cm, Header 2 bảng + khung Mã đề, Footer đánh số Trang X/Y tự động và tự chia cột A/B/C/D (4 cột, 2 cột hoặc 1 cột) bằng Tab Stops.',
+      'Thông minh bảo toàn ngữ liệu & phương án đặc biệt: không xé lẻ đoạn đọc hiểu Tiếng Anh/Ngữ văn, không đảo sai các câu có "Cả A và B đúng" hay "Tất cả các đáp án trên", hỗ trợ khóa câu cố định.',
+      'Xuất trọn bộ 1 file ZIP gọn gàng: De_goc.docx (mã 0000), các file Ma_de_XXX.docx sạch để phát học sinh, Dap_an_va_Loi_giai_Chi_tiet.docx, Dap_an_excel_app_QM_2025.xlsx, Khung-Ma-Tran-Dac-Ta.docx và Phiếu OMR A4.',
+      'Tích hợp chấm phiếu OMR bằng camera điện thoại/máy tính và tạo lớp học nhanh bằng cách dán danh sách SBD – Họ tên trực tiếp từ Excel/vnEdu/SMAS.',
+    ],
+    steps: [
+      'Nạp đề gốc từ file Word (.docx), PDF hoặc sinh mới bằng AI trong Studio Giáo viên của ELEC AI.',
+      'Chọn số mã đề (4, 6, 8 hoặc 12 mã), tùy chỉnh đảo riêng Phần I/II/III, bật giữ nhóm mức độ NB → TH → VD → VDC và khóa câu cố định nếu cần.',
+      'Bấm "Tải trọn bộ ZIP" để nhận ngay toàn bộ file Word mã đề chuẩn in A4, file đáp án tổng hợp, bảng Excel đáp án chuẩn QM 2025 và phiếu tô OMR A4.',
+    ],
+    faqs: [
+      {
+        q: 'File Excel đáp án xuất ra từ ELEC AI có nhập được vào app chấm phiếu QM 2025 không?',
+        a: 'Có. File Dap_an_excel_app_QM_2025.xlsx xuất đúng chuẩn 81 cột (Đề\\câu, 1..40, 1a..8d, 1..8) với định dạng chuỗi giữ nguyên số 0 đầu mã đề (0000) và dấu phẩy thập phân kiểu Việt Nam (VD: 0,22), nhập trực tiếp vào app QM 2025 và ELEC OMR.',
+      },
+      {
+        q: 'File Word sau khi trộn có bị nhảy font, vỡ bảng hoặc tốn giấy in không?',
+        a: 'Không. ELEC AI ép chuẩn font Times New Roman 12pt, khổ A4 (210×297mm), tự đo độ dài phương án để xếp 4 cột / 2 cột / 1 cột bằng Tab Stops, chống tách câu hỏi khỏi đáp án cuối trang và giữ nguyên bảng biểu, hình vẽ, công thức.',
+      },
+      {
+        q: 'Công cụ trộn đề có hỗ trợ đề Tiếng Anh có bài đọc hiểu (Cloze / Reading) không?',
+        a: 'Có. Hệ thống tự động gom khối câu hỏi chung đoạn văn đọc hiểu và giữ đúng thứ tự câu bên trong bài đọc, đồng thời giữ nguyên ký hiệu B2/C1 mà không biến đổi nhầm thành công thức hóa học.',
+      },
+    ],
+    relatedSlugs: ['phan-mem-tao-de-thi', 'cham-bai-trac-nghiem-tu-dong', 'cho-giao-vien', 'luyen-thi-thpt-quoc-gia'],
+  },
 ];
 
 export const SEO_ROUTE_BY_SLUG = Object.fromEntries(
@@ -1409,8 +1457,11 @@ export const SEO_ROUTE_BY_APP_PAGE = Object.fromEntries(
 
 export const PSEO_HUB_LINKS = [
   { href: '/de-thi', label: 'Kho 66+ Đề thi thử THPTQG & ĐGNL', desc: 'Luyện đề cấu trúc 3 phần Bộ GD&ĐT kèm câu hỏi mẫu & lời giải' },
+  { href: '/diem-chuan', label: 'Điểm chuẩn 105 Trường Đại học 2025–2026', desc: 'Tra cứu điểm chuẩn THPTQG, HSA, TSA, V-ACT, tổ hợp & học phí 105 trường ĐH' },
+  { href: '/cong-thuc', label: 'Sổ tay 25 Công thức KHTN chuẩn GDPT 2026', desc: 'Tổng hợp công thức Hóa – Lý – Sinh 2026 (đkc 24,79, Enthalpy, Lực từ, Di truyền)' },
   { href: '/nguyen-to', label: 'Thư viện 118 Nguyên tố Hóa học IUPAC', desc: 'Cấu hình electron, nguyên tử khối, hóa trị và phản ứng từng nguyên tố' },
   { href: '/phuong-trinh', label: 'Thư viện 65+ Phương trình Hóa học THPT', desc: 'Cân bằng, điều kiện, hiện tượng và phân loại phản ứng vô cơ – hữu cơ' },
   { href: '/kien-thuc', label: 'Kho 125 Chuyên đề Kiến thức THPT', desc: 'Tổng hợp chuyên đề trọng tâm 12 môn THPT chuẩn GDPT 2018' },
+  { href: '/tron-de-trac-nghiem', label: 'Trộn Đề Trắc Nghiệm Online Word A4 & QM 2025', desc: 'Đảo 4–12 mã đề chuẩn 3 phần Bộ GD&ĐT, xuất Word A4 & Excel QM 2025' },
   { href: '/cong-dong', label: 'Cộng đồng Hỏi đáp Bài tập & Ôn thi', desc: 'Trao đổi câu hỏi KHTN, mẹo làm bài và học chung Pomodoro' },
 ];

@@ -19,7 +19,12 @@ import { REACTIONS } from '../src/data/reactions.js';
 import { VIRTUAL_EXAMS, buildExamQuestionsForPaper } from '../src/data/virtualExamsBank.js';
 import { TOPICS_BY_SUBJECT } from '../src/data/topicsBySubject.js';
 import { GDPT2026_CARDS } from '../src/data/formulasGdpt2026.js';
+import { CUTOFF_DATA } from '../src/data/uniCutoffs.js';
 import { SITE_ORIGIN } from '../src/data/seoPillarRoutes.js';
+
+const ADMISSIONS_REF = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'src/data/admissionsReference.json'), 'utf8')
+);
 
 const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const TODAY = new Date().toISOString().split('T')[0];
@@ -206,6 +211,11 @@ function renderPseoShell({ title, description, keywords, canonicalUrl, jsonLdLis
     .pill-links { display:flex; flex-wrap:wrap; gap:8px; }
     .pill { padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:var(--card); font-size:13px; font-weight:600; color:var(--ink); }
     .pill:hover { border-color:var(--pri); color:var(--pri); text-decoration:none; }
+    .tbl-wrap { overflow-x:auto; margin-top:8px; }
+    table.seo-tbl { width:100%; border-collapse:collapse; font-size:14px; }
+    table.seo-tbl th, table.seo-tbl td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); }
+    table.seo-tbl th { background:var(--pri-soft); color:var(--ink); font-weight:700; white-space:nowrap; }
+    .hint-box { padding:12px 15px; border-radius:12px; background:rgba(245,158,11,.1); border-left:4px solid #d97706; font-size:14.5px; margin-top:10px; }
     .footer { margin-top:40px; padding-top:20px; border-top:1px solid var(--border); font-size:13px; color:var(--ink3); text-align:center; }
   </style>
 </head>
@@ -220,10 +230,12 @@ function renderPseoShell({ title, description, keywords, canonicalUrl, jsonLdLis
         <a href="/hoc-online-mien-phi">Học online</a>
         <a href="/giai-bai-tap-bang-ai">Giải bài tập AI</a>
         <a href="/de-thi">Kho đề thi</a>
+        <a href="/diem-chuan">Điểm chuẩn ĐH</a>
+        <a href="/cong-thuc">Công thức 2026</a>
         <a href="/nguyen-to">118 Nguyên tố</a>
         <a href="/phuong-trinh">Phương trình</a>
-        <a href="/kien-thuc">Chuyên đề THPT</a>
-        <a href="/cho-giao-vien">Cho Giáo viên</a>
+        <a href="/kien-thuc">Chuyên đề</a>
+        <a href="/tron-de-trac-nghiem">Trộn đề GV</a>
         <a class="btn" href="/#/register">Học miễn phí →</a>
       </nav>
     </div>
@@ -232,7 +244,7 @@ function renderPseoShell({ title, description, keywords, canonicalUrl, jsonLdLis
     ${bodyHtml}
     <footer class="footer">
       © 2026 <strong>ELEC Science AI (ELEC AI)</strong> · Sáng lập bởi <a href="/nha-sang-lap">Nguyễn Thế Duy (Duy TK)</a> ·
-      <a href="/hoc-online-mien-phi">Học online miễn phí</a> · <a href="/ai-giao-duc">AI giáo dục</a> · <a href="/luyen-thi-thpt-quoc-gia">Luyện thi THPT</a> · <a href="/phan-mem-tao-de-thi">Phần mềm tạo đề thi</a>
+      <a href="/hoc-online-mien-phi">Học online miễn phí</a> · <a href="/diem-chuan">Điểm chuẩn 105 ĐH</a> · <a href="/cong-thuc">Công thức 2026</a> · <a href="/luyen-thi-thpt-quoc-gia">Luyện thi THPT</a> · <a href="/tron-de-trac-nghiem">Trộn đề trắc nghiệm</a>
     </footer>
   </main>
 </body>
@@ -1012,7 +1024,479 @@ function generateKnowledgePages(sitemapUrls) {
 }
 
 /* =====================================================================
-   5. GHI SITEMAP-PSEO.XML VÀO DIST/
+   5. ĐIỂM CHUẨN 105 TRƯỜNG ĐẠI HỌC (/diem-chuan & /diem-chuan/:code)
+   ===================================================================== */
+function generateUniversityCutoffPages(sitemapUrls) {
+  const dir = path.join(DIST_DIR, 'diem-chuan');
+  ensureDir(dir);
+
+  const schools = Array.isArray(ADMISSIONS_REF?.schools) ? ADMISSIONS_REF.schools : [];
+  const allMajors = Array.isArray(ADMISSIONS_REF?.majors) ? ADMISSIONS_REF.majors : [];
+  const schemes = ADMISSIONS_REF?.detailedSchemes || {};
+
+  // Gom dữ liệu CUTOFF_DATA theo mã trường (hỗ trợ cả code & altCode)
+  const cutoffsByCode = new Map();
+  for (const row of CUTOFF_DATA) {
+    const k = String(row.code || '').toUpperCase();
+    if (!cutoffsByCode.has(k)) cutoffsByCode.set(k, []);
+    cutoffsByCode.get(k).push(row);
+  }
+
+  // Gom ngành trong admissionsReference.json theo schoolId
+  const majorsBySchool = new Map();
+  for (const m of allMajors) {
+    const sid = String(m.schoolId || m.schoolCode || '').toUpperCase();
+    if (!sid) continue;
+    if (!majorsBySchool.has(sid)) majorsBySchool.set(sid, []);
+    majorsBySchool.get(sid).push(m);
+  }
+
+  // Hub /diem-chuan
+  const hubUrl = `${SITE_ORIGIN}/diem-chuan`;
+  const byRegion = new Map();
+  for (const s of schools) {
+    const reg = s.region || 'Toàn quốc';
+    if (!byRegion.has(reg)) byRegion.set(reg, []);
+    byRegion.get(reg).push(s);
+  }
+
+  const regionSections = Array.from(byRegion.entries())
+    .map(
+      ([region, list]) => `
+      <section class="card">
+        <h2>Các trường Đại học khu vực ${escapeHtml(region)} (${list.length} trường)</h2>
+        <div class="grid-3">
+          ${list
+            .map((s) => {
+              const slug = slugify(s.id || s.code || s.name);
+              return `<a class="pill" style="display:block;border-radius:12px;padding:10px 12px" href="/diem-chuan/${escapeHtml(slug)}">
+                <strong>${escapeHtml(s.name)}</strong><br/>
+                <span style="font-size:12px;color:var(--ink3)">Mã: ${escapeHtml(s.admissionCode || s.code || s.id)} · ${escapeHtml(s.city || region)} · ${escapeHtml(s.group || 'Đa ngành')}</span>
+              </a>`;
+            })
+            .join('')}
+        </div>
+      </section>`
+    )
+    .join('\n');
+
+  const hubHtml = renderPseoShell({
+    title: `Điểm Chuẩn ${schools.length} Trường Đại Học Việt Nam 2025 – 2026 (THPTQG, HSA, TSA, V-ACT) · ELEC AI`,
+    description: `Tra cứu điểm chuẩn ${schools.length} trường Đại học, Học viện hàng đầu Bắc – Trung – Nam năm 2024, 2025 và dự báo 2026: Bách Khoa, Kinh Tế Quốc Dân, Ngoại Thương, Y Hà Nội, ĐHQG Hà Nội & TP.HCM kèm tổ hợp, học phí và chỉ tiêu.`,
+    keywords:
+      'điểm chuẩn đại học 2025, điểm chuẩn đại học 2026, tra cứu điểm chuẩn đại học, điểm chuẩn Bách khoa Hà Nội, điểm chuẩn NEU, điểm chuẩn FTU, điểm chuẩn Y Hà Nội, xét tuyển đại học, HSA, TSA, V-ACT, ELEC AI',
+    canonicalUrl: hubUrl,
+    jsonLdList: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: `Tra cứu Điểm chuẩn ${schools.length} Trường Đại học Việt Nam 2025–2026`,
+        url: hubUrl,
+        numberOfItems: schools.length,
+      },
+      {
+        '@context': 'https://schema.org/BreadcrumbList',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'ELEC Science AI', item: `${SITE_ORIGIN}/` },
+          { '@type': 'ListItem', position: 2, name: `Điểm chuẩn ${schools.length} trường Đại học`, item: hubUrl },
+        ],
+      },
+    ],
+    bodyHtml: `
+      <nav class="crumb"><a href="/">Trang chủ</a><span>/</span><span>Điểm chuẩn ${schools.length} trường Đại học</span></nav>
+      <section class="hero">
+        <h1>Tra Cứu Điểm Chuẩn ${schools.length} Trường Đại Học Việt Nam (2024 – 2026)</h1>
+        <p>Tổng hợp điểm chuẩn THPT Quốc gia (/30), Đánh giá năng lực HSA (/150), Đánh giá tư duy TSA (/100), V-ACT (/1200), tổ hợp xét tuyển GDPT 2018 và học phí cập nhật tại ELEC Science AI.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn" style="background:#fff;color:#1d4ed8!important" href="/tra-cuu-diem-chuan">Mở bộ lọc AI so sánh nguyện vọng →</a>
+          <a class="btn" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45)" href="/tinh-diem-xet-tuyen-dai-hoc">Tính điểm xét tuyển ĐH</a>
+        </div>
+      </section>
+      ${regionSections}`,
+  });
+
+  fs.writeFileSync(path.join(dir, 'index.html'), hubHtml, 'utf8');
+  sitemapUrls.push({ loc: hubUrl, changefreq: 'weekly', priority: '0.92' });
+
+  let count = 1;
+  for (const s of schools) {
+    const slug = slugify(s.id || s.code || s.name);
+    if (!slug) continue;
+    const url = `${SITE_ORIGIN}/diem-chuan/${slug}`;
+    const codeUpper = String(s.code || s.id || '').toUpperCase();
+    const admCode = String(s.admissionCode || s.code || s.id || '').toUpperCase();
+    const altCode = String(s.altCode || '').toUpperCase();
+
+    const matchedCutoffs = [
+      ...(cutoffsByCode.get(codeUpper) || []),
+      ...(admCode !== codeUpper ? cutoffsByCode.get(admCode) || [] : []),
+      ...(altCode && altCode !== codeUpper && altCode !== admCode ? cutoffsByCode.get(altCode) || [] : []),
+    ];
+    const refMajors = majorsBySchool.get(codeUpper) || majorsBySchool.get(admCode) || [];
+    const scheme = schemes[codeUpper] || schemes[admCode] || schemes[s.id] || null;
+
+    const rowsHtml = matchedCutoffs.length > 0
+      ? `
+        <div class="tbl-wrap">
+          <table class="seo-tbl">
+            <thead>
+              <tr>
+                <th>Ngành đào tạo</th>
+                <th>Mã ngành</th>
+                <th>Tổ hợp</th>
+                <th>ĐC 2024</th>
+                <th>ĐC 2025</th>
+                <th>Học phí tham khảo</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${matchedCutoffs
+                .map(
+                  (r) => `<tr>
+                    <td><strong>${escapeHtml(r.major)}</strong>${r.hsa2025 ? ` <span class="badge">HSA: ${escapeHtml(r.hsa2025)}</span>` : ''}${r.tsa2025 ? ` <span class="badge">TSA: ${escapeHtml(r.tsa2025)}</span>` : ''}${r.vact2025 ? ` <span class="badge">V-ACT: ${escapeHtml(r.vact2025)}</span>` : ''}</td>
+                    <td>${escapeHtml(r.majorCode || '—')}</td>
+                    <td>${escapeHtml(r.combo || '—')}</td>
+                    <td>${escapeHtml(r.s2024 ?? '—')}</td>
+                    <td><strong>${escapeHtml(r.s2025 ?? '—')}</strong></td>
+                    <td>${escapeHtml(r.tuition || '—')}</td>
+                  </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>`
+      : refMajors.length > 0
+        ? `
+        <div class="tbl-wrap">
+          <table class="seo-tbl">
+            <thead>
+              <tr>
+                <th>Ngành / Chương trình đào tạo</th>
+                <th>Tổ hợp xét tuyển</th>
+                <th>Điểm chuẩn tham chiếu</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${refMajors
+                .slice(0, 20)
+                .map(
+                  (m) => `<tr>
+                    <td><strong>${escapeHtml(m.name || m.major || 'Ngành đào tạo')}</strong></td>
+                    <td>${escapeHtml(Array.isArray(m.combos) ? m.combos.join(', ') : m.combo || 'A00, A01, D01')}</td>
+                    <td><strong>${escapeHtml(m.cutoff2025 ?? m.cutoff2024 ?? m.score ?? 'Cập nhật 2026')}</strong></td>
+                  </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </div>`
+        : `<p>Trường <strong>${escapeHtml(s.name)}</strong> xét tuyển đa phương thức (điểm thi Tốt nghiệp THPT, học bạ THPT, ĐGNL / ĐGTD tùy đề án năm 2026). Mở công cụ <a href="/tra-cuu-diem-chuan">Tra cứu &amp; Phân tích Nguyện vọng AI</a> để so sánh xác suất đỗ theo điểm thi thử của bạn.</p>`;
+
+    const siblings = schools
+      .filter((o) => o.id !== s.id && (o.group === s.group || o.city === s.city))
+      .slice(0, 8);
+
+    const faqs = [
+      {
+        q: `Mã trường tuyển sinh của ${s.name} là gì?`,
+        a: `Mã tuyển sinh chính thức của ${s.name} là ${admCode}${altCode && altCode !== admCode ? ` (mã cũ/ký hiệu: ${altCode})` : ''}, thuộc nhóm ngành ${s.group || 'Đa ngành'} tại ${s.city || s.region || 'Việt Nam'}.`,
+      },
+      {
+        q: `Điểm chuẩn ${s.name} năm 2025 – 2026 khoảng bao nhiêu điểm?`,
+        a: matchedCutoffs.length > 0
+          ? `Theo dữ liệu tham chiếu 2024–2025 trên ELEC AI, điểm chuẩn THPTQG của ${s.name} dao động từ ${Math.min(...matchedCutoffs.map((x) => Number(x.s2025) || 20)).toFixed(2)} đến ${Math.max(...matchedCutoffs.map((x) => Number(x.s2025) || 20)).toFixed(2)} điểm (thang 30) tùy ngành đào tạo.`
+          : `Điểm chuẩn ${s.name} phụ thuộc từng ngành và tổ hợp xét tuyển. Học sinh có thể nhập điểm thi thử vào công cụ Tính điểm xét tuyển trên ELEC AI để ước lượng xác suất đỗ.`,
+      },
+      {
+        q: `Làm sao tính điểm xét tuyển & ôn thi vào ${s.name} hiệu quả?`,
+        a: `Bạn có thể dùng công cụ Tính điểm xét tuyển Đại học miễn phí tại elecai.id.vn/tinh-diem-xet-tuyen-dai-hoc (tự tính điểm ưu tiên giảm trừ từ mốc 22,5) và luyện đề thi thử 3 phần Bộ GD&ĐT tại Phòng thi ảo ELEC AI.`,
+      },
+    ];
+
+    const html = renderPseoShell({
+      title: `Điểm Chuẩn ${s.name} (${admCode}) 2025 – 2026 | Tổ Hợp & Học Phí · ELEC AI`,
+      description: `Tra cứu điểm chuẩn ${s.name} (Mã trường: ${admCode}, ${s.city || s.region || 'Việt Nam'}) năm 2024–2025 và dự báo 2026: danh sách ngành học, tổ hợp xét tuyển, điểm HSA/TSA/V-ACT và học phí chi tiết.`,
+      keywords: `điểm chuẩn ${s.name}, điểm chuẩn ${admCode}, tuyển sinh ${s.name} 2026, mã trường ${admCode}, học phí ${s.name}, tra cứu điểm chuẩn đại học, ELEC AI`,
+      canonicalUrl: url,
+      jsonLdList: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollegeOrUniversity',
+          name: s.name,
+          alternateName: [s.shortName, admCode, codeUpper].filter(Boolean),
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: s.city || s.region || 'Việt Nam',
+            addressCountry: 'VN',
+          },
+          url,
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Dataset',
+          name: `Dữ liệu Điểm chuẩn ${s.name} (${admCode}) 2024–2026`,
+          description: `Bảng điểm chuẩn THPTQG, ĐGNL, tổ hợp xét tuyển và học phí tham khảo của ${s.name}.`,
+          url,
+          creator: { '@type': 'Organization', name: 'ELEC Science AI', url: SITE_ORIGIN },
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'ELEC Science AI', item: `${SITE_ORIGIN}/` },
+            { '@type': 'ListItem', position: 2, name: 'Điểm chuẩn Đại học', item: hubUrl },
+            { '@type': 'ListItem', position: 3, name: `${s.name} (${admCode})`, item: url },
+          ],
+        },
+      ],
+      bodyHtml: `
+        <nav class="crumb"><a href="/">Trang chủ</a><span>/</span><a href="/diem-chuan">Điểm chuẩn Đại học</a><span>/</span><span>${escapeHtml(s.name)}</span></nav>
+        <section class="hero">
+          <span class="badge" style="background:rgba(255,255,255,.2);color:#fff;margin-bottom:8px">Mã trường: ${escapeHtml(admCode)} · ${escapeHtml(s.type || 'Đại học')} · ${escapeHtml(s.region || 'Việt Nam')}</span>
+          <h1>Điểm Chuẩn ${escapeHtml(s.name)} (${escapeHtml(admCode)}) 2025 – 2026</h1>
+          <p>Thông tin tuyển sinh, bảng điểm chuẩn các ngành trọng điểm, tổ hợp xét tuyển GDPT 2018 và công cụ tính điểm trúng tuyển vào ${escapeHtml(s.name)} tại ELEC Science AI.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a class="btn" style="background:#fff;color:#1d4ed8!important" href="/tinh-diem-xet-tuyen-dai-hoc">Tính điểm xét tuyển vào ${escapeHtml(admCode)} →</a>
+            <a class="btn" style="background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45)" href="/de-thi">Luyện đề thi thử THPTQG</a>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Thông tin tổng quan ${escapeHtml(s.name)}</h2>
+          <dl class="kv">
+            <div><dt>Tên trường</dt><dd>${escapeHtml(s.name)}</dd></div>
+            <div><dt>Mã tuyển sinh</dt><dd>${escapeHtml(admCode)}</dd></div>
+            <div><dt>Địa điểm</dt><dd>${escapeHtml(s.city || s.region || 'Việt Nam')}</dd></div>
+            <div><dt>Nhóm ngành chính</dt><dd>${escapeHtml(s.group || 'Đa ngành')}</dd></div>
+            <div><dt>Loại hình</dt><dd>${escapeHtml(s.type || 'Công lập')}</dd></div>
+            <div><dt>Năm dữ liệu</dt><dd>2024 – 2025 &amp; Định hướng 2026</dd></div>
+          </dl>
+          ${scheme?.summary ? `<div class="hint-box"><strong>Lưu ý Đề án tuyển sinh:</strong> ${escapeHtml(scheme.summary)}</div>` : ''}
+        </section>
+
+        <section class="card">
+          <h2>Bảng điểm chuẩn tham chiếu ${escapeHtml(s.name)} (${escapeHtml(admCode)})</h2>
+          ${rowsHtml}
+        </section>
+
+        <section class="card">
+          <h2>Câu hỏi thường gặp về tuyển sinh ${escapeHtml(s.name)}</h2>
+          ${faqs.map((f) => `<details open><summary>${escapeHtml(f.q)}</summary><p style="margin:8px 0 0;color:var(--ink2)">${escapeHtml(f.a)}</p></details>`).join('')}
+        </section>
+
+        <section class="card">
+          <h2>Các trường Đại học cùng khu vực / nhóm ngành</h2>
+          <div class="pill-links">
+            ${siblings.map((o) => `<a class="pill" href="/diem-chuan/${escapeHtml(slugify(o.id || o.code || o.name))}">${escapeHtml(o.shortName || o.name)} (${escapeHtml(o.admissionCode || o.code || o.id)})</a>`).join('')}
+            <a class="pill" href="/diem-chuan">Xem tất cả ${schools.length} trường Đại học →</a>
+            <a class="pill" href="/dinh-huong-nghe-nghiep">Trắc nghiệm hướng nghiệp RIASEC</a>
+          </div>
+        </section>`,
+    });
+
+    fs.writeFileSync(path.join(dir, `${slug}.html`), html, 'utf8');
+    sitemapUrls.push({ loc: url, changefreq: 'monthly', priority: '0.78' });
+    count += 1;
+  }
+
+  return count;
+}
+
+/* =====================================================================
+   6. 25 CÔNG THỨC KHTN CHUẨN GDPT 2026 (/cong-thuc & /cong-thuc/:slug)
+   ===================================================================== */
+function generateFormulaPages(sitemapUrls) {
+  const dir = path.join(DIST_DIR, 'cong-thuc');
+  ensureDir(dir);
+
+  const SUBJ_INFO = {
+    hoa: { name: 'Hóa học', pillar: '/hoc-hoa-hoc-online' },
+    ly: { name: 'Vật lí', pillar: '/hoc-vat-ly-online' },
+    sinh: { name: 'Sinh học', pillar: '/hoc-sinh-hoc-online' },
+  };
+
+  const hubUrl = `${SITE_ORIGIN}/cong-thuc`;
+  const grouped = { hoa: [], ly: [], sinh: [] };
+  for (const card of GDPT2026_CARDS) {
+    const k = grouped[card.subject] ? card.subject : 'hoa';
+    grouped[k].push(card);
+  }
+
+  const groupHtml = Object.entries(grouped)
+    .map(([key, cards]) => {
+      const info = SUBJ_INFO[key];
+      return `
+      <section class="card">
+        <h2>Công thức ${info.name} trọng tâm chuẩn GDPT 2026 (${cards.length} công thức)</h2>
+        <div class="grid-2">
+          ${cards
+            .map((c) => {
+              const slug = slugify(c.id || c.title);
+              return `<a class="pill" style="display:block;border-radius:14px;padding:12px 14px" href="/cong-thuc/${escapeHtml(slug)}">
+                <strong>${escapeHtml(c.title)}</strong> <span class="badge">Lớp ${escapeHtml(c.grade || '10–12')}</span><br/>
+                <span style="font-size:13px;color:var(--pri);font-weight:700">${escapeHtml(c.f)}</span>
+              </a>`;
+            })
+            .join('')}
+        </div>
+      </section>`;
+    })
+    .join('\n');
+
+  const hubHtml = renderPseoShell({
+    title: `Sổ Tay ${GDPT2026_CARDS.length} Công Thức Lý – Hóa – Sinh Chuẩn GDPT 2026 (Có Máy Tính Giải Nhanh) · ELEC AI`,
+    description: `Tổng hợp ${GDPT2026_CARDS.length} công thức trọng tâm Hóa học (đkc 24,79 L/mol, Enthalpy, Faraday), Vật lí 12 (Nhiệt học, Từ trường, Hạt nhân) và Sinh học 10–12 chuẩn thi THPT 2026 kèm máy tính giải nhanh miễn phí.`,
+    keywords:
+      'công thức hóa học 2026, công thức vật lí 12 GDPT 2018, công thức sinh học THPT, thể tích mol đkc 24.79, công thức enthalpy, định luật Faraday, công thức phóng xạ, ELEC AI',
+    canonicalUrl: hubUrl,
+    jsonLdList: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: `Sổ tay ${GDPT2026_CARDS.length} Công thức Lý – Hóa – Sinh chuẩn GDPT 2026`,
+        url: hubUrl,
+        numberOfItems: GDPT2026_CARDS.length,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'ELEC Science AI', item: `${SITE_ORIGIN}/` },
+          { '@type': 'ListItem', position: 2, name: 'Công thức KHTN 2026', item: hubUrl },
+        ],
+      },
+    ],
+    bodyHtml: `
+      <nav class="crumb"><a href="/">Trang chủ</a><span>/</span><span>Sổ tay Công thức KHTN 2026</span></nav>
+      <section class="hero">
+        <h1>Sổ Tay ${GDPT2026_CARDS.length} Công Thức Vật Lí – Hóa Học – Sinh Học Chuẩn GDPT 2026</h1>
+        <p>Đầy đủ đại lượng SI, mẹo tránh bẫy đề thi THPT Quốc gia 2026 (đkc 24,79 L/mol, nhiệt động học, điện phân, từ trường, vật lí hạt nhân, di truyền học) kèm máy tính giải trực tiếp trên ELEC AI.</p>
+        <a class="btn" style="background:#fff;color:#1d4ed8!important" href="/cong-thuc-hoa-hoc">Mở máy tính giải công thức tự động →</a>
+      </section>
+      ${groupHtml}`,
+  });
+
+  fs.writeFileSync(path.join(dir, 'index.html'), hubHtml, 'utf8');
+  sitemapUrls.push({ loc: hubUrl, changefreq: 'weekly', priority: '0.9' });
+
+  let count = 1;
+  for (const card of GDPT2026_CARDS) {
+    const slug = slugify(card.id || card.title);
+    const url = `${SITE_ORIGIN}/cong-thuc/${slug}`;
+    const info = SUBJ_INFO[card.subject] || SUBJ_INFO.hoa;
+    const inputs = Array.isArray(card.inputs) ? card.inputs : [];
+    const siblings = GDPT2026_CARDS.filter((c) => c.id !== card.id && c.subject === card.subject).slice(0, 6);
+
+    const faqs = [
+      {
+        q: `Công thức ${card.title} là gì?`,
+        a: `Công thức chuẩn GDPT 2018 / THPT 2026 cho "${card.title}" (Môn ${info.name}, lớp ${card.grade || '10–12'}): ${card.f}.`,
+      },
+      {
+        q: `Cần lưu ý gì để không mất điểm khi áp dụng ${card.title}?`,
+        a: card.hint || `Kiểm tra kỹ đơn vị SI của từng đại lượng trước khi thay số và dùng máy tính công thức tương tác trên ELEC AI để đối chiếu.`,
+      },
+    ];
+
+    const html = renderPseoShell({
+      title: `${card.title} — Công Thức ${info.name} Lớp ${card.grade || '10–12'} (GDPT 2026) · ELEC AI`,
+      description: `Công thức ${card.title}: ${card.f}. Giải thích đầy đủ ký hiệu, đơn vị SI và mẹo tránh bẫy thi THPT 2026 môn ${info.name} trên ELEC Science AI.`,
+      keywords: `${card.title}, ${card.kw || ''}, công thức ${info.name} 2026, ôn thi THPT ${info.name}, ELEC AI`,
+      canonicalUrl: url,
+      jsonLdList: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'LearningResource',
+          name: card.title,
+          description: `${card.f}. ${card.hint || ''}`,
+          educationalLevel: `THPT Lớp ${card.grade || '10–12'}`,
+          about: info.name,
+          inLanguage: 'vi-VN',
+          url,
+          provider: { '@type': 'Organization', name: 'ELEC Science AI', url: SITE_ORIGIN },
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'ELEC Science AI', item: `${SITE_ORIGIN}/` },
+            { '@type': 'ListItem', position: 2, name: 'Công thức KHTN 2026', item: hubUrl },
+            { '@type': 'ListItem', position: 3, name: card.title, item: url },
+          ],
+        },
+      ],
+      bodyHtml: `
+        <nav class="crumb"><a href="/">Trang chủ</a><span>/</span><a href="/cong-thuc">Công thức 2026</a><span>/</span><span>${escapeHtml(card.title)}</span></nav>
+        <section class="hero">
+          <span class="badge" style="background:rgba(255,255,255,.2);color:#fff;margin-bottom:8px">${escapeHtml(info.name)} · Lớp ${escapeHtml(card.grade || '10–12')} · Chuẩn GDPT 2026</span>
+          <h1>${escapeHtml(card.title)}</h1>
+          <p>Biểu thức chuẩn chương trình GDPT 2018 &amp; kỳ thi Tốt nghiệp THPT 2026 kèm hướng dẫn đổi đơn vị và máy tính tự động.</p>
+          <a class="btn" style="background:#fff;color:#1d4ed8!important" href="/cong-thuc-hoa-hoc">Tính tự động với công thức này →</a>
+        </section>
+
+        <section class="card">
+          <h2>Biểu thức công thức</h2>
+          <div class="eq-box">${escapeHtml(card.f)}</div>
+          ${card.hint ? `<div class="hint-box"><strong>Mẹo tránh bẫy đề thi:</strong> ${escapeHtml(card.hint)}</div>` : ''}
+        </section>
+
+        ${inputs.length > 0 ? `
+        <section class="card">
+          <h2>Giải thích đại lượng &amp; đơn vị chuẩn</h2>
+          <div class="tbl-wrap">
+            <table class="seo-tbl">
+              <thead><tr><th>Ký hiệu</th><th>Tên đại lượng</th><th>Đơn vị</th></tr></thead>
+              <tbody>
+                ${inputs.map((inp) => `<tr><td><strong>${escapeHtml(inp.k)}</strong></td><td>${escapeHtml(inp.label)}</td><td>${escapeHtml(inp.unit || '—')}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>` : ''}
+
+        <section class="card">
+          <h2>Câu hỏi thường gặp</h2>
+          ${faqs.map((f) => `<details open><summary>${escapeHtml(f.q)}</summary><p style="margin:8px 0 0;color:var(--ink2)">${escapeHtml(f.a)}</p></details>`).join('')}
+        </section>
+
+        <section class="card">
+          <h2>Công thức ${escapeHtml(info.name)} liên quan</h2>
+          <div class="pill-links">
+            ${siblings.map((c) => `<a class="pill" href="/cong-thuc/${escapeHtml(slugify(c.id || c.title))}">${escapeHtml(c.title)}</a>`).join('')}
+            <a class="pill" href="${info.pillar}">Học ${escapeHtml(info.name)} online →</a>
+            <a class="pill" href="/de-thi">Luyện đề thi thử THPTQG</a>
+          </div>
+        </section>`,
+    });
+
+    fs.writeFileSync(path.join(dir, `${slug}.html`), html, 'utf8');
+    sitemapUrls.push({ loc: url, changefreq: 'monthly', priority: '0.78' });
+    count += 1;
+  }
+
+  return count;
+}
+
+/* =====================================================================
+   7. GHI SITEMAP-PSEO.XML & SITEMAP-INDEX.XML VÀO DIST/
    ===================================================================== */
 function writePseoSitemap(sitemapUrls) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -1030,6 +1514,24 @@ ${sitemapUrls
 </urlset>
 `;
   fs.writeFileSync(path.join(DIST_DIR, 'sitemap-pseo.xml'), xml, 'utf8');
+
+  const indexXml = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>${SITE_ORIGIN}/sitemap.xml</loc>
+    <lastmod>${TODAY}</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>${SITE_ORIGIN}/sitemap-pseo.xml</loc>
+    <lastmod>${TODAY}</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>${SITE_ORIGIN}/sitemap-community.xml</loc>
+    <lastmod>${TODAY}</lastmod>
+  </sitemap>
+</sitemapindex>
+`;
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap-index.xml'), indexXml, 'utf8');
 }
 
 function main() {
@@ -1041,11 +1543,13 @@ function main() {
   const examCount = generateExamPages(sitemapUrls);
   const eqCount = generateEquationPages(sitemapUrls);
   const topicCount = generateKnowledgePages(sitemapUrls);
+  const uniCount = generateUniversityCutoffPages(sitemapUrls);
+  const formulaCount = generateFormulaPages(sitemapUrls);
   writePseoSitemap(sitemapUrls);
 
   console.log(
     `[generate-pseo-pages] Generated ${sitemapUrls.length} static pSEO pages in dist/ ` +
-      `(elements=${elCount}, exams=${examCount}, equations=${eqCount}, topics=${topicCount}) + dist/sitemap-pseo.xml`
+      `(elements=${elCount}, exams=${examCount}, equations=${eqCount}, topics=${topicCount}, universities=${uniCount}, formulas=${formulaCount}) + dist/sitemap-pseo.xml + dist/sitemap-index.xml`
   );
 }
 

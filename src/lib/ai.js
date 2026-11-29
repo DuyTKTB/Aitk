@@ -1277,7 +1277,7 @@ export function askAI(history, onChunk, onReasoning, systemPromptOrOptions = nul
 
     if (needsOcr && ocrableImages.length === 0) {
       finish(reject, new Error('Tài liệu PDF dạng ảnh scan cần Gemini Vision để đọc. Hiện key/quota Gemini chưa sẵn sàng — vui lòng thử lại sau ít phút hoặc trích đoạn văn bản để phân tích ngay.'));
-      return p;
+      return;
     }
 
     if (needsOcr && ENV.VITE_AI_OCR !== '0') {

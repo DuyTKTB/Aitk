@@ -150,6 +150,12 @@ export default function Pomodoro() {
   const activeCoachList = COACH_TIPS[mode] || COACH_TIPS.focus;
   const activeCoachTip = activeCoachList[coachIdx % activeCoachList.length];
 
+  const notifyUser = (title, body) => {
+    if (notify && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification(title, { body, icon: '/favicon.ico' }); } catch { /* */ }
+    }
+  };
+
   const endAt = useRef(0);
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -161,12 +167,6 @@ export default function Pomodoro() {
       Notification.requestPermission();
     }
   }, [notify]);
-
-  const notifyUser = (title, body) => {
-    if (notify && 'Notification' in window && Notification.permission === 'granted') {
-      try { new Notification(title, { body, icon: '/favicon.ico' }); } catch { /* */ }
-    }
-  };
 
   /* ============ TIMER LOOP ============ */
   useEffect(() => {

@@ -843,6 +843,7 @@ export default function PetWidget() {
     }
 
     // 4. GIẢI BÀI TẬP VÀ GIA SƯ ĐỒNG HÀNH BẰNG askAI + scientificTools + Gemini Vision
+    const aiMsgId = `ai_${Date.now()}`;
     try {
       const activeP = PERSONAS.find((p) => p.id === persona) || PERSONAS[0];
       const sciRes = text ? runScientificTools(text) : null;
@@ -851,7 +852,6 @@ export default function PetWidget() {
       const wrongs = getWrongQuestions(uid);
       const wrongContext = wrongs.length > 0 ? `\nHọc sinh hiện có ${wrongs.length} câu làm sai trong Sổ lỗi sai.` : '';
 
-      const aiMsgId = `ai_${Date.now()}`;
       let accumulated = '';
       setChatLog((prev) => [...prev, { id: aiMsgId, role: 'assistant', text: '...' }]);
 

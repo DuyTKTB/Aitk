@@ -24,7 +24,7 @@ import { exportStyledWorkbook } from '../../lib/excelExport.js';
 import sound from '../../lib/gameSound.js';
 import { getSubject, getSubjectExamProfile } from '../../lib/subjects.js';
 import { normLevel, LEVEL_INFO } from '../../lib/matrixAiService.js';
-import { exportToWord, exportToPDF, exportBundleZip } from '../../lib/examExport.js';
+import { exportToWord, exportToPDF, exportBundleZip, exportQm2025AnswerExcel } from '../../lib/examExport.js';
 import { printOmrSheetA4, printMultipleOmrSheets } from '../../lib/omrSheetGenerator.js';
 import { scoreExam } from '../../lib/examScoring.js';
 import { createPaperExam } from '../../lib/paperStore.js';
@@ -414,6 +414,7 @@ export default function ExamPreviewSimulator({
   // Active codes & side-by-side preview state
   const [activeCode, setActiveCode] = useState('101');
   const [compareCodeB, setCompareCodeB] = useState('102');
+  const [simCode, setSimCode] = useState('101');
   const [previewMode, setPreviewMode] = useState('single'); // 'single' | 'side-by-side'
   const [matrixMode, setMatrixMode] = useState('by-orig'); // 'by-orig' | 'by-code'
 
@@ -463,7 +464,6 @@ export default function ExamPreviewSimulator({
   );
 
   // Sim state (supports testing any shuffled code!)
-  const [simCode, setSimCode] = useState('101');
   const simQuestions = useMemo(() => {
     const found = shuffledExams.find((v) => v.code === simCode);
     return found?.questions || editData.questions;
@@ -877,6 +877,16 @@ export default function ExamPreviewSimulator({
   }, [tab, simSubmitted, simActiveQ, simQuestions, toggleFlag, requestSubmitSimulation, editMode, confirmModal]);
 
   /* ---------- EXPORT WORD/PDF/ZIP ---------- */
+  const buildResolvedHeaderInfo = () => ({
+    deptName: exam.headerInfo?.deptName || teacherExamPrefs.headerDeptName || 'SỞ GIÁO DỤC VÀ ĐÀO TẠO',
+    schoolName: exam.headerInfo?.schoolName || teacherExamPrefs.headerSchoolName || 'TRƯỜNG THPT',
+    examName: exam.headerInfo?.examName || editData.examTitle || 'ĐỀ KIỂM TRA ĐỊNH KỲ',
+    subject: exam.headerInfo?.subject || editData.subject || 'Hóa học',
+    grade: exam.headerInfo?.grade || editData.grade || exam.grade || matrix?.grade || '12',
+    schoolYear: exam.headerInfo?.schoolYear || '2026 - 2027',
+    duration: exam.headerInfo?.duration || editData.duration || 45,
+  });
+
   const handleExportWord = async () => {
     try {
       setExporting('word');
@@ -891,10 +901,10 @@ export default function ExamPreviewSimulator({
         code: activeCode,
         questions: activeVersion.questions || editData.questions,
         includeAnswers: true,
-        headerInfo: exam.headerInfo || null,
+        headerInfo: buildResolvedHeaderInfo(),
       });
       sound.cheer();
-      showToast(`Đã tải file Word (Mã đề ${activeCode})`, 'success');
+      showToast(`Đã tải file Word chuẩn in ấn A4 (Mã đề ${activeCode})`, 'success');
     } catch (err) {
       console.error(err);
       showToast('Lỗi xuất Word: ' + err.message, 'error');
@@ -913,16 +923,31 @@ export default function ExamPreviewSimulator({
         duration: editData.duration,
         versions: shuffledExams,
         originalQuestions: editData.questions,
-        includeAnswers: true,
-        headerInfo: exam.headerInfo || null,
+        headerInfo: buildResolvedHeaderInfo(),
       });
       sound.cheer();
-      showToast(`Đã tải trọn bộ ${shuffledExams.length} mã đề (ZIP)`, 'success');
+      showToast(`Đã tải trọn bộ ZIP (Đề gốc + ${shuffledExams.length} mã đề sạch + Đáp án + Excel QM 2025 + Phiếu OMR)`, 'success');
     } catch (err) {
       console.error(err);
       showToast('Lỗi xuất ZIP: ' + err.message, 'error');
     } finally {
       setExporting(null);
+    }
+  };
+
+  const handleDownloadQm2025Excel = async () => {
+    try {
+      await exportQm2025AnswerExcel({
+        versions: shuffledExams,
+        originalQuestions: editData.questions,
+        examTitle: editData.examTitle,
+        subject: editData.subject,
+        grade: editData.grade || exam.grade || matrix?.grade || '12',
+      });
+      sound.cheer();
+      showToast(`Đã tải Excel đáp án chuẩn app QM 2025 / OMR (${shuffledExams.length} mã đề + đề gốc 0000)`, 'success');
+    } catch (e) {
+      showToast(e?.message || 'Không xuất được file Excel QM 2025', 'error');
     }
   };
 
@@ -2534,9 +2559,18 @@ export default function ExamPreviewSimulator({
                     className="eps-print-code-btn"
                     style={{ borderStyle: 'dashed' }}
                     onClick={handleDownloadAnswerMatrixCsv}
-                    title="Tải bảng đáp án của tất cả mã đề (Excel .xlsx)"
+                    title="Tải bảng ma trận đối chiếu câu gốc của tất cả mã đề (Excel .xlsx)"
                   >
                     Đáp án tất cả mã (.xlsx)
+                  </button>
+                  <button
+                    type="button"
+                    className="eps-print-code-btn"
+                    style={{ borderStyle: 'dashed', borderColor: '#059669', color: '#047857' }}
+                    onClick={handleDownloadQm2025Excel}
+                    title="Tải file Excel đáp án chuẩn app chấm phiếu QM 2025 / OMR (cột Đề\câu, 1..40, 1a..8d, 1..8)"
+                  >
+                    Excel QM 2025 (.xlsx)
                   </button>
                 </div>
                 <div className="eps-export-btns">
@@ -2545,7 +2579,7 @@ export default function ExamPreviewSimulator({
                     className="eps-print-btn word"
                     onClick={handleExportWord}
                     disabled={exporting === 'word'}
-                    title={`Tải file Word (.docx) mã đề ${activeCode}`}
+                    title={`Tải file Word (.docx) chuẩn in ấn A4 mã đề ${activeCode}`}
                   >
                     <IcoFileWord size={15} /> {exporting === 'word' ? 'Đang tạo...' : `Tải Word (${activeCode})`}
                   </button>
@@ -2555,7 +2589,7 @@ export default function ExamPreviewSimulator({
                     onClick={handleExportZip}
                     disabled={exporting === 'zip'}
                     style={{ background: '#1d4ed8' }}
-                    title={`Tải trọn bộ ${shuffledExams.length} mã đề dạng file nén ZIP kèm ma trận và hướng dẫn chấm`}
+                    title={`Tải trọn bộ ZIP gồm: Đề gốc (0000), ${shuffledExams.length} mã đề sạch để in, Đáp án chi tiết, Excel QM 2025, Khung ma trận và Phiếu OMR A4`}
                   >
                     <IcoFileWord size={15} /> {exporting === 'zip' ? 'Đang nén...' : `Tải trọn bộ ZIP (${shuffledExams.length} mã)`}
                   </button>

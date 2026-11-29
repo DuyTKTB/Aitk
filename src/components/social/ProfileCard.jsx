@@ -394,8 +394,6 @@ export default function ProfileCard({
     };
   }, [targetUid, meUid]);
 
-  if (!targetUid) return null;
-
   const isMe = meUid === targetUid;
   const anonymous = !targetUid || targetUid === 'anonymous';
   const isMeAdmin = isMe && isAdmin(user);
@@ -474,6 +472,8 @@ export default function ProfileCard({
   const activeBgObj = POST_BACKGROUNDS.find((b) => b.id === capBg) || null;
   const isBgActive = Boolean(activeBgObj?.css && !capStudyEnabled);
   const composerBgClass = isBgActive ? `has-bg fbp-bg-${capBg}` : '';
+
+  if (!targetUid) return null;
 
   /* ── ACTIONS ── */
   const handleFriend = async () => {

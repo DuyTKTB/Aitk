@@ -5,11 +5,24 @@
  * tới IndexNow API (Bing, Yandex, Naver, Seznam, Yep và AI Search dùng Bing).
  */
 import { SEO_PILLAR_ROUTES, PSEO_HUB_LINKS, SITE_ORIGIN } from '../src/data/seoPillarRoutes.js';
+import { GDPT2026_CARDS } from '../src/data/formulasGdpt2026.js';
 
 const HOST = 'www.elecai.id.vn';
 const ORIGIN = SITE_ORIGIN;
 const KEY = 'elecai2026indexnowkey771a44e1ad93';
 const KEY_LOCATION = `${ORIGIN}/${KEY}.txt`;
+
+const slugify = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const TOP_UNI_SLUGS = ['bka', 'neu', 'ftu', 'yha', 'qsb', 'uit', 'ueh', 'hnu', 'qhi', 'yds', 'ptt', 'lha', 'dav', 'hcmue', 'qhs', 'qst', 'dkh', 'fpt'];
 
 const URL_LIST = Array.from(
   new Set([
@@ -26,6 +39,8 @@ const URL_LIST = Array.from(
     `${ORIGIN}/chu-de/thptqg2026`,
     ...PSEO_HUB_LINKS.map((h) => `${ORIGIN}${h.href}`),
     ...SEO_PILLAR_ROUTES.map((r) => `${ORIGIN}/${r.slug}`),
+    ...TOP_UNI_SLUGS.map((s) => `${ORIGIN}/diem-chuan/${s}`),
+    ...GDPT2026_CARDS.map((c) => `${ORIGIN}/cong-thuc/${slugify(c.id || c.title)}`),
   ])
 );
 

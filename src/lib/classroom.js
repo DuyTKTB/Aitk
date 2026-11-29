@@ -181,18 +181,47 @@ function isFallbackRecoverableError(e) {
 /* ============================================================
    CLASSES
    ============================================================ */
-export async function createClass({ name, teacherId, teacherName, subject, grade = null, requireApproval = true, maxStudents = null }) {
+export async function createClass({
+  name,
+  teacherId,
+  teacherName,
+  subject,
+  grade = null,
+  schoolYear = '',
+  initialMembers = [],
+  requireApproval = true,
+  maxStudents = null,
+}) {
   const cap = Number(maxStudents || 0);
   const parsedGrade = grade !== null && grade !== undefined && String(grade).trim() !== '' ? Number(grade) : NaN;
+  const cleanedMembers = Array.isArray(initialMembers)
+    ? initialMembers
+        .filter((m) => m && (m.name || m.sbd || m.studentCode))
+        .slice(0, cap > 0 ? cap : 500)
+        .map((m, idx) => {
+          const sbd = String(m.sbd || m.studentCode || m.code || '').trim();
+          const memberName = String(m.name || (sbd ? `Học sinh ${sbd}` : `Học sinh ${idx + 1}`)).trim();
+          return {
+            id: m.id || `roster-${sbd || idx + 1}-${idx + 1}`,
+            name: memberName,
+            ...(sbd ? { sbd, studentCode: sbd, code: sbd } : {}),
+            email: m.email !== undefined ? String(m.email) : (sbd ? `SBD: ${sbd}` : ''),
+            source: m.source || 'excel_roster',
+            joinedAt: m.joinedAt || Date.now(),
+          };
+        })
+    : [];
+  const cleanYear = String(schoolYear || '').trim();
   const data = {
     name: name || 'Lớp mới',
     subject: subject || 'Hóa học',
     ...(Number.isFinite(parsedGrade) && parsedGrade >= 1 && parsedGrade <= 12 ? { grade: parsedGrade } : {}),
+    ...(cleanYear ? { schoolYear: cleanYear } : {}),
     teacherId,
     teacherName,
     key: generateClassKey(name),
-    members: [],
-    memberIds: [],
+    members: cleanedMembers,
+    memberIds: cleanedMembers.map((m) => m.id),
     pendingMembers: [],
     pendingIds: [],
     requireApproval: requireApproval !== false,
