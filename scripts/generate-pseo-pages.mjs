@@ -244,7 +244,7 @@ function renderPseoShell({ title, description, keywords, canonicalUrl, jsonLdLis
     ${bodyHtml}
     <footer class="footer">
       © 2026 <strong>ELEC Science AI (ELEC AI)</strong> · Sáng lập bởi <a href="/nha-sang-lap">Nguyễn Thế Duy (Duy TK)</a> ·
-      <a href="/hoc-online-mien-phi">Học online miễn phí</a> · <a href="/diem-chuan">Điểm chuẩn 105 ĐH</a> · <a href="/cong-thuc">Công thức 2026</a> · <a href="/luyen-thi-thpt-quoc-gia">Luyện thi THPT</a> · <a href="/tron-de-trac-nghiem">Trộn đề trắc nghiệm</a>
+      <a href="/hoc-online-mien-phi">Học online miễn phí</a> · <a href="/de-thi-thpt-quoc-gia-2026">Đề thi THPT 2026</a> · <a href="/tinh-diem-tot-nghiep-thpt-2026">Tính điểm tốt nghiệp 50-50</a> · <a href="/diem-chuan">Điểm chuẩn 105 ĐH</a> · <a href="/bang-hoa-tri-nguyen-tu-khoi">Bảng hóa trị</a> · <a href="/cong-thuc">Công thức 2026</a> · <a href="/app-giai-bai-tap-bang-camera">Giải bài bằng camera</a> · <a href="/tron-de-trac-nghiem">Trộn đề trắc nghiệm</a> · <a href="/so-sanh-phan-mem-tron-de-cham-thi">So sánh phần mềm trộn đề</a>
     </footer>
   </main>
 </body>

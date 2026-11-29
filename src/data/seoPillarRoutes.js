@@ -17,9 +17,11 @@
  *   - src/components/SeoPillarLanding.jsx (rendered DOM sync chống lệch nội dung SPA)
  */
 
+import { SEO_PILLAR_DEEP_OVERRIDES, NEW_HARD_KEYWORD_PILLAR_ROUTES } from './seoPillarDeepContent.js';
+
 export const SITE_ORIGIN = 'https://www.elecai.id.vn';
 
-export const SEO_PILLAR_ROUTES = [
+const BASE_SEO_PILLAR_ROUTES = [
   /* =====================================================================
      NHÓM 1: THỊ TRƯỜNG HỌC TRỰC TUYẾN (Học online, nền tảng học trực tuyến)
      ===================================================================== */
@@ -1445,6 +1447,19 @@ export const SEO_PILLAR_ROUTES = [
     ],
     relatedSlugs: ['phan-mem-tao-de-thi', 'cham-bai-trac-nghiem-tu-dong', 'cho-giao-vien', 'luyen-thi-thpt-quoc-gia'],
   },
+];
+
+export const SEO_PILLAR_ROUTES = [
+  ...BASE_SEO_PILLAR_ROUTES.map((route) => {
+    const patch = SEO_PILLAR_DEEP_OVERRIDES[route.slug];
+    if (!patch) return route;
+    return {
+      ...route,
+      ...patch,
+      faqs: patch.extraFaqs ? [...(route.faqs || []), ...patch.extraFaqs] : (patch.faqs || route.faqs),
+    };
+  }),
+  ...NEW_HARD_KEYWORD_PILLAR_ROUTES,
 ];
 
 export const SEO_ROUTE_BY_SLUG = Object.fromEntries(

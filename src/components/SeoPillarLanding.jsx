@@ -1,5 +1,150 @@
 import { SEO_ROUTE_BY_SLUG, PSEO_HUB_LINKS } from '../data/seoPillarRoutes.js';
 
+function SeoDataTable({ table }) {
+  if (!table || !Array.isArray(table.headers) || !Array.isArray(table.rows) || table.rows.length === 0) {
+    return null;
+  }
+  return (
+    <section
+      style={{
+        background: 'var(--panel, rgba(255,255,255,0.85))',
+        border: '1px solid var(--line, rgba(15,23,42,0.1))',
+        borderRadius: 18,
+        padding: '20px 22px',
+        marginBottom: 20,
+        overflowX: 'auto',
+      }}
+    >
+      <h2 style={{ margin: '0 0 8px', fontSize: '1.14rem', fontWeight: 800, lineHeight: 1.35 }}>
+        {table.title}
+      </h2>
+      {table.caption && (
+        <p style={{ margin: '0 0 12px', fontSize: '0.9rem', opacity: 0.78, lineHeight: 1.55 }}>
+          {table.caption}
+        </p>
+      )}
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', minWidth: 520 }}>
+        <thead>
+          <tr>
+            {table.headers.map((h, i) => (
+              <th
+                key={i}
+                style={{
+                  textAlign: 'left',
+                  padding: '10px 12px',
+                  borderBottom: '2px solid var(--line, rgba(15,23,42,0.16))',
+                  background: 'var(--bg-soft, rgba(37,99,235,0.06))',
+                  fontWeight: 700,
+                }}
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, ri) => (
+            <tr key={ri}>
+              {row.map((cell, ci) => (
+                <td
+                  key={ci}
+                  style={{
+                    padding: '10px 12px',
+                    borderBottom: '1px solid var(--line, rgba(15,23,42,0.08))',
+                    verticalAlign: 'top',
+                    lineHeight: 1.55,
+                    fontWeight: ci === 0 ? 700 : 400,
+                  }}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function SeoDeepBlocks({ route }) {
+  if (!route) return null;
+  const hasAny = Boolean(
+    route.quickRefTable
+    || route.comparisonTable
+    || (Array.isArray(route.deepSections) && route.deepSections.length > 0)
+    || (Array.isArray(route.clusterLinks) && route.clusterLinks.length > 0),
+  );
+  if (!hasAny) return null;
+  return (
+    <div id="route-deep-content">
+      <SeoDataTable table={route.quickRefTable} />
+      <SeoDataTable table={route.comparisonTable} />
+      {Array.isArray(route.deepSections) && route.deepSections.map((sec, idx) => (
+        <section
+          key={idx}
+          style={{
+            background: 'var(--panel, rgba(255,255,255,0.85))',
+            border: '1px solid var(--line, rgba(15,23,42,0.1))',
+            borderRadius: 18,
+            padding: '20px 22px',
+            marginBottom: 20,
+          }}
+        >
+          <h2 style={{ margin: '0 0 8px', fontSize: '1.14rem', fontWeight: 800, lineHeight: 1.35 }}>
+            {sec.heading}
+          </h2>
+          <p style={{ margin: '0 0 10px', opacity: 0.88, lineHeight: 1.7, fontSize: '0.94rem' }}>
+            {sec.body}
+          </p>
+          {Array.isArray(sec.bullets) && sec.bullets.length > 0 && (
+            <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.72, opacity: 0.9, fontSize: '0.93rem' }}>
+              {sec.bullets.map((b, bi) => (
+                <li key={bi} style={{ marginBottom: 4 }}>{b}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+      {Array.isArray(route.clusterLinks) && route.clusterLinks.length > 0 && (
+        <section
+          style={{
+            background: 'var(--bg-soft, rgba(37,99,235,0.05))',
+            border: '1px solid var(--line, rgba(15,23,42,0.1))',
+            borderRadius: 16,
+            padding: '16px 20px',
+            marginBottom: 20,
+          }}
+        >
+          <h3 style={{ margin: '0 0 10px', fontSize: '1rem', fontWeight: 750 }}>
+            Trang Tra Cứu &amp; Chuyên Đề Chuyên Sâu Liên Quan
+          </h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {route.clusterLinks.map((lk) => (
+              <a
+                key={lk.href}
+                href={lk.href}
+                style={{
+                  padding: '6px 13px',
+                  borderRadius: 999,
+                  fontSize: '0.86rem',
+                  fontWeight: 650,
+                  background: 'var(--panel, #fff)',
+                  border: '1px solid var(--line, rgba(37,99,235,0.22))',
+                  color: 'var(--pri, #2563eb)',
+                  textDecoration: 'none',
+                }}
+              >
+                {lk.label} →
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
 /**
  * SeoRouteFooterContent
  * ------------------------------------------------------------------
@@ -100,6 +245,8 @@ export function SeoRouteFooterContent({ route }) {
             </div>
           )}
         </div>
+
+        <SeoDeepBlocks route={route} />
 
         {Array.isArray(route.faqs) && route.faqs.length > 0 && (
           <div id="route-faq">
@@ -354,6 +501,8 @@ export default function SeoPillarLanding({ route }) {
           </ol>
         </section>
       </div>
+
+      <SeoDeepBlocks route={route} />
 
       <section
         id="route-faq"

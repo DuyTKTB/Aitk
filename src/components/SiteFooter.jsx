@@ -25,26 +25,35 @@ export default function SiteFooter() {
             <a href="/ai-giao-duc">AI trong giáo dục</a>
             <a href="/gia-su-ai">Gia sư AI 24/7</a>
             <a href="/giai-bai-tap-bang-ai">Giải bài tập bằng AI</a>
-            <a href="/luyen-thi-thpt-quoc-gia">Luyện thi THPT Quốc gia</a>
-            <a href="/phong-thi-ao">Phòng thi ảo 2026</a>
+            <a href="/app-giai-bai-tap-bang-camera">Chụp ảnh giải bài tập</a>
+            <a href="/tro-ly-ai-giai-hoa">AI Giải Hóa học từng bước</a>
           </div>
           <div>
-            <b>Giáo viên &amp; Học THPT</b>
-            <a href="/cho-giao-vien">LMS &amp; Quản lý lớp học</a>
-            <a href="/phan-mem-tao-de-thi">Phần mềm tạo đề thi</a>
+            <b>Giáo viên &amp; Khảo thí 2026</b>
+            <a href="/tron-de-trac-nghiem">Trộn đề trắc nghiệm Word A4</a>
+            <a href="/so-sanh-phan-mem-tron-de-cham-thi">So sánh phần mềm trộn đề</a>
+            <a href="/phan-mem-tao-de-thi">Phần mềm tạo đề thi AI</a>
             <a href="/cham-bai-trac-nghiem-tu-dong">Chấm bài trắc nghiệm OMR</a>
-            <a href="/hoc-hoa-hoc-online">Học Hóa học online</a>
-            <a href="/hoc-vat-ly-online">Học Vật lý online</a>
-            <a href="/hoc-sinh-hoc-online">Học Sinh học online</a>
+            <a href="/cho-giao-vien">LMS &amp; Quản lý lớp học</a>
+            <a href="/bang-phan-tuong-tac">Bảng phấn tương tác online</a>
           </div>
           <div>
-            <b>Kho dữ liệu &amp; Công cụ</b>
-            <a href="/de-thi">Kho 66+ Đề thi thử THPT</a>
-            <a href="/nguyen-to">118 Nguyên tố IUPAC</a>
-            <a href="/phuong-trinh">Phương trình Hóa học</a>
-            <a href="/kien-thuc">125 Chuyên đề THPT</a>
-            <a href="/bang-tuan-hoan">Bảng tuần hoàn tương tác</a>
+            <b>Ôn thi THPT 2026 &amp; Đại học</b>
+            <a href="/de-thi-thpt-quoc-gia-2026">Đề thi THPT Quốc gia 2026</a>
+            <a href="/de-thi">Kho 66+ Đề thi thử 3 phần</a>
+            <a href="/tinh-diem-tot-nghiep-thpt-2026">Tính điểm tốt nghiệp 50-50</a>
+            <a href="/diem-chuan">Điểm chuẩn 105 Trường ĐH</a>
+            <a href="/luyen-thi-thpt-quoc-gia">Luyện thi THPT Quốc gia</a>
+            <a href="/phong-thi-ao">Phòng thi ảo bấm giờ</a>
+          </div>
+          <div>
+            <b>Kho dữ liệu &amp; Công cụ KHTN</b>
+            <a href="/bang-hoa-tri-nguyen-tu-khoi">Bảng hóa trị &amp; Nguyên tử khối</a>
+            <a href="/bang-tuan-hoan">Bảng tuần hoàn 118 nguyên tố</a>
             <a href="/can-bang-phuong-trinh-hoa-hoc">Cân bằng PTHH tự động</a>
+            <a href="/cong-thuc">Sổ tay Công thức GDPT 2026</a>
+            <a href="/phuong-trinh">65+ Phương trình Hóa học</a>
+            <a href="/kien-thuc">125 Chuyên đề 12 môn THPT</a>
           </div>
           <div>
             <b>Giới thiệu &amp; Cộng đồng</b>

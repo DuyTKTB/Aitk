@@ -348,9 +348,39 @@
     <priority>0.9</priority>
   </url>
 
-  <!-- Kho Dữ Liệu Programmatic SEO Hubs (chi tiết 500+ URL nằm trong /sitemap-pseo.xml) -->
+  <!-- Kho Dữ Liệu Programmatic SEO Hubs & Pillar Từ Khóa Cạnh Tranh Cao (chi tiết 509+ URL nằm trong /sitemap-pseo.xml) -->
   <url>
     <loc>https://www.elecai.id.vn/tron-de-trac-nghiem</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.elecai.id.vn/tinh-diem-tot-nghiep-thpt-2026</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.elecai.id.vn/bang-hoa-tri-nguyen-tu-khoi</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.elecai.id.vn/de-thi-thpt-quoc-gia-2026</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.elecai.id.vn/app-giai-bai-tap-bang-camera</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://www.elecai.id.vn/so-sanh-phan-mem-tron-de-cham-thi</loc>
     <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>

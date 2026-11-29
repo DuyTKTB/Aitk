@@ -113,9 +113,29 @@ function buildRouteJsonLd(route) {
           },
           speakable: {
             '@type': 'SpeakableSpecification',
-            cssSelector: ['#aeo-direct-answer', '#geo-key-specs', '#route-faq h3', '#route-faq p'],
+            cssSelector: ['#aeo-direct-answer', '#geo-key-specs', '#route-deep-content h2', '#route-faq h3', '#route-faq p'],
           },
+          ...(route.keywords ? { keywords: route.keywords } : {}),
         },
+        ...(route.deepSections?.length || route.quickRefTable || route.comparisonTable
+          ? [
+              {
+                '@type': 'TechArticle',
+                '@id': `${url}#article`,
+                headline: route.h1,
+                description: route.description,
+                url,
+                inLanguage: 'vi-VN',
+                datePublished: '2025-09-01',
+                dateModified: TODAY,
+                author: { '@id': `${SITE_ORIGIN}/#founder` },
+                publisher: { '@id': `${SITE_ORIGIN}/#org` },
+                mainEntityOfPage: { '@id': `${url}#webpage` },
+                image: `${SITE_ORIGIN}/img/og-image.png`,
+                ...(route.keywords ? { keywords: route.keywords } : {}),
+              },
+            ]
+          : []),
         {
           '@type': ['SoftwareApplication', 'WebApplication'],
           '@id': `${url}#app`,
@@ -197,6 +217,63 @@ function buildStaticRootHtml(route) {
       `<li><a href="${hub.href}" style="color:#2563eb;text-decoration:none;font-weight:600">${escapeHtml(hub.label)}</a> — ${escapeHtml(hub.desc)}</li>`
   ).join('\n          ');
 
+  const renderTableHtml = (tbl) => {
+    if (!tbl || !Array.isArray(tbl.headers) || !Array.isArray(tbl.rows)) return '';
+    const headCells = tbl.headers
+      .map((h) => `<th style="padding:10px 12px;border-bottom:2px solid #cbd5e1;background:#f8fafc;text-align:left;font-weight:700;color:#0f172a">${escapeHtml(h)}</th>`)
+      .join('');
+    const bodyRows = tbl.rows
+      .map(
+        (row) =>
+          `<tr>${row
+            .map(
+              (cell, ci) =>
+                `<td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;color:#334155;vertical-align:top">${ci === 0 ? `<strong>${escapeHtml(cell)}</strong>` : escapeHtml(cell)}</td>`
+            )
+            .join('')}</tr>`
+      )
+      .join('\n              ');
+    return `<section style="margin-bottom:24px;overflow-x:auto">
+          <h2 style="font-size:21px;font-weight:700;color:#0f172a;margin-bottom:8px">${escapeHtml(tbl.title)}</h2>
+          ${tbl.caption ? `<p style="margin:0 0 10px;color:#475569;font-size:15px">${escapeHtml(tbl.caption)}</p>` : ''}
+          <table style="width:100%;border-collapse:collapse;font-size:15px;border:1px solid #e2e8f0;border-radius:10px">
+            <thead><tr>${headCells}</tr></thead>
+            <tbody>
+              ${bodyRows}
+            </tbody>
+          </table>
+        </section>`;
+  };
+
+  const quickRefHtml = renderTableHtml(route.quickRefTable);
+  const comparisonHtml = renderTableHtml(route.comparisonTable);
+
+  const deepSectionsHtml = (route.deepSections || [])
+    .map(
+      (sec) => `<section style="margin-bottom:24px">
+          <h2 style="font-size:21px;font-weight:700;color:#0f172a;margin-bottom:10px">${escapeHtml(sec.heading)}</h2>
+          <p style="margin:0 0 10px;color:#334155">${escapeHtml(sec.body)}</p>
+          ${
+            Array.isArray(sec.bullets) && sec.bullets.length
+              ? `<ul style="padding-left:20px;line-height:1.8;color:#334155">${sec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
+              : ''
+          }
+        </section>`
+    )
+    .join('\n        ');
+
+  const clusterLinksHtml =
+    Array.isArray(route.clusterLinks) && route.clusterLinks.length
+      ? `<section style="margin-bottom:24px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px 20px">
+          <h2 style="font-size:19px;font-weight:700;color:#0f172a;margin:0 0 10px">Trang Tra Cứu &amp; Chuyên Đề Chuyên Sâu Liên Quan</h2>
+          <ul style="padding-left:20px;line-height:1.8;margin:0">
+            ${route.clusterLinks
+              .map((lk) => `<li><a href="${escapeHtml(lk.href)}" style="color:#2563eb;text-decoration:none;font-weight:600">${escapeHtml(lk.label)}</a></li>`)
+              .join('\n            ')}
+          </ul>
+        </section>`
+      : '';
+
   const highlightsHtml = (route.highlights || [])
     .map((item) => `<li>${escapeHtml(item)}</li>`)
     .join('\n          ');
@@ -248,6 +325,12 @@ function buildStaticRootHtml(route) {
           ${highlightsHtml}
           </ul>
         </section>
+        <div id="route-deep-content">
+        ${quickRefHtml}
+        ${comparisonHtml}
+        ${deepSectionsHtml}
+        ${clusterLinksHtml}
+        </div>
         <section style="margin-bottom:24px">
           <h2 style="font-size:21px;font-weight:700;color:#0f172a;margin-bottom:10px">Hướng dẫn sử dụng từng bước</h2>
           <ol style="padding-left:20px;line-height:1.8">
