@@ -148,6 +148,163 @@ function PdfViewerModal({ doc, onClose }) {
 }
 
 /* ============================================================
+   MODAL ĐỌC TÀI LIỆU ELEC AI TRỰC TUYẾN (SINH HỌC 10-11-12 & ĐỀ THI)
+   ============================================================ */
+function ElecDocReaderModal({ doc, onClose }) {
+  const ref = useRef(null);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [fontSize, setFontSize] = useState(100);
+  const [hideAnswers, setHideAnswers] = useState(false);
+  const [findText, setFindText] = useState('');
+
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setErr('');
+    fetch(doc.readerUrl)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((json) => {
+        if (alive) {
+          setData(json);
+          setLoading(false);
+        }
+      })
+      .catch((e) => {
+        if (alive) {
+          setErr(e?.message || 'Không tải được nội dung tài liệu.');
+          setLoading(false);
+        }
+      });
+    return () => { alive = false; };
+  }, [doc.readerUrl]);
+
+  const filteredHtml = useMemo(() => {
+    if (!data?.html) return '';
+    const q = findText.trim();
+    if (!q) return data.html;
+    const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(${esc})`, 'gi');
+    // Chỉ highlight phần text bên ngoài thẻ HTML
+    return data.html
+      .split(/(<[^>]+>)/g)
+      .map((part) => (part.startsWith('<') ? part : part.replace(re, '<mark class="edr-mark">$1</mark>')))
+      .join('');
+  }, [data?.html, findText]);
+
+  const openAiHelp = () => {
+    try {
+      sessionStorage.setItem('elec_ai_prefill', `Hãy tóm tắt kiến thức trọng tâm và giải thích chi tiết các dạng bài khó trong tài liệu: "${doc.title}" (${doc.chapter || `Sinh học ${doc.grade}`}).`);
+    } catch { /* ignore */ }
+    ref.current?.close();
+    window.location.hash = '#ai';
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      className="tn-pdf edr-dialog"
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+    >
+      <style>{`
+        .edr-dialog { width: min(1040px, 96vw); height: min(92vh, 920px); max-width: 96vw; max-height: 92vh; }
+        .edr-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 16px; border-bottom:1px solid var(--line, rgba(148,163,184,0.22)); background:var(--panel, #fff); }
+        .edr-search { flex:1; min-width:170px; max-width:300px; padding:6px 11px; border-radius:9px; border:1px solid var(--line, rgba(148,163,184,0.35)); background:var(--bg, #f8fafc); color:var(--ink, #0f172a); font-size:0.86rem; }
+        .edr-body { flex:1; overflow-y:auto; padding:22px 26px 40px; background:var(--bg, #f8fafc); color:var(--ink, #0f172a); line-height:1.72; }
+        .edr-paper { max-width:860px; margin:0 auto; background:var(--panel, #fff); border:1px solid var(--line, rgba(148,163,184,0.2)); border-radius:16px; padding:24px 28px; box-shadow:0 6px 24px rgba(15,23,42,0.06); }
+        .edr-paper p { margin:0 0 10px; }
+        .edr-paper .edr-sec { margin:20px 0 10px; padding:8px 12px; border-left:4px solid #10b981; background:rgba(16,185,129,0.08); border-radius:8px; font-size:1.05em; font-weight:800; }
+        .edr-paper .edr-q { margin-top:16px; padding-top:10px; border-top:1px dashed var(--line, rgba(148,163,184,0.28)); font-weight:600; }
+        .edr-paper .edr-ans { padding:8px 12px; border-radius:10px; background:rgba(37,99,235,0.07); border-left:3px solid #2563eb; font-size:0.95em; }
+        .edr-hide-ans .edr-ans { display:none !important; }
+        .edr-paper .edr-img-note { display:inline-block; padding:2px 8px; border-radius:6px; font-size:0.82em; background:rgba(245,158,11,0.14); color:#b45309; font-weight:600; }
+        .edr-paper .edr-math { font-family:var(--mono, monospace); background:rgba(148,163,184,0.14); padding:1px 5px; border-radius:5px; }
+        .edr-paper .edr-tbl-wrap { overflow-x:auto; margin:12px 0; }
+        .edr-paper .edr-tbl { width:100%; border-collapse:collapse; font-size:0.92em; }
+        .edr-paper .edr-tbl td { border:1px solid var(--line, rgba(148,163,184,0.3)); padding:6px 10px; vertical-align:top; }
+        .edr-mark { background:#fde047; color:#111827; padding:0 2px; border-radius:3px; }
+        @media (max-width: 640px) { .edr-body { padding:12px; } .edr-paper { padding:16px; } }
+      `}</style>
+      <header className="tn-pdf-header">
+        <div className="tn-pdf-title-info">
+          <span className="tn-pdf-badge">Sinh học {doc.grade}</span>
+          <b title={doc.title}>{doc.title}</b>
+          {doc.questionCount > 0 && <small className="tn-pdf-source">({doc.questionCount} câu)</small>}
+        </div>
+        <div className="tn-pdf-actions">
+          <div className="tn-zoom-ctrl" title="Cỡ chữ">
+            <button type="button" onClick={() => setFontSize((z) => Math.max(85, z - 10))}>A−</button>
+            <span>{fontSize}%</span>
+            <button type="button" onClick={() => setFontSize((z) => Math.min(140, z + 10))}>A+</button>
+          </div>
+          {doc.hasAnswers && (
+            <button
+              type="button"
+              className="tn-btn"
+              onClick={() => setHideAnswers((v) => !v)}
+              title="Ẩn hoặc hiện phần đáp án và lời giải để tự luyện"
+            >
+              <span>{hideAnswers ? 'Hiện đáp án' : 'Ẩn đáp án'}</span>
+            </button>
+          )}
+          <button type="button" className="tn-btn" onClick={openAiHelp} title="Nhờ Gia sư AI giải thích tài liệu này">
+            <span>Hỏi AI</span>
+          </button>
+          <button type="button" className="tn-btn tn-btn-icon" onClick={() => window.print()} title="In hoặc Lưu PDF">
+            In
+          </button>
+          <button type="button" className="tn-ib tn-close-btn" onClick={() => ref.current?.close()} aria-label="Đóng cửa sổ">
+            <IcoClose size={16} />
+          </button>
+        </div>
+      </header>
+
+      <div className="edr-toolbar">
+        <input
+          type="search"
+          className="edr-search"
+          placeholder="Tìm nhanh trong tài liệu (VD: Câu 15, Operon, Đột biến)..."
+          value={findText}
+          onChange={(e) => setFindText(e.target.value)}
+        />
+        <span style={{ fontSize: '0.82rem', opacity: 0.78 }}>
+          {doc.chapter} · {doc.source}
+        </span>
+      </div>
+
+      <div className={`edr-body ${hideAnswers ? 'edr-hide-ans' : ''}`}>
+        {loading && (
+          <div style={{ textAlign: 'center', padding: '3rem 1rem', opacity: 0.8 }}>
+            Đang tải nội dung tài liệu Sinh học {doc.grade}...
+          </div>
+        )}
+        {!loading && err && (
+          <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#dc2626' }}>
+            Không tải được tài liệu ({err}). Vui lòng thử lại.
+          </div>
+        )}
+        {!loading && !err && data && (
+          <article
+            className="edr-paper"
+            style={{ fontSize: `${fontSize}%` }}
+            dangerouslySetInnerHTML={{ __html: filteredHtml }}
+          />
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+/* ============================================================
    MODAL XEM DANH SÁCH BỘ SÁCH
    ============================================================ */
 function BookThumb({ img, title }) {
@@ -454,6 +611,7 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
   const [recent, setRecent] = useStored('tools-doc-recent', []);
   const [customDocs, setCustomDocs] = useStored('elec_custom_docs', []);
   const [pdf, setPdf] = useState(null);
+  const [readerDoc, setReaderDoc] = useState(null);
   const [bookList, setBookList] = useState(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -471,7 +629,7 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
       (view !== 'fav' || favs.includes(d.id)) &&
       (view !== 'recent' || recent.includes(d.id)) &&
       (view !== 'mine' || d.isCustom || d.source === 'Tài liệu của bạn') &&
-      (!q || norm(`${d.title} ${SUBJ[d.subject] || ''} ${d.series || ''} ${d.source || ''}`).includes(q))
+      (!q || norm(`${d.title} ${SUBJ[d.subject] || ''} ${d.chapter || ''} ${d.sub || ''} ${d.series || ''} ${d.source || ''}`).includes(q))
     );
   }, [allDocs, grade, kind, view, query, favs, recent]);
 
@@ -515,7 +673,9 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
 
   const openDoc = (d) => {
     setRecent((r) => [d.id, ...r.filter((x) => x !== d.id)].slice(0, 16));
-    if (d.file) {
+    if (d.readerUrl) {
+      setReaderDoc(d);
+    } else if (d.file) {
       setPdf(d);
     } else if (d.books && d.books.length > 0) {
       setBookList(d);
@@ -754,6 +914,7 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
                     {d.isCustom && <span className="tn-badge mine">Của bạn</span>}
                     {d.hot && <span className="tn-badge hot">Hot</span>}
                     {bookCount > 1 && <span className="tn-badge new">{bookCount} sách</span>}
+                    {d.readerUrl && <span className="tn-badge new">{d.questionCount > 0 ? `${d.questionCount} câu` : 'ELEC AI'}</span>}
                     {(d.file || d.url?.endsWith('.pdf')) && <span className="tn-badge pdf">PDF</span>}
                   </h3>
 
@@ -870,6 +1031,7 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
 
       {/* ── CÁC MODAL HỆ THỐNG ── */}
       {pdf && <PdfViewerModal doc={pdf} onClose={() => setPdf(null)} />}
+      {readerDoc && <ElecDocReaderModal doc={readerDoc} onClose={() => setReaderDoc(null)} />}
       {bookList && <BookList doc={bookList} onClose={() => setBookList(null)} />}
       <UploadDocModal
         open={uploadOpen}

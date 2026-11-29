@@ -1,3 +1,5 @@
+import { BIOLOGY_ELEC_DOCS } from '../data/biologyDocsCatalog.js';
+
 export const PORTAL = 'https://taphuan.nxbgd.vn/tap-huan';
 
 export const GRADES = [10, 11, 12];
@@ -199,6 +201,7 @@ const SHELVES = GRADES.flatMap((g) =>
 
 export const DOCS = [
   ...LOCAL_DOCS.map((d) => ({ ...d, source: 'Tài liệu của bạn' })),
+  ...BIOLOGY_ELEC_DOCS,
   ...SHELVES,
 ];
 export const TOTAL_BOOKS = Object.values(BOOKS).reduce(

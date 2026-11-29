@@ -15,6 +15,7 @@ import {
   BIOLOGY_EXAM_2026_OFFICIAL,
   KHTN_INTEGRATED_QUESTIONS_1,
 } from './scienceExamQuestions.js';
+import { BIOLOGY_EXAM_2026_HATINH_LAN2 } from './haTinhBio2026Exam.js';
 
 export const VIRTUAL_EXAMS = [
   /* ── 0. BỘ ĐỀ VIP KHOA HỌC TỰ NHIÊN (VẬT LÍ, SINH HỌC & TÍCH HỢP) – 2027 ── */
@@ -111,6 +112,25 @@ export const VIRTUAL_EXAMS = [
     gradeScope: 'all',
     variants: ['0435', '0261'],
     questions: BIOLOGY_EXAM_2026_OFFICIAL,
+  },
+  {
+    id: 'free-sinh-2026-hatinh-lan2',
+    subject: 'sinh',
+    year: 2026,
+    tier: 'FREE',
+    isHot: true,
+    examType: 'THPTQG',
+    sourceType: 'official',
+    badgeLabel: 'SỞ GD&ĐT HÀ TĨNH 2026',
+    title: 'Đề thi thử Tốt nghiệp THPT 2026 Lần 2 — Sở GD&ĐT Hà Tĩnh — Môn Sinh học (Mã đề 0501 · 3 phần)',
+    attemptsCount: 3480,
+    questionCount: 28,
+    durationMinutes: 50,
+    author: 'Sở GD&ĐT Hà Tĩnh · Kho học liệu Sinh học ELEC AI',
+    institution: 'Sở Giáo dục & Đào tạo Hà Tĩnh',
+    gradeScope: 'all',
+    variants: ['0501'],
+    questions: BIOLOGY_EXAM_2026_HATINH_LAN2,
   },
   {
     id: 'vip-sinh-hsa-2027-01',
@@ -1235,6 +1255,8 @@ function normalizePaperQuestion(q, idx, prefix, fallbackTag) {
     ...(q.tolerance !== undefined ? { tolerance: q.tolerance } : {}),
     ...(q.points !== undefined ? { points: q.points } : {}),
     ...(q.topicId || q.topic ? { topicId: q.topicId || q.topic } : {}),
+    ...(q.image ? { image: q.image } : {}),
+    ...(q.imageAlt ? { imageAlt: q.imageAlt } : {}),
     options: Array.isArray(q.options) && inferredType === 'choice'
       ? q.options.map((opt) => (typeof opt === 'string' ? opt : (opt?.text || opt?.content || '')))
       : (inferredType === 'true_false' || inferredType === 'short_answer' ? [] : ['Đáp án A', 'Đáp án B', 'Đáp án C', 'Đáp án D']),
