@@ -80,6 +80,7 @@ export function validateExamWindow({
   nowMs = Date.now(),
   autoSubmitted = false,
   isRetry = false,
+  retryApproved = false,
 }) {
   if (!exam) return { ok: false, status: 404, error: 'Đề thi không tồn tại.' };
   if (exam.active === false) return { ok: false, status: 403, error: 'Đề thi đã bị đóng bởi giáo viên.' };
@@ -95,14 +96,17 @@ export function validateExamWindow({
   const effectiveDurationMin = Math.max(Number(exam.duration) || 0, Number(session?.duration) || 0);
   const durationMs = Math.max(0, effectiveDurationMin) * 60000;
   const lateGraceMs = Math.max(durationMs, 15 * 60000);
-  if (!autoSubmitted && !isRetry && closesMs && nowMs > closesMs + lateGraceMs) {
+  const startedMs = parseTimestampMs(attempt?.startedAt);
+  // Nếu HS đã bắt đầu làm bài hợp lệ trước giờ đóng (sai số 60s), vẫn nhận bài & gắn cờ overdue để không mất bài.
+  const startedBeforeClose = startedMs > 0 && closesMs > 0 && startedMs <= closesMs + 60000;
+  const bypassCloseGate = autoSubmitted || isRetry || retryApproved || startedBeforeClose;
+  if (!bypassCloseGate && closesMs && nowMs > closesMs + lateGraceMs) {
     return { ok: false, status: 403, error: 'Đề thi đã quá hạn đóng.' };
   }
 
   // Nếu có mốc startedAt của attempt và đề có thời lượng: cho phép trễ tối đa 3 phút (mạng/nộp tự động)
   // Tôn trọng cả hạn đóng phòng thi trực tiếp khi GV bấm +5p / +10p gia hạn
-  const startedMs = parseTimestampMs(attempt?.startedAt);
-  if (startedMs > 0 && durationMs > 0 && !autoSubmitted && !isRetry) {
+  if (startedMs > 0 && durationMs > 0 && !autoSubmitted && !isRetry && !retryApproved) {
     const attemptDeadlineMs = startedMs + durationMs;
     const effectiveDeadlineMs = sessionClosesMs > 0
       ? Math.max(attemptDeadlineMs, sessionClosesMs)
@@ -115,6 +119,14 @@ export function validateExamWindow({
         overdueSeconds: Math.round((nowMs - effectiveDeadlineMs) / 1000),
       };
     }
+  }
+
+  if (startedBeforeClose && closesMs && nowMs > closesMs + lateGraceMs) {
+    return {
+      ok: true,
+      overdue: true,
+      overdueSeconds: Math.round((nowMs - closesMs) / 1000),
+    };
   }
 
   return { ok: true, overdue: false, overdueSeconds: 0 };
@@ -300,22 +312,37 @@ export default async function handler(req, res) {
       ]);
       if (sessSnap?.exists) sessionData = sessSnap.data();
       if (stSnap?.exists) sessionStudentData = stSnap.data();
+    } else {
+      // Nếu client thiếu sessionId (mở link trực tiếp hoặc phòng vừa mở/kết thúc), tự dò session gần nhất của đề
+      try {
+        const sessQuerySnap = await db.collection('examSessions')
+          .where('examId', '==', examId)
+          .get();
+        if (!sessQuerySnap.empty) {
+          const sortedSessions = sessQuerySnap.docs
+            .map((d) => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => {
+              const aLive = a.status === 'live' ? 1 : 0;
+              const bLive = b.status === 'live' ? 1 : 0;
+              if (aLive !== bLive) return bLive - aLive;
+              return parseTimestampMs(b.closesAt || b.closesAtMs) - parseTimestampMs(a.closesAt || a.closesAtMs);
+            });
+          const bestSession = sortedSessions[0];
+          if (bestSession) {
+            sessionData = bestSession;
+            const stSnap = await db.collection('examSessions')
+              .doc(bestSession.id)
+              .collection('students')
+              .doc(uid)
+              .get()
+              .catch(() => null);
+            if (stSnap?.exists) sessionStudentData = stSnap.data();
+          }
+        }
+      } catch { /* bỏ qua nếu không có quyền hoặc thiếu index */ }
     }
 
-    // 4. Kiểm tra cửa sổ thời gian bằng đồng hồ Server
-    const windowCheck = validateExamWindow({
-      exam,
-      attempt: attemptData,
-      session: sessionData,
-      nowMs,
-      autoSubmitted: !!attemptMeta.autoSubmitted,
-      isRetry: !!attemptMeta.isRetry,
-    });
-    if (!windowCheck.ok) {
-      return res.status(windowCheck.status || 403).json({ ok: false, error: windowCheck.error });
-    }
-
-    // 5. Kiểm tra số lượt làm bài & giấy phép thi lại trên Server
+    // 4. Kiểm tra số lượt làm bài & giấy phép thi lại trên Server (chạy TRƯỚC cửa sổ đóng đề để permit hợp lệ không bị chặn 403 oan)
     const oldSubsSnap = await db.collection('submissions')
       .where('examId', '==', examId)
       .where('studentId', '==', uid)
@@ -325,7 +352,7 @@ export default async function handler(req, res) {
     let approvedPermitDoc = null;
     let retryAllowedByServer = Boolean(exam.allowRetry);
 
-    if (hasPrevSub && !retryAllowedByServer) {
+    if (!retryAllowedByServer) {
       const permitSnap = await db.collection('examRetryPermits')
         .where('examId', '==', examId)
         .where('studentId', '==', uid)
@@ -339,6 +366,20 @@ export default async function handler(req, res) {
           retryAllowedByServer = true;
         }
       }
+    }
+
+    // 5. Kiểm tra cửa sổ thời gian bằng đồng hồ Server
+    const windowCheck = validateExamWindow({
+      exam,
+      attempt: attemptData,
+      session: sessionData,
+      nowMs,
+      autoSubmitted: !!attemptMeta.autoSubmitted,
+      isRetry: !!attemptMeta.isRetry || (hasPrevSub && retryAllowedByServer),
+      retryApproved: retryAllowedByServer || Boolean(approvedPermitDoc),
+    });
+    if (!windowCheck.ok) {
+      return res.status(windowCheck.status || 403).json({ ok: false, error: windowCheck.error });
     }
 
     if (hasPrevSub && !retryAllowedByServer) {

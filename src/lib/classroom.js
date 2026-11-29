@@ -15,7 +15,7 @@ import {
 import { scoreExam, scoreQuestion, isAnswered, qType } from './examScoring.js';
 import { getSubjectExamProfile } from './subjects.js';
 import { stripUndefined } from './examSubmit.js';
-import { serverNow } from './serverClock.js';
+import { serverNow, clockSynced, syncServerClock } from './serverClock.js';
 import {
   stripAnswerKeys,
   extractAnswerKey,
@@ -893,6 +893,13 @@ export async function getExamByToken(token) {
     if (snap.empty) return null;
     const d = snap.docs[0];
     const exam = { id: d.id, ...d.data() };
+
+    if (!clockSynced() && typeof window !== 'undefined') {
+      await Promise.race([
+        syncServerClock().catch(() => 0),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+    }
 
     const now = serverNow();
     let status = 'ok';

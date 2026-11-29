@@ -941,7 +941,7 @@ export default function ExamJoin({ token, onExit }) {
         autoSubmitted: !!opts.auto,
         violationCount: opts.violationCount || 0,
         cameraStatus: opts.cameraStatus || 'off',
-        isRetry: !!prevSubmission,
+        isRetry: !!(prevSubmission || (retryPermit?.canRetry && retryPermit?.source !== 'first-time' && retryPermit?.source !== 'error-fallback')),
         permitId: retryPermit?.permit?.id || null,
         sessionId: sessionId || session?.id || null,
       },
@@ -1045,7 +1045,14 @@ export default function ExamJoin({ token, onExit }) {
       if (res.ok) {
         setResult((prev) => ({
           ...prev,
+          ...res,
           id: res.id,
+          score: res.score ?? prev?.score ?? null,
+          correct: res.correct ?? prev?.correct ?? 0,
+          total: res.total ?? prev?.total ?? exam?.questions?.length ?? 0,
+          totalPoints: res.totalPoints ?? prev?.totalPoints ?? exam?.totalPoints ?? 10,
+          detail: Array.isArray(res.detail) && res.detail.length > 0 ? res.detail : (prev?.detail || []),
+          timeSpent: res.timeSpent ?? prev?.timeSpent ?? 0,
           saveError: null,
           queued: false,
         }));
@@ -2117,17 +2124,38 @@ export default function ExamJoin({ token, onExit }) {
     );
   }
 
-  if (exam.status && exam.status !== 'ok') {
+  const hasApprovedRetry = Boolean(
+    retryPermit?.canRetry
+    && retryPermit.source !== 'first-time'
+    && retryPermit.source !== 'error-fallback',
+  );
+  const canBypassClosed = Boolean(
+    exam.status === 'closed'
+    && (session?.status === 'live' || hasApprovedRetry || stage === 'result'),
+  );
+
+  if (exam.status && exam.status !== 'ok' && !canBypassClosed) {
     const isNotOpen = exam.status === 'not-open';
+    const fmtExamTs = (v) => {
+      if (!v) return '';
+      const ms = typeof v?.toMillis === 'function'
+        ? v.toMillis()
+        : typeof v?.seconds === 'number'
+          ? v.seconds * 1000
+          : new Date(v).getTime();
+      return Number.isFinite(ms) && ms > 0 ? new Date(ms).toLocaleString('vi-VN') : '';
+    };
+    const opensStr = fmtExamTs(exam.opensAt);
+    const closesStr = fmtExamTs(exam.closesAt);
     return (
       <div className="ej-notfound">
         <IcoClock size={56} />
         <h2>{isNotOpen ? 'Đề chưa mở' : 'Đề đã đóng'}</h2>
         <p>
-          {isNotOpen && exam.opensAt
-            ? `Mở lúc ${new Date(exam.opensAt).toLocaleString('vi-VN')}`
-            : exam.closesAt
-              ? `Đã đóng lúc ${new Date(exam.closesAt).toLocaleString('vi-VN')}`
+          {isNotOpen && opensStr
+            ? `Mở lúc ${opensStr}`
+            : closesStr
+              ? `Đã đóng lúc ${closesStr}`
               : 'Đề hiện không nhận bài.'}
         </p>
         <button className="td-btn primary" onClick={onExit} type="button">Về trang chủ</button>
@@ -2362,7 +2390,7 @@ export default function ExamJoin({ token, onExit }) {
     };
     return (
       <>
-        {retryPermit?.canRetry && (
+        {prevSubmission && hasApprovedRetry && !result?.saveError && (
           <div style={{ position: 'sticky', top: 0, zIndex: 201, background: '#ecfdf5', color: '#065f46', padding: '.7rem 1.2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', borderBottom: '1px solid #10b981', boxShadow: '0 2px 8px rgba(16,185,129,0.15)' }}>
             <span><b>Thông báo:</b> Bạn đã được giáo viên duyệt cho phép thi lại bài này.</span>
             <button

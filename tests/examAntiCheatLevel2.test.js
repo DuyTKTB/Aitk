@@ -129,6 +129,24 @@ describe('Exam Anti-Cheat Level 2 — Server-Side Validation & Authority', () =>
     expect(res.overdueSeconds).toBeGreaterThan(500);
   });
 
+  it('validateExamWindow allows approved retry or legitimate attempt started before closesAt instead of losing work', () => {
+    const retryRes = validateExamWindow({
+      exam: { active: true, duration: 45, closesAt: now - 180 * 60000 },
+      nowMs: now,
+      retryApproved: true,
+    });
+    expect(retryRes.ok).toBe(true);
+
+    const startedBeforeCloseRes = validateExamWindow({
+      exam: { active: true, duration: 45, closesAt: now - 60 * 60000 },
+      attempt: { startedAt: now - 65 * 60000 },
+      nowMs: now,
+    });
+    expect(startedBeforeCloseRes.ok).toBe(true);
+    expect(startedBeforeCloseRes.overdue).toBe(true);
+    expect(startedBeforeCloseRes.overdueSeconds).toBeGreaterThan(0);
+  });
+
   it('computeAuthoritativeViolations prevents client spoofing violationCount down to 0', () => {
     const v = computeAuthoritativeViolations({
       clientViolationCount: 0,
