@@ -43,7 +43,7 @@ export default function ChapterSheet({
   const [tab, setTab] = useState(initialMode ? 'practice' : 'overview');
   const [practice, setPractice] = useState(!!initialMode);
   const [mode, setMode] = useState(initialMode === 'review' ? 'review' : 'fresh');
-  const [size, setSize] = useState(8);
+  const [size, setSize] = useState(10);
   const [diffLevel, setDiffLevel] = useState('all');
   const [flash, setFlash] = useState(false);
   const [flashQids, setFlashQids] = useState(null);   // null = thẻ mới · mảng = thẻ đến hạn của chương
@@ -623,7 +623,7 @@ export default function ChapterSheet({
                   </div>
 
                   <div className="rm-size" role="group" aria-label="Số câu mỗi phiên">
-                    {[5, 8, 12].map((n) => (
+                    {[5, 10, 15, 20].map((n) => (
                       <button
                         key={n}
                         type="button"
@@ -708,7 +708,7 @@ export default function ChapterSheet({
                   (chưa nhớ / nhớ một phần / nhớ tốt) để hệ thống hẹn ngày ôn lại.
                 </p>
                 <div className="rm-size" role="group" aria-label="Số thẻ mỗi phiên">
-                  {[5, 8, 12].map((n) => (
+                  {[5, 10, 15, 20].map((n) => (
                     <button
                       key={n}
                       type="button"

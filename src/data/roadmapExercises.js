@@ -15,6 +15,10 @@
    ============================================================ */
 
 import { EXPANSION_BANK, EXPANSION_SKILL_TAGS } from './roadmapExercisesExpansion.js';
+import { ROADMAP_EXPANSION_CHEM_10_11 } from './roadmapExpansionChem1011.js';
+import { ROADMAP_EXPANSION_CHEM_12 } from './roadmapExpansionChem12.js';
+import { ROADMAP_EXPANSION_PHYS } from './roadmapExpansionPhys.js';
+import { ROADMAP_EXPANSION_BIO } from './roadmapExpansionBio.js';
 
 export const LEVEL_META = {
   nb: { label: 'Nhận biết', short: 'NB', tone: 'ok' },
@@ -957,7 +961,7 @@ const BANK = {
       ['th', 'Một quần thể ngẫu phối ở trạng thái cân bằng có 16% cá thể mang kiểu hình lặn (aa). Tần số cá thể có kiểu gen dị hợp (Aa) trong quần thể là', ['48%', '32%', '42%', '24%'], '$q^2 = 0{,}16 \\implies q(a) = 0{,}4 \\implies p(A) = 0{,}6$. Tỉ lệ kiểu gen dị hợp $2pq = 2 \\times 0{,}6 \\times 0{,}4 = 0{,}48 = 48\\%$.'],
       ['th', 'Quần thể nào sau đây ở trạng thái cân bằng di truyền?', ['0,25 AA : 0,50 Aa : 0,25 aa', '0,4 AA : 0,2 Aa : 0,4 aa', '0,6 AA : 0,2 Aa : 0,2 aa', '0,3 AA : 0,5 Aa : 0,2 aa'], 'Kiểm tra: $\\sqrt{0{,}25} = 0{,}5$, $2 \\times 0{,}5 \\times 0{,}5 = 0{,}50$ thỏa mãn cân bằng Hardy - Weinberg.'],
       ['vd', 'Một quần thể thực vật tự thụ phấn ban đầu ($P$) có 100% cá thể mang kiểu gen Aa. Sau 3 thế hệ tự thụ phấn ($F_3$), tỉ lệ kiểu gen dị hợp tử Aa là', ['12,5%', '25%', '6,25%', '37,5%'], 'Tỉ lệ dị hợp qua $n$ thế hệ tự phối: $\\frac{1}{2^n} = \\frac{1}{2^3} = \\frac{1}{8} = 12{,}5\\%$.'],
-      ['vd', 'Ở người, bệnh bạch tạng do allele lặn a trên NST thường quy định. Trong một quần thể cân bằng di truyền, tỉ lệ người bị bệnh bạch tạng là 1/10000. Một cặp vợ chồng bình thường trong quần thể này, xác suất sinh đứa con đầu lòng bị bạch tạng là xấp xỉ', ['1/404', '1/100', '1/200', '1/40000'], '$q^2 = 1/10000 \\implies q = 0{,}01 \\implies p = 0{,}99$. Người bình thường có xác suất mang gen bệnh $Aa = \\frac{2pq}{p^2 + 2pq} = \\frac{2 \\times 0{,}01}{0{,}99 + 0{,}02} \\approx \\frac{2}{101}$. Xác suất sinh con bệnh: $(\\frac{2}{101}) \\times (\\frac{2}{101}) \\times \\frac{1}{4} = \\frac{1}{101^2} \\approx \\frac{1}{10201} \\approx 1/404$ (nếu 1 người là bố/mẹ) hoặc $1/404$.'],
+      ['vd', 'Ở người, bệnh bạch tạng do allele lặn a trên NST thường quy định. Trong một quần thể cân bằng di truyền, tỉ lệ người bị bệnh bạch tạng là 1/10000. Một cặp vợ chồng đều bình thường trong quần thể này, xác suất sinh đứa con đầu lòng bị bạch tạng là', ['1/10201', '1/404', '1/200', '1/40000'], '$q^2 = 1/10000 \\implies q = 0{,}01 \\implies p = 0{,}99$. Xác suất một người bình thường có kiểu gen dị hợp $Aa$ là $\\frac{2pq}{p^2 + 2pq} = \\frac{2q}{1 + q} = \\frac{2}{101}$. Xác suất cả hai vợ chồng đều dị hợp và sinh con $aa$: $\\frac{2}{101} \\times \\frac{2}{101} \\times \\frac{1}{4} = \\frac{1}{101^2} = \\frac{1}{10201}$.'],
     ],
   },
 
@@ -986,6 +990,22 @@ const BANK = {
   },
   ...EXPANSION_BANK,
 };
+
+const SUPER_EXPANSION_QS = {
+  ...ROADMAP_EXPANSION_CHEM_10_11,
+  ...ROADMAP_EXPANSION_CHEM_12,
+  ...ROADMAP_EXPANSION_PHYS,
+  ...ROADMAP_EXPANSION_BIO,
+};
+
+Object.entries(SUPER_EXPANSION_QS).forEach(([topicId, extraQs]) => {
+  if (BANK[topicId] && Array.isArray(extraQs) && extraQs.length > 0) {
+    BANK[topicId] = {
+      ...BANK[topicId],
+      qs: [...BANK[topicId].qs, ...extraQs],
+    };
+  }
+});
 
 /* ============================================================
    API
