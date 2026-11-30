@@ -1,23 +1,69 @@
 /**
- * api/zalo-bot.js — Vercel Serverless Webhook cho Bot Zalo Độc Lập (Zalo Bot Platform)
- * -----------------------------------------------------------------------------------
+ * api/zalo-bot.js — Vercel Serverless Webhook v2.0 cho Bot Zalo Độc Lập (Zalo Bot Platform)
+ * -----------------------------------------------------------------------------------------
  * Cho phép Bot Zalo độc lập (tạo từ https://bot.zaloplatforms.com) chạy tự động 24/7
- * kể cả khi tắt máy tính cá nhân.
+ * kể cả khi tắt máy tính cá nhân, trang bị:
+ *  - RAG truy xuất tri thức ELEC AI chuẩn xác từ mã nguồn (18 tài liệu chuyên sâu)
+ *  - Bộ nhớ hội thoại đa lượt theo phiên chat (Multi-turn Memory)
+ *  - Chống trả lời trùng khi Zalo retry webhook (Message Deduplication) + Cooldown chống spam
+ *  - Hiệu ứng "đang nhập..." (sendChatAction: typing) trước khi AI phản hồi
+ *  - Xử lý cả tin nhắn kèm ảnh biên lai / ảnh lỗi
+ *  - Custom Metrics (@vercel/functions) theo dõi hiệu năng & tỷ lệ phản hồi
  *
  * Biến môi trường trên Vercel:
  *  - ZALO_BOT_TOKEN      : Token Bot từ Zalo Bot Creator (dạng 123456789:secret)
  *  - ZALO_WEBHOOK_SECRET : (Tùy chọn) Chuỗi bí mật khớp với secret_token khi gọi setWebhook
  */
 
+import { metric } from '@vercel/functions';
 import {
   DEFAULT_FAQ_RULES,
+  KNOWLEDGE_DOCS,
   TARGET_ZALO_GROUP_URL,
+  clearConversationHistory,
   decideBotReply,
   extractZaloBotUpdate,
   getAiKeyStats,
   getZaloBotEnvConfig,
+  searchKnowledgeBase,
   sendZaloBotMessage,
+  sendZaloTypingAction,
 } from '../scripts/zalo-bot/knowledge.mjs';
+
+const DEDUP_TTL_MS = 5 * 60 * 1000;
+const DEDUP_MAX_SIZE = 400;
+const processedWebhookMsgs = new Map();
+const userBurstCooldown = new Map();
+const WEBHOOK_COOLDOWN_MS = 3500;
+
+function markWebhookMessageOnce(messageId) {
+  if (!messageId) return true;
+  const now = Date.now();
+  for (const [id, ts] of processedWebhookMsgs.entries()) {
+    if (now - ts > DEDUP_TTL_MS) processedWebhookMsgs.delete(id);
+  }
+  if (processedWebhookMsgs.has(messageId)) return false;
+  processedWebhookMsgs.set(messageId, now);
+  while (processedWebhookMsgs.size > DEDUP_MAX_SIZE) {
+    const oldest = processedWebhookMsgs.keys().next().value;
+    if (!oldest) break;
+    processedWebhookMsgs.delete(oldest);
+  }
+  return true;
+}
+
+function isWithinBurstCooldown(key) {
+  if (!key) return false;
+  const now = Date.now();
+  const prev = userBurstCooldown.get(key) || 0;
+  if (now - prev < WEBHOOK_COOLDOWN_MS) return true;
+  userBurstCooldown.set(key, now);
+  if (userBurstCooldown.size > 400) {
+    const oldest = userBurstCooldown.keys().next().value;
+    if (oldest) userBurstCooldown.delete(oldest);
+  }
+  return false;
+}
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -30,10 +76,13 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     res.status(200).json({
       ok: true,
+      version: '2.0',
       service: 'ELEC AI Zalo Bot Webhook',
       hasBotToken: Boolean(botToken),
       hasWebhookSecret: Boolean(webhookSecret),
       targetGroupUrl: TARGET_ZALO_GROUP_URL,
+      knowledgeDocsCount: KNOWLEDGE_DOCS.length,
+      faqRulesCount: DEFAULT_FAQ_RULES.length,
       aiKeys: getAiKeyStats(),
     });
     return;
@@ -54,15 +103,44 @@ export default async function handler(req, res) {
     }
   }
 
+  if (body?.action === 'search-kb') {
+    const q = String(body.query || body.q || '').trim();
+    const hits = searchKnowledgeBase(q, { limit: Number(body.limit) || 5, minScore: 1.5 });
+    res.status(200).json({
+      ok: true,
+      query: q,
+      totalDocs: KNOWLEDGE_DOCS.length,
+      results: hits.map((h) => ({
+        id: h.doc.id,
+        title: h.doc.title,
+        category: h.doc.category,
+        command: h.doc.command || '',
+        score: h.score,
+        matchedTriggers: h.matchedTriggers,
+        summary: h.doc.summary,
+      })),
+    });
+    return;
+  }
+
   if (body?.action === 'simulate') {
+    const startedAt = performance.now();
     const text = String(body.text || '').trim();
     const senderName = String(body.senderName || 'Thầy/Cô Demo').trim();
+    const sessionKey = String(body.sessionKey || 'webhook-sim').trim();
+    if (body.resetHistory) {
+      clearConversationHistory(sessionKey);
+    }
     try {
       const decision = await decideBotReply({
         text,
         senderName,
-        isMentioned: Boolean(body.isMentioned),
+        isMentioned: body.isMentioned !== false,
         botDisplayName: 'Bot Elec AI',
+        sessionKey,
+        hasAttachment: Boolean(body.hasAttachment),
+        attachmentType: String(body.attachmentType || ''),
+        isGroup: Boolean(body.isGroup),
         config: {
           replyModes: {
             commands: true,
@@ -73,7 +151,11 @@ export default async function handler(req, res) {
           faqRules: DEFAULT_FAQ_RULES,
         },
       });
-      res.status(200).json({ ok: true, decision });
+      res.status(200).json({
+        ok: true,
+        latencyMs: Math.round(performance.now() - startedAt),
+        decision,
+      });
     } catch (err) {
       res.status(500).json({ ok: false, error: err?.message || 'Lỗi giả lập phản hồi' });
     }
@@ -85,13 +167,15 @@ export default async function handler(req, res) {
       req.headers?.['x-bot-api-secret-token'] || req.headers?.['X-Bot-Api-Secret-Token'] || '',
     ).trim();
     if (incomingSecret !== webhookSecret) {
+      metric('zalo_bot.webhook.handled', 1, { outcome: 'forbidden', mode: 'none' });
       res.status(403).json({ ok: false, error: 'Invalid webhook secret token' });
       return;
     }
   }
 
+  const startedAt = performance.now();
   const update = extractZaloBotUpdate(body);
-  if (!update || !update.chatId || !update.text || update.isBotSender) {
+  if (!update || !update.chatId || (!update.text && !update.hasAttachment) || update.isBotSender) {
     res.status(200).json({ ok: true, ignored: true, reason: 'non-text-or-empty-update' });
     return;
   }
@@ -101,7 +185,14 @@ export default async function handler(req, res) {
     return;
   }
 
+  if (!markWebhookMessageOnce(update.messageId)) {
+    metric('zalo_bot.webhook.handled', 1, { outcome: 'duplicate', mode: 'none' });
+    res.status(200).json({ ok: true, ignored: true, reason: 'duplicate-message-id' });
+    return;
+  }
+
   if (!botToken) {
+    metric('zalo_bot.webhook.handled', 1, { outcome: 'misconfigured', mode: 'none' });
     res.status(503).json({
       ok: false,
       error: 'Chưa cấu hình ZALO_BOT_TOKEN trong biến môi trường máy chủ',
@@ -109,13 +200,36 @@ export default async function handler(req, res) {
     return;
   }
 
+  const trimmedCmd = update.text.trim().toLowerCase();
+  if (trimmedCmd === '!idnhom' || trimmedCmd === '/idnhom') {
+    await sendZaloBotMessage(
+      botToken,
+      update.chatId,
+      `🆔 Chat ID hiện tại: ${update.chatId}\n📌 Loại hội thoại: ${update.isGroup ? 'Nhóm chat' : 'Nhắn riêng 1-1'}\n☁️ Chế độ chạy: Webhook 24/7 (Vercel · v2.0 RAG)`,
+    );
+    metric('zalo_bot.webhook.handled', 1, { outcome: 'replied', mode: 'command' });
+    metric('zalo_bot.webhook.duration_ms', Math.round(performance.now() - startedAt), { outcome: 'replied' });
+    res.status(200).json({ ok: true, replied: true, mode: 'command', reason: 'command:!idnhom', chatId: update.chatId });
+    return;
+  }
+
+  const sessionKey = `${update.chatId}:${update.senderId || update.senderName}`;
+  const isCommand = /^[!/]/.test(update.text.trim());
+
   try {
+    // Gửi hiệu ứng "đang nhập..." trước khi chạy RAG/AI
+    void sendZaloTypingAction(botToken, update.chatId);
+
     const decision = await decideBotReply({
       text: update.text,
       senderName: update.senderName,
       // Trên Zalo Bot Platform, trong nhóm Bot chỉ nhận tin khi được @tag hoặc Reply nên isMentioned = true
       isMentioned: true,
       botDisplayName: 'Bot Elec AI',
+      sessionKey,
+      hasAttachment: update.hasAttachment,
+      attachmentType: update.attachmentType,
+      isGroup: update.isGroup,
       config: {
         replyModes: {
           commands: true,
@@ -128,19 +242,48 @@ export default async function handler(req, res) {
     });
 
     if (decision.shouldReply && decision.reply) {
+      if (!isCommand && !decision.notifyAdmin && isWithinBurstCooldown(sessionKey)) {
+        metric('zalo_bot.webhook.handled', 1, { outcome: 'cooldown', mode: decision.mode || 'none' });
+        res.status(200).json({
+          ok: true,
+          replied: false,
+          ignored: true,
+          reason: 'burst-cooldown',
+          chatId: update.chatId,
+        });
+        return;
+      }
+
       await sendZaloBotMessage(botToken, update.chatId, decision.reply);
+      metric('zalo_bot.webhook.handled', 1, {
+        outcome: 'replied',
+        mode: decision.mode || 'unknown',
+        provider: decision.provider || 'local',
+      });
+    } else {
+      metric('zalo_bot.webhook.handled', 1, { outcome: 'ignored', mode: 'none' });
     }
+
+    metric('zalo_bot.webhook.duration_ms', Math.round(performance.now() - startedAt), {
+      outcome: decision.shouldReply ? 'replied' : 'ignored',
+    });
 
     res.status(200).json({
       ok: true,
       replied: Boolean(decision.shouldReply && decision.reply),
       mode: decision.mode,
       reason: decision.reason,
+      provider: decision.provider || null,
+      model: decision.model || null,
+      matchedDocs: decision.matchedDocs || [],
       notifyAdmin: Boolean(decision.notifyAdmin),
+      escalationType: decision.escalationType || null,
       chatId: update.chatId,
       chatType: update.chatType,
     });
   } catch (err) {
+    metric('zalo_bot.webhook.handled', 1, { outcome: 'error', mode: 'none' });
+    metric('zalo_bot.webhook.duration_ms', Math.round(performance.now() - startedAt), { outcome: 'error' });
     res.status(500).json({
       ok: false,
       error: err?.message || 'Lỗi xử lý webhook Zalo Bot',

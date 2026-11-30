@@ -414,11 +414,12 @@
   <div class="container">
     <div class="topbar">
       <div class="brand">
-        <h1>🤖 ELEC AI — Bot Zalo Độc Lập (Zalo Bot Platform · Bot Token)</h1>
-        <p>Bot chạy riêng biệt qua Bot Token chính thức — không dùng tài khoản Zalo cá nhân, không cần tài khoản OA Doanh nghiệp</p>
+        <h1>🤖 ELEC AI — Bot Zalo Độc Lập v2.0 (RAG Tri Thức &amp; Đa Lượt)</h1>
+        <p>Bot chạy độc lập qua Bot Token chính thức · RAG 18 tài liệu chuẩn mã nguồn · Nhớ hội thoại đa lượt · Tự phân loại FAQ/AI</p>
       </div>
       <div class="topbar-actions">
         <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">Đang tải...</span></span>
+        <span class="pill" id="kbPill">📚 Tri thức: 18 tài liệu</span>
         <span class="pill" id="aiKeyPill">🧠 AI Keys: ...</span>
         <button class="btn btn-sm" id="themeBtn" type="button">☀️ Đổi giao diện</button>
       </div>
@@ -581,18 +582,23 @@
         </div>
 
         <div class="card">
-          <h2>4. Test Thử Phản Hồi Bot (Simulator)</h2>
-          <p class="muted" style="margin-top:0;">Thử ngay cách Bot phản hồi khi khách @tag Bot hoặc nhắn tin trực tiếp:</p>
+          <h2>
+            <span>4. Test Thử Phản Hồi Bot (Simulator Đa Lượt)</span>
+            <button class="btn btn-sm" id="btnResetSim" type="button">🔄 Xóa nhớ chat</button>
+          </h2>
+          <p class="muted" style="margin-top:0;">Thử ngay RAG tri thức, lệnh nhanh và hỏi nối tiếp nhiều lượt như trên Zalo thật:</p>
           <div class="chips" id="quickChips">
-            <button class="chip" type="button" data-q="@Trợ lý ELEC AI !menu">@Tag !menu</button>
-            <button class="chip" type="button" data-q="@Trợ lý ELEC AI cách trộn đề file word">@Tag Trộn đề Word</button>
-            <button class="chip" type="button" data-q="@Trợ lý ELEC AI giá gói giáo viên VIP bao nhiêu?">@Tag Giá GV VIP</button>
-            <button class="chip" type="button" data-q="@Trợ lý ELEC AI mình đã chuyển khoản 999k duyệt giúp mình">@Tag Đã chuyển khoản</button>
-            <button class="chip" type="button" data-q="@Trợ lý ELEC AI /ai cách giao đề phụ đạo cho học sinh dưới 5.0">@Tag /ai Phụ đạo</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI làm sao tắt tính năng duyệt thành viên vào lớp?">Tắt duyệt lớp</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI !menu">!menu</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI tại sao nhập file word trộn đề bị lỗi công thức?">Lỗi Word (AI sâu)</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI !proctor">!proctor</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI !credit">!credit</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI giá gói giáo viên VIP bao nhiêu?">Giá GV VIP</button>
+            <button class="chip" type="button" data-q="@Bot Elec AI mình vừa chuyển khoản 999k duyệt giúp">Đã CK 999k</button>
             <button class="chip" type="button" data-q="Chào buổi sáng mọi người">Tin tán gẫu</button>
           </div>
           <div class="row-actions">
-            <input type="text" id="simInput" placeholder="Nhập câu hỏi giả lập..." style="flex:1;" />
+            <input type="text" id="simInput" placeholder="Nhập câu hỏi giả lập (hỗ trợ hỏi nối tiếp nhiều lượt)..." style="flex:1;" />
             <button class="btn btn-primary" id="btnSimulate" type="button">Gửi Test</button>
           </div>
           <div class="sim-output" id="simOutput">Kết quả test sẽ hiển thị tại đây...</div>
@@ -635,8 +641,9 @@
     <!-- PHẦN DƯỚI: QUẢN LÝ LỜI CHÀO & KỊCH BẢN FAQ -->
     <div class="card" style="margin-top:16px;">
       <h2>
-        <span>8. Tùy chỉnh Bộ Từ khóa FAQ & Tin nhắn Mẫu</span>
+        <span>8. Tùy chỉnh Bộ Từ khóa FAQ &amp; Tin nhắn Mẫu</span>
         <div class="row-actions">
+          <button class="btn btn-sm" id="btnResetFaq" type="button">↺ Khôi phục FAQ v2.0</button>
           <button class="btn btn-sm" id="btnAddFaq" type="button">+ Thêm kịch bản FAQ</button>
           <button class="btn btn-primary btn-sm" id="btnSaveFaq" type="button">💾 Lưu Kịch Bản FAQ</button>
         </div>
@@ -648,6 +655,19 @@
       </div>
 
       <div class="faq-grid" id="faqGrid"></div>
+    </div>
+
+    <!-- PHẦN 9: KHO TRI THỨC RAG CHUẨN MÃ NGUỒN -->
+    <div class="card" style="margin-top:16px;">
+      <h2>
+        <span>9. Kho Tri Thức Chuẩn ELEC AI (RAG Grounding)</span>
+        <div class="row-actions">
+          <input type="text" id="kbSearchInput" placeholder="Thử truy xuất RAG (VD: duyệt thành viên, omr, credit, gvbm...)" style="width:320px;" />
+          <button class="btn btn-primary btn-sm" id="btnKbSearch" type="button">🔎 Truy xuất thử</button>
+        </div>
+      </h2>
+      <p class="muted" style="margin-top:0;">Mọi câu hỏi AI đều tự động truy xuất top-3 tài liệu chuẩn dưới đây để không bịa tên tab/nút bấm:</p>
+      <div class="faq-grid" id="kbGrid"><div class="muted">Đang tải kho tri thức...</div></div>
     </div>
   </div>
 
@@ -817,6 +837,9 @@
 
       const k = data.aiKeys || {};
       document.getElementById('aiKeyPill').textContent = `🧠 AI Keys: Gemini(${k.gemini || 0}) · Groq(${k.groq || 0}) · Agnes(${k.agnes || 0})`;
+      if (data.knowledgeCount) {
+        document.getElementById('kbPill').textContent = `📚 Tri thức: ${data.knowledgeCount} tài liệu`;
+      }
 
       const chats = data.detectedChats || data.detectedGroups || [];
       const unresolved = (data.adminAlerts || []).filter((a) => !a.resolved).length;
@@ -1024,6 +1047,28 @@
     document.getElementById('btnSaveSettings').addEventListener('click', saveAllConfig);
     document.getElementById('btnSaveFaq').addEventListener('click', saveAllConfig);
 
+    document.getElementById('btnResetFaq').addEventListener('click', async () => {
+      if (!confirm('Khôi phục bộ FAQ & Tin nhắn mẫu về bản chuẩn v2.0 mới nhất?')) return;
+      try {
+        const res = await apiPost('/api/reset-faq', {});
+        applyConfigToForm(res.config);
+        showToast('Đã khôi phục bộ FAQ v2.0 thành công!');
+        await fetchStatus();
+      } catch (err) {
+        showToast('Lỗi khôi phục FAQ: ' + err.message);
+      }
+    });
+
+    document.getElementById('btnResetSim').addEventListener('click', async () => {
+      try {
+        await apiPost('/api/simulate/reset', {});
+        document.getElementById('simOutput').textContent = '🔄 Đã xóa trí nhớ hội thoại giả lập. Bạn có thể bắt đầu cuộc trò chuyện mới.';
+        showToast('Đã làm mới phiên chat Simulator!');
+      } catch (err) {
+        showToast('Lỗi: ' + err.message);
+      }
+    });
+
     document.getElementById('btnAddFaq').addEventListener('click', () => {
       const list = collectFaqFromDom();
       list.push({
@@ -1042,16 +1087,18 @@
       const out = document.getElementById('simOutput');
       const text = input.value.trim();
       if (!text) return;
-      out.textContent = 'Đang xử lý...';
+      out.textContent = 'Đang truy xuất RAG & xử lý...';
       try {
         const res = await apiPost('/api/simulate', { text, senderName: 'Thầy/Cô Demo' });
         const d = res.decision;
         if (!d.shouldReply) {
           out.textContent = `⏸️ Bot BỎ QUA tin nhắn này (Lý do: ${d.reason}) — tránh làm phiền khi nhóm đang trò chuyện thông thường.`;
         } else {
+          const kbInfo = d.matchedDocs?.length ? ` · KB: ${d.matchedDocs.join(', ')}` : '';
+          const timeInfo = typeof res.latencyMs === 'number' ? ` · ${res.latencyMs}ms` : '';
           out.textContent =
-            `✅ Bot SẼ TRẢ LỜI [${d.mode.toUpperCase()} · ${d.reason}${d.provider ? ` · ${d.provider}/${d.model}` : ''}]` +
-            `${d.notifyAdmin ? ' 🔔 (+ Đã tạo cảnh báo Admin duyệt VIP!)' : ''}\n\n` +
+            `✅ Bot SẼ TRẢ LỜI [${d.mode.toUpperCase()} · ${d.reason}${d.provider ? ` · ${d.provider}/${d.model}` : ''}${kbInfo}${timeInfo}]` +
+            `${d.notifyAdmin ? ` 🔔 (+ Báo Admin${d.escalationType ? `: ${d.escalationType}` : ''})` : ''}\n\n` +
             d.reply;
         }
         await fetchStatus();
@@ -1059,6 +1106,39 @@
         out.textContent = 'Lỗi test: ' + err.message;
       }
     }
+
+    async function loadKnowledgeDocs(query = '') {
+      const grid = document.getElementById('kbGrid');
+      try {
+        const url = query ? `/api/knowledge?q=${encodeURIComponent(query)}` : '/api/knowledge';
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+        const docs = data.docs || [];
+        if (!docs.length) {
+          grid.innerHTML = `<div class="muted">Không tìm thấy tài liệu nào khớp với "${esc(query)}".</div>`;
+          return;
+        }
+        grid.innerHTML = docs.map((d) => `
+          <div class="faq-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <strong style="font-size:0.86rem;">${esc(d.title)}</strong>
+              <span class="pill" style="font-size:0.7rem;padding:2px 8px;">${esc(d.command || d.category)}${d.score ? ` · ${d.score}` : ''}</span>
+            </div>
+            <div class="muted" style="font-size:0.78rem;margin-bottom:6px;">${esc(d.summary)}</div>
+            <div style="font-size:0.75rem;color:var(--accent);">ID: <code>${esc(d.id)}</code>${d.matchedTriggers?.length ? ` · Khớp: ${esc(d.matchedTriggers.join(', '))}` : ''}</div>
+          </div>
+        `).join('');
+      } catch (err) {
+        grid.innerHTML = `<div class="muted">Lỗi tải kho tri thức: ${esc(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('btnKbSearch').addEventListener('click', () => {
+      loadKnowledgeDocs(document.getElementById('kbSearchInput').value.trim());
+    });
+    document.getElementById('kbSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadKnowledgeDocs(e.target.value.trim());
+    });
 
     document.getElementById('btnSimulate').addEventListener('click', runSimulator);
     document.getElementById('simInput').addEventListener('keydown', (e) => {
@@ -1085,6 +1165,7 @@
     });
 
     fetchStatus();
+    loadKnowledgeDocs();
     setInterval(fetchStatus, 2000);
   </script>
 </body>

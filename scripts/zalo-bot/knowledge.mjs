@@ -1,66 +1,83 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  ADMIN_FACEBOOK_URL,
+  BANK_INFO,
+  KNOWLEDGE_DOCS,
+  OFFICIAL_VIDEOS,
+  OFFICIAL_WEBSITE_URL,
+  OFFICIAL_YOUTUBE_CHANNEL_URL,
+  PRICING_CATALOG,
+  TARGET_ZALO_GROUP_URL,
+  formatKnowledgeDocForZalo,
+  formatRetrievedContextForPrompt,
+  getKnowledgeDocById,
+  normalizeForSearch,
+  searchKnowledgeBase,
+} from './knowledgeBase.mjs';
+
+export {
+  ADMIN_FACEBOOK_URL,
+  BANK_INFO,
+  KNOWLEDGE_DOCS,
+  OFFICIAL_VIDEOS,
+  OFFICIAL_WEBSITE_URL,
+  OFFICIAL_YOUTUBE_CHANNEL_URL,
+  PRICING_CATALOG,
+  TARGET_ZALO_GROUP_URL,
+  formatKnowledgeDocForZalo,
+  formatRetrievedContextForPrompt,
+  getKnowledgeDocById,
+  searchKnowledgeBase,
+};
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
-export const TARGET_ZALO_GROUP_URL = 'https://zalo.me/g/xbmme5srjzwbuvasu25u';
-export const OFFICIAL_YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ELECAI-idvn';
-
-export const OFFICIAL_VIDEOS = {
-  tronDeWord: {
-    title: 'Cách Trộn Đề Thi Từ File Word Chuẩn 3 Phần GDPT 2018 & Xuất ZIP In A4 Trong 1 Phút',
-    url: 'https://www.youtube.com/watch?v=ng6c7RdvLqw',
-  },
-  aiTaoDe: {
-    title: 'AI Tạo Đề Thi 3 Phần Chuẩn THPT 2025 & Giao Đề Ôn Phụ Đạo Cho Học Sinh Dưới 5.0',
-    url: 'https://www.youtube.com/watch?v=nzSoVddOf9s',
-  },
-};
-
-export const BANK_INFO = {
-  bankName: 'MBBANK (Ngân hàng Quân Đội)',
-  accountNo: '999988882010',
-  accountName: 'NGUYEN THE DUY',
-  teacherPrefix: 'ELECAI PRO',
-  studentPrefix: 'ELECAI VIP',
-};
-
-export const PRICING_CATALOG = {
-  teacher: [
-    { id: 'gv-12m', label: '1 năm', price: '999.000đ', note: 'Trọn năm học, tặng 800 Credit AI' },
-  ],
-  student: [
-    { id: 'hs-12m', label: '1 năm', price: '299.000đ', note: 'Trọn năm học, tặng 700 Credit AI' },
-  ],
-  creditTopUpMinVnd: 10000,
-};
-
 export const DEFAULT_WELCOME_TEMPLATE = [
   'Chào mừng Thầy/Cô {name} đã tham gia Nhóm Giáo Viên ELEC AI! 👋',
   '',
-  'Em là Trợ lý Hỗ trợ ELEC AI. Thầy/Cô có thể gõ !menu để xem nhanh hướng dẫn hoặc hỏi trực tiếp trong nhóm về:',
-  '• Trộn đề Word 3 phần GDPT 2018 & Xuất ZIP A4: ' + OFFICIAL_VIDEOS.tronDeWord.url,
-  '• AI Tạo đề THPT 2025 & Giao đề phụ đạo HS dưới 5.0: ' + OFFICIAL_VIDEOS.aiTaoDe.url,
-  '• Chấm phiếu OMR A4 & Bảng giá Gói Giáo Viên VIP (!gia)',
+  'Em là Trợ lý ELEC AI (https://www.elecai.id.vn). Thầy/Cô có thể gõ !menu để xem toàn bộ lệnh hỗ trợ nhanh hoặc @tag em kèm bất kỳ câu hỏi nào về:',
+  '• Quản lý lớp học, tắt/bật duyệt thành viên (!duyet), tạo lớp & mã QR (!lop), liên kết GVBM (!gvbm)',
+  '• Trộn đề Word 3 phần GDPT 2018 & Xuất ZIP in A4 (!tronde): ' + OFFICIAL_VIDEOS.tronDeWord.url,
+  '• AI Tạo đề THPT 2025/2026 & Giao đề phụ đạo HS dưới 5.0 (!taode): ' + OFFICIAL_VIDEOS.aiTaoDe.url,
+  '• Chấm phiếu OMR A4 (!omr), Giám sát thi LIVE Proctor (!proctor), Bảng giá VIP (!gia) & Credit AI (!credit)',
   '',
-  'Chúc Thầy/Cô trải nghiệm hiệu quả cùng ELEC AI!',
+  'Chúc Thầy/Cô giảng dạy hiệu quả cùng ELEC AI!',
 ].join('\n');
 
 export const MENU_TEXT = [
-  '📌 MENU HỖ TRỢ NHANH — ELEC AI',
-  'Thầy/Cô có thể gõ các lệnh sau hoặc nhắn trực tiếp câu hỏi:',
-  '• !tronde — Hướng dẫn Trộn đề Word 3 phần & Xuất ZIP in A4',
-  '• !taode — Hướng dẫn AI Tạo đề THPT 2025 & Giao bài phụ đạo',
-  '• !omr — Hướng dẫn chấm phiếu trắc nghiệm A4 (OMR)',
-  '• !gia — Bảng giá Gói Giáo Viên VIP & Học Sinh VIP',
-  '• !stk — Thông tin chuyển khoản & kích hoạt VIP',
-  '• !video — Kênh YouTube & Video hướng dẫn chính thức',
-  '• /ai <câu hỏi> — Hỏi trực tiếp Trợ lý AI ELEC',
+  '📌 MENU HỖ TRỢ NHANH — TRỢ LÝ ELEC AI',
+  'Thầy/Cô gõ lệnh bên dưới (hoặc @tag Bot hỏi trực tiếp bằng ngôn ngữ tự nhiên):',
   '',
-  `📺 Kênh YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
+  '🏫 LỚP HỌC & KHẢO THÍ:',
+  '• !lop — Tạo lớp, nhập Excel/vnEdu, Mã lớp/QR, đổi tên/mã lớp',
+  '• !duyet — Tắt/Bật duyệt thành viên vào lớp & Duyệt tất cả',
+  '• !thilai — Duyệt đơn xin thi lại của học sinh',
+  '• !gvbm — Mời & liên kết Giáo viên Bộ môn (GVBM)',
+  '• !diem — Bảng điểm ma trận, Phổ điểm, Phân tích AI & Xuất Excel',
+  '',
+  '📝 SOẠN ĐỀ, TRỘN ĐỀ & CHẤM THI:',
+  '• !tronde — Trộn đề file Word (.docx) 3 phần & Xuất ZIP in A4',
+  '• !taode — AI Tạo đề THPT 2025/2026, Giao phụ đạo & Giáo án 5512',
+  '• !nganhang — Ngân hàng câu hỏi & Nhập/Xuất Moodle/Anki/Kahoot',
+  '• !omr — Chấm phiếu trắc nghiệm giấy A4 (OMR) bằng Camera/Ảnh',
+  '• !proctor — Giám sát phòng thi LIVE & Chế độ Siêu chặt',
+  '',
+  '💳 GÓI VIP, CREDIT & HỖ TRỢ:',
+  '• !gia — Bảng giá Free, Giáo Viên VIP (999k) & Học Sinh VIP (299k)',
+  '• !credit — Quy đổi 1đ = 1 Credit & bảng mức trừ từng tác vụ AI',
+  '• !stk — Thông tin chuyển khoản VietQR & kích hoạt Key PRO',
+  '• !hs — Hệ sinh thái công cụ cho Học sinh (Lý–Hóa–Sinh)',
+  '• !taikhoan — Đăng nhập, lỗi OTP & xem Mã định danh ELECAI',
+  '• !loi — Checklist tự sửa nhanh các lỗi thường gặp',
+  '• !video — Video hướng dẫn chính thức trên YouTube',
+  '• !tim <từ khóa> — Tra cứu nhanh hướng dẫn (VD: !tim duyệt lớp)',
+  '• /ai <câu hỏi> — Hỏi trực tiếp Trợ lý AI ELEC chuyên sâu',
+  '',
+  `🌐 Web: ${OFFICIAL_WEBSITE_URL} | 📺 YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
 ].join('\n');
 
 export const VIDEOS_TEXT = [
@@ -78,6 +95,7 @@ export const DEFAULT_FAQ_RULES = [
     title: 'Xác nhận chuyển khoản / Chờ duyệt VIP',
     enabled: true,
     notifyAdmin: true,
+    alwaysUseFaq: true,
     keywords: [
       'đã chuyển khoản',
       'vừa chuyển khoản',
@@ -90,14 +108,34 @@ export const DEFAULT_FAQ_RULES = [
       'duyệt giúp',
       'chưa được nâng cấp',
       'lỗi thanh toán',
+      'quên ghi nội dung',
+      'ck nhầm nội dung',
     ],
     reply: [
-      'Em đã ghi nhận thông tin và chuyển ngay thông báo tới Admin để kiểm tra kích hoạt cho Thầy/Cô ạ!',
-      'Để Admin duyệt nhanh nhất, Thầy/Cô vui lòng nhắn kèm trong nhóm:',
-      '1️⃣ Ảnh biên lai chuyển khoản (nếu chưa gửi)',
-      '2️⃣ Email đăng nhập hoặc Mã định danh tài khoản (ví dụ: ELECAI-XXXXXX)',
-      'Admin sẽ kiểm tra và nâng cấp trong vài phút ạ.',
+      'Dạ em đã ghi nhận thông tin và chuyển ngay cảnh báo tới Admin để kiểm tra kích hoạt cho Thầy/Cô ạ!',
+      'Để Admin duyệt nhanh nhất trong vài phút, Thầy/Cô vui lòng nhắn kèm trong nhóm:',
+      '1. Ảnh biên lai chuyển khoản (nếu chưa gửi)',
+      '2. Email đăng nhập hoặc Mã định danh tài khoản (dạng ELECAI-XXXXXX)',
+      '3. Gói đăng ký (Giáo viên VIP 999k / Học sinh VIP 299k / Nạp Credit)',
+      'Admin sẽ kiểm tra và nâng cấp ngay cho Thầy/Cô ạ!',
     ].join('\n'),
+  },
+  {
+    id: 'duyet-thanh-vien',
+    title: 'Tắt/Bật duyệt thành viên vào lớp',
+    enabled: true,
+    notifyAdmin: false,
+    keywords: [
+      'tắt duyệt thành viên',
+      'tắt tính năng duyệt',
+      'bật duyệt thành viên',
+      'duyệt thành viên vào lớp',
+      'duyệt học sinh vào lớp',
+      'học sinh vào thẳng lớp',
+      'không cần duyệt vào lớp',
+      'chờ duyệt vào lớp',
+    ],
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('classroom-approval')),
   },
   {
     id: 'tron-de-word',
@@ -107,41 +145,30 @@ export const DEFAULT_FAQ_RULES = [
     keywords: [
       'trộn đề',
       'file word',
+      'nhập word',
       'docx',
       'xuất zip',
       'in a4',
       'đảo đề',
       'đảo mã đề',
     ],
-    reply: [
-      '📄 HƯỚNG DẪN TRỘN ĐỀ WORD CHUẨN 3 PHẦN GDPT 2018:',
-      '1. Vào bảng điều khiển Giáo viên -> Chọn mục Trộn đề / Nhập file Word (.docx).',
-      '2. Tải lên đề gốc theo cấu trúc 3 phần (Trắc nghiệm nhiều lựa chọn, Đúng/Sai, Trả lời ngắn).',
-      '3. Chọn số lượng mã đề cần đảo -> Bấm Xuất trọn bộ ZIP in ấn A4 kèm bảng đáp án.',
-      `▶ Xem video hướng dẫn chi tiết (1 phút): ${OFFICIAL_VIDEOS.tronDeWord.url}`,
-    ].join('\n'),
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('exam-word-shuffle')),
   },
   {
     id: 'ai-tao-de',
-    title: 'AI Tạo đề THPT 2025 & Giao bài phụ đạo',
+    title: 'AI Tạo đề THPT 2025/2026 & Giao bài phụ đạo',
     enabled: true,
     notifyAdmin: false,
     keywords: [
-      'tạo đề',
       'ai tạo đề',
+      'tạo đề',
       'soạn đề',
-      'ma trận',
+      'ma trận đề',
       'phụ đạo',
       'dưới 5.0',
       'autoexam',
     ],
-    reply: [
-      '✨ HƯỚNG DẪN AI TẠO ĐỀ 3 PHẦN & GIAO PHỤ ĐẠO:',
-      '1. Mở AutoExam AI Studio -> Chọn môn/khối và ma trận chuẩn THPT 2025 (3 phần).',
-      '2. AI tự động sinh đề thi kèm lời giải chi tiết, có thể chỉnh sửa hoặc tách đề từ PDF/Ảnh.',
-      '3. Giao bài về lớp hoặc tự động lọc nhóm học sinh dưới 5.0 để giao đề ôn phụ đạo.',
-      `▶ Xem video hướng dẫn (1p30): ${OFFICIAL_VIDEOS.aiTaoDe.url}`,
-    ].join('\n'),
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('exam-ai-autoexam')),
   },
   {
     id: 'cham-omr',
@@ -151,22 +178,31 @@ export const DEFAULT_FAQ_RULES = [
     keywords: [
       'chấm phiếu',
       'omr',
-      'chấm điểm',
       'phiếu trả lời',
       'chấm a4',
       'quét phiếu',
+      'mẫu phiếu tô',
     ],
-    reply: [
-      '📷 HƯỚNG DẪN CHẤM PHIẾU OMR A4 TRÊN ELEC AI:',
-      '1. Tải mẫu phiếu tô đáp án A4 chuẩn 3 phần ngay trong mục Chấm OMR.',
-      '2. Dùng camera điện thoại/máy tính hoặc tải ảnh chụp bài làm của học sinh lên hệ thống.',
-      '3. Hệ thống tự động nhận diện mã đề, chấm điểm tức thì và xuất bảng điểm Excel.',
-      '💡 Bản Free dùng thử 5 tờ OMR; Gói Giáo Viên VIP không giới hạn số lượt chấm.',
-    ].join('\n'),
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('omr-paper-grading')),
+  },
+  {
+    id: 'giam-sat-proctor',
+    title: 'Giám sát phòng thi LIVE & Chống gian lận',
+    enabled: true,
+    notifyAdmin: false,
+    keywords: [
+      'proctor',
+      'phòng thi live',
+      'chống gian lận',
+      'chế độ siêu chặt',
+      'giám sát phòng thi',
+      'camera giám sát',
+    ],
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('live-proctor-anticheat')),
   },
   {
     id: 'bang-gia-vip',
-    title: 'Bảng giá Gói Giáo Viên VIP & Học Sinh VIP',
+    title: 'Bảng giá Gói Free, Giáo Viên VIP & Học Sinh VIP',
     enabled: true,
     notifyAdmin: false,
     keywords: [
@@ -177,22 +213,14 @@ export const DEFAULT_FAQ_RULES = [
       'gói giáo viên',
       'gói pro',
       'bao nhiêu tiền',
-      'nâng cấp',
+      'nâng cấp vip',
       'gia hạn',
     ],
-    reply: [
-      '👑 BẢNG GIÁ CHÍNH THỨC ELEC AI:',
-      '• Gói Giáo Viên VIP (PRO): 999.000đ / 1 năm (Tặng 800 Credit AI)',
-      '  ✅ Quyền lợi GV VIP: Không giới hạn lớp/sĩ số, không giới hạn trộn đề Word & tạo đề thủ công, mở khóa AI Tạo Đề theo ma trận, tách đề PDF/Ảnh OCR, chấm OMR A4 không giới hạn, giám sát thi LIVE Proctor.',
-      '• Gói Học Sinh VIP: 299.000đ / 1 năm (Tặng 700 Credit AI)',
-      '  ✅ Mở khóa 100% kho đề PRO/VIP, 99 tim/ngày & Gia sư AI chẩn đoán lỗ hổng.',
-      '• Nạp ELEC AI Credit: từ 10.000đ trở lên (1đ = 1 Credit).',
-      'Gõ !stk để xem thông tin chuyển khoản nhanh ạ.',
-    ].join('\n'),
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('pricing-vip-free')),
   },
   {
     id: 'thanh-toan-ck',
-    title: 'Hướng dẫn chuyển khoản & kích hoạt VIP',
+    title: 'Hướng dẫn chuyển khoản VietQR & kích hoạt VIP',
     enabled: true,
     notifyAdmin: false,
     keywords: [
@@ -203,17 +231,76 @@ export const DEFAULT_FAQ_RULES = [
       'mbbank',
       'vietqr',
       'tài khoản ngân hàng',
+      'kích hoạt key',
     ],
-    reply: [
-      '💳 THÔNG TIN THANH TOÁN & KÍCH HOẠT TỰ ĐỘNG:',
-      `• Ngân hàng: ${BANK_INFO.bankName}`,
-      `• Số tài khoản: ${BANK_INFO.accountNo}`,
-      `• Chủ tài khoản: ${BANK_INFO.accountName}`,
-      '• Nội dung CK: ELECAI PRO <Mã tài khoản> (Giáo viên) hoặc ELECAI VIP <Mã tài khoản> (Học sinh).',
-      '👉 Thầy/Cô vào mục "Nâng cấp VIP" trên web ELEC AI để quét mã VietQR — hệ thống tự động kích hoạt sau 15–30 giây. Hoặc gửi ảnh biên lai + Email vào nhóm để Admin hỗ trợ duyệt ngay ạ.',
-    ].join('\n'),
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('payment-vietqr-key')),
+  },
+  {
+    id: 'credit-ai',
+    title: 'Bảng quy đổi & mức trừ ELEC AI Credit',
+    enabled: true,
+    notifyAdmin: false,
+    keywords: [
+      'nạp credit',
+      'bảng giá credit',
+      'trừ credit',
+      'hết credit',
+      'credit là gì',
+      '1000 credit',
+    ],
+    reply: formatKnowledgeDocForZalo(getKnowledgeDocById('credit-economics')),
   },
 ];
+
+// Ánh xạ nhanh các lệnh ! / sang tài liệu KB chuẩn
+const COMMAND_TO_KB_ID = {
+  '!lop': 'classroom-create-and-join',
+  '/lop': 'classroom-create-and-join',
+  '!duyet': 'classroom-approval',
+  '/duyet': 'classroom-approval',
+  '!thilai': 'classroom-retry-request',
+  '/thilai': 'classroom-retry-request',
+  '!gvbm': 'classroom-gvbm',
+  '/gvbm': 'classroom-gvbm',
+  '!tronde': 'exam-word-shuffle',
+  '/tronde': 'exam-word-shuffle',
+  '!taode': 'exam-ai-autoexam',
+  '/taode': 'exam-ai-autoexam',
+  '!nganhang': 'exam-question-bank',
+  '/nganhang': 'exam-question-bank',
+  '!omr': 'omr-paper-grading',
+  '/omr': 'omr-paper-grading',
+  '!proctor': 'live-proctor-anticheat',
+  '/proctor': 'live-proctor-anticheat',
+  '!giamsat': 'live-proctor-anticheat',
+  '/giamsat': 'live-proctor-anticheat',
+  '!diem': 'scores-analytics-excel',
+  '/diem': 'scores-analytics-excel',
+  '!gia': 'pricing-vip-free',
+  '/gia': 'pricing-vip-free',
+  '!vip': 'pricing-vip-free',
+  '/vip': 'pricing-vip-free',
+  '!stk': 'payment-vietqr-key',
+  '/stk': 'payment-vietqr-key',
+  '!thanhtoan': 'payment-vietqr-key',
+  '/thanhtoan': 'payment-vietqr-key',
+  '!credit': 'credit-economics',
+  '/credit': 'credit-economics',
+  '!vaolop': 'student-join-class',
+  '/vaolop': 'student-join-class',
+  '!hs': 'student-features',
+  '/hs': 'student-features',
+  '!hocsinh': 'student-features',
+  '/hocsinh': 'student-features',
+  '!taikhoan': 'account-login-otp',
+  '/taikhoan': 'account-login-otp',
+  '!otp': 'account-login-otp',
+  '/otp': 'account-login-otp',
+  '!loi': 'troubleshooting-common',
+  '/loi': 'troubleshooting-common',
+  '!gioithieu': 'about-elec-ai',
+  '/gioithieu': 'about-elec-ai',
+};
 
 export function normalizeText(str = '') {
   return String(str || '')
@@ -223,6 +310,87 @@ export function normalizeText(str = '') {
     .replace(/đ/g, 'd')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Chuẩn hóa văn bản đầu ra cho Zalo: loại bỏ cú pháp Markdown thừa (**, ##, ```, [text](url)),
+ * giữ nguyên URL sạch và ngắt dòng thoáng dễ đọc trên điện thoại.
+ */
+export function sanitizeZaloReply(text = '') {
+  let out = String(text || '').trim();
+  if (!out) return '';
+
+  // Chuyển [Nhãn](https://...) -> Nhãn (https://...)
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)');
+  // Bỏ code block ```...```
+  out = out.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, '$1');
+  // Bỏ inline code `...`
+  out = out.replace(/`([^`\n]+)`/g, '$1');
+  // Bỏ heading markdown ### Title -> Title
+  out = out.replace(/^\s{0,3}#{1,6}\s+/gm, '');
+  // Bỏ bold/italic **text**, __text__
+  out = out.replace(/\*\*([^*\n]+)\*\*/g, '$1');
+  out = out.replace(/__([^_\n]+)__/g, '$1');
+  // Chuyển bullet "* " ở đầu dòng sang "• "
+  out = out.replace(/^\s*\*\s+/gm, '• ');
+  // Gộp nhiều dòng trống liên tiếp (tối đa 1 dòng trống)
+  out = out.replace(/\n{3,}/g, '\n\n');
+  // Dọn khoảng trắng cuối dòng
+  out = out.replace(/[ \t]+$/gm, '').trim();
+
+  return out;
+}
+
+/* ============================================================
+   BỘ NHỚ HỘI THOẠI ĐA LƯỢT (CONVERSATION MEMORY · TTL 15 PHÚT)
+   ============================================================ */
+const MEMORY_TTL_MS = 15 * 60 * 1000;
+const MEMORY_MAX_TURNS = 6; // 3 cặp hỏi - đáp gần nhất
+const MEMORY_MAX_SESSIONS = 300;
+const conversationStore = new Map();
+
+function pruneConversationStore(now = Date.now()) {
+  for (const [k, entry] of conversationStore.entries()) {
+    if (!entry || now - entry.updatedAt > MEMORY_TTL_MS) {
+      conversationStore.delete(k);
+    }
+  }
+  while (conversationStore.size > MEMORY_MAX_SESSIONS) {
+    const oldestKey = conversationStore.keys().next().value;
+    if (!oldestKey) break;
+    conversationStore.delete(oldestKey);
+  }
+}
+
+export function getConversationHistory(sessionKey) {
+  if (!sessionKey) return [];
+  pruneConversationStore();
+  const entry = conversationStore.get(sessionKey);
+  if (!entry) return [];
+  return entry.turns.map((t) => ({ ...t }));
+}
+
+export function appendConversationTurn(sessionKey, userText, assistantText) {
+  if (!sessionKey) return;
+  const now = Date.now();
+  pruneConversationStore(now);
+  const entry = conversationStore.get(sessionKey) || { updatedAt: now, turns: [] };
+  if (userText) entry.turns.push({ role: 'user', text: String(userText).slice(0, 600) });
+  if (assistantText) entry.turns.push({ role: 'assistant', text: String(assistantText).slice(0, 900) });
+  if (entry.turns.length > MEMORY_MAX_TURNS) {
+    entry.turns = entry.turns.slice(-MEMORY_MAX_TURNS);
+  }
+  entry.updatedAt = now;
+  conversationStore.delete(sessionKey);
+  conversationStore.set(sessionKey, entry);
+}
+
+export function clearConversationHistory(sessionKey) {
+  if (!sessionKey) {
+    conversationStore.clear();
+    return;
+  }
+  conversationStore.delete(sessionKey);
 }
 
 const ELEC_CONTEXT_HINTS = [
@@ -240,6 +408,12 @@ const ELEC_CONTEXT_HINTS = [
   'giao de',
   'phu dao',
   'lop hoc',
+  'duyet thanh vien',
+  'duyet hoc sinh',
+  'cho duyet',
+  'thi lai',
+  'gvbm',
+  'giao vien bo mon',
   'hoc sinh',
   'giao vien',
   'tai khoan',
@@ -253,15 +427,25 @@ const ELEC_CONTEXT_HINTS = [
   'chuyen khoan',
   'gia han',
   'ma de',
+  'ma lop',
   'xuat zip',
+  'xuat excel',
+  'bang diem',
   'in a4',
   'pdf',
   'ocr',
   'proctor',
   'giam sat',
+  'chong gian lan',
+  'sieu chat',
   'ngan hang cau hoi',
+  'giao an',
+  '5512',
   'voucher',
   'ma giam gia',
+  'bang tuan hoan',
+  'can bang phuong trinh',
+  'phong thi ao',
   'link',
   'web',
   'app',
@@ -276,18 +460,71 @@ const ELEC_CONTEXT_HINTS = [
 export function looksLikeQuestionForSupport(rawText = '') {
   const raw = String(rawText || '').trim();
   const norm = normalizeText(raw);
-  if (norm.length < 8) return false;
+  if (norm.length < 6) return false;
 
   const hasElecCue = ELEC_CONTEXT_HINTS.some((kw) => norm.includes(kw));
   const hasQuestionCue =
     raw.includes('?') ||
-    /\b(hoi|cho hoi|lam sao|cach|the nao|huong dan|bao nhieu|khong duoc|bi loi|tai sao|giup|ho tro|tu van)\b/.test(norm);
+    /\b(hoi|cho hoi|lam sao|cach|the nao|huong dan|bao nhieu|khong duoc|bi loi|tai sao|giup|ho tro|tu van|o dau|tat|bat|chinh)\b/.test(
+      norm,
+    );
 
-  return hasElecCue && (hasQuestionCue || norm.length >= 18);
+  return hasElecCue && (hasQuestionCue || norm.length >= 16);
+}
+
+/**
+ * Phát hiện các tình huống cần chuyển cảnh báo cho Admin (thanh toán, tài khoản lỗi, bug nghiêm trọng)
+ * ngay cả khi câu hỏi được xử lý bởi AI.
+ */
+export function detectAdminEscalation(rawText = '') {
+  const norm = normalizeText(rawText);
+  if (!norm) return { notifyAdmin: false, escalationType: null };
+
+  if (
+    /\b(da chuyen khoan|vua chuyen khoan|moi chuyen khoan|da ck|vua ck|chua len vip|chua len pro|loi thanh toan|chuyen nham|quen noi dung|kich hoat giup|duyet vip giup)\b/.test(
+      norm,
+    )
+  ) {
+    return { notifyAdmin: true, escalationType: 'payment' };
+  }
+
+  if (
+    /\b(mat tai khoan|khong dang nhap duoc|chon nham vai tro|doi sang giao vien|khong nhan duoc otp|bi khoa tai khoan|bi tru oan credit)\b/.test(
+      norm,
+    )
+  ) {
+    return { notifyAdmin: true, escalationType: 'account' };
+  }
+
+  if (
+    /\b(loi he thong|sap web|man hinh trang|khong luu duoc bai|mat du lieu|bao loi 500|bao loi 403)\b/.test(norm)
+  ) {
+    return { notifyAdmin: true, escalationType: 'bug' };
+  }
+
+  return { notifyAdmin: false, escalationType: null };
+}
+
+/**
+ * Nhận diện câu hỏi mang tính tình huống cụ thể / xử lý lỗi / so sánh / hỏi sâu
+ * để tránh việc rule FAQ cứng nuốt mất câu hỏi chi tiết của giáo viên.
+ */
+function isNuancedOrTroubleshootingQuestion(rawText = '') {
+  const norm = normalizeText(rawText);
+  const words = norm.split(' ').filter(Boolean);
+  if (words.length >= 14) return true;
+  if (
+    /\b(tai sao|vi sao|bi loi|khong duoc|bi mat|khong thay|khong hien|bi lech|bi dinh|so sanh|khac nhau|neu nhu|truong hop|chi co|co duoc khong|co bi|bao lau|het han thi|co tu dong|tu dong vao khong|da gui truoc do|khong nhan|bi treo|khong quet duoc)\b/.test(
+      norm,
+    )
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /* ============================================================
-   NẠP KHÓA AI TỪ .env & XOAY VÒNG KEY (GIỐNG api/ai-chat.js)
+   NẠP KHÓA AI TỪ .env & XOAY VÒNG KEY (KHỚP api/ai-chat.js)
    ============================================================ */
 let cachedEnvMap = null;
 
@@ -307,10 +544,7 @@ export function loadDotEnv(force = false) {
       if (eqIdx <= 0) continue;
       const key = line.slice(0, eqIdx).trim();
       let val = line.slice(eqIdx + 1).trim();
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
         val = val.slice(1, -1);
       }
       if (!envMap[key]) envMap[key] = val;
@@ -320,10 +554,11 @@ export function loadDotEnv(force = false) {
   return envMap;
 }
 
+// Không chốt $ ở cuối để nạp được cả các key đánh số như GEMINI_API_KEY_1, GEMINI_API_KEY_2...
 const PROVIDER_ENV_RE = {
-  gemini: /^(?:VITE_)?GEMINI(?:_API)?_KEY$/i,
-  groq: /^(?:VITE_)?GROQ(?:_API)?_KEY$/i,
-  agnes: /^(?:VITE_)?AGNES(?:_API)?_KEY$/i,
+  gemini: /^(?:VITE_)?GEMINI(?:_API)?_KEY/i,
+  groq: /^(?:VITE_)?GROQ(?:_API)?_KEY/i,
+  agnes: /^(?:VITE_)?AGNES(?:_API)?_KEY/i,
 };
 
 export function collectProviderKeys(provider) {
@@ -360,45 +595,68 @@ export function getZaloBotEnvConfig() {
   };
 }
 
-function buildSystemPrompt() {
-  return [
-    'Bạn là Trợ lý Hỗ trợ Khách hàng chính thức của nền tảng ELEC Science AI (https://elecai.id.vn) trong Nhóm Zalo Giáo viên.',
-    'Phong cách trả lời:',
-    '- Xưng "em" (hoặc "Trợ lý ELEC AI"), gọi thành viên trong nhóm là "Thầy/Cô" hoặc "Anh/Chị" một cách lịch sự, thân thiện, thực tế.',
-    '- Trả lời ngắn gọn (tối đa khoảng 150-180 từ), rõ ý bằng gạch đầu dòng để dễ đọc trên điện thoại Zalo.',
-    '- Không dùng ký tự Markdown (như **, ##, ```), trình bày bằng văn bản thuần tự nhiên trên Zalo.',
-    '- TUYỆT ĐỐI KHÔNG tự bịa giá tiền, số tài khoản hoặc tính năng không có trong dữ liệu dưới đây.',
-    '- Nếu khách hỏi vấn đề cần kiểm tra tài khoản cụ thể (lỗi đăng nhập, đã chuyển khoản chưa lên VIP), nhắc khách gửi Email/Mã định danh ELECAI-XXXXXX để Admin hỗ trợ.',
+export function buildSystemPrompt(retrievedMatches = []) {
+  const retrievedBlock = formatRetrievedContextForPrompt(retrievedMatches);
+
+  const lines = [
+    `Bạn là Trợ lý Hỗ trợ Khách hàng chính thức của nền tảng ELEC Science AI (${OFFICIAL_WEBSITE_URL}) hoạt động trên Zalo.`,
     '',
-    'DỮ LIỆU CHÍNH THỨC ELEC AI:',
-    `1. Kênh & Nhóm chính thức: Nhóm Zalo Giáo viên (${TARGET_ZALO_GROUP_URL}) | YouTube (${OFFICIAL_YOUTUBE_CHANNEL_URL})`,
-    `2. Video Trộn đề Word 3 phần GDPT 2018 & Xuất ZIP in A4 (1 phút): ${OFFICIAL_VIDEOS.tronDeWord.url}`,
-    `3. Video AI Tạo đề 3 phần THPT 2025 & Giao đề phụ đạo HS dưới 5.0 (1p30): ${OFFICIAL_VIDEOS.aiTaoDe.url}`,
-    '4. Tính năng chính của ELEC AI:',
-    '   - Trộn đề từ file Word (.docx) chuẩn 3 phần (TN nhiều lựa chọn, Đúng/Sai, Trả lời ngắn) và xuất ZIP in A4.',
-    '   - AutoExam AI Studio: AI tạo đề theo ma trận THPT 2025, tách đề từ PDF/Ảnh OCR, tự động giao đề ôn phụ đạo cho học sinh dưới 5.0.',
-    '   - Chấm phiếu trắc nghiệm OMR A4 bằng camera/ảnh chụp và xuất bảng điểm Excel.',
-    '   - Quản lý lớp học, giám sát phòng thi trực tuyến (LIVE Proctor), ngân hàng câu hỏi KHTN/Toán.',
-    '   - Bản Free Giáo viên: tối đa 1 lớp / 40 HS, 30 đề, 10 lần nhập Word, 30 lần tạo thủ công, 5 tờ chấm OMR thử.',
-    '5. Bảng giá Gói Giáo Viên VIP (PRO): 999.000đ / 1 năm (tặng 800 Credit AI)',
-    '6. Bảng giá Gói Học Sinh VIP: 299.000đ / 1 năm (tặng 700 Credit AI) · Nạp Credit AI từ 10.000đ trở lên (1đ = 1 Credit)',
-    '7. Thanh toán & Kích hoạt:',
-    `   - Ngân hàng ${BANK_INFO.bankName} | STK: ${BANK_INFO.accountNo} | Chủ TK: ${BANK_INFO.accountName}`,
-    '   - Nội dung CK: ELECAI PRO <Mã tài khoản> (GV) hoặc ELECAI VIP <Mã tài khoản> (HS). Quét VietQR trên web tự động kích hoạt sau 15-30 giây.',
-  ].join('\n');
+    'QUY TẮC ỨNG XỬ & ĐỊNH DẠNG ZALO:',
+    '1. Xưng "em" (Trợ lý ELEC AI), gọi người hỏi là "Thầy/Cô" (hoặc "em/bạn" nếu người hỏi tự nhận là học sinh) một cách lịch sự, tận tâm, rõ ràng.',
+    '2. Trình bày bằng văn bản thuần (KHÔNG dùng cú pháp Markdown như **, ##, ```, [link](url)). Dùng gạch đầu dòng "• " hoặc "Bước 1:", "Bước 2:" ngắn gọn để đọc cực dễ trên điện thoại Zalo.',
+    '3. Trả lời CHI TIẾT, ĐÚNG TRỌNG TÂM và ĐÚNG TÊN TAB/NÚT BẤM THỰC TẾ trên web (tối đa khoảng 220-260 từ, đủ từng bước thao tác + lưu ý quan trọng).',
+    '4. NGUYÊN TẮC CHỐNG ẢO GIÁC (CỰC KỲ QUAN TRỌNG):',
+    '   - BẮT BUỘC bám sát 100% đường dẫn giao diện, tên tab, tên nút bấm, hạn mức, giá tiền và thông tin trong phần [TÀI LIỆU CHÍNH THỨC TRUY XUẤT] bên dưới.',
+    '   - TUYỆT ĐỐI KHÔNG tự đoán tên mục hay tự bịa nút bấm không có trong tài liệu (ví dụ: tắt/bật duyệt học sinh vào lớp nằm ở tab "Học sinh" -> mục con "Chờ duyệt vào lớp" -> bỏ tích "Học sinh phải được duyệt mới vào lớp", KHÔNG nằm trong tab "Cài đặt").',
+    '   - Nếu câu hỏi vượt ngoài dữ liệu hiện có hoặc cần kiểm tra tài khoản/lỗi cụ thể, nói thẳng phần nào cần Admin kiểm tra và mời Thầy/Cô nhắn Email đăng nhập hoặc Mã định danh ELECAI-XXXXXX kèm ảnh màn hình để Admin hỗ trợ ngay.',
+    '5. Khi phù hợp, nhắc kèm 1 lệnh nhanh tương ứng (như !duyet, !lop, !tronde, !taode, !omr, !proctor, !gia, !credit, !stk, !menu) hoặc link YouTube hướng dẫn chính thức.',
+    '',
+    'TÓM TẮT DỮ LIỆU NỀN TẢNG ELEC AI (LUÔN ĐÚNG):',
+    `• Website: ${OFFICIAL_WEBSITE_URL} | YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL} | Nhóm Zalo GV: ${TARGET_ZALO_GROUP_URL}`,
+    `• Video Trộn đề Word 3 phần & Xuất ZIP A4: ${OFFICIAL_VIDEOS.tronDeWord.url}`,
+    `• Video AI Tạo đề 3 phần THPT 2025 & Giao phụ đạo dưới 5.0: ${OFFICIAL_VIDEOS.aiTaoDe.url}`,
+    '• Bảng điều khiển Giáo viên gồm các mục chính: Tổng quan | Quản lý Lớp học | Biên soạn & Kho đề | Khảo thí & Chấm thi | Số liệu & Phổ điểm | Công cụ dạy học | Hồ sơ giáo viên.',
+    '• Trong cửa sổ Chi tiết Lớp học (GV chủ nhiệm) gồm 6 tab: Tổng quan | Học sinh (gồm 3 mục con: Danh sách lớp, Chờ duyệt vào lớp, Đơn xin thi lại) | Đề thi | Bảng điểm & AI (Bảng điểm ma trận & Phân tích AI chuyên sâu) | GV bộ môn | Cài đặt (đổi tên lớp, mã lớp/QR, xóa lớp).',
+    '• Hạn mức Giáo viên Free (0đ): 1 lớp, 40 HS/lớp, 30 đề, 10 lần nhập Word (.docx), 30 lần tạo thủ công, 5 tờ chấm OMR, 50 câu Ngân hàng.',
+    '• Gói Giáo viên VIP (PRO): 999.000đ / 1 năm (tặng 800 Credit AI) — Không giới hạn lớp/sĩ số, trộn đề Word, OMR, AI Tạo đề, PDF/Ảnh OCR, LIVE Proctor Siêu chặt, Phân tích AI, GVBM.',
+    '• Gói Học sinh VIP: 299.000đ / 1 năm (tặng 700 Credit AI) — 100% kho đề PRO/VIP, 99 tim/ngày, Gia sư AI chẩn đoán & AI Doc Studio.',
+    `• Credit AI: 1 VNĐ = 1 Credit (quà đăng ký xác thực email 1.000 Credit; nạp từ 10.000đ; tự hoàn 100% nếu AI lỗi).`,
+    `• Thanh toán: ${BANK_INFO.bankName} | STK: ${BANK_INFO.accountNo} | Chủ TK: ${BANK_INFO.accountName} | Nội dung: ELECAI PRO <Mã TK> (GV) hoặc ELECAI VIP <Mã TK> (HS).`,
+  ];
+
+  if (retrievedBlock) {
+    lines.push(
+      '',
+      '================ [TÀI LIỆU CHÍNH THỨC TRUY XUẤT CHO CÂU HỎI NÀY] ================',
+      retrievedBlock,
+      '=================================================================================',
+    );
+  }
+
+  return lines.join('\n');
 }
 
-async function callGemini(apiKey, model, systemPrompt, userPrompt) {
+async function callGemini(apiKey, model, systemPrompt, history, userPrompt) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const contents = [];
+  for (const turn of history || []) {
+    if (!turn?.text) continue;
+    contents.push({
+      role: turn.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: String(turn.text) }],
+    });
+  }
+  contents.push({ role: 'user', parts: [{ text: userPrompt }] });
+
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      contents,
       generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 600,
+        temperature: 0.25,
+        maxOutputTokens: 900,
       },
     }),
     signal: AbortSignal.timeout(25000),
@@ -418,7 +676,17 @@ async function callGemini(apiKey, model, systemPrompt, userPrompt) {
   return reply;
 }
 
-async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, userPrompt) {
+async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, history, userPrompt) {
+  const messages = [{ role: 'system', content: systemPrompt }];
+  for (const turn of history || []) {
+    if (!turn?.text) continue;
+    messages.push({
+      role: turn.role === 'assistant' ? 'assistant' : 'user',
+      content: String(turn.text),
+    });
+  }
+  messages.push({ role: 'user', content: userPrompt });
+
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -427,12 +695,9 @@ async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, userPromp
     },
     body: JSON.stringify({
       model,
-      temperature: 0.35,
-      max_tokens: 600,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt },
-      ],
+      temperature: 0.25,
+      max_tokens: 900,
+      messages,
     }),
     signal: AbortSignal.timeout(25000),
   });
@@ -448,9 +713,24 @@ async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, userPromp
   return reply;
 }
 
-export async function askElecSupportAI(question, { senderName = 'Thầy/Cô' } = {}) {
-  const systemPrompt = buildSystemPrompt();
-  const userPrompt = `Thành viên "${senderName}" hỏi trong nhóm Zalo: ${question}`;
+export async function askElecSupportAI(
+  question,
+  { senderName = 'Thầy/Cô', history = [], retrievedMatches = null } = {},
+) {
+  // Nếu câu hỏi nối tiếp ngắn, gộp thêm ngữ cảnh câu hỏi trước đó để RAG truy xuất trúng chủ đề
+  const lastUserTurn = [...(history || [])].reverse().find((t) => t.role === 'user');
+  const ragQuery =
+    String(question || '').trim().length < 28 && lastUserTurn?.text
+      ? `${lastUserTurn.text} ${question}`
+      : question;
+
+  const matches = Array.isArray(retrievedMatches)
+    ? retrievedMatches
+    : searchKnowledgeBase(ragQuery, { limit: 3, minScore: 2 });
+
+  const systemPrompt = buildSystemPrompt(matches);
+  const userPrompt = `Thành viên "${senderName}" hỏi trên Zalo: ${question}`;
+  const matchedDocIds = matches.map((m) => m.doc.id);
 
   const plans = [
     {
@@ -461,14 +741,14 @@ export async function askElecSupportAI(question, { senderName = 'Thầy/Cô' } =
     {
       provider: 'groq',
       models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile'],
-      call: (key, model, sys, usr) =>
-        callOpenAICompat('https://api.groq.com/openai/v1/chat/completions', key, model, sys, usr),
+      call: (key, model, sys, hist, usr) =>
+        callOpenAICompat('https://api.groq.com/openai/v1/chat/completions', key, model, sys, hist, usr),
     },
     {
       provider: 'agnes',
       models: ['agnes-3.0-flash', 'agnes-2.5-flash'],
-      call: (key, model, sys, usr) =>
-        callOpenAICompat('https://apihub.agnes-ai.com/v1/chat/completions', key, model, sys, usr),
+      call: (key, model, sys, hist, usr) =>
+        callOpenAICompat('https://apihub.agnes-ai.com/v1/chat/completions', key, model, sys, hist, usr),
     },
   ];
 
@@ -481,8 +761,14 @@ export async function askElecSupportAI(question, { senderName = 'Thầy/Cô' } =
     for (const model of plan.models) {
       for (const key of keys) {
         try {
-          const reply = await plan.call(key, model, systemPrompt, userPrompt);
-          return { ok: true, provider: plan.provider, model, reply };
+          const rawReply = await plan.call(key, model, systemPrompt, history, userPrompt);
+          return {
+            ok: true,
+            provider: plan.provider,
+            model,
+            reply: sanitizeZaloReply(rawReply),
+            matchedDocs: matchedDocIds,
+          };
         } catch (err) {
           lastError = err;
           if (err?.status === 429 || err?.status === 401 || err?.status === 403) {
@@ -494,11 +780,32 @@ export async function askElecSupportAI(question, { senderName = 'Thầy/Cô' } =
     }
   }
 
+  // Fallback thông minh: nếu tất cả AI provider đang bận/chưa có key nhưng RAG đã tìm trúng tài liệu chuẩn -> trả thẳng hướng dẫn chuẩn!
+  if (matches.length > 0 && matches[0].score >= 5) {
+    const bestDoc = matches[0].doc;
+    return {
+      ok: true,
+      provider: 'kb-fallback',
+      model: bestDoc.id,
+      reply: sanitizeZaloReply(
+        [
+          `Dạ em chào ${senderName}, em gửi Thầy/Cô hướng dẫn chi tiết từ kho tri thức chính thức ELEC AI ạ:`,
+          '',
+          formatKnowledgeDocForZalo(bestDoc),
+          '',
+          'Nếu Thầy/Cô cần hỏi sâu thêm hoặc kiểm tra tài khoản, cứ nhắn thêm chi tiết (hoặc gửi Email / Mã ELECAI-XXXXXX) để Admin hỗ trợ ngay nhé!',
+        ].join('\n'),
+      ),
+      matchedDocs: matchedDocIds,
+    };
+  }
+
   return {
     ok: false,
     error: lastError?.message || 'Chưa cấu hình khóa API AI hợp lệ trong .env',
+    matchedDocs: matchedDocIds,
     reply: [
-      'Dạ hiện Trợ lý AI đang bận nhẹ, Thầy/Cô có thể gõ !menu để xem nhanh hướng dẫn Trộn đề, AI Tạo đề, Chấm OMR và Bảng giá VIP, hoặc nhắn rõ vấn đề để Admin hỗ trợ trực tiếp ạ!',
+      'Dạ hiện Trợ lý AI đang bận nhẹ, Thầy/Cô có thể gõ !menu để xem nhanh danh sách lệnh hướng dẫn (!duyet, !lop, !tronde, !taode, !omr, !proctor, !gia, !credit, !stk) hoặc gõ !tim <từ khóa> để tra cứu ngay, hay nhắn rõ vấn đề kèm Email/Mã ELECAI-XXXXXX để Admin hỗ trợ trực tiếp ạ!',
     ].join('\n'),
   };
 }
@@ -514,11 +821,10 @@ function findFaqMatch(faqRules, normText) {
       const kwNorm = normalizeText(rawKw);
       if (!kwNorm) continue;
       if (normText.includes(kwNorm)) {
-        // Ưu tiên rule cần báo Admin hoặc từ khóa dài & cụ thể hơn
-        const score = kwNorm.length + (rule.notifyAdmin ? 100 : 0);
+        const score = kwNorm.length + (rule.notifyAdmin ? 120 : 0);
         if (score > bestScore) {
           bestScore = score;
-          bestMatch = { rule, matchedKeyword: rawKw };
+          bestMatch = { rule, matchedKeyword: rawKw, score };
         }
       }
     }
@@ -532,6 +838,7 @@ export function stripBotMentionPrefix(text = '', botDisplayName = '', botAliases
 
   const candidates = [
     botDisplayName,
+    'Bot Elec AI',
     'Trợ lý ELEC AI',
     'Tro ly ELEC AI',
     'ELEC AI Bot',
@@ -551,9 +858,16 @@ export function stripBotMentionPrefix(text = '', botDisplayName = '', botAliases
       const candWords = candidate.split(/\s+/).filter(Boolean);
       const tokenParts = afterAt.split(/\s+/);
       if (tokenParts.length >= candWords.length) {
-        const leading = tokenParts.slice(0, candWords.length).join(' ').replace(/[:,.;!?]+$/, '');
+        const leading = tokenParts
+          .slice(0, candWords.length)
+          .join(' ')
+          .replace(/[:,.;!?]+$/, '');
         if (normalizeText(leading) === normalizeText(candidate)) {
-          s = tokenParts.slice(candWords.length).join(' ').replace(/^[:,.\-\s]+/, '').trim();
+          s = tokenParts
+            .slice(candWords.length)
+            .join(' ')
+            .replace(/^[:,.\-\s]+/, '')
+            .trim();
           matched = true;
           break;
         }
@@ -570,26 +884,62 @@ export function stripBotMentionPrefix(text = '', botDisplayName = '', botAliases
   return s;
 }
 
+function buildSearchCommandReply(query) {
+  const cleanQuery = String(query || '').trim();
+  if (!cleanQuery) {
+    return 'Thầy/Cô nhập từ khóa sau lệnh nhé, ví dụ: !tim duyệt thành viên, !tim trộn đề, !tim chấm OMR, !tim credit';
+  }
+  const hits = searchKnowledgeBase(cleanQuery, { limit: 3, minScore: 2 });
+  if (!hits.length) {
+    return `Em chưa tìm thấy tài liệu khớp trực tiếp với "${cleanQuery}". Thầy/Cô thử gõ /ai ${cleanQuery} để Trợ lý AI phân tích chi tiết hoặc gõ !menu để xem danh mục hỗ trợ ạ!`;
+  }
+  const primary = formatKnowledgeDocForZalo(hits[0].doc);
+  if (hits.length === 1) return primary;
+
+  const related = hits
+    .slice(1)
+    .map((h) => `• ${h.doc.title}${h.doc.command ? ` (gõ ${h.doc.command})` : ''}`)
+    .join('\n');
+  return `${primary}\n\n🔎 Chủ đề liên quan:\n${related}`;
+}
+
+/**
+ * Quyết định phản hồi cho tin nhắn đính kèm ảnh/tệp không có văn bản (ví dụ ảnh biên lai CK hoặc ảnh chụp lỗi).
+ */
+export function decideAttachmentReply({ senderName = 'Thầy/Cô', attachmentType = 'photo', isGroup = false } = {}) {
+  if (attachmentType === 'sticker') {
+    return { shouldReply: false, reason: 'sticker-ignored', mode: 'none', reply: '', notifyAdmin: false };
+  }
+  const label = attachmentType === 'photo' ? 'hình ảnh' : 'tệp đính kèm';
+  return {
+    shouldReply: true,
+    reason: `attachment:${attachmentType}`,
+    mode: 'attachment',
+    reply: [
+      `Dạ em đã nhận được ${label} của ${senderName} ạ!`,
+      '• Nếu đây là ảnh biên lai chuyển khoản nâng cấp VIP / nạp Credit: Thầy/Cô vui lòng nhắn kèm Email đăng nhập hoặc Mã định danh (ELECAI-XXXXXX) để Admin duyệt ngay trong vài phút ạ.',
+      '• Nếu đây là ảnh chụp lỗi hoặc cần hướng dẫn thao tác trên ELEC AI: Thầy/Cô nhắn thêm 1 dòng mô tả vấn đề (hoặc gõ !menu / !loi) để em hỗ trợ chính xác nhất nhé!',
+    ].join('\n'),
+    notifyAdmin: true,
+    escalationType: isGroup ? 'group-attachment' : 'attachment',
+  };
+}
+
 /**
  * Quyết định Bot có trả lời tin nhắn này không và trả lời nội dung gì.
- * Trả về:
- *  {
- *    shouldReply: boolean,
- *    reason: string,
- *    mode: 'command' | 'faq' | 'ai' | 'mention' | 'none',
- *    reply: string,
- *    notifyAdmin: boolean,
- *    matchedRuleId?: string,
- *    provider?: string,
- *    model?: string,
- *  }
  */
 export async function decideBotReply({
   text,
   senderName = 'Thầy/Cô',
   isMentioned = false,
   botDisplayName = '',
+  sessionKey = '',
+  history = null,
+  hasAttachment = false,
+  attachmentType = '',
+  isGroup = false,
   config,
+  aiClient = null,
 }) {
   const rawInput = String(text || '').trim();
   const hadAtPrefix = rawInput.startsWith('@');
@@ -598,21 +948,40 @@ export async function decideBotReply({
   const effectiveMention = Boolean(isMentioned || (hadAtPrefix && raw.length !== rawInput.length));
 
   if (!rawInput) {
+    if (hasAttachment && (effectiveMention || !isGroup)) {
+      return decideAttachmentReply({ senderName, attachmentType: attachmentType || 'photo', isGroup });
+    }
     return { shouldReply: false, reason: 'empty', mode: 'none', reply: '', notifyAdmin: false };
   }
+
   if (!raw && effectiveMention) {
     return {
       shouldReply: true,
       reason: 'mention',
       mode: 'mention',
-      reply: `Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn kèm câu hỏi hoặc gõ !menu để xem nhanh hướng dẫn nhé.`,
+      reply:
+        'Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn kèm câu hỏi (ví dụ: cách tắt duyệt thành viên, trộn đề Word, chấm OMR, bảng giá VIP...) hoặc gõ !menu để xem toàn bộ hướng dẫn nhanh nhé.',
       notifyAdmin: false,
     };
   }
 
   const modes = config?.replyModes || {};
   const faqRules = config?.faqRules || DEFAULT_FAQ_RULES;
-  const aliases = (config?.botAliases || ['bot', 'trợ lý', 'tro ly', 'elec ai', 'elec']).map(normalizeText).filter(Boolean);
+  const aliases = (config?.botAliases || ['bot', 'trợ lý', 'tro ly', 'elec ai', 'elec'])
+    .map(normalizeText)
+    .filter(Boolean);
+  const activeHistory = Array.isArray(history) ? history : sessionKey ? getConversationHistory(sessionKey) : [];
+  const runAi = aiClient || askElecSupportAI;
+
+  const finalize = (result, rememberUserText = raw) => {
+    if (result.shouldReply && result.reply) {
+      result.reply = sanitizeZaloReply(result.reply);
+      if (sessionKey) {
+        appendConversationTurn(sessionKey, rememberUserText, result.reply);
+      }
+    }
+    return result;
+  };
 
   // 1. Lệnh nhanh bắt đầu bằng ! hoặc /
   if (modes.commands !== false && /^[!/]/.test(raw)) {
@@ -620,78 +989,139 @@ export async function decideBotReply({
     const cmd = (firstSpace === -1 ? raw : raw.slice(0, firstSpace)).toLowerCase();
     const rest = firstSpace === -1 ? '' : raw.slice(firstSpace + 1).trim();
 
-    if (cmd === '!menu' || cmd === '/menu' || cmd === '!hotro' || cmd === '/hotro' || cmd === '!help') {
-      return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: MENU_TEXT, notifyAdmin: false };
+    if (cmd === '!menu' || cmd === '/menu' || cmd === '!hotro' || cmd === '/hotro' || cmd === '!help' || cmd === '/help') {
+      return finalize({ shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: MENU_TEXT, notifyAdmin: false });
     }
     if (cmd === '!video' || cmd === '/video') {
-      return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: VIDEOS_TEXT, notifyAdmin: false };
+      return finalize({ shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: VIDEOS_TEXT, notifyAdmin: false });
     }
-    if (cmd === '!tronde' || cmd === '/tronde') {
-      const rule = faqRules.find((r) => r.id === 'tron-de-word');
-      if (rule) return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: rule.reply, notifyAdmin: Boolean(rule.notifyAdmin), matchedRuleId: rule.id };
+    if (cmd === '!reset' || cmd === '/reset' || cmd === '!xoanho' || cmd === '/xoanho') {
+      if (sessionKey) clearConversationHistory(sessionKey);
+      return {
+        shouldReply: true,
+        reason: `command:${cmd}`,
+        mode: 'command',
+        reply: 'Dạ em đã làm mới ngữ cảnh hội thoại rồi ạ. Thầy/Cô có thể đặt câu hỏi mới bất cứ lúc nào nhé!',
+        notifyAdmin: false,
+      };
     }
-    if (cmd === '!taode' || cmd === '/taode') {
-      const rule = faqRules.find((r) => r.id === 'ai-tao-de');
-      if (rule) return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: rule.reply, notifyAdmin: Boolean(rule.notifyAdmin), matchedRuleId: rule.id };
+    if (cmd === '!tim' || cmd === '/tim' || cmd === '!search' || cmd === '/search') {
+      const hits = searchKnowledgeBase(rest, { limit: 3, minScore: 2 });
+      return finalize({
+        shouldReply: true,
+        reason: `command:${cmd}`,
+        mode: 'command',
+        reply: buildSearchCommandReply(rest),
+        notifyAdmin: false,
+        matchedDocs: hits.map((h) => h.doc.id),
+      });
     }
-    if (cmd === '!omr' || cmd === '/omr') {
-      const rule = faqRules.find((r) => r.id === 'cham-omr');
-      if (rule) return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: rule.reply, notifyAdmin: Boolean(rule.notifyAdmin), matchedRuleId: rule.id };
+
+    // Lệnh ánh xạ trực tiếp sang tài liệu KB chuẩn (ưu tiên custom FAQ rule nếu Admin đã tùy chỉnh cùng id)
+    const kbId = COMMAND_TO_KB_ID[cmd];
+    if (kbId) {
+      const legacyFaqIdMap = {
+        'exam-word-shuffle': 'tron-de-word',
+        'exam-ai-autoexam': 'ai-tao-de',
+        'omr-paper-grading': 'cham-omr',
+        'pricing-vip-free': 'bang-gia-vip',
+        'payment-vietqr-key': 'thanh-toan-ck',
+        'classroom-approval': 'duyet-thanh-vien',
+        'live-proctor-anticheat': 'giam-sat-proctor',
+        'credit-economics': 'credit-ai',
+      };
+      const customRule = faqRules.find((r) => r.enabled !== false && r.id === legacyFaqIdMap[kbId]);
+      const doc = getKnowledgeDocById(kbId);
+      const replyText = customRule?.reply || formatKnowledgeDocForZalo(doc);
+      if (replyText) {
+        return finalize({
+          shouldReply: true,
+          reason: `command:${cmd}`,
+          mode: 'command',
+          reply: replyText,
+          notifyAdmin: Boolean(customRule?.notifyAdmin),
+          matchedRuleId: customRule?.id || kbId,
+          matchedDocs: [kbId],
+        });
+      }
     }
-    if (cmd === '!gia' || cmd === '/gia' || cmd === '!vip' || cmd === '/vip') {
-      const rule = faqRules.find((r) => r.id === 'bang-gia-vip');
-      if (rule) return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: rule.reply, notifyAdmin: Boolean(rule.notifyAdmin), matchedRuleId: rule.id };
-    }
-    if (cmd === '!stk' || cmd === '/stk' || cmd === '!thanhtoan' || cmd === '/thanhtoan') {
-      const rule = faqRules.find((r) => r.id === 'thanh-toan-ck');
-      if (rule) return { shouldReply: true, reason: `command:${cmd}`, mode: 'command', reply: rule.reply, notifyAdmin: Boolean(rule.notifyAdmin), matchedRuleId: rule.id };
-    }
+
     if (cmd === '/ai' || cmd === '!ai') {
       if (!rest) {
         return {
           shouldReply: true,
           reason: `command:${cmd}:empty`,
           mode: 'command',
-          reply: 'Thầy/Cô vui lòng nhập câu hỏi sau lệnh, ví dụ: /ai cách trộn đề 3 phần trên ELEC AI',
+          reply: 'Thầy/Cô vui lòng nhập câu hỏi sau lệnh, ví dụ: /ai cách tắt duyệt thành viên vào lớp trên ELEC AI',
           notifyAdmin: false,
         };
       }
       const faqHit = findFaqMatch(faqRules, normalizeText(rest));
       if (faqHit && faqHit.rule.notifyAdmin) {
-        return {
-          shouldReply: true,
-          reason: `command:${cmd}->faq:${faqHit.rule.id}`,
-          mode: 'faq',
-          reply: faqHit.rule.reply,
-          notifyAdmin: true,
-          matchedRuleId: faqHit.rule.id,
-        };
+        return finalize(
+          {
+            shouldReply: true,
+            reason: `command:${cmd}->faq:${faqHit.rule.id}`,
+            mode: 'faq',
+            reply: faqHit.rule.reply,
+            notifyAdmin: true,
+            matchedRuleId: faqHit.rule.id,
+          },
+          rest,
+        );
       }
-      const aiRes = await askElecSupportAI(rest, { senderName });
-      return {
-        shouldReply: true,
-        reason: `command:${cmd}`,
-        mode: 'ai',
-        reply: aiRes.reply,
-        notifyAdmin: false,
-        provider: aiRes.provider,
-        model: aiRes.model,
-      };
+      const esc = detectAdminEscalation(rest);
+      const aiRes = await runAi(rest, { senderName, history: activeHistory });
+      return finalize(
+        {
+          shouldReply: true,
+          reason: `command:${cmd}`,
+          mode: 'ai',
+          reply: aiRes.reply,
+          notifyAdmin: esc.notifyAdmin,
+          escalationType: esc.escalationType,
+          provider: aiRes.provider,
+          model: aiRes.model,
+          matchedDocs: aiRes.matchedDocs || [],
+        },
+        rest,
+      );
     }
   }
 
-  // 2. Bắt từ khóa FAQ thông minh
+  // 2. Bắt từ khóa FAQ thông minh (nhưng không nuốt câu hỏi phức tạp/sửa lỗi chuyên sâu — trừ cảnh báo Admin VIP)
   if (modes.keywordSmart !== false) {
     const faqHit = findFaqMatch(faqRules, norm);
     if (faqHit) {
-      return {
+      const mustReturnFaq =
+        Boolean(faqHit.rule.notifyAdmin) ||
+        Boolean(faqHit.rule.alwaysUseFaq) ||
+        !isNuancedOrTroubleshootingQuestion(raw);
+
+      if (mustReturnFaq) {
+        return finalize({
+          shouldReply: true,
+          reason: `faq:${faqHit.rule.id} (${faqHit.matchedKeyword})`,
+          mode: 'faq',
+          reply: faqHit.rule.reply,
+          notifyAdmin: Boolean(faqHit.rule.notifyAdmin),
+          matchedRuleId: faqHit.rule.id,
+        });
+      }
+      // Nếu là câu hỏi sâu/tình huống cụ thể có dính từ khóa FAQ -> giao cho RAG AI trả lời chi tiết đúng tình huống!
+      const esc = detectAdminEscalation(raw);
+      const aiRes = await runAi(raw, { senderName, history: activeHistory });
+      return finalize({
         shouldReply: true,
-        reason: `faq:${faqHit.rule.id} (${faqHit.matchedKeyword})`,
-        mode: 'faq',
-        reply: faqHit.rule.reply,
-        notifyAdmin: Boolean(faqHit.rule.notifyAdmin),
-        matchedRuleId: faqHit.rule.id,
-      };
+        reason: `ai-nuanced:${faqHit.rule.id}`,
+        mode: 'ai',
+        reply: aiRes.reply,
+        notifyAdmin: esc.notifyAdmin || Boolean(faqHit.rule.notifyAdmin),
+        escalationType: esc.escalationType,
+        provider: aiRes.provider,
+        model: aiRes.model,
+        matchedDocs: aiRes.matchedDocs || [],
+      });
     }
   }
 
@@ -702,41 +1132,51 @@ export async function decideBotReply({
     /\b(admin oi|ad oi|tro ly oi|bot oi)\b/.test(norm);
 
   if (modes.mentionOrCall !== false && calledByAlias) {
-    // Nếu có câu hỏi thực sự đi kèm -> hỏi AI; nếu chỉ gọi tên ngắn -> trả menu chào
     const cleanForAi = raw.replace(/^@\S+\s*/, '').trim();
-    if (cleanForAi.length >= 6) {
-      const aiRes = await askElecSupportAI(cleanForAi, { senderName });
-      return {
-        shouldReply: true,
-        reason: effectiveMention ? 'mention+ai' : 'alias+ai',
-        mode: 'ai',
-        reply: aiRes.reply,
-        notifyAdmin: false,
-        provider: aiRes.provider,
-        model: aiRes.model,
-      };
+    if (cleanForAi.length >= 4) {
+      const esc = detectAdminEscalation(cleanForAi);
+      const aiRes = await runAi(cleanForAi, { senderName, history: activeHistory });
+      return finalize(
+        {
+          shouldReply: true,
+          reason: effectiveMention ? 'mention+ai' : 'alias+ai',
+          mode: 'ai',
+          reply: aiRes.reply,
+          notifyAdmin: esc.notifyAdmin,
+          escalationType: esc.escalationType,
+          provider: aiRes.provider,
+          model: aiRes.model,
+          matchedDocs: aiRes.matchedDocs || [],
+        },
+        cleanForAi,
+      );
     }
     return {
       shouldReply: true,
       reason: effectiveMention ? 'mention' : 'alias',
       mode: 'mention',
-      reply: `Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn hoặc gõ !menu để xem nhanh hướng dẫn nhé.`,
+      reply:
+        'Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn câu hỏi hoặc gõ !menu để xem nhanh danh mục hướng dẫn nhé.',
       notifyAdmin: false,
     };
   }
 
-  // 4. Câu hỏi mở liên quan đến ELEC AI
-  if (modes.aiFallbackOnQuestion !== false && looksLikeQuestionForSupport(raw)) {
-    const aiRes = await askElecSupportAI(raw, { senderName });
-    return {
+  // 4. Câu hỏi mở liên quan đến ELEC AI (hoặc câu hỏi nối tiếp trong cùng phiên chat còn nhớ ngữ cảnh)
+  const hasRecentContext = activeHistory.length > 0 && raw.length >= 6 && (raw.includes('?') || /\b(con|vay|the|nhung|sao|o dau|nhu nao|them|nua)\b/.test(norm));
+  if (modes.aiFallbackOnQuestion !== false && (looksLikeQuestionForSupport(raw) || hasRecentContext)) {
+    const esc = detectAdminEscalation(raw);
+    const aiRes = await runAi(raw, { senderName, history: activeHistory });
+    return finalize({
       shouldReply: true,
-      reason: 'ai-question',
+      reason: hasRecentContext && !looksLikeQuestionForSupport(raw) ? 'ai-followup' : 'ai-question',
       mode: 'ai',
       reply: aiRes.reply,
-      notifyAdmin: false,
+      notifyAdmin: esc.notifyAdmin,
+      escalationType: esc.escalationType,
       provider: aiRes.provider,
       model: aiRes.model,
-    };
+      matchedDocs: aiRes.matchedDocs || [],
+    });
   }
 
   // 5. Tin nhắn trò chuyện bình thường -> Không spam
@@ -790,6 +1230,21 @@ export async function callZaloBotApi(token, method, body = undefined, timeoutMs 
   return data;
 }
 
+/**
+ * Gửi trạng thái "đang nhập..." (typing) để người dùng biết Bot đang xử lý AI.
+ * Chạy best-effort (không làm gián đoạn luồng trả lời nếu endpoint chưa bật).
+ */
+export async function sendZaloTypingAction(token, chatId) {
+  const targetId = String(chatId || '').trim();
+  if (!token || !targetId) return false;
+  try {
+    await callZaloBotApi(token, 'sendChatAction', { chat_id: targetId, action: 'typing' }, 4000);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function splitZaloText(text, maxLen = 1900) {
   const str = String(text || '').trim();
   if (!str) return [];
@@ -815,7 +1270,7 @@ export function splitZaloText(text, maxLen = 1900) {
 export async function sendZaloBotMessage(token, chatId, text) {
   const targetId = String(chatId || '').trim();
   if (!targetId) throw new Error('Thiếu chat_id nhận tin.');
-  const parts = splitZaloText(text, 1900);
+  const parts = splitZaloText(sanitizeZaloReply(text), 1900);
   const results = [];
   for (const part of parts) {
     const res = await callZaloBotApi(token, 'sendMessage', {
@@ -829,29 +1284,52 @@ export async function sendZaloBotMessage(token, chatId, text) {
 
 export function extractZaloBotUpdate(rawEnvelope) {
   if (!rawEnvelope || typeof rawEnvelope !== 'object') return null;
-  const envelope = rawEnvelope.result && typeof rawEnvelope.result === 'object' ? rawEnvelope.result : rawEnvelope;
+  const envelope =
+    rawEnvelope.result && typeof rawEnvelope.result === 'object' ? rawEnvelope.result : rawEnvelope;
   const eventName = String(envelope.event_name || envelope.event || '').trim();
   const msg = envelope.message && typeof envelope.message === 'object' ? envelope.message : envelope;
   const chat = msg.chat && typeof msg.chat === 'object' ? msg.chat : envelope.chat || {};
   const from = msg.from && typeof msg.from === 'object' ? msg.from : envelope.from || {};
 
   const chatId = String(chat.id || '').trim();
-  const text = typeof msg.text === 'string' ? msg.text : typeof msg.content === 'string' ? msg.content : '';
+  const rawText =
+    typeof msg.text === 'string'
+      ? msg.text
+      : typeof msg.caption === 'string'
+        ? msg.caption
+        : typeof msg.content === 'string'
+          ? msg.content
+          : '';
   const chatType = String(chat.chat_type || chat.type || '').trim();
   const isGroup = /group/i.test(chatType);
 
-  if (!chatId && !text) return null;
+  let attachmentType = '';
+  if (msg.photo || msg.image || /image|photo/i.test(eventName)) attachmentType = 'photo';
+  else if (msg.sticker || /sticker/i.test(eventName)) attachmentType = 'sticker';
+  else if (msg.document || msg.file || /file|document/i.test(eventName)) attachmentType = 'file';
+  else if (Array.isArray(msg.attachments) && msg.attachments.length > 0) {
+    attachmentType = String(msg.attachments[0]?.type || 'file').toLowerCase();
+  }
+  const hasAttachment = Boolean(attachmentType);
+
+  if (!chatId && !rawText && !hasAttachment) return null;
 
   return {
     eventName,
-    messageId: String(msg.message_id || msg.id || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+    messageId: String(
+      msg.message_id || msg.id || `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    ),
     chatId,
     chatType: chatType || (isGroup ? 'group' : '1_1'),
-    chatTitle: String(chat.title || chat.name || (isGroup ? `Nhóm ${chatId}` : from.display_name || `Chat ${chatId}`)).trim(),
+    chatTitle: String(
+      chat.title || chat.name || (isGroup ? `Nhóm ${chatId}` : from.display_name || `Chat ${chatId}`),
+    ).trim(),
     isGroup,
     senderId: String(from.id || '').trim(),
     senderName: String(from.display_name || from.name || 'Thầy/Cô').trim(),
-    text: String(text || '').trim(),
+    text: String(rawText || '').trim(),
+    hasAttachment,
+    attachmentType,
     isBotSender: Boolean(from.is_bot),
   };
 }

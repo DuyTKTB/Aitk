@@ -7,12 +7,16 @@ import {
   OFFICIAL_YOUTUBE_CHANNEL_URL,
   DEFAULT_WELCOME_TEMPLATE,
   DEFAULT_FAQ_RULES,
+  KNOWLEDGE_DOCS,
+  clearConversationHistory,
   decideBotReply,
   getAiKeyStats,
   getZaloBotEnvConfig,
   loadDotEnv,
   callZaloBotApi,
+  searchKnowledgeBase,
   sendZaloBotMessage,
+  sendZaloTypingAction,
   extractZaloBotUpdate,
 } from './knowledge.mjs';
 
@@ -44,8 +48,8 @@ function createDefaultConfig() {
       aiFallbackOnQuestion: true,
       welcomeNewMember: true,
     },
-    cooldownSeconds: 10,
-    botAliases: ['bot', 'trợ lý', 'tro ly', 'elec ai', 'elec'],
+    cooldownSeconds: 6,
+    botAliases: ['bot', 'trợ lý', 'tro ly', 'elec ai', 'elec', 'bot elec ai'],
     welcomeTemplate: DEFAULT_WELCOME_TEMPLATE,
     faqRules: DEFAULT_FAQ_RULES,
   };
@@ -65,11 +69,10 @@ function sanitizeConfig(raw = {}) {
   next.allowedGroupIds = Array.isArray(next.allowedGroupIds)
     ? [...new Set(next.allowedGroupIds.map((id) => String(id).trim()).filter(Boolean))]
     : [];
-  // Nếu chưa khóa nhóm nào thì không chặn nhầm tin nhắn đầu tiên từ Bot Platform
   next.onlyTargetGroup = Boolean(raw.onlyTargetGroup) && next.allowedGroupIds.length > 0;
   next.targetGroupUrl = String(next.targetGroupUrl || TARGET_ZALO_GROUP_URL).trim();
   next.webhookUrl = String(next.webhookUrl || DEFAULT_WEBHOOK_URL).trim();
-  next.cooldownSeconds = Math.max(0, Math.min(300, Number(next.cooldownSeconds ?? 10) || 0));
+  next.cooldownSeconds = Math.max(0, Math.min(300, Number(next.cooldownSeconds ?? 6) || 0));
   next.botAliases = Array.isArray(next.botAliases)
     ? next.botAliases.map((a) => String(a).trim()).filter(Boolean)
     : base.botAliases;
@@ -80,6 +83,7 @@ function sanitizeConfig(raw = {}) {
       title: String(r.title || `Quy tắc ${idx + 1}`).trim(),
       enabled: r.enabled !== false,
       notifyAdmin: Boolean(r.notifyAdmin),
+      alwaysUseFaq: Boolean(r.alwaysUseFaq),
       keywords: Array.isArray(r.keywords)
         ? r.keywords.map((k) => String(k).trim()).filter(Boolean)
         : String(r.keywords || '')
@@ -191,9 +195,9 @@ const state = {
   connectionStatus: 'disconnected', // disconnected | connecting | connected_polling | connected_webhook | error
   statusMessage: 'Chưa kết nối Zalo Bot Token. Tạo Bot miễn phí tại bot.zaloplatforms.com rồi dán Token vào đây.',
   mode: 'polling', // polling | webhook
-  botInfo: null, // { id, account_name, display_name, account_type }
+  botInfo: null,
   webhookUrl: config.webhookUrl || DEFAULT_WEBHOOK_URL,
-  detectedChats: new Map(), // chatId -> { chatId, title, chatType, isGroup, lastMessageAt, lastSender }
+  detectedChats: new Map(),
   logs: [],
   adminAlerts: [],
   stats: {
@@ -221,10 +225,12 @@ function pushLog(level, title, detail = '') {
   state.logs.unshift(entry);
   if (state.logs.length > 150) state.logs.length = 150;
   const tag = level === 'error' ? 'ERR' : level === 'warn' ? 'WRN' : level === 'bot' ? 'BOT' : 'INF';
-  console.log(`[${new Date().toLocaleTimeString('vi-VN')}] [${tag}] ${title}${entry.detail ? ' — ' + entry.detail.slice(0, 140) : ''}`);
+  console.log(
+    `[${new Date().toLocaleTimeString('vi-VN')}] [${tag}] ${title}${entry.detail ? ' — ' + entry.detail.slice(0, 140) : ''}`,
+  );
 }
 
-function pushAdminAlert({ chatId, groupName, senderId, senderName, message, reason }) {
+function pushAdminAlert({ chatId, groupName, senderId, senderName, message, reason, escalationType = null }) {
   const alertItem = {
     id: `alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     time: new Date().toISOString(),
@@ -235,6 +241,7 @@ function pushAdminAlert({ chatId, groupName, senderId, senderName, message, reas
     senderName: senderName || 'Khách hàng',
     message: String(message || ''),
     reason: String(reason || ''),
+    escalationType: escalationType || 'vip',
     resolved: false,
   };
   state.adminAlerts.unshift(alertItem);
@@ -317,7 +324,7 @@ async function handleBotUpdate(rawEnvelope) {
   }
 
   const trimmed = String(update.text || '').trim();
-  if (!trimmed) return;
+  if (!trimmed && !update.hasAttachment) return;
 
   const lowerCmd = trimmed.toLowerCase();
   if (lowerCmd === '!idnhom' || lowerCmd === '/idnhom') {
@@ -326,7 +333,7 @@ async function handleBotUpdate(rawEnvelope) {
       update.chatId,
       `🆔 Chat ID hiện tại: ${update.chatId}\n📌 Loại hội thoại: ${update.isGroup ? 'Nhóm chat' : 'Nhắn riêng 1-1'}\nTrạng thái Bot: ${
         !config.onlyTargetGroup || config.allowedGroupIds.includes(update.chatId)
-          ? 'ĐANG BẬT ✅'
+          ? 'ĐANG BẬT ✅ (v2.0 RAG)'
           : 'CHƯA KÍCH HOẠT ⏸️ (Gõ !kichhoatnhom để bật)'
       }`,
     );
@@ -339,35 +346,52 @@ async function handleBotUpdate(rawEnvelope) {
     await sendZaloBotMessage(
       activeToken,
       update.chatId,
-      `✅ Đã kích hoạt Trợ lý ELEC AI cho cuộc trò chuyện này (ID: ${update.chatId}). Thành viên có thể @tag tên Bot kèm câu hỏi hoặc gõ !menu để xem hướng dẫn nhanh!`,
+      `✅ Đã kích hoạt Trợ lý ELEC AI v2.0 cho cuộc trò chuyện này (ID: ${update.chatId}). Thành viên có thể @tag tên Bot kèm câu hỏi hoặc gõ !menu để xem hướng dẫn nhanh!`,
     );
     return;
   }
 
-  if (update.isGroup && config.onlyTargetGroup && config.allowedGroupIds.length > 0 && !config.allowedGroupIds.includes(update.chatId)) {
+  if (
+    update.isGroup &&
+    config.onlyTargetGroup &&
+    config.allowedGroupIds.length > 0 &&
+    !config.allowedGroupIds.includes(update.chatId)
+  ) {
     return;
   }
 
   state.stats.receivedCount += 1;
-  pushLog('info', `[${update.chatTitle}] ${update.senderName}`, trimmed);
+  pushLog(
+    'info',
+    `[${update.chatTitle}] ${update.senderName}`,
+    trimmed || `[Đính kèm: ${update.attachmentType || 'file'}]`,
+  );
 
   if (!config.botEnabled) return;
+
+  const sessionKey = `${update.chatId}:${update.senderId || update.senderName}`;
+  void sendZaloTypingAction(activeToken, update.chatId);
 
   const decision = await decideBotReply({
     text: trimmed,
     senderName: update.senderName,
     isMentioned: true,
-    botDisplayName: state.botInfo?.display_name || '',
+    botDisplayName: state.botInfo?.display_name || 'Bot Elec AI',
+    sessionKey,
+    hasAttachment: update.hasAttachment,
+    attachmentType: update.attachmentType,
+    isGroup: update.isGroup,
     config,
   });
 
   if (!decision.shouldReply || !decision.reply) return;
 
   const cooldownMs = Math.max(0, Number(config.cooldownSeconds || 0)) * 1000;
-  const cdKey = `${update.chatId}:${update.senderId || update.senderName}`;
+  const cdKey = sessionKey;
   const lastReplyAt = userCooldownMap.get(cdKey) || 0;
   const now = Date.now();
-  if (cooldownMs > 0 && now - lastReplyAt < cooldownMs && !decision.notifyAdmin) {
+  const isCmd = decision.mode === 'command';
+  if (cooldownMs > 0 && now - lastReplyAt < cooldownMs && !decision.notifyAdmin && !isCmd) {
     pushLog('warn', `Bỏ qua do cooldown (${config.cooldownSeconds}s)`, `${update.senderName}: ${trimmed}`);
     return;
   }
@@ -377,7 +401,8 @@ async function handleBotUpdate(rawEnvelope) {
   state.stats.repliedCount += 1;
   if (decision.mode === 'ai') state.stats.aiRepliedCount += 1;
 
-  pushLog('bot', `Bot đã trả lời ${update.senderName} [${decision.reason}]`, decision.reply.slice(0, 140));
+  const ragTag = decision.matchedDocs?.length ? ` · KB:[${decision.matchedDocs.join(',')}]` : '';
+  pushLog('bot', `Bot đã trả lời ${update.senderName} [${decision.reason}${ragTag}]`, decision.reply.slice(0, 140));
 
   if (decision.notifyAdmin) {
     pushAdminAlert({
@@ -385,10 +410,11 @@ async function handleBotUpdate(rawEnvelope) {
       groupName: update.chatTitle,
       senderId: update.senderId,
       senderName: update.senderName,
-      message: trimmed,
+      message: trimmed || `[Đính kèm: ${update.attachmentType}]`,
       reason: decision.reason,
+      escalationType: decision.escalationType || 'vip',
     });
-    pushLog('warn', 'Cần Admin duyệt nâng cấp VIP!', `${update.senderName}: ${trimmed}`);
+    pushLog('warn', 'Cần Admin hỗ trợ / duyệt VIP!', `${update.senderName}: ${trimmed || '[Đính kèm]'}`);
   }
 }
 
@@ -407,7 +433,7 @@ async function startPollingLoop() {
 
   state.mode = 'polling';
   state.connectionStatus = 'connected_polling';
-  state.statusMessage = `Bot "${state.botInfo?.display_name || 'ELEC AI'}" đang chạy độc lập (Long-Polling).`;
+  state.statusMessage = `Bot "${state.botInfo?.display_name || 'ELEC AI'}" đang chạy độc lập v2.0 RAG (Long-Polling).`;
   pushLog('info', 'Bắt đầu vòng lặp Long-Polling (getUpdates)', state.botInfo?.display_name || '');
 
   let consecutiveErrors = 0;
@@ -427,13 +453,13 @@ async function startPollingLoop() {
     } catch (err) {
       if (epoch !== pollingEpoch || state.mode !== 'polling') break;
       const msg = String(err?.message || '');
-      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError' || err?.code === 408 || /timeout|aborted/i.test(msg);
+      const isTimeout =
+        err?.name === 'TimeoutError' || err?.name === 'AbortError' || err?.code === 408 || /timeout|aborted/i.test(msg);
       if (isTimeout) {
         continue;
       }
 
       consecutiveErrors += 1;
-      // Nếu lỗi xung đột webhook khi đang getUpdates -> thử xóa webhook 1 lần
       if (err?.code === 409 || /webhook/i.test(msg)) {
         pushLog('warn', 'Phát hiện xung đột Webhook, đang gọi deleteWebhook để chuyển về Long-Polling...');
         try {
@@ -570,6 +596,7 @@ function getStatusSnapshot() {
   const chats = Array.from(state.detectedChats.values());
   return {
     ok: true,
+    version: '2.0',
     connectionStatus: state.connectionStatus,
     statusMessage: state.statusMessage,
     mode: state.mode,
@@ -583,6 +610,7 @@ function getStatusSnapshot() {
     logs: state.logs,
     stats: state.stats,
     aiKeys: getAiKeyStats(),
+    knowledgeCount: KNOWLEDGE_DOCS.length,
     officialYoutubeUrl: OFFICIAL_YOUTUBE_CHANNEL_URL,
     config,
   };
@@ -606,6 +634,26 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'GET' && pathname === '/api/knowledge') {
+      const q = (url.searchParams.get('q') || '').trim();
+      if (q) {
+        const hits = searchKnowledgeBase(q, { limit: 6, minScore: 1.5 });
+        sendJson(res, 200, {
+          ok: true,
+          query: q,
+          total: KNOWLEDGE_DOCS.length,
+          docs: hits.map((h) => ({ ...h.doc, score: h.score, matchedTriggers: h.matchedTriggers })),
+        });
+        return;
+      }
+      sendJson(res, 200, {
+        ok: true,
+        total: KNOWLEDGE_DOCS.length,
+        docs: KNOWLEDGE_DOCS,
+      });
+      return;
+    }
+
     if (req.method === 'POST' && pathname === '/api/connect-token') {
       const body = await readJsonBody(req);
       const tokenToUse = String(body.botToken || activeToken || loadBotCredentials()?.botToken || '').trim();
@@ -623,7 +671,10 @@ const server = http.createServer(async (req, res) => {
       const tokenToUse = String(body.botToken || activeToken || loadBotCredentials()?.botToken || '').trim();
       const webhookUrl = String(body.webhookUrl || config.webhookUrl || DEFAULT_WEBHOOK_URL).trim();
       if (!/^https:\/\/.+/i.test(webhookUrl)) {
-        sendJson(res, 400, { ok: false, error: 'Webhook URL bắt buộc phải dùng HTTPS (ví dụ: https://www.elecai.id.vn/api/zalo-bot).' });
+        sendJson(res, 400, {
+          ok: false,
+          error: 'Webhook URL bắt buộc phải dùng HTTPS (ví dụ: https://www.elecai.id.vn/api/zalo-bot).',
+        });
         return;
       }
       config = saveConfig({ ...config, webhookUrl });
@@ -674,6 +725,17 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'POST' && pathname === '/api/reset-faq') {
+      config = saveConfig({
+        ...config,
+        welcomeTemplate: DEFAULT_WELCOME_TEMPLATE,
+        faqRules: DEFAULT_FAQ_RULES,
+      });
+      pushLog('info', 'Đã khôi phục bộ FAQ & lời chào mặc định v2.0', `${DEFAULT_FAQ_RULES.length} kịch bản`);
+      sendJson(res, 200, { ok: true, config });
+      return;
+    }
+
     if (req.method === 'POST' && pathname === '/api/send-group') {
       const body = await readJsonBody(req);
       const chatId = String(body.chatId || body.groupId || config.allowedGroupIds[0] || '').trim();
@@ -683,7 +745,10 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (!chatId) {
-        sendJson(res, 400, { ok: false, error: 'Chưa có Chat ID nhóm. Hãy thêm Bot vào nhóm và @tag Bot 1 lần để Bot ghi nhận Chat ID.' });
+        sendJson(res, 400, {
+          ok: false,
+          error: 'Chưa có Chat ID nhóm. Hãy thêm Bot vào nhóm và @tag Bot 1 lần để Bot ghi nhận Chat ID.',
+        });
         return;
       }
       if (!messageText) {
@@ -697,16 +762,29 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'POST' && pathname === '/api/simulate/reset') {
+      clearConversationHistory('local-simulator');
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+
     if (req.method === 'POST' && pathname === '/api/simulate') {
+      const startedAt = performance.now();
       const body = await readJsonBody(req);
       const text = String(body.text || '').trim();
       const senderName = String(body.senderName || 'Thầy/Cô Demo').trim();
       const isMentioned = Boolean(body.isMentioned);
+      const sessionKey = String(body.sessionKey || 'local-simulator').trim();
+      if (body.resetHistory) clearConversationHistory(sessionKey);
+
       const decision = await decideBotReply({
         text,
         senderName,
         isMentioned,
-        botDisplayName: state.botInfo?.display_name || 'Trợ lý ELEC AI',
+        botDisplayName: state.botInfo?.display_name || 'Bot Elec AI',
+        sessionKey,
+        hasAttachment: Boolean(body.hasAttachment),
+        attachmentType: String(body.attachmentType || ''),
         config,
       });
       if (decision.shouldReply && decision.notifyAdmin) {
@@ -715,16 +793,24 @@ const server = http.createServer(async (req, res) => {
           groupName: 'Nhóm Giáo viên ELEC AI (Test)',
           senderId: 'simulator',
           senderName,
-          message: text,
+          message: text || '[Ảnh đính kèm]',
           reason: decision.reason,
+          escalationType: decision.escalationType || 'vip',
         });
       }
       pushLog(
         decision.shouldReply ? 'bot' : 'info',
-        `[Giả lập] ${senderName}: ${text}`,
-        decision.shouldReply ? `Trả lời (${decision.reason})` : `Bỏ qua (${decision.reason})`,
+        `[Giả lập] ${senderName}: ${text || '[Ảnh]'}`,
+        decision.shouldReply
+          ? `Trả lời (${decision.reason}${decision.matchedDocs?.length ? ` · KB:${decision.matchedDocs.join(',')}` : ''})`
+          : `Bỏ qua (${decision.reason})`,
       );
-      sendJson(res, 200, { ok: true, decision, adminAlerts: state.adminAlerts });
+      sendJson(res, 200, {
+        ok: true,
+        latencyMs: Math.round(performance.now() - startedAt),
+        decision,
+        adminAlerts: state.adminAlerts,
+      });
       return;
     }
 
@@ -766,9 +852,10 @@ const requestedPort = Number(process.env.ZALO_BOT_PORT || process.env.PORT || 38
 const actualPort = await listenWithFallback(requestedPort);
 console.log('');
 console.log('===================================================================');
-console.log(' 🤖 ELEC AI — BOT ZALO ĐỘC LẬP (ZALO BOT PLATFORM · BOT TOKEN)');
+console.log(' 🤖 ELEC AI — BOT ZALO ĐỘC LẬP v2.0 (RAG TRI THỨC + ĐA LƯỢT)');
 console.log(` 🌐 Bảng điều khiển Web: http://localhost:${actualPort}`);
 console.log(` 💬 Nhóm mục tiêu:       ${config.targetGroupUrl}`);
+console.log(` 📚 Kho tri thức RAG:    ${KNOWLEDGE_DOCS.length} tài liệu chuẩn mã nguồn`);
 console.log(` 🧠 API Keys AI nạp:     Gemini=${getAiKeyStats().gemini} | Groq=${getAiKeyStats().groq} | Agnes=${getAiKeyStats().agnes}`);
 console.log('===================================================================');
 console.log('');
