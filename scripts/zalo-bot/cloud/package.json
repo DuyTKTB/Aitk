@@ -1,0 +1,10 @@
+{
+  "name": "elec-ai-zalo-bot-cloud",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Bot Elec AI v2.0 — Cloud Webhook 24/7 trên Vercel (RAG 18 tài liệu + Nhớ đa lượt + Giao diện Futuristic 100% SVG)",
+  "dependencies": {
+    "@vercel/functions": "^3.12.0"
+  }
+}

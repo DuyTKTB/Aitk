@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOT ELEC AI v2.0 — Neural Cloud Webhook Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @property --beam-angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    :root {
+      --bg-void: #030712;
+      --bg-panel: rgba(9, 15, 32, 0.72);
+      --bg-panel-solid: #091024;
+      --bg-elevated: rgba(15, 23, 46, 0.78);
+      --border: rgba(56, 189, 248, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --cyan: #00f0ff;
+      --cobalt: #3b82f6;
+      --violet: #8b5cf6;
+      --emerald: #10f5a0;
+      --amber: #ffb020;
+      --rose: #ff4d6d;
+      --text: #eef6ff;
+      --muted: #8ea4c8;
+      --dim: #5d7399;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-display: 'Space Grotesk', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg-void);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ================= BACKGROUND LAYERS ================= */
+    #neuralCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.72;
+    }
+
+    .cyber-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 25%, #000 35%, transparent 100%);
+      animation: gridDrift 24s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 0 48px, 48px 0; }
+    }
+
+    .aurora-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.28;
+      animation: orbFloat 14s ease-in-out infinite alternate;
+    }
+    .aurora-orb.one {
+      width: 520px; height: 520px;
+      top: -160px; left: -120px;
+      background: radial-gradient(circle, #00f0ff 0%, transparent 70%);
+    }
+    .aurora-orb.two {
+      width: 580px; height: 580px;
+      top: 15%; right: -180px;
+      background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
+      animation-delay: -5s;
+    }
+    .aurora-orb.three {
+      width: 460px; height: 460px;
+      bottom: -180px; left: 32%;
+      background: radial-gradient(circle, #3b82f6 0%, transparent 70%);
+      animation-delay: -9s;
+    }
+
+    @keyframes orbFloat {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(32px, -28px) scale(1.12); }
+    }
+
+    /* ================= LAYOUT ================= */
+    .shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ================= FUTURISTIC HUD CARDS ================= */
+    .hud-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      background: var(--bg-panel);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--border);
+      padding: 24px;
+      overflow: hidden;
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: border-color 0.28s ease, transform 0.28s ease, box-shadow 0.28s ease;
+    }
+
+    .hud-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(0, 240, 255, 0.11),
+        transparent 62%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .hud-card:hover::before { opacity: 1; }
+    .hud-card:hover {
+      border-color: rgba(0, 240, 255, 0.34);
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.65),
+        0 0 32px rgba(0, 240, 255, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Animated conic beam border for hero */
+    .hud-beam {
+      position: relative;
+      padding: 1.5px;
+      border-radius: calc(var(--radius-lg) + 1.5px);
+      background: conic-gradient(
+        from var(--beam-angle),
+        rgba(0, 240, 255, 0.05) 0deg,
+        rgba(0, 240, 255, 0.85) 55deg,
+        rgba(139, 92, 246, 0.8) 125deg,
+        rgba(0, 240, 255, 0.05) 210deg,
+        rgba(16, 245, 160, 0.55) 290deg,
+        rgba(0, 240, 255, 0.05) 360deg
+      );
+      animation: rotateBeam 8s linear infinite;
+    }
+    @keyframes rotateBeam {
+      to { --beam-angle: 360deg; }
+    }
+    .hud-beam > .hud-card {
+      border: none;
+    }
+
+    /* Corner HUD Reticles */
+    .corner-reticle {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+    .corner-reticle.tl { top: 10px; left: 10px; border-top: 1.5px solid var(--cyan); border-left: 1.5px solid var(--cyan); border-top-left-radius: 4px; }
+    .corner-reticle.tr { top: 10px; right: 10px; border-top: 1.5px solid var(--cyan); border-right: 1.5px solid var(--cyan); border-top-right-radius: 4px; }
+    .corner-reticle.bl { bottom: 10px; left: 10px; border-bottom: 1.5px solid var(--violet); border-left: 1.5px solid var(--violet); border-bottom-left-radius: 4px; }
+    .corner-reticle.br { bottom: 10px; right: 10px; border-bottom: 1.5px solid var(--violet); border-right: 1.5px solid var(--violet); border-bottom-right-radius: 4px; }
+
+    /* Scanning laser line */
+    .scan-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.7), rgba(139, 92, 246, 0.6), transparent);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.55);
+      opacity: 0.38;
+      pointer-events: none;
+      animation: scanSweep 6.5s ease-in-out infinite;
+    }
+    @keyframes scanSweep {
+      0%, 100% { top: 0%; opacity: 0; }
+      12% { opacity: 0.45; }
+      50% { top: 99%; opacity: 0.45; }
+      62% { opacity: 0; }
+    }
+
+    /* ================= HERO SECTION ================= */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 22px;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; text-align: left; }
+    }
+
+    .core-emblem {
+      width: 84px;
+      height: 84px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .core-emblem svg {
+      width: 84px;
+      height: 84px;
+      filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.45));
+    }
+    .spin-slow { transform-origin: 42px 42px; animation: spinCW 18s linear infinite; }
+    .spin-rev { transform-origin: 42px 42px; animation: spinCCW 11s linear infinite; }
+    .pulse-core { transform-origin: 42px 42px; animation: corePulse 2.8s ease-in-out infinite; }
+    @keyframes spinCW { to { transform: rotate(360deg); } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+    @keyframes corePulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.85; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      position: relative;
+    }
+    .live-dot::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--emerald);
+      animation: pingRing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    @keyframes pingRing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 2.6vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #ffffff 15%, #9ceeff 55%, #b8a3ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      max-width: 640px;
+      line-height: 1.55;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* ================= BUTTONS ================= */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: rgba(14, 24, 50, 0.85);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.18s ease, box-shadow 0.22s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .btn::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -120%;
+      width: 75%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.55s ease;
+    }
+    .btn:hover::after { left: 145%; }
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 26px rgba(0, 240, 255, 0.2);
+    }
+    .btn:active { transform: translateY(0) scale(0.98); }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #06b6d4 0%, #2563eb 55%, #7c3aed 100%);
+      border-color: rgba(0, 240, 255, 0.55);
+      color: #ffffff;
+      box-shadow: 0 8px 28px rgba(37, 99, 235, 0.35);
+    }
+    .btn-cyan:hover {
+      box-shadow: 0 12px 34px rgba(0, 240, 255, 0.35);
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.22));
+      border-color: rgba(16, 245, 160, 0.45);
+      color: #b7ffdf;
+    }
+    .btn-emerald:hover {
+      border-color: var(--emerald);
+      box-shadow: 0 8px 26px rgba(16, 245, 160, 0.25);
+    }
+    .btn-sm {
+      padding: 7px 13px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    /* ================= TELEMETRY BAR ================= */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) { .telemetry-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 540px) { .telemetry-grid { grid-template-columns: 1fr; } }
+
+    .metric-tile {
+      position: relative;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: rgba(9, 16, 35, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      backdrop-filter: blur(16px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+    .metric-tile:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.38);
+    }
+    .metric-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(139, 92, 246, 0.14));
+      border: 1px solid rgba(0, 240, 255, 0.25);
+      color: var(--cyan);
+    }
+    .metric-icon.emerald { color: var(--emerald); border-color: rgba(16, 245, 160, 0.3); background: rgba(16, 245, 160, 0.08); }
+    .metric-icon.violet { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.35); background: rgba(139, 92, 246, 0.1); }
+    .metric-icon.amber { color: var(--amber); border-color: rgba(255, 176, 32, 0.35); background: rgba(255, 176, 32, 0.08); }
+    .metric-icon svg { width: 21px; height: 21px; }
+
+    .metric-meta { min-width: 0; }
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .metric-value {
+      font-family: var(--font-display);
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric-sub {
+      font-size: 0.74rem;
+      color: var(--dim);
+      margin-top: 2px;
+    }
+
+    /* Endpoint Copy Strip */
+    .endpoint-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(3, 8, 22, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+    .endpoint-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .endpoint-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+    .endpoint-url {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: #c8e7ff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ================= MAIN WORKSPACE GRID ================= */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.28fr 0.92fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 1.06rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .section-title svg {
+      width: 20px;
+      height: 20px;
+      color: var(--cyan);
+    }
+
+    /* ================= SIMULATOR TERMINAL ================= */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 25, 52, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      color: #d6ecff;
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .chip svg { width: 13px; height: 13px; color: var(--cyan); }
+    .chip:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.12);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(0, 240, 255, 0.18);
+    }
+
+    .chat-viewport {
+      height: 390px;
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(3, 8, 22, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+    .chat-viewport::-webkit-scrollbar { width: 6px; }
+    .chat-viewport::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.28);
+      border-radius: 999px;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 92%;
+      animation: msgSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes msgSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.bot { align-self: flex-start; align-items: flex-start; }
+
+    .msg-bubble {
+      padding: 12px 15px;
+      border-radius: 15px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user .msg-bubble {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.24), rgba(79, 70, 229, 0.34));
+      border: 1px solid rgba(0, 240, 255, 0.38);
+      color: #f4fbff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot .msg-bubble {
+      background: rgba(14, 23, 48, 0.9);
+      border: 1px solid rgba(139, 92, 246, 0.28);
+      color: #e6f0ff;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--cyan);
+    }
+    .tag.violet { color: #d8b4fe; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.12); }
+    .tag.emerald { color: var(--emerald); border-color: rgba(16, 245, 160, 0.35); background: rgba(16, 245, 160, 0.09); }
+    .tag.amber { color: var(--amber); border-color: rgba(255, 176, 32, 0.45); background: rgba(255, 176, 32, 0.12); }
+    .tag svg { width: 11px; height: 11px; }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .cyber-input {
+      flex: 1;
+      padding: 11px 15px;
+      border-radius: 12px;
+      background: rgba(3, 9, 24, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cyber-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14);
+    }
+    .cyber-input::placeholder { color: var(--dim); }
+
+    /* SVG Typing Equalizer */
+    .wave-bar { animation: waveBounce 0.95s ease-in-out infinite; transform-origin: center bottom; }
+    .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.48s; }
+    @keyframes waveBounce {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.55; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* ================= RAG MATRIX & COMMAND DECK ================= */
+    .kb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .kb-list::-webkit-scrollbar { width: 5px; }
+    .kb-list::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.35); border-radius: 999px; }
+
+    .kb-item {
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: rgba(6, 12, 28, 0.76);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .kb-item:hover {
+      border-color: var(--cyan);
+      background: rgba(12, 24, 52, 0.9);
+      transform: translateX(3px);
+    }
+    .kb-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .kb-item-title {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #f1f7ff;
+    }
+    .kb-item-desc {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+    .score-bar {
+      margin-top: 8px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--violet));
+      border-radius: 999px;
+    }
+
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 9px;
+    }
+    .cmd-tile {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(6, 12, 28, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.14);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .cmd-tile:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+      transform: translateY(-2px);
+    }
+    .cmd-code {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .cmd-desc {
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    /* ================= TOAST ================= */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 99;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(7, 14, 34, 0.94);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 240, 255, 0.2);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast svg { width: 16px; height: 16px; color: var(--emerald); }
+
+    .waveform-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    @media (max-width: 860px) {
+      .waveform-hud { align-items: flex-start; }
+    }
+    .ecg-path {
+      stroke-dasharray: 220;
+      stroke-dashoffset: 220;
+      animation: ecgTrace 3.2s linear infinite;
+    }
+    @keyframes ecgTrace {
+      0% { stroke-dashoffset: 220; opacity: 0.25; }
+      45% { stroke-dashoffset: 0; opacity: 1; }
+      100% { stroke-dashoffset: -220; opacity: 0.25; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neuralCanvas" aria-hidden="true"></canvas>
+  <div class="cyber-grid" aria-hidden="true"></div>
+  <div class="aurora-orb one" aria-hidden="true"></div>
+  <div class="aurora-orb two" aria-hidden="true"></div>
+  <div class="aurora-orb three" aria-hidden="true"></div>
+
+  <main class="shell">
+    <!-- HERO HUD -->
+    <div class="hud-beam">
+      <section class="hud-card" data-spotlight>
+        <div class="scan-line" aria-hidden="true"></div>
+        <span class="corner-reticle tl"></span>
+        <span class="corner-reticle tr"></span>
+        <span class="corner-reticle bl"></span>
+        <span class="corner-reticle br"></span>
+
+        <div class="hero-grid">
+          <!-- Pure SVG Orbital Neural Core -->
+          <div class="core-emblem" aria-hidden="true">
+            <svg viewBox="0 0 84 84" fill="none">
+              <defs>
+                <linearGradient id="coreGrad" x1="0" y1="0" x2="84" y2="84" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#00f0ff" />
+                  <stop offset="55%" stop-color="#3b82f6" />
+                  <stop offset="100%" stop-color="#8b5cf6" />
+                </linearGradient>
+              </defs>
+              <circle cx="42" cy="42" r="38" stroke="url(#coreGrad)" stroke-width="1.2" stroke-dasharray="6 6" class="spin-slow" opacity="0.75" />
+              <circle cx="42" cy="42" r="30" stroke="#00f0ff" stroke-width="1.4" stroke-dasharray="18 10 4 10" class="spin-rev" opacity="0.9" />
+              <polygon points="42,18 62,30 62,54 42,66 22,54 22,30" stroke="url(#coreGrad)" stroke-width="1.6" fill="rgba(0, 240, 255, 0.08)" class="pulse-core" />
+              <path d="M42 26L54 33V47L42 54L30 47V33L42 26Z" stroke="#a5f3fc" stroke-width="1.2" fill="rgba(59, 130, 246, 0.18)" />
+              <circle cx="42" cy="40" r="5" fill="#00f0ff" />
+              <path d="M42 26V35M54 33L46.5 37.5M30 33L37.5 37.5M42 54V45" stroke="#00f0ff" stroke-width="1.2" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <div>
+            <div class="eyebrow">
+              <span class="live-dot"></span>
+              <span id="versionBadge">ELEC AI NEURAL WEBHOOK · V2.0 RAG</span>
+            </div>
+            <h1>Bot Elec AI — Cloud Command Center</h1>
+            <p class="hero-sub">
+              Hệ thống Trợ lý Zalo độc lập vận hành 24/7 trên Vercel Serverless. Trang bị truy xuất tri thức chuẩn mã nguồn (RAG 18 tài liệu), trí nhớ hội thoại đa lượt và phân luồng AI/FAQ thông minh.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-emerald" href="https://bot.zaloplatforms.com/groups/invite/bot.JtQdRlhM" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                <span>Mời Bot Elec AI vào Nhóm</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+              <a class="btn btn-cyan" href="https://zalo.me/g/xbmme5srjzwbuvasu25u" target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                <span>Mở Nhóm Zalo Giáo Viên</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M7 7h10v10"/></svg>
+              </a>
+              <button class="btn" id="btnRefreshHealth" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                <span>Đồng bộ Telemetry</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Heartbeat SVG Telemetry -->
+          <div class="waveform-hud">
+            <span class="tag emerald">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              <span id="livePulseLabel">SYSTEM ONLINE</span>
+            </span>
+            <svg width="160" height="44" viewBox="0 0 160 44" fill="none" aria-hidden="true">
+              <path d="M0 22 H34 L44 22 L52 8 L60 36 L68 14 L76 22 H112 L120 12 L128 32 L136 22 H160" stroke="rgba(0, 240, 255, 0.22)" stroke-width="1.5" />
+              <path d="M0 22 H34 L44 22 L52 8 L60 36 L68 14 L76 22 H112 L120 12 L128 32 L136 22 H160" stroke="#00f0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ecg-path" />
+            </svg>
+            <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--dim);" id="pingMsLabel">PING: -- ms</span>
+          </div>
+        </div>
+
+        <div class="endpoint-bar">
+          <div class="endpoint-left">
+            <span class="endpoint-tag">WEBHOOK POST</span>
+            <code class="endpoint-url" id="webhookEndpoint">https://nguyenduytktk-g19y.vercel.app/api/zalo-bot</code>
+          </div>
+          <button class="btn btn-sm" id="btnCopyWebhook" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Sao chép URL</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TELEMETRY 4-CARD HUD -->
+    <section class="telemetry-grid">
+      <div class="metric-tile">
+        <div class="metric-icon emerald">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div class="metric-meta">
+          <div class="metric-label">Serverless Engine</div>
+          <div class="metric-value" id="statEngine">Đang kiểm tra...</div>
+          <div class="metric-sub" id="statVersion">Vercel Edge / Node Runtime</div>
+        </div>
+      </div>
+
+      <div class="metric-tile">
+        <div class="metric-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div class="metric-meta">
+          <div class="metric-label">Auth &amp; Webhook Shield</div>
+          <div class="metric-value" id="statAuth">--</div>
+          <div class="metric-sub" id="statSecret">Secret Token Protection</div>
+        </div>
+      </div>
+
+      <div class="metric-tile">
+        <div class="metric-icon violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <div class="metric-meta">
+          <div class="metric-label">RAG Knowledge Matrix</div>
+          <div class="metric-value" id="statKb">18 Tài liệu chuẩn</div>
+          <div class="metric-sub" id="statFaq">9 Kịch bản FAQ thông minh</div>
+        </div>
+      </div>
+
+      <div class="metric-tile">
+        <div class="metric-icon amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+        </div>
+        <div class="metric-meta">
+          <div class="metric-label">AI Inference Cluster</div>
+          <div class="metric-value" id="statKeys">--</div>
+          <div class="metric-sub">Auto Key-Rotation Failover</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE: MULTI-TURN SIMULATOR + RAG EXPLORER -->
+    <section class="workspace-grid">
+      <!-- LEFT: NEURAL SIMULATOR -->
+      <div class="hud-card" data-spotlight>
+        <span class="corner-reticle tl"></span>
+        <span class="corner-reticle br"></span>
+        <div class="section-head">
+          <h2 class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span>Neural Cloud Simulator (Đa Lượt)</span>
+          </h2>
+          <button class="btn btn-sm" id="btnResetSession" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>Xóa trí nhớ phiên</span>
+          </button>
+        </div>
+
+        <div class="chips" id="quickChips">
+          <button class="chip" type="button" data-q="@Bot Elec AI làm sao tắt tính năng duyệt thành viên vào lớp?">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Tắt duyệt thành viên</span>
+          </button>
+          <button class="chip" type="button" data-q="@Bot Elec AI tại sao khi trộn đề file word bị lỗi công thức toán?">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Lỗi Word (AI RAG)</span>
+          </button>
+          <button class="chip" type="button" data-q="@Bot Elec AI !menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>!menu</span>
+          </button>
+          <button class="chip" type="button" data-q="@Bot Elec AI !proctor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>!proctor</span>
+          </button>
+          <button class="chip" type="button" data-q="@Bot Elec AI !credit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.6 0-2.5.9-2.5 2s.9 1.7 2.5 2 2.5.9 2.5 2-.9 2-2.5 2c-1.1 0-2-.5-2.5-1.5"/><line x1="12" y1="6" x2="12" y2="18"/></svg>
+            <span>!credit</span>
+          </button>
+          <button class="chip" type="button" data-q="@Bot Elec AI giá gói giáo viên VIP bao nhiêu?">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+            <span>Giá GV VIP 999k</span>
+          </button>
+          <button class="chip" type="button" data-q="@Bot Elec AI mình vừa chuyển khoản 999k duyệt giúp mình">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Báo đã chuyển khoản</span>
+          </button>
+        </div>
+
+        <div class="chat-viewport" id="chatViewport">
+          <div class="msg bot">
+            <div class="msg-telemetry">
+              <span class="tag emerald">READY</span>
+              <span class="tag">RAG v2.0</span>
+            </div>
+            <div class="msg-bubble">Xin chào. Hệ thống giả lập Neural Cloud đã sẵn sàng. Hãy chọn một kịch bản mẫu ở trên hoặc nhập câu hỏi (hỗ trợ hỏi nối tiếp nhiều lượt) để kiểm tra trực tiếp phản hồi của Bot Elec AI trên Serverless.</div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <input id="simInput" class="cyber-input" type="text" placeholder="Nhập câu hỏi giả lập hoặc lệnh (!duyet, !omr, /ai ...)" autocomplete="off" />
+          <button id="btnSend" class="btn btn-cyan" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Gửi Test</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: RAG KNOWLEDGE MATRIX EXPLORER -->
+      <div class="hud-card" data-spotlight>
+        <span class="corner-reticle tr"></span>
+        <span class="corner-reticle bl"></span>
+        <div class="section-head">
+          <h2 class="section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>RAG Knowledge Matrix</span>
+          </h2>
+          <span class="tag violet" id="kbCountPill">18 DOCS</span>
+        </div>
+
+        <div class="composer" style="margin-top:0;margin-bottom:14px;">
+          <input id="kbSearchInput" class="cyber-input" type="text" placeholder="Truy xuất kho tri thức (VD: duyệt lớp, omr, gvbm, otp...)" autocomplete="off" />
+          <button id="btnKbSearch" class="btn btn-sm" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Quét</span>
+          </button>
+        </div>
+
+        <div class="kb-list" id="kbList">
+          <div style="color:var(--muted);font-size:0.84rem;padding:12px;">Đang nạp danh mục tri thức từ Serverless...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMAND DECK -->
+    <section class="hud-card" data-spotlight>
+      <div class="section-head">
+        <h2 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Command Deck — Chạm để chạy thử lệnh trên Cloud</span>
+        </h2>
+        <span class="tag">INSTANT EXECUTION</span>
+      </div>
+      <div class="cmd-grid" id="cmdGrid"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    <span id="toastText">Đã sao chép</span>
+  </div>
+
+  <script>
+    /* ============== NEURAL PARTICLE CONSTELLATION CANVAS ============== */
+    (function initNeuralBg() {
+      const canvas = document.getElementById('neuralCanvas');
+      const ctx = canvas.getContext('2d');
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+      const mouse = { x: -9999, y: -9999 };
+
+      const count = Math.min(72, Math.max(32, Math.floor((w * h) / 22000)));
+      const nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 1.8 + 1.1,
+        hue: Math.random() > 0.4 ? '0, 240, 255' : '139, 92, 246',
+      }));
+
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      window.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x < 0 || n.x > w) n.vx *= -1;
+          if (n.y < 0 || n.y > h) n.vy *= -1;
+
+          const mdx = mouse.x - n.x;
+          const mdy = mouse.y - n.y;
+          const mdist = Math.hypot(mdx, mdy);
+          if (mdist < 170) {
+            ctx.beginPath();
+            ctx.moveTo(n.x, n.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - mdist / 170) * 0.28})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const m = nodes[j];
+            const dist = Math.hypot(n.x - m.x, n.y - m.y);
+            if (dist < 135) {
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(m.x, m.y);
+              ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 135) * 0.16})`;
+              ctx.lineWidth = 0.7;
+              ctx.stroke();
+            }
+          }
+
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${n.hue}, 0.85)`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    /* ============== HOLOGRAPHIC SPOTLIGHT TRACKING ============== */
+    document.querySelectorAll('[data-spotlight]').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    /* ============== UI HELPERS ============== */
+    const sessionKey = 'cloud-hud-' + Math.random().toString(36).slice(2, 9);
+    const webhookUrl = `${location.origin}/api/zalo-bot`;
+    document.getElementById('webhookEndpoint').textContent = webhookUrl;
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    document.getElementById('btnCopyWebhook').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(webhookUrl);
+        showToast('Đã sao chép Webhook Endpoint');
+      } catch {
+        showToast('Không thể sao chép tự động');
+      }
+    });
+
+    /* ============== TELEMETRY HEALTH ============== */
+    async function loadHealth() {
+      const t0 = performance.now();
+      try {
+        const res = await fetch('/api/zalo-bot', { cache: 'no-store' });
+        const data = await res.json();
+        const ping = Math.round(performance.now() - t0);
+        const k = data.aiKeys || {};
+
+        document.getElementById('pingMsLabel').textContent = `PING: ${ping} ms`;
+        document.getElementById('livePulseLabel').textContent = data.ok ? 'SYSTEM ONLINE' : 'DEGRADED';
+        document.getElementById('versionBadge').textContent = `ELEC AI NEURAL WEBHOOK · V${data.version || '2.0'} RAG`;
+
+        document.getElementById('statEngine').textContent = data.ok ? 'Serverless Active' : 'Offline';
+        document.getElementById('statVersion').textContent = `Engine v${data.version || '2.0'} · ${ping}ms`;
+
+        document.getElementById('statAuth').textContent = data.hasBotToken ? 'Bot Token: Verified' : 'Bot Token: Missing';
+        document.getElementById('statSecret').textContent = data.hasWebhookSecret ? 'Secret Shield: Enabled' : 'Secret Shield: Off';
+
+        document.getElementById('statKb').textContent = `${data.knowledgeDocsCount || 18} Tài liệu chuẩn`;
+        document.getElementById('statFaq').textContent = `${data.faqRulesCount || 9} Kịch bản FAQ thông minh`;
+
+        document.getElementById('statKeys').textContent = `G:${k.gemini || 0} · Q:${k.groq || 0} · A:${k.agnes || 0}`;
+      } catch (err) {
+        document.getElementById('statEngine').textContent = 'Connection Error';
+        document.getElementById('livePulseLabel').textContent = 'OFFLINE';
+      }
+    }
+
+    /* ============== COMMAND DECK ============== */
+    const COMMANDS = [
+      { cmd: '!duyet', desc: 'Tắt/bật duyệt vào lớp' },
+      { cmd: '!lop', desc: 'Tạo lớp, Excel & QR' },
+      { cmd: '!thilai', desc: 'Duyệt đơn xin thi lại' },
+      { cmd: '!gvbm', desc: 'Liên kết GV bộ môn' },
+      { cmd: '!tronde', desc: 'Trộn đề Word & ZIP A4' },
+      { cmd: '!taode', desc: 'AI tạo đề & Giáo án 5512' },
+      { cmd: '!omr', desc: 'Chấm phiếu giấy A4' },
+      { cmd: '!proctor', desc: 'Giám sát phòng thi LIVE' },
+      { cmd: '!diem', desc: 'Bảng điểm & Xuất Excel' },
+      { cmd: '!gia', desc: 'Bảng giá Free & VIP' },
+      { cmd: '!credit', desc: 'Bảng mức trừ Credit AI' },
+      { cmd: '!stk', desc: 'VietQR & Key PRO' },
+      { cmd: '!hs', desc: 'Công cụ học sinh KHTN' },
+      { cmd: '!taikhoan', desc: 'OTP & Mã ELECAI' },
+      { cmd: '!loi', desc: 'Checklist sửa lỗi nhanh' },
+      { cmd: '!video', desc: 'Video hướng dẫn YouTube' },
+    ];
+
+    document.getElementById('cmdGrid').innerHTML = COMMANDS.map((c) => `
+      <button class="cmd-tile" type="button" data-cmd="${esc(c.cmd)}">
+        <span class="cmd-code">${esc(c.cmd)}</span>
+        <span class="cmd-desc">${esc(c.desc)}</span>
+      </button>
+    `).join('');
+
+    document.querySelectorAll('#cmdGrid .cmd-tile').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.cmd;
+        document.getElementById('simInput').value = `@Bot Elec AI ${cmd}`;
+        sendSimulation(`@Bot Elec AI ${cmd}`);
+        document.getElementById('chatViewport').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    /* ============== MULTI-TURN SIMULATOR ============== */
+    const viewport = document.getElementById('chatViewport');
+
+    function appendUserBubble(text) {
+      const div = document.createElement('div');
+      div.className = 'msg user';
+      div.innerHTML = `<div class="msg-bubble">${esc(text)}</div>`;
+      viewport.appendChild(div);
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+
+    function appendTypingBubble() {
+      const div = document.createElement('div');
+      div.className = 'msg bot';
+      div.id = 'typingNode';
+      div.innerHTML = `
+        <div class="msg-telemetry"><span class="tag">NEURAL PROCESSING</span></div>
+        <div class="msg-bubble" style="display:flex;align-items:center;gap:12px;">
+          <svg width="26" height="18" viewBox="0 0 26 18" fill="#00f0ff" aria-hidden="true">
+            <rect class="wave-bar" x="1" y="2" width="3" height="14" rx="1.5"/>
+            <rect class="wave-bar" x="6.5" y="2" width="3" height="14" rx="1.5"/>
+            <rect class="wave-bar" x="12" y="2" width="3" height="14" rx="1.5"/>
+            <rect class="wave-bar" x="17.5" y="2" width="3" height="14" rx="1.5"/>
+            <rect class="wave-bar" x="23" y="2" width="3" height="14" rx="1.5"/>
+          </svg>
+          <span style="color:var(--muted);font-size:0.83rem;">Đang truy xuất RAG &amp; tổng hợp phản hồi...</span>
+        </div>
+      `;
+      viewport.appendChild(div);
+      viewport.scrollTop = viewport.scrollHeight;
+      return div;
+    }
+
+    function appendBotBubble(data) {
+      const d = data.decision;
+      const tags = [];
+      if (!d.shouldReply) {
+        tags.push(`<span class="tag amber">IGNORED · ${esc(d.reason)}</span>`);
+      } else {
+        tags.push(`<span class="tag emerald">${esc(String(d.mode || 'reply').toUpperCase())}</span>`);
+        tags.push(`<span class="tag">${esc(d.reason)}</span>`);
+        if (d.provider) tags.push(`<span class="tag violet">${esc(d.provider)}/${esc(d.model || '')}</span>`);
+        if (typeof data.latencyMs === 'number') tags.push(`<span class="tag">${data.latencyMs}ms</span>`);
+        if (Array.isArray(d.matchedDocs) && d.matchedDocs.length) {
+          tags.push(`<span class="tag violet">KB: ${esc(d.matchedDocs.join(', '))}</span>`);
+        }
+        if (d.notifyAdmin) {
+          tags.push(`<span class="tag amber">ADMIN ALERT${d.escalationType ? ': ' + esc(d.escalationType) : ''}</span>`);
+        }
+      }
+
+      const content = d.shouldReply
+        ? d.reply
+        : `Bot chủ động bỏ qua tin nhắn tán gẫu này (${d.reason}) để không gây phiền trong nhóm.`;
+
+      const div = document.createElement('div');
+      div.className = 'msg bot';
+      div.innerHTML = `
+        <div class="msg-telemetry">${tags.join('')}</div>
+        <div class="msg-bubble">${esc(content)}</div>
+      `;
+      viewport.appendChild(div);
+      viewport.scrollTop = viewport.scrollHeight;
+    }
+
+    async function sendSimulation(overrideText, resetHistory = false) {
+      const inp = document.getElementById('simInput');
+      const text = (overrideText ?? inp.value).trim();
+      if (!text) return;
+      if (!overrideText) inp.value = '';
+      appendUserBubble(text);
+      const typing = appendTypingBubble();
+
+      try {
+        const res = await fetch('/api/zalo-bot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'simulate',
+            text,
+            senderName: 'Thầy/Cô (Cloud HUD)',
+            sessionKey,
+            resetHistory,
+          }),
+        });
+        const data = await res.json();
+        typing.remove();
+        if (!res.ok || !data.decision) throw new Error(data.error || 'Không nhận được phản hồi');
+        appendBotBubble(data);
+      } catch (err) {
+        typing.remove();
+        const errDiv = document.createElement('div');
+        errDiv.className = 'msg bot';
+        errDiv.innerHTML = `<div class="msg-telemetry"><span class="tag amber">ERROR</span></div><div class="msg-bubble">${esc(err.message)}</div>`;
+        viewport.appendChild(errDiv);
+      }
+    }
+
+    document.getElementById('btnSend').addEventListener('click', () => sendSimulation());
+    document.getElementById('simInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendSimulation();
+    });
+    document.querySelectorAll('#quickChips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => sendSimulation(chip.dataset.q || ''));
+    });
+
+    document.getElementById('btnResetSession').addEventListener('click', async () => {
+      try {
+        await fetch('/api/zalo-bot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'simulate', text: '!reset', sessionKey, resetHistory: true }),
+        });
+      } catch {}
+      viewport.innerHTML = `
+        <div class="msg bot">
+          <div class="msg-telemetry"><span class="tag emerald">SESSION RESET</span></div>
+          <div class="msg-bubble">Đã làm mới bộ nhớ hội thoại đa lượt. Bạn có thể bắt đầu luồng hỏi đáp mới.</div>
+        </div>
+      `;
+      showToast('Đã xóa trí nhớ phiên hội thoại');
+    });
+
+    /* ============== RAG KNOWLEDGE MATRIX ============== */
+    async function queryKb(query = '') {
+      const list = document.getElementById('kbList');
+      list.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;padding:12px;">Đang quét ma trận tri thức...</div>';
+      try {
+        const res = await fetch('/api/zalo-bot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: query ? 'search-kb' : 'list-kb', query, limit: 8 }),
+        });
+        const data = await res.json();
+        const rows = data.results || [];
+        document.getElementById('kbCountPill').textContent = `${data.totalDocs || rows.length} DOCS`;
+        if (!rows.length) {
+          list.innerHTML = `<div style="color:var(--muted);font-size:0.84rem;padding:12px;">Không tìm thấy tài liệu khớp với "${esc(query)}".</div>`;
+          return;
+        }
+        const maxScore = Math.max(10, ...rows.map((r) => Number(r.score) || 0));
+        list.innerHTML = rows.map((r) => {
+          const pct = r.score ? Math.min(100, Math.round((r.score / maxScore) * 100)) : 0;
+          return `
+            <div class="kb-item" data-cmd="${esc(r.command || ('!tim ' + r.title))}">
+              <div class="kb-item-head">
+                <span class="kb-item-title">${esc(r.title)}</span>
+                <span class="tag">${esc(r.command || r.category)}${r.score ? ` · ${r.score}` : ''}</span>
+              </div>
+              <div class="kb-item-desc">${esc(r.summary)}</div>
+              ${r.score ? `<div class="score-bar"><div class="score-fill" style="width:${pct}%"></div></div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.kb-item').forEach((item) => {
+          item.addEventListener('click', () => {
+            const cmd = item.dataset.cmd;
+            sendSimulation(`@Bot Elec AI ${cmd}`);
+          });
+        });
+      } catch (err) {
+        list.innerHTML = `<div style="color:var(--rose);font-size:0.84rem;padding:12px;">Lỗi nạp tri thức: ${esc(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('btnKbSearch').addEventListener('click', () => {
+      queryKb(document.getElementById('kbSearchInput').value.trim());
+    });
+    document.getElementById('kbSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') queryKb(e.target.value.trim());
+    });
+    document.getElementById('btnRefreshHealth').addEventListener('click', () => {
+      loadHealth();
+      showToast('Đã đồng bộ Telemetry mới nhất');
+    });
+
+    loadHealth();
+    queryKb('');
+  </script>
+</body>
+</html>

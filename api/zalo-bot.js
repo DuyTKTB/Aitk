@@ -103,9 +103,26 @@ export default async function handler(req, res) {
     }
   }
 
-  if (body?.action === 'search-kb') {
+  if (body?.action === 'search-kb' || body?.action === 'list-kb') {
     const q = String(body.query || body.q || '').trim();
-    const hits = searchKnowledgeBase(q, { limit: Number(body.limit) || 5, minScore: 1.5 });
+    if (!q || body?.action === 'list-kb') {
+      res.status(200).json({
+        ok: true,
+        query: '',
+        totalDocs: KNOWLEDGE_DOCS.length,
+        results: KNOWLEDGE_DOCS.map((d) => ({
+          id: d.id,
+          title: d.title,
+          category: d.category,
+          command: d.command || '',
+          score: null,
+          matchedTriggers: [],
+          summary: d.summary,
+        })),
+      });
+      return;
+    }
+    const hits = searchKnowledgeBase(q, { limit: Number(body.limit) || 6, minScore: 1.5 });
     res.status(200).json({
       ok: true,
       query: q,
