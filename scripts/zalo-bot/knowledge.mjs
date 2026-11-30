@@ -43,57 +43,63 @@ const __dirname = path.dirname(__filename);
 export const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
 export const DEFAULT_WELCOME_TEMPLATE = [
-  'Chào mừng Thầy/Cô {name} đã tham gia Nhóm Giáo Viên ELEC AI! 👋',
+  'Kính chào Thầy/Cô {name} đến với Cộng đồng Giáo viên ELEC AI.',
+  '────────────────────────',
+  'Em là Trợ lý Kỹ thuật chính thức của nền tảng ELEC Science AI (https://www.elecai.id.vn), hoạt động 24/7. Thầy/Cô có thể gõ !menu hoặc @Bot Elec AI kèm câu hỏi để nhận hướng dẫn chi tiết cùng ảnh chụp màn hình web có khoanh đỏ từng bước:',
   '',
-  'Em là Trợ lý ELEC AI (https://www.elecai.id.vn). Thầy/Cô có thể gõ !menu để xem toàn bộ lệnh hỗ trợ nhanh hoặc @tag em kèm bất kỳ câu hỏi nào về:',
-  '• Quản lý lớp học, tắt/bật duyệt thành viên (!duyet), tạo lớp & mã QR (!lop), liên kết GVBM (!gvbm)',
-  '• Trộn đề Word 3 phần GDPT 2018 & Xuất ZIP in A4 (!tronde): ' + OFFICIAL_VIDEOS.tronDeWord.url,
-  '• AI Tạo đề THPT 2025/2026 & Giao đề phụ đạo HS dưới 5.0 (!taode): ' + OFFICIAL_VIDEOS.aiTaoDe.url,
-  '• Chấm phiếu OMR A4 (!omr), Giám sát thi LIVE Proctor (!proctor), Bảng giá VIP (!gia) & Credit AI (!credit)',
-  '',
-  'Chúc Thầy/Cô giảng dạy hiệu quả cùng ELEC AI!',
+  '• Lớp học & Duyệt thành viên (!duyet, !lop, !gvbm, !thilai)',
+  '• Trộn đề Word 3 phần GDPT 2018 & Xuất ZIP A4 (!tronde): ' + OFFICIAL_VIDEOS.tronDeWord.url,
+  '• AI Tạo đề THPT 2025/2026 & Giao đề phụ đạo (!taode): ' + OFFICIAL_VIDEOS.aiTaoDe.url,
+  '• Chấm phiếu OMR A4 (!omr), Giám sát thi LIVE Proctor (!proctor), Gói VIP (!gia) & Credit (!credit)',
+  '────────────────────────',
+  'Kính chúc Thầy/Cô giảng dạy hiệu quả cùng ELEC AI.',
 ].join('\n');
 
 export const MENU_TEXT = [
-  '📌 MENU HỖ TRỢ NHANH — TRỢ LÝ ELEC AI',
-  'Thầy/Cô gõ lệnh bên dưới (hoặc @tag Bot hỏi trực tiếp bằng ngôn ngữ tự nhiên):',
+  'ELEC AI · TRUNG TÂM HỖ TRỢ NHANH 24/7',
+  '────────────────────────',
+  'Thầy/Cô chọn lệnh nhanh bên dưới hoặc @Bot Elec AI đặt câu hỏi trực tiếp (Bot tự động gửi kèm ảnh chụp web có khoanh đỏ từng bước vào tin nhắn riêng):',
   '',
-  '🏫 LỚP HỌC & KHẢO THÍ:',
-  '• !lop — Tạo lớp, nhập Excel/vnEdu, Mã lớp/QR, đổi tên/mã lớp',
+  '[01] QUẢN LÝ LỚP HỌC & KHẢO THÍ',
+  '• !lop — Tạo lớp, nhập Excel/vnEdu/SMAS, Mã lớp & QR',
   '• !duyet — Tắt/Bật duyệt thành viên vào lớp & Duyệt tất cả',
   '• !thilai — Duyệt đơn xin thi lại của học sinh',
-  '• !gvbm — Mời & liên kết Giáo viên Bộ môn (GVBM)',
+  '• !gvbm — Tạo Key & liên kết Giáo viên Bộ môn (GVBM)',
   '• !diem — Bảng điểm ma trận, Phổ điểm, Phân tích AI & Xuất Excel',
   '',
-  '📝 SOẠN ĐỀ, TRỘN ĐỀ & CHẤM THI:',
-  '• !tronde — Trộn đề file Word (.docx) 3 phần & Xuất ZIP in A4',
+  '[02] BIÊN SOẠN, TRỘN ĐỀ & CHẤM THI',
+  '• !tronde — Trộn đề Word (.docx) 3 phần & Xuất ZIP in A4',
   '• !taode — AI Tạo đề THPT 2025/2026, Giao phụ đạo & Giáo án 5512',
   '• !nganhang — Ngân hàng câu hỏi & Nhập/Xuất Moodle/Anki/Kahoot',
   '• !omr — Chấm phiếu trắc nghiệm giấy A4 (OMR) bằng Camera/Ảnh',
   '• !proctor — Giám sát phòng thi LIVE & Chế độ Siêu chặt',
   '',
-  '💳 GÓI VIP, CREDIT & HỖ TRỢ:',
+  '[03] GÓI VIP, CREDIT & TRA CỨU',
   '• !gia — Bảng giá Free, Giáo Viên VIP (999k) & Học Sinh VIP (299k)',
   '• !credit — Quy đổi 1đ = 1 Credit & bảng mức trừ từng tác vụ AI',
   '• !stk — Thông tin chuyển khoản VietQR & kích hoạt Key PRO',
   '• !hs — Hệ sinh thái công cụ cho Học sinh (Lý–Hóa–Sinh)',
   '• !taikhoan — Đăng nhập, lỗi OTP & xem Mã định danh ELECAI',
-  '• !loi — Checklist tự sửa nhanh các lỗi thường gặp',
+  '• !loi — Checklist tự xử lý nhanh các lỗi thường gặp',
   '• !video — Video hướng dẫn chính thức trên YouTube',
   '• !tim <từ khóa> — Tra cứu nhanh hướng dẫn (VD: !tim duyệt lớp)',
-  '• !anh <chủ đề> — Gửi ngay ảnh hướng dẫn trực quan HD (VD: !anh gvbm)',
-  '• /ai <câu hỏi> — Hỏi trực tiếp Trợ lý AI ELEC chuyên sâu (tự gửi kèm ảnh minh họa)',
-  '',
-  `🌐 Web: ${OFFICIAL_WEBSITE_URL} | 📺 YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
+  '• !anh <chủ đề> — Nhận ngay ảnh hướng dẫn khoanh đỏ (VD: !anh gvbm)',
+  '• /ai <câu hỏi> — Hỏi trực tiếp Trợ lý AI ELEC chuyên sâu',
+  '────────────────────────',
+  `Website: ${OFFICIAL_WEBSITE_URL}`,
+  `YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
 ].join('\n');
 
 export const VIDEOS_TEXT = [
-  '📺 VIDEO HƯỚNG DẪN CHÍNH THỨC ELEC AI',
-  `1) ${OFFICIAL_VIDEOS.tronDeWord.title}:`,
-  `   ▶ ${OFFICIAL_VIDEOS.tronDeWord.url}`,
-  `2) ${OFFICIAL_VIDEOS.aiTaoDe.title}:`,
-  `   ▶ ${OFFICIAL_VIDEOS.aiTaoDe.url}`,
-  `📌 Kênh YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
+  'ELEC AI · VIDEO HƯỚNG DẪN CHÍNH THỨC',
+  '────────────────────────',
+  `1. ${OFFICIAL_VIDEOS.tronDeWord.title}`,
+  `   Link: ${OFFICIAL_VIDEOS.tronDeWord.url}`,
+  '',
+  `2. ${OFFICIAL_VIDEOS.aiTaoDe.title}`,
+  `   Link: ${OFFICIAL_VIDEOS.aiTaoDe.url}`,
+  '────────────────────────',
+  `Kênh YouTube chính thức: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
 ].join('\n');
 
 export const DEFAULT_FAQ_RULES = [
@@ -608,9 +614,9 @@ export function buildSystemPrompt(retrievedMatches = []) {
   const lines = [
     `Bạn là Trợ lý Hỗ trợ Khách hàng chính thức của nền tảng ELEC Science AI (${OFFICIAL_WEBSITE_URL}) hoạt động trên Zalo.`,
     '',
-    'QUY TẮC ỨNG XỬ & ĐỊNH DẠNG ZALO:',
-    '1. Xưng "em" (Trợ lý ELEC AI), gọi người hỏi là "Thầy/Cô" (hoặc "em/bạn" nếu người hỏi tự nhận là học sinh) một cách lịch sự, tận tâm, rõ ràng.',
-    '2. Trình bày bằng văn bản thuần (KHÔNG dùng cú pháp Markdown như **, ##, ```, [link](url)). Dùng gạch đầu dòng "• " hoặc "Bước 1:", "Bước 2:" ngắn gọn để đọc cực dễ trên điện thoại Zalo.',
+    'QUY TẮC ỨNG XỬ & ĐỊNH DẠNG ZALO CHUYÊN NGHIỆP:',
+    '1. Xưng "em" (Trợ lý ELEC AI), gọi người hỏi là "Thầy/Cô" (hoặc "em/bạn" nếu người hỏi tự nhận là học sinh) với văn phong chuẩn mực sư phạm, chuyên nghiệp, tôn trọng và dứt khoát.',
+    '2. Trình bày bằng văn bản thuần (KHÔNG dùng cú pháp Markdown như **, ##, ```, [link](url) và KHÔNG lạm dụng emoji lòe loẹt). Dùng gạch đầu dòng "• " hoặc "Bước 1:", "Bước 2:" mạch lạc, có cấu trúc rõ ràng, cực dễ đọc trên điện thoại Zalo.',
     '3. Trả lời CHI TIẾT, ĐÚNG TRỌNG TÂM và ĐÚNG TÊN TAB/NÚT BẤM THỰC TẾ trên web (tối đa khoảng 220-260 từ, đủ từng bước thao tác + lưu ý quan trọng).',
     '4. NGUYÊN TẮC CHỐNG ẢO GIÁC (CỰC KỲ QUAN TRỌNG):',
     '   - BẮT BUỘC bám sát 100% đường dẫn giao diện, tên tab, tên nút bấm, hạn mức, giá tiền và thông tin trong phần [TÀI LIỆU CHÍNH THỨC TRUY XUẤT] bên dưới.',
@@ -923,7 +929,7 @@ function buildSearchCommandReply(query) {
     .slice(1)
     .map((h) => `• ${h.doc.title}${h.doc.command ? ` (gõ ${h.doc.command})` : ''}`)
     .join('\n');
-  return `${primary}\n\n🔎 Chủ đề liên quan:\n${related}`;
+  return `${primary}\n\nCHỦ ĐỀ LIÊN QUAN:\n${related}`;
 }
 
 /**
@@ -962,6 +968,7 @@ const FAQ_RULE_TO_KB_ID = {
 const SKIP_GUIDE_IMAGE_REASONS = new Set([
   'empty',
   'mention',
+  'dm-welcome',
   'alias',
   'casual-chat-ignored',
   'sticker-ignored',
@@ -1051,10 +1058,43 @@ export async function decideBotReply({
       shouldReply: true,
       reason: 'mention',
       mode: 'mention',
-      reply:
-        'Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn kèm câu hỏi (ví dụ: cách tắt duyệt thành viên, thêm giáo viên bộ môn, trộn đề Word, chấm OMR...) — em sẽ trả lời kèm ảnh hướng dẫn trực quan ngay, hoặc gõ !menu để xem toàn bộ lệnh nhé.',
+      reply: [
+        'ELEC AI · TRỢ LÝ HỖ TRỢ 24/7',
+        '────────────────────────',
+        `Kính chào ${senderName}, em là Trợ lý Kỹ thuật chính thức của ELEC AI.`,
+        'Thầy/Cô vui lòng nhắn kèm nội dung cần hỗ trợ (VD: cách tắt duyệt thành viên, tạo lớp, liên kết GVBM, trộn đề Word, chấm OMR...) để em trả lời chi tiết và gửi riêng bộ ảnh chụp màn hình web có khoanh đỏ từng bước.',
+        '',
+        'Gõ !menu để xem toàn bộ danh mục hỗ trợ nhanh.',
+      ].join('\n'),
       notifyAdmin: false,
       guideImage: null,
+    };
+  }
+
+  // Lời chào mở đầu trong tin nhắn riêng 1-1 (DM) -> gửi Thẻ Chào Mừng chuyên nghiệp
+  if (
+    !isGroup &&
+    /^(\/start|!start|hi|hello|hey|alo|chao|xin chao|chao bot|chao em|chao tro ly)[!.,?\s]*$/i.test(norm)
+  ) {
+    return {
+      shouldReply: true,
+      reason: 'dm-welcome',
+      mode: 'command',
+      reply: [
+        'ELEC AI · TRỢ LÝ GIÁO VIÊN 24/7',
+        '────────────────────────',
+        `Kính chào ${senderName}, cảm ơn Thầy/Cô đã kết nối riêng với Trợ lý chính thức của nền tảng ELEC Science AI (${OFFICIAL_WEBSITE_URL}).`,
+        '',
+        'Tại đây em có thể hỗ trợ ngay:',
+        '• Hướng dẫn từng bước kèm ảnh chụp web có khoanh đỏ vị trí thao tác',
+        '• Tra cứu nhanh bằng lệnh: !duyet | !lop | !gvbm | !tronde | !taode | !omr | !proctor | !gia',
+        '• Giải đáp trực tiếp mọi thắc mắc kỹ thuật khi Thầy/Cô đặt câu hỏi tự nhiên',
+        '',
+        'Gõ !menu để mở toàn bộ danh mục lệnh hỗ trợ.',
+      ].join('\n'),
+      notifyAdmin: false,
+      guideImage: null,
+      guideImages: [],
     };
   }
 
@@ -1469,7 +1509,10 @@ export async function deliverGuidePhotos({
     let dmError = null;
     for (let i = 0; i < list.length; i++) {
       const img = list[i];
-      const prefix = i === 0 ? `Chào ${senderName}, em gửi riêng ảnh hướng dẫn trực tiếp trên web ELEC AI:\n` : '';
+      const prefix =
+        i === 0
+          ? `[ELEC AI · HƯỚNG DẪN TRỰC QUAN]\nKính chào ${senderName}, em gửi riêng bộ ảnh chụp trực tiếp trên web ELEC AI (đã khoanh đỏ từng vị trí thao tác):\n`
+          : '';
       try {
         await photoSender(token, cleanSenderId, img.url, `${prefix}${img.caption || ''}`.trim());
         dmSent += 1;

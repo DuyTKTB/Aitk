@@ -241,7 +241,13 @@ export default async function handler(req, res) {
     await sendZaloBotMessage(
       botToken,
       update.chatId,
-      `🆔 Chat ID hiện tại: ${update.chatId}\n📌 Loại hội thoại: ${update.isGroup ? 'Nhóm chat' : 'Nhắn riêng 1-1'}\n☁️ Chế độ chạy: Webhook 24/7 (Vercel · v2.0 RAG)`,
+      [
+        'ELEC AI · THÔNG TIN KÊNH KẾT NỐI',
+        '────────────────────────',
+        `• Chat ID: ${update.chatId}`,
+        `• Loại hội thoại: ${update.isGroup ? 'Nhóm chat' : 'Tin nhắn riêng 1-1'}`,
+        '• Chế độ vận hành: Webhook Cloud 24/7 (Vercel · v2.0 RAG)',
+      ].join('\n'),
     );
     metric('zalo_bot.webhook.handled', 1, { outcome: 'replied', mode: 'command' });
     metric('zalo_bot.webhook.duration_ms', Math.round(performance.now() - startedAt), { outcome: 'replied' });
@@ -315,9 +321,9 @@ export default async function handler(req, res) {
 
       let groupReplyText = decision.reply;
       if (update.isGroup && photoDelivery.deliveredTo === 'dm' && photoDelivery.sentCount > 0) {
-        groupReplyText += `\n\n[Em đã gửi riêng bộ ${photoDelivery.sentCount} ảnh chụp màn hình web ELEC AI (khoanh tròn đỏ từng bước) vào tin nhắn cá nhân của ${update.senderName} để tránh làm trôi nhóm ạ!]`;
+        groupReplyText += `\n\n[Đã gửi riêng bộ ${photoDelivery.sentCount} ảnh hướng dẫn khoanh đỏ từng bước vào tin nhắn cá nhân của ${update.senderName} để giữ nhóm gọn gàng.]`;
       } else if (update.isGroup && photoDelivery.deliveredTo === 'group_fallback' && photoDelivery.sentCount > 0) {
-        groupReplyText += `\n\n(Do Zalo chưa mở quyền Bot nhắn riêng tới tài khoản của ${update.senderName}, em gửi tạm bộ ${photoDelivery.sentCount} ảnh khoanh tròn ngay tại nhóm ạ — Thầy/Cô bấm vào tên Bot Elec AI nhắn 1 chữ để các lần sau em gửi ảnh riêng vào tin nhắn cá nhân nhé!)`;
+        groupReplyText += `\n\n[Do Zalo chưa mở quyền nhắn riêng tới tài khoản của ${update.senderName}, Bot gửi tạm bộ ${photoDelivery.sentCount} ảnh khoanh đỏ ngay tại nhóm. Thầy/Cô bấm vào Bot Elec AI nhắn "hi" để các lần sau nhận ảnh trực tiếp trong hộp thư riêng.]`;
       }
 
       await sendZaloBotMessage(botToken, update.chatId, groupReplyText);

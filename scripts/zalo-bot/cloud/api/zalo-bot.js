@@ -1,18 +1,18 @@
-﻿/**
- * api/zalo-bot.js â€” Vercel Serverless Webhook v2.0 cho Bot Zalo Äá»™c Láº­p (Zalo Bot Platform)
+/**
+ * api/zalo-bot.js — Vercel Serverless Webhook v2.0 cho Bot Zalo Độc Lập (Zalo Bot Platform)
  * -----------------------------------------------------------------------------------------
- * Cho phÃ©p Bot Zalo Ä‘á»™c láº­p (táº¡o tá»« https://bot.zaloplatforms.com) cháº¡y tá»± Ä‘á»™ng 24/7
- * ká»ƒ cáº£ khi táº¯t mÃ¡y tÃ­nh cÃ¡ nhÃ¢n, trang bá»‹:
- *  - RAG truy xuáº¥t tri thá»©c ELEC AI chuáº©n xÃ¡c tá»« mÃ£ nguá»“n (18 tÃ i liá»‡u chuyÃªn sÃ¢u)
- *  - Bá»™ nhá»› há»™i thoáº¡i Ä‘a lÆ°á»£t theo phiÃªn chat (Multi-turn Memory)
- *  - Chá»‘ng tráº£ lá»i trÃ¹ng khi Zalo retry webhook (Message Deduplication) + Cooldown chá»‘ng spam
- *  - Hiá»‡u á»©ng "Ä‘ang nháº­p..." (sendChatAction: typing) trÆ°á»›c khi AI pháº£n há»“i
- *  - Xá»­ lÃ½ cáº£ tin nháº¯n kÃ¨m áº£nh biÃªn lai / áº£nh lá»—i
- *  - Custom Metrics (@vercel/functions) theo dÃµi hiá»‡u nÄƒng & tá»· lá»‡ pháº£n há»“i
+ * Cho phép Bot Zalo độc lập (tạo từ https://bot.zaloplatforms.com) chạy tự động 24/7
+ * kể cả khi tắt máy tính cá nhân, trang bị:
+ *  - RAG truy xuất tri thức ELEC AI chuẩn xác từ mã nguồn (18 tài liệu chuyên sâu)
+ *  - Bộ nhớ hội thoại đa lượt theo phiên chat (Multi-turn Memory)
+ *  - Chống trả lời trùng khi Zalo retry webhook (Message Deduplication) + Cooldown chống spam
+ *  - Hiệu ứng "đang nhập..." (sendChatAction: typing) trước khi AI phản hồi
+ *  - Xử lý cả tin nhắn kèm ảnh biên lai / ảnh lỗi
+ *  - Custom Metrics (@vercel/functions) theo dõi hiệu năng & tỷ lệ phản hồi
  *
- * Biáº¿n mÃ´i trÆ°á»ng trÃªn Vercel:
- *  - ZALO_BOT_TOKEN      : Token Bot tá»« Zalo Bot Creator (dáº¡ng 123456789:secret)
- *  - ZALO_WEBHOOK_SECRET : (TÃ¹y chá»n) Chuá»—i bÃ­ máº­t khá»›p vá»›i secret_token khi gá»i setWebhook
+ * Biến môi trường trên Vercel:
+ *  - ZALO_BOT_TOKEN      : Token Bot từ Zalo Bot Creator (dạng 123456789:secret)
+ *  - ZALO_WEBHOOK_SECRET : (Tùy chọn) Chuỗi bí mật khớp với secret_token khi gọi setWebhook
  */
 
 import { metric } from '@vercel/functions';
@@ -160,7 +160,7 @@ export default async function handler(req, res) {
     const startedAt = performance.now();
     const baseUrl = resolvePublicBaseUrl(req);
     const text = String(body.text || '').trim();
-    const senderName = String(body.senderName || 'Tháº§y/CÃ´ Demo').trim();
+    const senderName = String(body.senderName || 'Thầy/Cô Demo').trim();
     const sessionKey = String(body.sessionKey || 'webhook-sim').trim();
     if (body.resetHistory) {
       clearConversationHistory(sessionKey);
@@ -193,7 +193,7 @@ export default async function handler(req, res) {
         decision,
       });
     } catch (err) {
-      res.status(500).json({ ok: false, error: err?.message || 'Lá»—i giáº£ láº­p pháº£n há»“i' });
+      res.status(500).json({ ok: false, error: err?.message || 'Lỗi giả lập phản hồi' });
     }
     return;
   }
@@ -231,7 +231,7 @@ export default async function handler(req, res) {
     metric('zalo_bot.webhook.handled', 1, { outcome: 'misconfigured', mode: 'none' });
     res.status(503).json({
       ok: false,
-      error: 'ChÆ°a cáº¥u hÃ¬nh ZALO_BOT_TOKEN trong biáº¿n mÃ´i trÆ°á»ng mÃ¡y chá»§',
+      error: 'Chưa cấu hình ZALO_BOT_TOKEN trong biến môi trường máy chủ',
     });
     return;
   }
@@ -241,7 +241,13 @@ export default async function handler(req, res) {
     await sendZaloBotMessage(
       botToken,
       update.chatId,
-      `ðŸ†” Chat ID hiá»‡n táº¡i: ${update.chatId}\nðŸ“Œ Loáº¡i há»™i thoáº¡i: ${update.isGroup ? 'NhÃ³m chat' : 'Nháº¯n riÃªng 1-1'}\nâ˜ï¸ Cháº¿ Ä‘á»™ cháº¡y: Webhook 24/7 (Vercel Â· v2.0 RAG)`,
+      [
+        'ELEC AI · THÔNG TIN KÊNH KẾT NỐI',
+        '────────────────────────',
+        `• Chat ID: ${update.chatId}`,
+        `• Loại hội thoại: ${update.isGroup ? 'Nhóm chat' : 'Tin nhắn riêng 1-1'}`,
+        '• Chế độ vận hành: Webhook Cloud 24/7 (Vercel · v2.0 RAG)',
+      ].join('\n'),
     );
     metric('zalo_bot.webhook.handled', 1, { outcome: 'replied', mode: 'command' });
     metric('zalo_bot.webhook.duration_ms', Math.round(performance.now() - startedAt), { outcome: 'replied' });
@@ -253,14 +259,14 @@ export default async function handler(req, res) {
   const isCommand = /^[!/]/.test(update.text.trim());
 
   try {
-    // Gá»­i hiá»‡u á»©ng "Ä‘ang nháº­p..." trÆ°á»›c khi cháº¡y RAG/AI
+    // Gửi hiệu ứng "đang nhập..." trước khi chạy RAG/AI
     void sendZaloTypingAction(botToken, update.chatId);
 
     const publicBaseUrl = resolvePublicBaseUrl(req);
     const decision = await decideBotReply({
       text: update.text,
       senderName: update.senderName,
-      // TrÃªn Zalo Bot Platform, trong nhÃ³m Bot chá»‰ nháº­n tin khi Ä‘Æ°á»£c @tag hoáº·c Reply nÃªn isMentioned = true
+      // Trên Zalo Bot Platform, trong nhóm Bot chỉ nhận tin khi được @tag hoặc Reply nên isMentioned = true
       isMentioned: true,
       botDisplayName: 'Bot Elec AI',
       sessionKey,
@@ -301,7 +307,7 @@ export default async function handler(req, res) {
           ? [decision.guideImage]
           : [];
 
-      // Æ¯u tiÃªn gá»­i bá»™ áº£nh chá»¥p web khoanh trÃ²n Ä‘á» RIÃŠNG qua tÃ i khoáº£n (DM) ngÆ°á»i há»i trÆ°á»›c
+      // Ưu tiên gửi bộ ảnh chụp web khoanh tròn đỏ RIÊNG qua tài khoản (DM) người hỏi trước
       if (imgs.length > 0 && update.isGroup && update.senderId) {
         photoDelivery = await deliverGuidePhotos({
           token: botToken,
@@ -315,14 +321,14 @@ export default async function handler(req, res) {
 
       let groupReplyText = decision.reply;
       if (update.isGroup && photoDelivery.deliveredTo === 'dm' && photoDelivery.sentCount > 0) {
-        groupReplyText += `\n\n[Em Ä‘Ã£ gá»­i riÃªng bá»™ ${photoDelivery.sentCount} áº£nh chá»¥p mÃ n hÃ¬nh web ELEC AI (khoanh trÃ²n Ä‘á» tá»«ng bÆ°á»›c) vÃ o tin nháº¯n cÃ¡ nhÃ¢n cá»§a ${update.senderName} Ä‘á»ƒ trÃ¡nh lÃ m trÃ´i nhÃ³m áº¡!]`;
+        groupReplyText += `\n\n[Đã gửi riêng bộ ${photoDelivery.sentCount} ảnh hướng dẫn khoanh đỏ từng bước vào tin nhắn cá nhân của ${update.senderName} để giữ nhóm gọn gàng.]`;
       } else if (update.isGroup && photoDelivery.deliveredTo === 'group_fallback' && photoDelivery.sentCount > 0) {
-        groupReplyText += `\n\n(Do Zalo chÆ°a má»Ÿ quyá»n Bot nháº¯n riÃªng tá»›i tÃ i khoáº£n cá»§a ${update.senderName}, em gá»­i táº¡m bá»™ ${photoDelivery.sentCount} áº£nh khoanh trÃ²n ngay táº¡i nhÃ³m áº¡ â€” Tháº§y/CÃ´ báº¥m vÃ o tÃªn Bot Elec AI nháº¯n 1 chá»¯ Ä‘á»ƒ cÃ¡c láº§n sau em gá»­i áº£nh riÃªng vÃ o tin nháº¯n cÃ¡ nhÃ¢n nhÃ©!)`;
+        groupReplyText += `\n\n[Do Zalo chưa mở quyền nhắn riêng tới tài khoản của ${update.senderName}, Bot gửi tạm bộ ${photoDelivery.sentCount} ảnh khoanh đỏ ngay tại nhóm. Thầy/Cô bấm vào Bot Elec AI nhắn "hi" để các lần sau nhận ảnh trực tiếp trong hộp thư riêng.]`;
       }
 
       await sendZaloBotMessage(botToken, update.chatId, groupReplyText);
 
-      // Náº¿u Ä‘ang chat riÃªng 1-1 (hoáº·c nhÃ³m chÆ°a cÃ³ senderId), gá»­i tiáº¿p áº£nh ngay sau tin nháº¯n chá»¯
+      // Nếu đang chat riêng 1-1 (hoặc nhóm chưa có senderId), gửi tiếp ảnh ngay sau tin nhắn chữ
       if (imgs.length > 0 && (!update.isGroup || !update.senderId)) {
         photoDelivery = await deliverGuidePhotos({
           token: botToken,
@@ -372,8 +378,7 @@ export default async function handler(req, res) {
     metric('zalo_bot.webhook.duration_ms', Math.round(performance.now() - startedAt), { outcome: 'error' });
     res.status(500).json({
       ok: false,
-      error: err?.message || 'Lá»—i xá»­ lÃ½ webhook Zalo Bot',
+      error: err?.message || 'Lỗi xử lý webhook Zalo Bot',
     });
   }
 }
-

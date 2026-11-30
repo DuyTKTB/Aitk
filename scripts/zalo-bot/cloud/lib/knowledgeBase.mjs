@@ -878,16 +878,21 @@ export function getGuideImageForDoc(docId, baseUrl = DEFAULT_CLOUD_BASE_URL) {
 
 export function formatKnowledgeDocForZalo(doc) {
   if (!doc) return '';
-  const lines = [`📌 ${doc.title.toUpperCase()}`, ''];
+  const lines = [
+    `[ELEC AI · HƯỚNG DẪN] ${doc.title.toUpperCase()}`,
+    '────────────────────────',
+    '',
+  ];
   for (const step of doc.steps || []) {
     lines.push(step.startsWith('  •') || step.startsWith('•') || /^\d+\./.test(step) || /^Bước\s+\d+/i.test(step) ? step : `• ${step}`);
   }
   if (Array.isArray(doc.notes) && doc.notes.length > 0) {
-    lines.push('');
+    lines.push('', 'LƯU Ý QUAN TRỌNG:');
     for (const note of doc.notes) {
-      lines.push(`💡 ${note}`);
+      lines.push(`• ${note}`);
     }
   }
+  lines.push('', '────────────────────────', `ELEC AI · Trợ lý Giáo viên 24/7 | ${OFFICIAL_WEBSITE_URL}`);
   return lines.join('\n');
 }
 
