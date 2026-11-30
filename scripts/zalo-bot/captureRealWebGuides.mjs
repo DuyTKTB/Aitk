@@ -233,7 +233,10 @@ async function getBox(locator) {
     for (let i = 0; i < count; i++) {
       const el = locator.nth(i);
       if (await el.isVisible()) {
-        const box = await el.boundingBox();
+        const box = await el.evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          return { x: r.left, y: r.top, width: r.width, height: r.height };
+        });
         if (box && box.width > 8 && box.height > 8) return box;
       }
     }
@@ -251,7 +254,16 @@ async function saveShot(page, fileName, items, banner) {
   await drawAnnotations(page, items.filter((x) => x.box), banner);
   await page.waitForTimeout(180);
   const outPath = path.join(OUT_DIR, fileName);
-  await page.screenshot({ path: outPath, type: 'png' });
+  const buf = await page.screenshot({ type: 'png' });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      fs.writeFileSync(outPath, buf);
+      break;
+    } catch (err) {
+      if (attempt === 2) throw err;
+      await page.waitForTimeout(300);
+    }
+  }
   await clearAnnotations(page);
   const sizeKb = Math.round(fs.statSync(outPath).size / 1024);
   console.log(`  ✓ ${fileName} (${sizeKb} KB) · circled=${items.filter((x) => x.box).length}`);
@@ -259,33 +271,26 @@ async function saveShot(page, fileName, items, banner) {
 }
 
 async function dismissPopups(page) {
-  for (let round = 0; round < 4; round++) {
-    const clicked = await page.evaluate(() => {
-      const btns = Array.from(document.querySelectorAll('button'));
-      for (const b of btns) {
-        const txt = (b.textContent || '').trim();
-        const aria = (b.getAttribute('aria-label') || '').toLowerCase();
-        const rect = b.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) continue;
-        if (
-          txt === '×' ||
-          txt === '✕' ||
-          txt === 'X' ||
-          txt === 'Bỏ qua' ||
-          aria.includes('đóng') ||
-          aria.includes('close')
-        ) {
-          // Không đóng modal chính của ClassDetailModal / CreateClassModal
-          if (b.closest('.cd-modal') || b.closest('.ccm-modal')) continue;
-          b.click();
-          return true;
-        }
+  // Ẩn tuyệt đối popup poster quảng bá (SystemAnnouncementBanner: .sys-ann-*) & toast mạng cục bộ
+  await page.addStyleTag({
+    content: `
+      .sys-ann-bar, .sys-ann-backdrop, .sys-ann-poster-backdrop, .sys-ann-modal-backdrop, .sys-ann-floating,
+      [class*="sys-ann"],
+      .vt-toast, .toast, .pg-toast {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
       }
-      return false;
-    });
-    if (!clicked) break;
-    await page.waitForTimeout(350);
+      body.has-sys-ann { padding-top: 0 !important; }
+    `,
+  }).catch(() => {});
+  // Đóng modal "CÁ NHÂN HÓA ELEC AI" (nút "Để sau") nếu xuất hiện
+  const laterBtn = page.locator('button:has-text("Để sau")').first();
+  if (await laterBtn.isVisible().catch(() => false)) {
+    await laterBtn.click().catch(() => {});
+    await page.waitForTimeout(450);
   }
+  await page.waitForTimeout(250);
 }
 
 async function setupTeacherPage(browser) {
@@ -393,8 +398,8 @@ async function main() {
       // Mở CreateClassModal -> Step 2
       await btnCreateClass.click().catch(() => {});
       await page.waitForTimeout(800);
-      const boxNameInput = await getBox(page.locator('input[placeholder*="12A"], input[placeholder*="lớp"], input[type="text"]').first());
-      const boxExcelArea = await getBox(page.locator('textarea, button:has-text("Excel"), button:has-text("SBD")').first());
+      const boxNameInput = await getBox(page.locator('input[placeholder*="10A1"], input[placeholder*="VD:"], input[placeholder*="12A"]').first());
+      const boxExcelArea = await getBox(page.locator('textarea, button:has-text("Nhập file Excel"), button:has-text("Excel")').first());
       await saveShot(
         page,
         'classroom-create-and-join-step2.png',
@@ -477,13 +482,15 @@ async function main() {
       const subRetry = page.locator('button:has-text("Đơn xin thi lại")').first();
       if (await subRetry.isVisible()) {
         await subRetry.click();
-        await page.waitForTimeout(450);
+        await page.waitForTimeout(550);
+        // Đo lại vị trí tabMembers sau khi modal đổi chiều cao
+        const boxTabMembersRetry = await getBox(tabMembers);
         const boxSubRetry = await getBox(subRetry);
         await saveShot(
           page,
           'classroom-retry-request-step1.png',
           [
-            { box: boxTabMembers, num: 1, label: 'Tab "Học sinh"', pos: 'top' },
+            { box: boxTabMembersRetry, num: 1, label: 'Tab "Học sinh"', pos: 'top' },
             { box: boxSubRetry, num: 2, label: 'Chọn "Đơn xin thi lại" để duyệt/từ chối', pos: 'bottom' },
           ],
           {
@@ -524,17 +531,26 @@ async function main() {
       const tabGvbm = page.locator('.cd-tab:has-text("GV bộ môn"), button[role="tab"]:has-text("GV bộ môn")').first();
       if (await tabGvbm.isVisible()) {
         await tabGvbm.click();
-        await page.waitForTimeout(700);
+        await page.waitForTimeout(1800);
+        // Ẩn toast lỗi mạng cục bộ TRƯỚC khi đo getBoundingClientRect để tọa độ không bị dịch chuyển!
+        await page.evaluate(() => {
+          document.querySelectorAll('.vt-toast, .toast, .pg-toast, [role="alert"], [class*="sys-ann"]').forEach((el) => {
+            if (!el.closest('.elec-bot-anno-layer')) el.style.display = 'none';
+          });
+        });
+        await page.waitForTimeout(200);
+        const selSubj = page.locator('.cd-body select').first();
+        const btnMakeKey = page.locator('.cd-body button:has-text("Tạo key mới"), .cd-body button:has-text("Tạo key")').first();
         const boxTabGvbm = await getBox(tabGvbm);
-        const boxSelectSubj = await getBox(page.locator('.cd-body select, .cd-body button:has-text("Tạo key"), .cd-body button:has-text("Tạo Key")').first());
-        const boxBtnMakeKey = await getBox(page.locator('.cd-body button:has-text("Tạo key"), .cd-body button:has-text("Tạo Key"), .cd-body button:has-text("Cấp key")').first());
+        const boxSelectSubj = await getBox(selSubj);
+        const boxBtnMakeKey = await getBox(btnMakeKey);
         await saveShot(
           page,
           'classroom-gvbm-step1.png',
           [
             { box: boxTabGvbm, num: 1, label: 'Chọn tab "GV bộ môn"', pos: 'top' },
-            ...(boxSelectSubj && boxSelectSubj !== boxBtnMakeKey ? [{ box: boxSelectSubj, num: 2, label: 'Chọn Môn học (bắt buộc)', pos: 'bottom' }] : []),
-            ...(boxBtnMakeKey ? [{ box: boxBtnMakeKey, num: 3, label: 'Bấm Tạo Key gửi GVBM', pos: 'bottom', shape: 'pill' }] : []),
+            ...(boxSelectSubj ? [{ box: boxSelectSubj, num: 2, label: 'Chọn Môn học (bắt buộc)', pos: 'bottom' }] : []),
+            ...(boxBtnMakeKey ? [{ box: boxBtnMakeKey, num: 3, label: 'Bấm "Tạo key mới" gửi GVBM', pos: 'bottom', shape: 'pill' }] : []),
           ],
           {
             stepBadge: 'BƯỚC 1/2 · GVCN',
@@ -574,45 +590,52 @@ async function main() {
     }
 
     // --- GUIDE: exam-word-shuffle & exam-ai-autoexam & live-proctor-anticheat ---
-    const navExams = page.locator('button:has-text("Kho đề"), a:has-text("Kho đề")').first();
+    const navExams = page.locator('button:has-text("Biên soạn"), button:has-text("Kho đề"), a:has-text("Kho đề")').first();
     if (await navExams.isVisible()) {
       await navExams.click().catch(() => {});
       await page.waitForTimeout(1000);
       const boxNavExams = await getBox(navExams);
-      const btnNewExam = page.locator('button:has-text("Tạo đề"), button:has-text("Nhập Word"), button:has-text("Soạn đề")').first();
-      const boxNewExam = await getBox(btnNewExam);
+      const tabAiWord = page.locator('button:has-text("AI Tạo đề & Word"), button:has-text("Mô phỏng & Đảo đề")').first();
+      const boxTabAiWord = await getBox(tabAiWord);
 
-      if (boxNewExam) {
+      if (boxTabAiWord) {
         await saveShot(
           page,
           'exam-word-shuffle-step1.png',
           [
-            { box: boxNavExams, num: 1, label: 'Vào mục "Kho đề"', pos: 'right' },
-            { box: boxNewExam, num: 2, label: 'Bấm "Tạo đề / Nhập Word"', pos: 'bottom', shape: 'pill' },
+            { box: boxNavExams, num: 1, label: 'Vào mục "Biên soạn & Kho đề"', pos: 'right' },
+            { box: boxTabAiWord, num: 2, label: 'Chọn "AI Tạo đề & Word"', pos: 'bottom', shape: 'pill' },
           ],
           {
             stepBadge: 'BƯỚC 1/2',
             title: 'Mở khu vực Biên soạn & Nhập đề từ file Word (.docx)',
-            note: 'Vào Biên soạn & Kho đề -> bấm nút Tạo đề mới / Nhập đề Word',
+            note: 'Vào Biên soạn & Kho đề -> bấm tab "AI Tạo đề & Word"',
           },
         );
-        recordStep('exam-word-shuffle', 'exam-word-shuffle-step1.png', 'Bước 1/2: Vào mục "Biên soạn & Kho đề" -> bấm nút Tạo đề / Nhập Word');
+        recordStep('exam-word-shuffle', 'exam-word-shuffle-step1.png', 'Bước 1/2: Vào mục "Biên soạn & Kho đề" -> bấm tab "AI Tạo đề & Word"');
 
-        await btnNewExam.click().catch(() => {});
+        await tabAiWord.click().catch(() => {});
         await page.waitForTimeout(1000);
 
+        // Nếu hiện modal "Tạo đề cho lớp nào?", chọn 12A1 — Hóa học
+        const pick12A1 = page.locator('button:has-text("12A1"), div[role="button"]:has-text("12A1")').first();
+        if (await page.locator('text=Tạo đề cho lớp nào?').isVisible().catch(() => false) && await pick12A1.isVisible().catch(() => false)) {
+          await pick12A1.click().catch(() => {});
+          await page.waitForTimeout(900);
+        }
+
         // Tab Nhập Word (.docx)
-        const tabWord = page.locator('button:has-text("Word"), button:has-text("Nhập đề"), button:has-text(".docx")').first();
-        if (await tabWord.isVisible()) {
+        const tabWord = page.locator('button:has-text("Nhập từ Word"), button:has-text("Nhập Word"), button:has-text(".docx"), button:has-text("Đảo đề")').first();
+        if (await tabWord.isVisible().catch(() => false)) {
           await tabWord.click().catch(() => {});
           await page.waitForTimeout(800);
           const boxTabWord = await getBox(tabWord);
-          const boxUploadZone = await getBox(page.locator('label:has-text("Chọn file"), button:has-text("Tải file"), .ei-drop, .wi-drop, input[type="file"]').first());
+          const boxUploadZone = await getBox(page.locator('label:has-text("Chọn file"), button:has-text("Tải file"), button:has-text("Chọn file"), .ei-drop, .wi-drop').first());
           await saveShot(
             page,
             'exam-word-shuffle-step2.png',
             [
-              { box: boxTabWord, num: 1, label: 'Chọn tab Nhập Word (.docx)', pos: 'bottom' },
+              { box: boxTabWord, num: 1, label: 'Chọn chế độ Nhập Word (.docx)', pos: 'bottom' },
               ...(boxUploadZone ? [{ box: boxUploadZone, num: 2, label: 'Tải file Word 3 phần lên để đảo mã đề & xuất ZIP A4', pos: 'top' }] : []),
             ],
             {
@@ -626,11 +649,11 @@ async function main() {
 
         // Tab AI Tạo đề (AutoExam)
         const tabAi = page.locator('button:has-text("AI Tạo đề"), button:has-text("AutoExam"), button:has-text("Tạo bằng AI")').first();
-        if (await tabAi.isVisible()) {
+        if (await tabAi.isVisible().catch(() => false)) {
           await tabAi.click().catch(() => {});
           await page.waitForTimeout(900);
           const boxTabAi = await getBox(tabAi);
-          const boxAiInput = await getBox(page.locator('textarea, input[placeholder*="chủ đề"], input[placeholder*="môn"]').first());
+          const boxAiInput = await getBox(page.locator('textarea, input[placeholder*="chủ đề"], input[placeholder*="Chủ đề"], input[placeholder*="môn"]').first());
           await saveShot(
             page,
             'exam-ai-autoexam-step1.png',
@@ -647,32 +670,13 @@ async function main() {
           recordStep('exam-ai-autoexam', 'exam-ai-autoexam-step1.png', 'Vào "Biên soạn & Kho đề" -> mở tab AutoExam AI Studio để sinh đề 3 phần chuẩn THPT 2025');
         }
 
-        // Tab Thủ công -> cuộn xuống mục Giám sát & Chống gian lận (LIVE Proctor)
-        const tabManual = page.locator('button:has-text("Thủ công"), button:has-text("Soạn tay")').first();
-        if (await tabManual.isVisible()) {
-          await tabManual.click().catch(() => {});
-          await page.waitForTimeout(700);
-          const proctorSection = page.locator('text=Giám sát & Chống gian lận').first();
-          if (await proctorSection.count()) {
-            await proctorSection.scrollIntoViewIfNeeded().catch(() => {});
-            await page.waitForTimeout(450);
-            const boxProctorHead = await getBox(proctorSection);
-            const boxLockdown = await getBox(page.locator('button:has-text("Siêu chặt")').first());
-            await saveShot(
-              page,
-              'live-proctor-anticheat-step1.png',
-              [
-                { box: boxProctorHead, num: 1, label: 'Mục Giám sát & Chống gian lận khi thi', pos: 'top' },
-                ...(boxLockdown ? [{ box: boxLockdown, num: 2, label: 'Bật Chế độ Siêu chặt (Camera AI + Micro)', pos: 'bottom', shape: 'pill' }] : []),
-              ],
-              {
-                stepBadge: 'HƯỚNG DẪN',
-                title: 'Bật chống gian lận & Chế độ Siêu chặt (LIVE Proctor)',
-                note: 'Bắt buộc toàn màn hình, chặn Copy/Paste, Camera AI MediaPipe chạy cục bộ không tải video lên server',
-              },
-            );
-            recordStep('live-proctor-anticheat', 'live-proctor-anticheat-step1.png', 'Khi tạo/sửa đề -> cuộn tới "Giám sát & Chống gian lận khi thi" -> bật Chế độ Siêu chặt (Lockdown)');
-          }
+        // Đóng mọi modal đang mở trước khi sang Khảo thí & Chấm thi
+        await page.keyboard.press('Escape').catch(() => {});
+        await page.waitForTimeout(400);
+        const anyCloseBtn = page.locator('button[aria-label="Đóng"], button:has-text("✕"), button:has-text("×")').first();
+        if (await anyCloseBtn.isVisible().catch(() => false)) {
+          await anyCloseBtn.click().catch(() => {});
+          await page.waitForTimeout(400);
         }
       }
     }
@@ -736,6 +740,7 @@ async function main() {
     // --- GUIDE: pricing-vip-free & payment-vietqr-key ---
     await sPage.goto(`${BASE_URL}/#pricing`, { waitUntil: 'domcontentloaded' });
     await sPage.waitForTimeout(2000);
+    await dismissPopups(sPage);
     const boxPricingCard = await getBox(sPage.locator('text=999.000đ, text=299.000đ, .ns9-tier-card').first());
     const boxRoleSwitch = await getBox(sPage.locator('button:has-text("Giáo viên"), button:has-text("Học sinh")').first());
     if (boxPricingCard || boxRoleSwitch) {
@@ -758,6 +763,7 @@ async function main() {
     // --- GUIDE: account-login-otp (Hồ sơ & Mã định danh ELECAI-XXXXXX) ---
     await sPage.goto(`${BASE_URL}/#profile`, { waitUntil: 'domcontentloaded' });
     await sPage.waitForTimeout(2000);
+    await dismissPopups(sPage);
     const boxElecId = await getBox(sPage.locator('text=/ELECAI-[A-Z0-9]+/i').first());
     if (boxElecId) {
       await saveShot(

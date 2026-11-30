@@ -44,7 +44,7 @@
   "exam-word-shuffle": [
     {
       "file": "exam-word-shuffle-step1.png",
-      "caption": "Bước 1/2: Vào mục \"Biên soạn & Kho đề\" -> bấm nút Tạo đề / Nhập Word"
+      "caption": "Bước 1/2: Vào mục \"Biên soạn & Kho đề\" -> bấm tab \"AI Tạo đề & Word\""
     },
     {
       "file": "exam-word-shuffle-step2.png",
@@ -67,12 +67,6 @@
     {
       "file": "student-join-class-step1.png",
       "caption": "Học sinh vào \"Lớp học của tôi\" -> bấm \"Tham gia lớp mới\" và nhập Mã lớp Thầy/Cô gửi"
-    }
-  ],
-  "pricing-vip-free": [
-    {
-      "file": "pricing-vip-free-step1.png",
-      "caption": "Vào mục Nâng cấp VIP trên web elecai.id.vn -> chọn gói Giáo viên VIP (999k) hoặc Học sinh VIP (299k)"
     }
   ],
   "account-login-otp": [
