@@ -17,6 +17,7 @@
 
 import { metric } from '@vercel/functions';
 import {
+  DEFAULT_CLOUD_BASE_URL,
   DEFAULT_FAQ_RULES,
   KNOWLEDGE_DOCS,
   TARGET_ZALO_GROUP_URL,
@@ -24,11 +25,23 @@ import {
   decideBotReply,
   extractZaloBotUpdate,
   getAiKeyStats,
+  getGuideImageForDoc,
   getZaloBotEnvConfig,
   searchKnowledgeBase,
   sendZaloBotMessage,
+  sendZaloBotPhoto,
   sendZaloTypingAction,
 } from '../lib/knowledge.mjs';
+
+function resolvePublicBaseUrl(req) {
+  const fromEnv = String(process.env.ZALO_BOT_PUBLIC_BASE_URL || '').trim();
+  if (/^https:\/\/.+/i.test(fromEnv)) return fromEnv.replace(/\/+$/, '');
+  const host = String(req?.headers?.['x-forwarded-host'] || req?.headers?.host || '').trim();
+  if (host && !/^(localhost|127\.0\.0\.1)/i.test(host)) {
+    return `https://${host}`;
+  }
+  return DEFAULT_CLOUD_BASE_URL;
+}
 
 const DEDUP_TTL_MS = 5 * 60 * 1000;
 const DEDUP_MAX_SIZE = 400;
@@ -104,6 +117,7 @@ export default async function handler(req, res) {
   }
 
   if (body?.action === 'search-kb' || body?.action === 'list-kb') {
+    const baseUrl = resolvePublicBaseUrl(req);
     const q = String(body.query || body.q || '').trim();
     if (!q || body?.action === 'list-kb') {
       res.status(200).json({
@@ -118,6 +132,7 @@ export default async function handler(req, res) {
           score: null,
           matchedTriggers: [],
           summary: d.summary,
+          guideImageUrl: getGuideImageForDoc(d.id, baseUrl)?.url || null,
         })),
       });
       return;
@@ -135,6 +150,7 @@ export default async function handler(req, res) {
         score: h.score,
         matchedTriggers: h.matchedTriggers,
         summary: h.doc.summary,
+        guideImageUrl: getGuideImageForDoc(h.doc.id, baseUrl)?.url || null,
       })),
     });
     return;
@@ -142,6 +158,7 @@ export default async function handler(req, res) {
 
   if (body?.action === 'simulate') {
     const startedAt = performance.now();
+    const baseUrl = resolvePublicBaseUrl(req);
     const text = String(body.text || '').trim();
     const senderName = String(body.senderName || 'Tháº§y/CÃ´ Demo').trim();
     const sessionKey = String(body.sessionKey || 'webhook-sim').trim();
@@ -158,7 +175,9 @@ export default async function handler(req, res) {
         hasAttachment: Boolean(body.hasAttachment),
         attachmentType: String(body.attachmentType || ''),
         isGroup: Boolean(body.isGroup),
+        publicBaseUrl: baseUrl,
         config: {
+          autoSendGuideImage: true,
           replyModes: {
             commands: true,
             mentionOrCall: true,
@@ -237,6 +256,7 @@ export default async function handler(req, res) {
     // Gá»­i hiá»‡u á»©ng "Ä‘ang nháº­p..." trÆ°á»›c khi cháº¡y RAG/AI
     void sendZaloTypingAction(botToken, update.chatId);
 
+    const publicBaseUrl = resolvePublicBaseUrl(req);
     const decision = await decideBotReply({
       text: update.text,
       senderName: update.senderName,
@@ -247,7 +267,9 @@ export default async function handler(req, res) {
       hasAttachment: update.hasAttachment,
       attachmentType: update.attachmentType,
       isGroup: update.isGroup,
+      publicBaseUrl,
       config: {
+        autoSendGuideImage: true,
         replyModes: {
           commands: true,
           mentionOrCall: true,
@@ -257,6 +279,9 @@ export default async function handler(req, res) {
         faqRules: DEFAULT_FAQ_RULES,
       },
     });
+
+    let photoSent = false;
+    let photoError = null;
 
     if (decision.shouldReply && decision.reply) {
       if (!isCommand && !decision.notifyAdmin && isWithinBurstCooldown(sessionKey)) {
@@ -272,10 +297,27 @@ export default async function handler(req, res) {
       }
 
       await sendZaloBotMessage(botToken, update.chatId, decision.reply);
+
+      // Tá»± Ä‘á»™ng gá»­i kÃ¨m áº£nh hÆ°á»›ng dáº«n trá»±c quan HD qua Zalo (`sendPhoto`)
+      if (decision.guideImage?.url) {
+        try {
+          await sendZaloBotPhoto(
+            botToken,
+            update.chatId,
+            decision.guideImage.url,
+            decision.guideImage.caption || '',
+          );
+          photoSent = true;
+        } catch (imgErr) {
+          photoError = imgErr?.message || String(imgErr);
+        }
+      }
+
       metric('zalo_bot.webhook.handled', 1, {
         outcome: 'replied',
         mode: decision.mode || 'unknown',
         provider: decision.provider || 'local',
+        photo: photoSent ? 'sent' : 'none',
       });
     } else {
       metric('zalo_bot.webhook.handled', 1, { outcome: 'ignored', mode: 'none' });
@@ -288,6 +330,9 @@ export default async function handler(req, res) {
     res.status(200).json({
       ok: true,
       replied: Boolean(decision.shouldReply && decision.reply),
+      photoSent,
+      guideImageUrl: decision.guideImage?.url || null,
+      photoError,
       mode: decision.mode,
       reason: decision.reason,
       provider: decision.provider || null,

@@ -16,6 +16,7 @@ import {
   callZaloBotApi,
   searchKnowledgeBase,
   sendZaloBotMessage,
+  sendZaloBotPhoto,
   sendZaloTypingAction,
   extractZaloBotUpdate,
 } from './knowledge.mjs';
@@ -398,6 +399,14 @@ async function handleBotUpdate(rawEnvelope) {
   userCooldownMap.set(cdKey, now);
 
   await sendZaloBotMessage(activeToken, update.chatId, decision.reply);
+  if (decision.guideImage?.url) {
+    try {
+      await sendZaloBotPhoto(activeToken, update.chatId, decision.guideImage.url, decision.guideImage.caption || '');
+      pushLog('bot', `Đã gửi kèm ảnh hướng dẫn [${decision.guideImage.docId}]`, decision.guideImage.url);
+    } catch (imgErr) {
+      pushLog('warn', 'Không gửi được ảnh hướng dẫn kèm theo', imgErr?.message || String(imgErr));
+    }
+  }
   state.stats.repliedCount += 1;
   if (decision.mode === 'ai') state.stats.aiRepliedCount += 1;
 

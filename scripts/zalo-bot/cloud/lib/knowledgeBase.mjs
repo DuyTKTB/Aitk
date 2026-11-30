@@ -10,6 +10,7 @@ export const TARGET_ZALO_GROUP_URL = 'https://zalo.me/g/xbmme5srjzwbuvasu25u';
 export const OFFICIAL_WEBSITE_URL = 'https://www.elecai.id.vn';
 export const OFFICIAL_YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ELECAI-idvn';
 export const ADMIN_FACEBOOK_URL = 'https://www.facebook.com/nguyentheduytk';
+export const DEFAULT_CLOUD_BASE_URL = 'https://nguyenduytktk-g19y.vercel.app';
 
 export const OFFICIAL_VIDEOS = {
   tronDeWord: {
@@ -747,6 +748,21 @@ export function searchKnowledgeBase(query, { limit = 3, minScore = 2 } = {}) {
 
 export function getKnowledgeDocById(id) {
   return KNOWLEDGE_DOCS.find((d) => d.id === id) || null;
+}
+
+/**
+ * Tạo metadata ảnh hướng dẫn trực quan (PNG HD) cho từng tài liệu trong Kho Tri Thức.
+ */
+export function getGuideImageForDoc(docId, baseUrl = DEFAULT_CLOUD_BASE_URL) {
+  const doc = getKnowledgeDocById(docId);
+  if (!doc) return null;
+  const cleanBase = String(baseUrl || DEFAULT_CLOUD_BASE_URL).replace(/\/+$/, '');
+  return {
+    docId: doc.id,
+    title: doc.title,
+    url: `${cleanBase}/guides/${encodeURIComponent(doc.id)}.png`,
+    caption: `Ảnh hướng dẫn trực quan: ${doc.title}${doc.command ? ` (Lệnh nhanh: ${doc.command})` : ''} — ELEC AI`,
+  };
 }
 
 export function formatKnowledgeDocForZalo(doc) {

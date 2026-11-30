@@ -595,6 +595,48 @@
       border-bottom-left-radius: 4px;
     }
 
+    .guide-photo-card {
+      margin-top: 10px;
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 240, 255, 0.34);
+      background: rgba(3, 8, 22, 0.92);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      display: block;
+      text-decoration: none;
+    }
+    .guide-photo-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      box-shadow: 0 10px 30px rgba(0, 240, 255, 0.22);
+    }
+    .guide-photo-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 320px;
+      object-fit: cover;
+      object-position: top;
+    }
+    .guide-photo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      font-size: 0.74rem;
+      color: #bae6fd;
+      background: rgba(6, 15, 36, 0.95);
+      border-top: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .guide-photo-bar span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .guide-photo-bar svg { width: 13px; height: 13px; color: var(--cyan); flex-shrink: 0; }
+
     .msg-telemetry {
       display: flex;
       flex-wrap: wrap;
@@ -1199,6 +1241,7 @@
       { cmd: '!hs', desc: 'Công cụ học sinh KHTN' },
       { cmd: '!taikhoan', desc: 'OTP & Mã ELECAI' },
       { cmd: '!loi', desc: 'Checklist sửa lỗi nhanh' },
+      { cmd: '!anh gvbm', desc: 'Gửi ảnh hướng dẫn HD' },
       { cmd: '!video', desc: 'Video hướng dẫn YouTube' },
     ];
 
@@ -1264,6 +1307,9 @@
         if (Array.isArray(d.matchedDocs) && d.matchedDocs.length) {
           tags.push(`<span class="tag violet">KB: ${esc(d.matchedDocs.join(', '))}</span>`);
         }
+        if (d.guideImage?.url) {
+          tags.push(`<span class="tag emerald">AUTO PHOTO</span>`);
+        }
         if (d.notifyAdmin) {
           tags.push(`<span class="tag amber">ADMIN ALERT${d.escalationType ? ': ' + esc(d.escalationType) : ''}</span>`);
         }
@@ -1273,11 +1319,24 @@
         ? d.reply
         : `Bot chủ động bỏ qua tin nhắn tán gẫu này (${d.reason}) để không gây phiền trong nhóm.`;
 
+      const photoHtml = d.shouldReply && d.guideImage?.url
+        ? `<a class="guide-photo-card" href="${esc(d.guideImage.url)}" target="_blank" rel="noopener noreferrer" title="Mở ảnh hướng dẫn HD kích thước đầy đủ">
+             <img src="${esc(d.guideImage.url)}" alt="${esc(d.guideImage.title || 'Ảnh hướng dẫn ELEC AI')}" loading="lazy" />
+             <div class="guide-photo-bar">
+               <span>
+                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                 ${esc(d.guideImage.title || 'Ảnh hướng dẫn trực quan HD')}
+               </span>
+               <span style="font-family:var(--font-mono);color:var(--cyan);">MỞ FULL HD</span>
+             </div>
+           </a>`
+        : '';
+
       const div = document.createElement('div');
       div.className = 'msg bot';
       div.innerHTML = `
         <div class="msg-telemetry">${tags.join('')}</div>
-        <div class="msg-bubble">${esc(content)}</div>
+        <div class="msg-bubble">${esc(content)}${photoHtml}</div>
       `;
       viewport.appendChild(div);
       viewport.scrollTop = viewport.scrollHeight;

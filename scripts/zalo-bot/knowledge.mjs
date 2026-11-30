@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ADMIN_FACEBOOK_URL,
   BANK_INFO,
+  DEFAULT_CLOUD_BASE_URL,
   KNOWLEDGE_DOCS,
   OFFICIAL_VIDEOS,
   OFFICIAL_WEBSITE_URL,
@@ -12,6 +13,7 @@ import {
   TARGET_ZALO_GROUP_URL,
   formatKnowledgeDocForZalo,
   formatRetrievedContextForPrompt,
+  getGuideImageForDoc,
   getKnowledgeDocById,
   normalizeForSearch,
   searchKnowledgeBase,
@@ -20,6 +22,7 @@ import {
 export {
   ADMIN_FACEBOOK_URL,
   BANK_INFO,
+  DEFAULT_CLOUD_BASE_URL,
   KNOWLEDGE_DOCS,
   OFFICIAL_VIDEOS,
   OFFICIAL_WEBSITE_URL,
@@ -28,6 +31,7 @@ export {
   TARGET_ZALO_GROUP_URL,
   formatKnowledgeDocForZalo,
   formatRetrievedContextForPrompt,
+  getGuideImageForDoc,
   getKnowledgeDocById,
   searchKnowledgeBase,
 };
@@ -75,7 +79,8 @@ export const MENU_TEXT = [
   '• !loi — Checklist tự sửa nhanh các lỗi thường gặp',
   '• !video — Video hướng dẫn chính thức trên YouTube',
   '• !tim <từ khóa> — Tra cứu nhanh hướng dẫn (VD: !tim duyệt lớp)',
-  '• /ai <câu hỏi> — Hỏi trực tiếp Trợ lý AI ELEC chuyên sâu',
+  '• !anh <chủ đề> — Gửi ngay ảnh hướng dẫn trực quan HD (VD: !anh gvbm)',
+  '• /ai <câu hỏi> — Hỏi trực tiếp Trợ lý AI ELEC chuyên sâu (tự gửi kèm ảnh minh họa)',
   '',
   `🌐 Web: ${OFFICIAL_WEBSITE_URL} | 📺 YouTube: ${OFFICIAL_YOUTUBE_CHANNEL_URL}`,
 ].join('\n');
@@ -941,6 +946,68 @@ export function decideAttachmentReply({ senderName = 'Thầy/Cô', attachmentTyp
   };
 }
 
+const FAQ_RULE_TO_KB_ID = {
+  'duyet-thanh-vien': 'classroom-approval',
+  'tron-de-word': 'exam-word-shuffle',
+  'ai-tao-de': 'exam-ai-autoexam',
+  'cham-omr': 'omr-paper-grading',
+  'giam-sat-proctor': 'live-proctor-anticheat',
+  'bang-gia-vip': 'pricing-vip-free',
+  'thanh-toan-ck': 'payment-vietqr-key',
+  'credit-ai': 'credit-economics',
+};
+
+const SKIP_GUIDE_IMAGE_REASONS = new Set([
+  'empty',
+  'mention',
+  'alias',
+  'casual-chat-ignored',
+  'sticker-ignored',
+  'command:!menu',
+  'command:/menu',
+  'command:!hotro',
+  'command:/hotro',
+  'command:!help',
+  'command:/help',
+  'command:!video',
+  'command:/video',
+  'command:!reset',
+  'command:/reset',
+  'command:!xoanho',
+  'command:/xoanho',
+]);
+
+export function resolveGuideImageForDecision(decision, rawQuery = '', baseUrl = DEFAULT_CLOUD_BASE_URL) {
+  if (!decision || !decision.shouldReply) return null;
+  if (decision.guideImage?.url) return decision.guideImage;
+  if (decision.mode === 'attachment' || decision.mode === 'mention' || decision.mode === 'none') return null;
+  if (SKIP_GUIDE_IMAGE_REASONS.has(decision.reason)) return null;
+  if (decision.matchedRuleId === 'cho-duyet-vip') return null;
+
+  // 1. Ưu tiên tài liệu RAG khớp đầu tiên
+  if (Array.isArray(decision.matchedDocs) && decision.matchedDocs.length > 0) {
+    const img = getGuideImageForDoc(decision.matchedDocs[0], baseUrl);
+    if (img) return img;
+  }
+
+  // 2. Ánh xạ từ rule FAQ / command
+  if (decision.matchedRuleId) {
+    const mappedId = FAQ_RULE_TO_KB_ID[decision.matchedRuleId] || decision.matchedRuleId;
+    const img = getGuideImageForDoc(mappedId, baseUrl);
+    if (img) return img;
+  }
+
+  // 3. Fallback: truy xuất nhanh từ câu hỏi gốc nếu độ khớp cao (>= 6)
+  if (rawQuery) {
+    const hits = searchKnowledgeBase(rawQuery, { limit: 1, minScore: 6 });
+    if (hits.length > 0) {
+      return getGuideImageForDoc(hits[0].doc.id, baseUrl);
+    }
+  }
+
+  return null;
+}
+
 /**
  * Quyết định Bot có trả lời tin nhắn này không và trả lời nội dung gì.
  */
@@ -954,6 +1021,7 @@ export async function decideBotReply({
   hasAttachment = false,
   attachmentType = '',
   isGroup = false,
+  publicBaseUrl = '',
   config,
   aiClient = null,
 }) {
@@ -962,12 +1030,13 @@ export async function decideBotReply({
   const raw = stripBotMentionPrefix(rawInput, botDisplayName, config?.botAliases);
   const norm = normalizeText(raw);
   const effectiveMention = Boolean(isMentioned || (hadAtPrefix && raw.length !== rawInput.length));
+  const imageBaseUrl = String(publicBaseUrl || loadDotEnv().ZALO_BOT_PUBLIC_BASE_URL || DEFAULT_CLOUD_BASE_URL).trim();
 
   if (!rawInput) {
     if (hasAttachment && (effectiveMention || !isGroup)) {
       return decideAttachmentReply({ senderName, attachmentType: attachmentType || 'photo', isGroup });
     }
-    return { shouldReply: false, reason: 'empty', mode: 'none', reply: '', notifyAdmin: false };
+    return { shouldReply: false, reason: 'empty', mode: 'none', reply: '', notifyAdmin: false, guideImage: null };
   }
 
   if (!raw && effectiveMention) {
@@ -976,8 +1045,9 @@ export async function decideBotReply({
       reason: 'mention',
       mode: 'mention',
       reply:
-        'Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn kèm câu hỏi (ví dụ: cách tắt duyệt thành viên, trộn đề Word, chấm OMR, bảng giá VIP...) hoặc gõ !menu để xem toàn bộ hướng dẫn nhanh nhé.',
+        'Dạ em (Trợ lý ELEC AI) có mặt ạ! Thầy/Cô cần hỗ trợ nội dung nào cứ nhắn kèm câu hỏi (ví dụ: cách tắt duyệt thành viên, thêm giáo viên bộ môn, trộn đề Word, chấm OMR...) — em sẽ trả lời kèm ảnh hướng dẫn trực quan ngay, hoặc gõ !menu để xem toàn bộ lệnh nhé.',
       notifyAdmin: false,
+      guideImage: null,
     };
   }
 
@@ -988,10 +1058,14 @@ export async function decideBotReply({
     .filter(Boolean);
   const activeHistory = Array.isArray(history) ? history : sessionKey ? getConversationHistory(sessionKey) : [];
   const runAi = aiClient || askElecSupportAI;
+  const autoSendGuideImage = config?.autoSendGuideImage !== false;
 
   const finalize = (result, rememberUserText = raw) => {
     if (result.shouldReply && result.reply) {
       result.reply = sanitizeZaloReply(result.reply);
+      if (autoSendGuideImage && !result.guideImage) {
+        result.guideImage = resolveGuideImageForDecision(result, rememberUserText, imageBaseUrl);
+      }
       if (sessionKey) {
         appendConversationTurn(sessionKey, rememberUserText, result.reply);
       }
@@ -1031,6 +1105,43 @@ export async function decideBotReply({
         notifyAdmin: false,
         matchedDocs: hits.map((h) => h.doc.id),
       });
+    }
+    if (cmd === '!anh' || cmd === '/anh' || cmd === '!hinh' || cmd === '/hinh') {
+      if (!rest) {
+        return {
+          shouldReply: true,
+          reason: `command:${cmd}:empty`,
+          mode: 'command',
+          reply:
+            'Thầy/Cô nhập chủ đề cần xem ảnh hướng dẫn sau lệnh nhé, ví dụ: !anh duyệt lớp, !anh gvbm, !anh trộn đề, !anh omr, !anh proctor, !anh bảng giá',
+          notifyAdmin: false,
+          guideImage: null,
+        };
+      }
+      const hits = searchKnowledgeBase(rest, { limit: 1, minScore: 2 });
+      if (!hits.length) {
+        return {
+          shouldReply: true,
+          reason: `command:${cmd}:not-found`,
+          mode: 'command',
+          reply: `Em chưa tìm thấy ảnh hướng dẫn khớp với "${rest}". Thầy/Cô gõ !menu để xem danh mục chủ đề hỗ trợ nhé!`,
+          notifyAdmin: false,
+          guideImage: null,
+        };
+      }
+      const doc = hits[0].doc;
+      return finalize(
+        {
+          shouldReply: true,
+          reason: `command:${cmd}`,
+          mode: 'command',
+          reply: `Dạ em gửi Thầy/Cô ảnh hướng dẫn trực quan về "${doc.title}" ngay bên dưới ạ!\n${doc.summary}`,
+          notifyAdmin: false,
+          matchedDocs: [doc.id],
+          guideImage: getGuideImageForDoc(doc.id, imageBaseUrl),
+        },
+        rest,
+      );
     }
 
     // Lệnh ánh xạ trực tiếp sang tài liệu KB chuẩn (ưu tiên custom FAQ rule nếu Admin đã tùy chỉnh cùng id)
@@ -1296,6 +1407,24 @@ export async function sendZaloBotMessage(token, chatId, text) {
     results.push(res);
   }
   return results;
+}
+
+/**
+ * Gửi ảnh hướng dẫn trực quan qua Zalo Bot Platform (`sendPhoto`).
+ * API chuẩn: POST /bot<TOKEN>/sendPhoto với { chat_id, photo, caption }.
+ */
+export async function sendZaloBotPhoto(token, chatId, photoUrl, caption = '') {
+  const targetId = String(chatId || '').trim();
+  const cleanPhoto = String(photoUrl || '').trim();
+  if (!targetId) throw new Error('Thiếu chat_id nhận ảnh.');
+  if (!/^https:\/\/.+/i.test(cleanPhoto)) throw new Error('URL ảnh hướng dẫn phải dùng HTTPS.');
+  const payload = {
+    chat_id: targetId,
+    photo: cleanPhoto,
+  };
+  const cleanCaption = sanitizeZaloReply(caption).slice(0, 1900);
+  if (cleanCaption) payload.caption = cleanCaption;
+  return callZaloBotApi(token, 'sendPhoto', payload, 15000);
 }
 
 export function extractZaloBotUpdate(rawEnvelope) {

@@ -1,8 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   KNOWLEDGE_DOCS,
   searchKnowledgeBase,
   formatKnowledgeDocForZalo,
+  getGuideImageForDoc,
   getKnowledgeDocById,
 } from '../scripts/zalo-bot/knowledgeBase.mjs';
 import {
@@ -300,13 +303,52 @@ describe('Vercel Webhook /api/zalo-bot', () => {
     expect(res.body.decision.reply).toContain('Học sinh phải được duyệt mới vào lớp');
   });
 
-  it('has valid non-empty steps on every knowledge doc', () => {
+  it('has valid non-empty steps and a generated PNG visual guide for every knowledge doc', () => {
     expect(KNOWLEDGE_DOCS.length).toBeGreaterThanOrEqual(16);
     for (const doc of KNOWLEDGE_DOCS) {
       expect(doc.id).toBeTruthy();
       expect(doc.title).toBeTruthy();
       expect(doc.steps.length).toBeGreaterThan(0);
       expect(getKnowledgeDocById(doc.id)).toBe(doc);
+
+      const imgMeta = getGuideImageForDoc(doc.id);
+      expect(imgMeta.url).toMatch(new RegExp(`/guides/${doc.id}\\.png$`));
+
+      const pngPath = path.resolve(process.cwd(), 'scripts', 'zalo-bot', 'cloud', 'guides', `${doc.id}.png`);
+      expect(fs.existsSync(pngPath), `Missing guide PNG: ${pngPath}`).toBe(true);
+      expect(fs.statSync(pngPath).size).toBeGreaterThan(20_000);
     }
+  });
+
+  it('auto-attaches visual guide photo on commands, FAQs, RAG AI, and !anh, but skips on !menu and cho-duyet-vip', async () => {
+    const baseCfg = {
+      autoSendGuideImage: true,
+      replyModes: { commands: true, mentionOrCall: true, keywordSmart: true, aiFallbackOnQuestion: true },
+      faqRules: DEFAULT_FAQ_RULES,
+    };
+
+    const rDuyet = await decideBotReply({
+      text: '@Bot Elec AI làm sao tắt duyệt thành viên vào lớp?',
+      isMentioned: true,
+      config: baseCfg,
+    });
+    expect(rDuyet.guideImage?.docId).toBe('classroom-approval');
+    expect(rDuyet.guideImage?.url).toContain('/guides/classroom-approval.png');
+
+    const rAnh = await decideBotReply({
+      text: '@Bot Elec AI !anh giáo viên bộ môn',
+      isMentioned: true,
+      config: baseCfg,
+    });
+    expect(rAnh.shouldReply).toBe(true);
+    expect(rAnh.guideImage?.docId).toBe('classroom-gvbm');
+    expect(rAnh.guideImage?.url).toContain('/guides/classroom-gvbm.png');
+
+    const rMenu = await decideBotReply({ text: '!menu', config: baseCfg });
+    expect(rMenu.guideImage).toBeNull();
+
+    const rCk = await decideBotReply({ text: 'em vừa chuyển khoản 999k duyệt giúp', config: baseCfg });
+    expect(rCk.notifyAdmin).toBe(true);
+    expect(rCk.guideImage).toBeNull();
   });
 });
