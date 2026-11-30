@@ -636,7 +636,7 @@ export function buildSystemPrompt(retrievedMatches = []) {
   return lines.join('\n');
 }
 
-async function callGemini(apiKey, model, systemPrompt, history, userPrompt) {
+async function callGemini(apiKey, model, systemPrompt, history, userPrompt, timeoutMs = 4500) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const contents = [];
   for (const turn of history || []) {
@@ -648,18 +648,23 @@ async function callGemini(apiKey, model, systemPrompt, history, userPrompt) {
   }
   contents.push({ role: 'user', parts: [{ text: userPrompt }] });
 
+  const generationConfig = {
+    temperature: 0.25,
+    maxOutputTokens: 900,
+  };
+  if (/2\.5/.test(model)) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
+
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents,
-      generationConfig: {
-        temperature: 0.25,
-        maxOutputTokens: 900,
-      },
+      generationConfig,
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
   if (!res.ok) {
@@ -676,7 +681,7 @@ async function callGemini(apiKey, model, systemPrompt, history, userPrompt) {
   return reply;
 }
 
-async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, history, userPrompt) {
+async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, history, userPrompt, timeoutMs = 4500) {
   const messages = [{ role: 'system', content: systemPrompt }];
   for (const turn of history || []) {
     if (!turn?.text) continue;
@@ -699,7 +704,7 @@ async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, history, 
       max_tokens: 900,
       messages,
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const text = await res.text();
   if (!res.ok) {
@@ -715,8 +720,9 @@ async function callOpenAICompat(endpoint, apiKey, model, systemPrompt, history, 
 
 export async function askElecSupportAI(
   question,
-  { senderName = 'Thầy/Cô', history = [], retrievedMatches = null } = {},
+  { senderName = 'Thầy/Cô', history = [], retrievedMatches = null, totalBudgetMs = 7500 } = {},
 ) {
+  const startedAt = Date.now();
   // Nếu câu hỏi nối tiếp ngắn, gộp thêm ngữ cảnh câu hỏi trước đó để RAG truy xuất trúng chủ đề
   const lastUserTurn = [...(history || [])].reverse().find((t) => t.role === 'user');
   const ragQuery =
@@ -732,36 +738,46 @@ export async function askElecSupportAI(
   const userPrompt = `Thành viên "${senderName}" hỏi trên Zalo: ${question}`;
   const matchedDocIds = matches.map((m) => m.doc.id);
 
+  // Ưu tiên model tốc độ cao để phản hồi Zalo trong 1-3 giây, tránh timeout Serverless
   const plans = [
     {
       provider: 'gemini',
-      models: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'],
+      models: ['gemini-flash-lite-latest', 'gemini-2.5-flash'],
+      perCallMs: 4200,
+      maxKeysPerModel: 2,
       call: callGemini,
     },
     {
       provider: 'groq',
-      models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile'],
-      call: (key, model, sys, hist, usr) =>
-        callOpenAICompat('https://api.groq.com/openai/v1/chat/completions', key, model, sys, hist, usr),
+      models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
+      perCallMs: 3800,
+      maxKeysPerModel: 2,
+      call: (key, model, sys, hist, usr, tMs) =>
+        callOpenAICompat('https://api.groq.com/openai/v1/chat/completions', key, model, sys, hist, usr, tMs),
     },
     {
       provider: 'agnes',
-      models: ['agnes-3.0-flash', 'agnes-2.5-flash'],
-      call: (key, model, sys, hist, usr) =>
-        callOpenAICompat('https://apihub.agnes-ai.com/v1/chat/completions', key, model, sys, hist, usr),
+      models: ['agnes-3.0-flash'],
+      perCallMs: 3200,
+      maxKeysPerModel: 1,
+      call: (key, model, sys, hist, usr, tMs) =>
+        callOpenAICompat('https://apihub.agnes-ai.com/v1/chat/completions', key, model, sys, hist, usr, tMs),
     },
   ];
 
   let lastError = null;
 
-  for (const plan of plans) {
-    const keys = collectProviderKeys(plan.provider);
+  outer: for (const plan of plans) {
+    const keys = collectProviderKeys(plan.provider).slice(0, plan.maxKeysPerModel || 2);
     if (!keys.length) continue;
 
     for (const model of plan.models) {
       for (const key of keys) {
+        const remaining = totalBudgetMs - (Date.now() - startedAt);
+        if (remaining < 1200) break outer;
+        const callTimeout = Math.min(plan.perCallMs || 4000, remaining);
         try {
-          const rawReply = await plan.call(key, model, systemPrompt, history, userPrompt);
+          const rawReply = await plan.call(key, model, systemPrompt, history, userPrompt, callTimeout);
           return {
             ok: true,
             provider: plan.provider,
