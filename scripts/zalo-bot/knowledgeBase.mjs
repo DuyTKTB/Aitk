@@ -751,18 +751,129 @@ export function getKnowledgeDocById(id) {
 }
 
 /**
- * Tạo metadata ảnh hướng dẫn trực quan (PNG HD) cho từng tài liệu trong Kho Tri Thức.
+ * Danh sách ảnh chụp màn hình WEB THẬT ELEC AI đã khoanh tròn đỏ từng bước thao tác.
+ * Khi người dùng hỏi, Bot ưu tiên gửi bộ ảnh từng bước thật này (gửi riêng qua DM của người hỏi).
  */
-export function getGuideImageForDoc(docId, baseUrl = DEFAULT_CLOUD_BASE_URL) {
+export const REAL_STEP_GUIDES = {
+  'classroom-approval': [
+    {
+      file: 'classroom-approval-step1.png',
+      caption: 'Bước 1/2: Vào "Quản lý Lớp học" -> bấm mở lớp cần tắt/bật duyệt thành viên',
+    },
+    {
+      file: 'classroom-approval-step2.png',
+      caption: 'Bước 2/2: Chọn tab "Học sinh" -> "Chờ duyệt vào lớp" -> bỏ tích "Học sinh phải được duyệt mới vào lớp" (KHÔNG nằm ở tab Cài đặt!)',
+    },
+  ],
+  'classroom-gvbm': [
+    {
+      file: 'classroom-gvbm-step1.png',
+      caption: 'Bước 1/2 (GV chủ nhiệm): Mở chi tiết lớp -> tab "GV bộ môn" -> chọn Môn học và bấm "Tạo key mới" để gửi GVBM',
+    },
+    {
+      file: 'classroom-gvbm-step2.png',
+      caption: 'Bước 2/2 (GV bộ môn): Vào "Quản lý Lớp học" -> khu vực Liên kết lớp GVBM -> dán Key GVCN gửi (KHÔNG dùng Mã lớp học sinh)',
+    },
+  ],
+  'classroom-create-and-join': [
+    {
+      file: 'classroom-create-and-join-step1.png',
+      caption: 'Bước 1/2: Vào mục "Quản lý Lớp học" -> bấm nút "Tạo lớp mới"',
+    },
+    {
+      file: 'classroom-create-and-join-step2.png',
+      caption: 'Bước 2/2: Nhập tên lớp, chọn khối/môn và dán danh sách từ Excel/vnEdu/SMAS (có nút tự cấp SBD)',
+    },
+  ],
+  'classroom-retry-request': [
+    {
+      file: 'classroom-retry-request-step1.png',
+      caption: 'Mở chi tiết lớp -> chọn tab "Học sinh" -> mục con "Đơn xin thi lại" để Duyệt hoặc Từ chối',
+    },
+  ],
+  'scores-analytics-excel': [
+    {
+      file: 'scores-analytics-excel-step1.png',
+      caption: 'Mở chi tiết lớp -> chọn tab "Bảng điểm & AI" -> xem bảng điểm ma trận, Phân tích AI và bấm "Xuất Excel (.xlsx)"',
+    },
+  ],
+  'exam-word-shuffle': [
+    {
+      file: 'exam-word-shuffle-step1.png',
+      caption: 'Bước 1/2: Vào mục "Biên soạn & Kho đề" -> bấm nút Tạo đề / Nhập Word (.docx)',
+    },
+    {
+      file: 'exam-word-shuffle-step2.png',
+      caption: 'Bước 2/2: Chọn tab Nhập Word (.docx) -> tải file đề 3 phần lên để đảo nhiều mã đề và xuất ZIP in A4',
+    },
+  ],
+  'exam-ai-autoexam': [
+    {
+      file: 'exam-ai-autoexam-step1.png',
+      caption: 'Vào "Biên soạn & Kho đề" -> mở tab AutoExam AI Studio để AI tạo đề 3 phần chuẩn THPT 2025/2026',
+    },
+  ],
+  'omr-paper-grading': [
+    {
+      file: 'omr-paper-grading-step1.png',
+      caption: 'Vào mục "Khảo thí & Chấm thi" -> chọn "Chấm phiếu trắc nghiệm A4" để in phiếu A4, tạo bài chấm và quét Camera OMR',
+    },
+  ],
+  'student-join-class': [
+    {
+      file: 'student-join-class-step1.png',
+      caption: 'Học sinh đăng nhập -> mục "Lớp học của tôi" -> bấm "Tham gia lớp mới" và nhập Mã lớp Thầy/Cô gửi',
+    },
+  ],
+  'pricing-vip-free': [
+    {
+      file: 'pricing-vip-free-step1.png',
+      caption: 'Vào mục Nâng cấp VIP trên web elecai.id.vn -> chọn gói Giáo viên VIP (999k/năm) hoặc Học sinh VIP (299k/năm)',
+    },
+  ],
+  'account-login-otp': [
+    {
+      file: 'account-login-otp-step1.png',
+      caption: 'Mở trang Hồ sơ cá nhân để xem Mã định danh tài khoản (ELECAI-XXXXXX) khi cần Admin hỗ trợ hoặc chuyển khoản',
+    },
+  ],
+};
+
+/**
+ * Lấy danh sách ảnh hướng dẫn trực quan (ưu tiên bộ ảnh chụp màn hình web thật khoanh tròn đỏ từng bước,
+ * nếu chủ đề chưa có ảnh chụp bước riêng thì fallback về ảnh sơ đồ HD).
+ */
+export function getGuideImagesForDoc(docId, baseUrl = DEFAULT_CLOUD_BASE_URL) {
   const doc = getKnowledgeDocById(docId);
-  if (!doc) return null;
+  if (!doc) return [];
   const cleanBase = String(baseUrl || DEFAULT_CLOUD_BASE_URL).replace(/\/+$/, '');
-  return {
-    docId: doc.id,
-    title: doc.title,
-    url: `${cleanBase}/guides/${encodeURIComponent(doc.id)}.png`,
-    caption: `Ảnh hướng dẫn trực quan: ${doc.title}${doc.command ? ` (Lệnh nhanh: ${doc.command})` : ''} — ELEC AI`,
-  };
+  const realSteps = REAL_STEP_GUIDES[doc.id];
+  if (Array.isArray(realSteps) && realSteps.length > 0) {
+    return realSteps.map((step, idx) => ({
+      docId: doc.id,
+      step: idx + 1,
+      totalSteps: realSteps.length,
+      isRealWebCapture: true,
+      title: `${doc.title}${realSteps.length > 1 ? ` (Bước ${idx + 1}/${realSteps.length})` : ''}`,
+      url: `${cleanBase}/guides/${encodeURIComponent(step.file)}`,
+      caption: step.caption,
+    }));
+  }
+  return [
+    {
+      docId: doc.id,
+      step: 1,
+      totalSteps: 1,
+      isRealWebCapture: false,
+      title: doc.title,
+      url: `${cleanBase}/guides/${encodeURIComponent(doc.id)}.png`,
+      caption: `Ảnh hướng dẫn trực quan: ${doc.title}${doc.command ? ` (Lệnh nhanh: ${doc.command})` : ''} — ELEC AI`,
+    },
+  ];
+}
+
+export function getGuideImageForDoc(docId, baseUrl = DEFAULT_CLOUD_BASE_URL) {
+  return getGuideImagesForDoc(docId, baseUrl)[0] || null;
 }
 
 export function formatKnowledgeDocForZalo(doc) {

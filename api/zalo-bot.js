@@ -23,13 +23,13 @@ import {
   TARGET_ZALO_GROUP_URL,
   clearConversationHistory,
   decideBotReply,
+  deliverGuidePhotos,
   extractZaloBotUpdate,
   getAiKeyStats,
   getGuideImageForDoc,
   getZaloBotEnvConfig,
   searchKnowledgeBase,
   sendZaloBotMessage,
-  sendZaloBotPhoto,
   sendZaloTypingAction,
 } from '../scripts/zalo-bot/knowledge.mjs';
 
@@ -280,8 +280,7 @@ export default async function handler(req, res) {
       },
     });
 
-    let photoSent = false;
-    let photoError = null;
+    let photoDelivery = { deliveredTo: 'none', sentCount: 0, dmError: null };
 
     if (decision.shouldReply && decision.reply) {
       if (!isCommand && !decision.notifyAdmin && isWithinBurstCooldown(sessionKey)) {
@@ -296,28 +295,50 @@ export default async function handler(req, res) {
         return;
       }
 
-      await sendZaloBotMessage(botToken, update.chatId, decision.reply);
+      const imgs = Array.isArray(decision.guideImages) && decision.guideImages.length
+        ? decision.guideImages
+        : decision.guideImage?.url
+          ? [decision.guideImage]
+          : [];
 
-      // Tự động gửi kèm ảnh hướng dẫn trực quan HD qua Zalo (`sendPhoto`)
-      if (decision.guideImage?.url) {
-        try {
-          await sendZaloBotPhoto(
-            botToken,
-            update.chatId,
-            decision.guideImage.url,
-            decision.guideImage.caption || '',
-          );
-          photoSent = true;
-        } catch (imgErr) {
-          photoError = imgErr?.message || String(imgErr);
-        }
+      // Ưu tiên gửi bộ ảnh chụp web khoanh tròn đỏ RIÊNG qua tài khoản (DM) người hỏi trước
+      if (imgs.length > 0 && update.isGroup && update.senderId) {
+        photoDelivery = await deliverGuidePhotos({
+          token: botToken,
+          chatId: update.chatId,
+          senderId: update.senderId,
+          senderName: update.senderName,
+          isGroup: true,
+          guideImages: imgs,
+        });
+      }
+
+      let groupReplyText = decision.reply;
+      if (update.isGroup && photoDelivery.deliveredTo === 'dm' && photoDelivery.sentCount > 0) {
+        groupReplyText += `\n\n[Em đã gửi riêng bộ ${photoDelivery.sentCount} ảnh chụp màn hình web ELEC AI (khoanh tròn đỏ từng bước) vào tin nhắn cá nhân của ${update.senderName} để tránh làm trôi nhóm ạ!]`;
+      } else if (update.isGroup && photoDelivery.deliveredTo === 'group_fallback' && photoDelivery.sentCount > 0) {
+        groupReplyText += `\n\n(Do Zalo chưa mở quyền Bot nhắn riêng tới tài khoản của ${update.senderName}, em gửi tạm bộ ${photoDelivery.sentCount} ảnh khoanh tròn ngay tại nhóm ạ — Thầy/Cô bấm vào tên Bot Elec AI nhắn 1 chữ để các lần sau em gửi ảnh riêng vào tin nhắn cá nhân nhé!)`;
+      }
+
+      await sendZaloBotMessage(botToken, update.chatId, groupReplyText);
+
+      // Nếu đang chat riêng 1-1 (hoặc nhóm chưa có senderId), gửi tiếp ảnh ngay sau tin nhắn chữ
+      if (imgs.length > 0 && (!update.isGroup || !update.senderId)) {
+        photoDelivery = await deliverGuidePhotos({
+          token: botToken,
+          chatId: update.chatId,
+          senderId: update.senderId,
+          senderName: update.senderName,
+          isGroup: update.isGroup,
+          guideImages: imgs,
+        });
       }
 
       metric('zalo_bot.webhook.handled', 1, {
         outcome: 'replied',
         mode: decision.mode || 'unknown',
         provider: decision.provider || 'local',
-        photo: photoSent ? 'sent' : 'none',
+        photo: photoDelivery.deliveredTo || 'none',
       });
     } else {
       metric('zalo_bot.webhook.handled', 1, { outcome: 'ignored', mode: 'none' });
@@ -330,9 +351,12 @@ export default async function handler(req, res) {
     res.status(200).json({
       ok: true,
       replied: Boolean(decision.shouldReply && decision.reply),
-      photoSent,
+      photoSent: photoDelivery.sentCount > 0,
+      photoSentCount: photoDelivery.sentCount,
+      photoDeliveredTo: photoDelivery.deliveredTo,
+      guideImages: (decision.guideImages || []).map((x) => x.url),
       guideImageUrl: decision.guideImage?.url || null,
-      photoError,
+      photoError: photoDelivery.dmError || photoDelivery.groupError || null,
       mode: decision.mode,
       reason: decision.reason,
       provider: decision.provider || null,

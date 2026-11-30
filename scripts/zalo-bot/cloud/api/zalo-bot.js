@@ -23,13 +23,13 @@ import {
   TARGET_ZALO_GROUP_URL,
   clearConversationHistory,
   decideBotReply,
+  deliverGuidePhotos,
   extractZaloBotUpdate,
   getAiKeyStats,
   getGuideImageForDoc,
   getZaloBotEnvConfig,
   searchKnowledgeBase,
   sendZaloBotMessage,
-  sendZaloBotPhoto,
   sendZaloTypingAction,
 } from '../lib/knowledge.mjs';
 
@@ -280,8 +280,7 @@ export default async function handler(req, res) {
       },
     });
 
-    let photoSent = false;
-    let photoError = null;
+    let photoDelivery = { deliveredTo: 'none', sentCount: 0, dmError: null };
 
     if (decision.shouldReply && decision.reply) {
       if (!isCommand && !decision.notifyAdmin && isWithinBurstCooldown(sessionKey)) {
@@ -296,28 +295,50 @@ export default async function handler(req, res) {
         return;
       }
 
-      await sendZaloBotMessage(botToken, update.chatId, decision.reply);
+      const imgs = Array.isArray(decision.guideImages) && decision.guideImages.length
+        ? decision.guideImages
+        : decision.guideImage?.url
+          ? [decision.guideImage]
+          : [];
 
-      // Tá»± Ä‘á»™ng gá»­i kÃ¨m áº£nh hÆ°á»›ng dáº«n trá»±c quan HD qua Zalo (`sendPhoto`)
-      if (decision.guideImage?.url) {
-        try {
-          await sendZaloBotPhoto(
-            botToken,
-            update.chatId,
-            decision.guideImage.url,
-            decision.guideImage.caption || '',
-          );
-          photoSent = true;
-        } catch (imgErr) {
-          photoError = imgErr?.message || String(imgErr);
-        }
+      // Æ¯u tiÃªn gá»­i bá»™ áº£nh chá»¥p web khoanh trÃ²n Ä‘á» RIÃŠNG qua tÃ i khoáº£n (DM) ngÆ°á»i há»i trÆ°á»›c
+      if (imgs.length > 0 && update.isGroup && update.senderId) {
+        photoDelivery = await deliverGuidePhotos({
+          token: botToken,
+          chatId: update.chatId,
+          senderId: update.senderId,
+          senderName: update.senderName,
+          isGroup: true,
+          guideImages: imgs,
+        });
+      }
+
+      let groupReplyText = decision.reply;
+      if (update.isGroup && photoDelivery.deliveredTo === 'dm' && photoDelivery.sentCount > 0) {
+        groupReplyText += `\n\n[Em Ä‘Ã£ gá»­i riÃªng bá»™ ${photoDelivery.sentCount} áº£nh chá»¥p mÃ n hÃ¬nh web ELEC AI (khoanh trÃ²n Ä‘á» tá»«ng bÆ°á»›c) vÃ o tin nháº¯n cÃ¡ nhÃ¢n cá»§a ${update.senderName} Ä‘á»ƒ trÃ¡nh lÃ m trÃ´i nhÃ³m áº¡!]`;
+      } else if (update.isGroup && photoDelivery.deliveredTo === 'group_fallback' && photoDelivery.sentCount > 0) {
+        groupReplyText += `\n\n(Do Zalo chÆ°a má»Ÿ quyá»n Bot nháº¯n riÃªng tá»›i tÃ i khoáº£n cá»§a ${update.senderName}, em gá»­i táº¡m bá»™ ${photoDelivery.sentCount} áº£nh khoanh trÃ²n ngay táº¡i nhÃ³m áº¡ â€” Tháº§y/CÃ´ báº¥m vÃ o tÃªn Bot Elec AI nháº¯n 1 chá»¯ Ä‘á»ƒ cÃ¡c láº§n sau em gá»­i áº£nh riÃªng vÃ o tin nháº¯n cÃ¡ nhÃ¢n nhÃ©!)`;
+      }
+
+      await sendZaloBotMessage(botToken, update.chatId, groupReplyText);
+
+      // Náº¿u Ä‘ang chat riÃªng 1-1 (hoáº·c nhÃ³m chÆ°a cÃ³ senderId), gá»­i tiáº¿p áº£nh ngay sau tin nháº¯n chá»¯
+      if (imgs.length > 0 && (!update.isGroup || !update.senderId)) {
+        photoDelivery = await deliverGuidePhotos({
+          token: botToken,
+          chatId: update.chatId,
+          senderId: update.senderId,
+          senderName: update.senderName,
+          isGroup: update.isGroup,
+          guideImages: imgs,
+        });
       }
 
       metric('zalo_bot.webhook.handled', 1, {
         outcome: 'replied',
         mode: decision.mode || 'unknown',
         provider: decision.provider || 'local',
-        photo: photoSent ? 'sent' : 'none',
+        photo: photoDelivery.deliveredTo || 'none',
       });
     } else {
       metric('zalo_bot.webhook.handled', 1, { outcome: 'ignored', mode: 'none' });
@@ -330,9 +351,12 @@ export default async function handler(req, res) {
     res.status(200).json({
       ok: true,
       replied: Boolean(decision.shouldReply && decision.reply),
-      photoSent,
+      photoSent: photoDelivery.sentCount > 0,
+      photoSentCount: photoDelivery.sentCount,
+      photoDeliveredTo: photoDelivery.deliveredTo,
+      guideImages: (decision.guideImages || []).map((x) => x.url),
       guideImageUrl: decision.guideImage?.url || null,
-      photoError,
+      photoError: photoDelivery.dmError || photoDelivery.groupError || null,
       mode: decision.mode,
       reason: decision.reason,
       provider: decision.provider || null,

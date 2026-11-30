@@ -10,13 +10,13 @@ import {
   KNOWLEDGE_DOCS,
   clearConversationHistory,
   decideBotReply,
+  deliverGuidePhotos,
   getAiKeyStats,
   getZaloBotEnvConfig,
   loadDotEnv,
   callZaloBotApi,
   searchKnowledgeBase,
   sendZaloBotMessage,
-  sendZaloBotPhoto,
   sendZaloTypingAction,
   extractZaloBotUpdate,
 } from './knowledge.mjs';
@@ -398,13 +398,41 @@ async function handleBotUpdate(rawEnvelope) {
   }
   userCooldownMap.set(cdKey, now);
 
-  await sendZaloBotMessage(activeToken, update.chatId, decision.reply);
-  if (decision.guideImage?.url) {
-    try {
-      await sendZaloBotPhoto(activeToken, update.chatId, decision.guideImage.url, decision.guideImage.caption || '');
-      pushLog('bot', `Đã gửi kèm ảnh hướng dẫn [${decision.guideImage.docId}]`, decision.guideImage.url);
-    } catch (imgErr) {
-      pushLog('warn', 'Không gửi được ảnh hướng dẫn kèm theo', imgErr?.message || String(imgErr));
+  const imgs = Array.isArray(decision.guideImages) && decision.guideImages.length
+    ? decision.guideImages
+    : decision.guideImage?.url
+      ? [decision.guideImage]
+      : [];
+  let replyOut = decision.reply;
+  if (imgs.length > 0 && update.isGroup && update.senderId) {
+    const pRes = await deliverGuidePhotos({
+      token: activeToken,
+      chatId: update.chatId,
+      senderId: update.senderId,
+      senderName: update.senderName,
+      isGroup: true,
+      guideImages: imgs,
+    });
+    if (pRes.deliveredTo === 'dm' && pRes.sentCount > 0) {
+      replyOut += `\n\n[Em đã gửi riêng bộ ${pRes.sentCount} ảnh chụp màn hình web ELEC AI (khoanh tròn đỏ từng bước) vào tin nhắn cá nhân của ${update.senderName} để tránh làm trôi nhóm ạ!]`;
+      pushLog('bot', `Đã gửi riêng ${pRes.sentCount} ảnh hướng dẫn qua DM tới ${update.senderName}`, update.senderId);
+    } else if (pRes.deliveredTo === 'group_fallback' && pRes.sentCount > 0) {
+      replyOut += `\n\n(Do Zalo chưa mở quyền Bot nhắn riêng tới tài khoản của ${update.senderName}, em gửi tạm bộ ${pRes.sentCount} ảnh khoanh tròn ngay tại nhóm ạ — Thầy/Cô bấm vào tên Bot Elec AI nhắn 1 chữ để các lần sau em gửi ảnh riêng vào tin nhắn cá nhân nhé!)`;
+      pushLog('warn', `DM bị chặn (${pRes.dmError || 'unknown'}), đã gửi fallback ${pRes.sentCount} ảnh vào nhóm`, update.chatId);
+    }
+  }
+  await sendZaloBotMessage(activeToken, update.chatId, replyOut);
+  if (imgs.length > 0 && (!update.isGroup || !update.senderId)) {
+    const pRes = await deliverGuidePhotos({
+      token: activeToken,
+      chatId: update.chatId,
+      senderId: update.senderId,
+      senderName: update.senderName,
+      isGroup: update.isGroup,
+      guideImages: imgs,
+    });
+    if (pRes.sentCount > 0) {
+      pushLog('bot', `Đã gửi ${pRes.sentCount} ảnh hướng dẫn trực tiếp`, update.chatId);
     }
   }
   state.stats.repliedCount += 1;

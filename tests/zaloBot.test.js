@@ -13,6 +13,7 @@ import {
   buildSystemPrompt,
   clearConversationHistory,
   decideBotReply,
+  deliverGuidePhotos,
   detectAdminEscalation,
   extractZaloBotUpdate,
   getConversationHistory,
@@ -312,15 +313,16 @@ describe('Vercel Webhook /api/zalo-bot', () => {
       expect(getKnowledgeDocById(doc.id)).toBe(doc);
 
       const imgMeta = getGuideImageForDoc(doc.id);
-      expect(imgMeta.url).toMatch(new RegExp(`/guides/${doc.id}\\.png$`));
+      expect(imgMeta.url).toMatch(/\/guides\/[a-z0-9-]+\.png$/);
 
-      const pngPath = path.resolve(process.cwd(), 'scripts', 'zalo-bot', 'cloud', 'guides', `${doc.id}.png`);
+      const fileName = decodeURIComponent(imgMeta.url.split('/guides/')[1]);
+      const pngPath = path.resolve(process.cwd(), 'scripts', 'zalo-bot', 'cloud', 'guides', fileName);
       expect(fs.existsSync(pngPath), `Missing guide PNG: ${pngPath}`).toBe(true);
       expect(fs.statSync(pngPath).size).toBeGreaterThan(20_000);
     }
   });
 
-  it('auto-attaches visual guide photo on commands, FAQs, RAG AI, and !anh, but skips on !menu and cho-duyet-vip', async () => {
+  it('auto-attaches multi-step real web screenshots and delivers privately to asker DM with group fallback', async () => {
     const baseCfg = {
       autoSendGuideImage: true,
       replyModes: { commands: true, mentionOrCall: true, keywordSmart: true, aiFallbackOnQuestion: true },
@@ -332,8 +334,45 @@ describe('Vercel Webhook /api/zalo-bot', () => {
       isMentioned: true,
       config: baseCfg,
     });
-    expect(rDuyet.guideImage?.docId).toBe('classroom-approval');
-    expect(rDuyet.guideImage?.url).toContain('/guides/classroom-approval.png');
+    expect(rDuyet.guideImages.length).toBe(2);
+    expect(rDuyet.guideImages[0].isRealWebCapture).toBe(true);
+    expect(rDuyet.guideImages[0].url).toContain('/guides/classroom-approval-step1.png');
+    expect(rDuyet.guideImages[1].url).toContain('/guides/classroom-approval-step2.png');
+
+    // Test gửi riêng vào DM (senderId) thành công -> không spam ảnh vào nhóm
+    const dmCalls = [];
+    const dmRes = await deliverGuidePhotos({
+      token: 'tok',
+      chatId: 'group-999',
+      senderId: 'user-123',
+      senderName: 'Cô Lan',
+      isGroup: true,
+      guideImages: rDuyet.guideImages,
+      photoSender: async (t, targetId, url, cap) => {
+        dmCalls.push({ targetId, url, cap });
+      },
+    });
+    expect(dmRes.deliveredTo).toBe('dm');
+    expect(dmRes.sentCount).toBe(2);
+    expect(dmCalls.every((c) => c.targetId === 'user-123')).toBe(true);
+
+    // Test nếu Zalo chặn DM -> tự fallback gửi vào nhóm để người hỏi vẫn có ảnh
+    const fbCalls = [];
+    const fbRes = await deliverGuidePhotos({
+      token: 'tok',
+      chatId: 'group-999',
+      senderId: 'user-456',
+      senderName: 'Thầy Nam',
+      isGroup: true,
+      guideImages: rDuyet.guideImages,
+      photoSender: async (t, targetId, url) => {
+        if (targetId === 'user-456') throw new Error('User has not started DM with bot');
+        fbCalls.push({ targetId, url });
+      },
+    });
+    expect(fbRes.deliveredTo).toBe('group_fallback');
+    expect(fbRes.sentCount).toBe(2);
+    expect(fbCalls.every((c) => c.targetId === 'group-999')).toBe(true);
 
     const rAnh = await decideBotReply({
       text: '@Bot Elec AI !anh giáo viên bộ môn',
@@ -341,8 +380,8 @@ describe('Vercel Webhook /api/zalo-bot', () => {
       config: baseCfg,
     });
     expect(rAnh.shouldReply).toBe(true);
-    expect(rAnh.guideImage?.docId).toBe('classroom-gvbm');
-    expect(rAnh.guideImage?.url).toContain('/guides/classroom-gvbm.png');
+    expect(rAnh.guideImages.length).toBe(2);
+    expect(rAnh.guideImages[0].url).toContain('/guides/classroom-gvbm-step1.png');
 
     const rMenu = await decideBotReply({ text: '!menu', config: baseCfg });
     expect(rMenu.guideImage).toBeNull();

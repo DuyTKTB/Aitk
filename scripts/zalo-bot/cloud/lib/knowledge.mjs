@@ -14,6 +14,7 @@ import {
   formatKnowledgeDocForZalo,
   formatRetrievedContextForPrompt,
   getGuideImageForDoc,
+  getGuideImagesForDoc,
   getKnowledgeDocById,
   normalizeForSearch,
   searchKnowledgeBase,
@@ -32,6 +33,7 @@ export {
   formatKnowledgeDocForZalo,
   formatRetrievedContextForPrompt,
   getGuideImageForDoc,
+  getGuideImagesForDoc,
   getKnowledgeDocById,
   searchKnowledgeBase,
 };
@@ -977,35 +979,40 @@ const SKIP_GUIDE_IMAGE_REASONS = new Set([
   'command:/xoanho',
 ]);
 
-export function resolveGuideImageForDecision(decision, rawQuery = '', baseUrl = DEFAULT_CLOUD_BASE_URL) {
-  if (!decision || !decision.shouldReply) return null;
-  if (decision.guideImage?.url) return decision.guideImage;
-  if (decision.mode === 'attachment' || decision.mode === 'mention' || decision.mode === 'none') return null;
-  if (SKIP_GUIDE_IMAGE_REASONS.has(decision.reason)) return null;
-  if (decision.matchedRuleId === 'cho-duyet-vip') return null;
+export function resolveGuideImagesForDecision(decision, rawQuery = '', baseUrl = DEFAULT_CLOUD_BASE_URL) {
+  if (!decision || !decision.shouldReply) return [];
+  if (Array.isArray(decision.guideImages) && decision.guideImages.length > 0) return decision.guideImages;
+  if (decision.guideImage?.url) return [decision.guideImage];
+  if (decision.mode === 'attachment' || decision.mode === 'mention' || decision.mode === 'none') return [];
+  if (SKIP_GUIDE_IMAGE_REASONS.has(decision.reason)) return [];
+  if (decision.matchedRuleId === 'cho-duyet-vip') return [];
 
   // 1. Ưu tiên tài liệu RAG khớp đầu tiên
   if (Array.isArray(decision.matchedDocs) && decision.matchedDocs.length > 0) {
-    const img = getGuideImageForDoc(decision.matchedDocs[0], baseUrl);
-    if (img) return img;
+    const imgs = getGuideImagesForDoc(decision.matchedDocs[0], baseUrl);
+    if (imgs.length) return imgs;
   }
 
   // 2. Ánh xạ từ rule FAQ / command
   if (decision.matchedRuleId) {
     const mappedId = FAQ_RULE_TO_KB_ID[decision.matchedRuleId] || decision.matchedRuleId;
-    const img = getGuideImageForDoc(mappedId, baseUrl);
-    if (img) return img;
+    const imgs = getGuideImagesForDoc(mappedId, baseUrl);
+    if (imgs.length) return imgs;
   }
 
   // 3. Fallback: truy xuất nhanh từ câu hỏi gốc nếu độ khớp cao (>= 6)
   if (rawQuery) {
     const hits = searchKnowledgeBase(rawQuery, { limit: 1, minScore: 6 });
     if (hits.length > 0) {
-      return getGuideImageForDoc(hits[0].doc.id, baseUrl);
+      return getGuideImagesForDoc(hits[0].doc.id, baseUrl);
     }
   }
 
-  return null;
+  return [];
+}
+
+export function resolveGuideImageForDecision(decision, rawQuery = '', baseUrl = DEFAULT_CLOUD_BASE_URL) {
+  return resolveGuideImagesForDecision(decision, rawQuery, baseUrl)[0] || null;
 }
 
 /**
@@ -1063,8 +1070,13 @@ export async function decideBotReply({
   const finalize = (result, rememberUserText = raw) => {
     if (result.shouldReply && result.reply) {
       result.reply = sanitizeZaloReply(result.reply);
-      if (autoSendGuideImage && !result.guideImage) {
-        result.guideImage = resolveGuideImageForDecision(result, rememberUserText, imageBaseUrl);
+      if (autoSendGuideImage) {
+        const imgs = resolveGuideImagesForDecision(result, rememberUserText, imageBaseUrl);
+        result.guideImages = imgs;
+        result.guideImage = imgs[0] || null;
+      } else {
+        result.guideImages = [];
+        result.guideImage = null;
       }
       if (sessionKey) {
         appendConversationTurn(sessionKey, rememberUserText, result.reply);
@@ -1130,15 +1142,17 @@ export async function decideBotReply({
         };
       }
       const doc = hits[0].doc;
+      const imgs = getGuideImagesForDoc(doc.id, imageBaseUrl);
       return finalize(
         {
           shouldReply: true,
           reason: `command:${cmd}`,
           mode: 'command',
-          reply: `Dạ em gửi Thầy/Cô ảnh hướng dẫn trực quan về "${doc.title}" ngay bên dưới ạ!\n${doc.summary}`,
+          reply: `Dạ em gửi Thầy/Cô bộ ${imgs.length} ảnh chụp màn hình web ELEC AI (đã khoanh tròn đỏ từng bước) về "${doc.title}" ạ!\n${doc.summary}`,
           notifyAdmin: false,
           matchedDocs: [doc.id],
-          guideImage: getGuideImageForDoc(doc.id, imageBaseUrl),
+          guideImages: imgs,
+          guideImage: imgs[0] || null,
         },
         rest,
       );
@@ -1425,6 +1439,85 @@ export async function sendZaloBotPhoto(token, chatId, photoUrl, caption = '') {
   const cleanCaption = sanitizeZaloReply(caption).slice(0, 1900);
   if (cleanCaption) payload.caption = cleanCaption;
   return callZaloBotApi(token, 'sendPhoto', payload, 15000);
+}
+
+/**
+ * Gửi bộ ảnh hướng dẫn (ảnh chụp web thật đã khoanh tròn đỏ từng bước) ưu tiên GỬI RIÊNG
+ * vào tin nhắn cá nhân (DM) của người hỏi (`senderId`). Nếu Zalo chặn DM (người hỏi chưa từng
+ * nhắn 1-1 với Bot), tự động fallback gửi vào `chatId` để người hỏi vẫn nhận đủ ảnh.
+ */
+export async function deliverGuidePhotos({
+  token,
+  chatId,
+  senderId = '',
+  senderName = 'Thầy/Cô',
+  isGroup = false,
+  guideImages = [],
+  photoSender = sendZaloBotPhoto,
+} = {}) {
+  const list = Array.isArray(guideImages) ? guideImages.filter((x) => x?.url) : [];
+  if (!list.length || !token) {
+    return { deliveredTo: 'none', sentCount: 0, dmError: null };
+  }
+
+  const cleanSenderId = String(senderId || '').trim();
+  const cleanChatId = String(chatId || '').trim();
+  const canTryDm = Boolean(isGroup && cleanSenderId && cleanSenderId !== cleanChatId);
+
+  if (canTryDm) {
+    let dmSent = 0;
+    let dmError = null;
+    for (let i = 0; i < list.length; i++) {
+      const img = list[i];
+      const prefix = i === 0 ? `Chào ${senderName}, em gửi riêng ảnh hướng dẫn trực tiếp trên web ELEC AI:\n` : '';
+      try {
+        await photoSender(token, cleanSenderId, img.url, `${prefix}${img.caption || ''}`.trim());
+        dmSent += 1;
+      } catch (err) {
+        dmError = err?.message || String(err);
+        break;
+      }
+    }
+    if (dmSent > 0) {
+      return { deliveredTo: 'dm', sentCount: dmSent, targetId: cleanSenderId, dmError };
+    }
+    // Fallback sang nhóm nếu Zalo chưa cho phép Bot nhắn riêng tới tài khoản này
+    let grpSent = 0;
+    let grpError = null;
+    for (const img of list) {
+      try {
+        await photoSender(token, cleanChatId, img.url, img.caption || '');
+        grpSent += 1;
+      } catch (err) {
+        grpError = err?.message || String(err);
+      }
+    }
+    return {
+      deliveredTo: grpSent > 0 ? 'group_fallback' : 'failed',
+      sentCount: grpSent,
+      targetId: cleanChatId,
+      dmError,
+      groupError: grpError,
+    };
+  }
+
+  // Đang chat riêng 1-1 hoặc không có senderId riêng -> gửi trực tiếp vào chatId
+  let directSent = 0;
+  let directError = null;
+  for (const img of list) {
+    try {
+      await photoSender(token, cleanChatId, img.url, img.caption || '');
+      directSent += 1;
+    } catch (err) {
+      directError = err?.message || String(err);
+    }
+  }
+  return {
+    deliveredTo: directSent > 0 ? (isGroup ? 'group' : 'dm') : 'failed',
+    sentCount: directSent,
+    targetId: cleanChatId,
+    dmError: directError,
+  };
 }
 
 export function extractZaloBotUpdate(rawEnvelope) {

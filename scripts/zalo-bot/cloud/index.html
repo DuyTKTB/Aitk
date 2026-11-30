@@ -1307,8 +1307,11 @@
         if (Array.isArray(d.matchedDocs) && d.matchedDocs.length) {
           tags.push(`<span class="tag violet">KB: ${esc(d.matchedDocs.join(', '))}</span>`);
         }
-        if (d.guideImage?.url) {
-          tags.push(`<span class="tag emerald">AUTO PHOTO</span>`);
+        const imgs = Array.isArray(d.guideImages) && d.guideImages.length
+          ? d.guideImages
+          : (d.guideImage?.url ? [d.guideImage] : []);
+        if (imgs.length) {
+          tags.push(`<span class="tag emerald">DM RIÊNG · ${imgs.length} ẢNH WEB KHOANH ĐỎ</span>`);
         }
         if (d.notifyAdmin) {
           tags.push(`<span class="tag amber">ADMIN ALERT${d.escalationType ? ': ' + esc(d.escalationType) : ''}</span>`);
@@ -1319,18 +1322,21 @@
         ? d.reply
         : `Bot chủ động bỏ qua tin nhắn tán gẫu này (${d.reason}) để không gây phiền trong nhóm.`;
 
-      const photoHtml = d.shouldReply && d.guideImage?.url
-        ? `<a class="guide-photo-card" href="${esc(d.guideImage.url)}" target="_blank" rel="noopener noreferrer" title="Mở ảnh hướng dẫn HD kích thước đầy đủ">
-             <img src="${esc(d.guideImage.url)}" alt="${esc(d.guideImage.title || 'Ảnh hướng dẫn ELEC AI')}" loading="lazy" />
-             <div class="guide-photo-bar">
-               <span>
-                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                 ${esc(d.guideImage.title || 'Ảnh hướng dẫn trực quan HD')}
-               </span>
-               <span style="font-family:var(--font-mono);color:var(--cyan);">MỞ FULL HD</span>
-             </div>
-           </a>`
-        : '';
+      const imgsToShow = d.shouldReply
+        ? (Array.isArray(d.guideImages) && d.guideImages.length ? d.guideImages : (d.guideImage?.url ? [d.guideImage] : []))
+        : [];
+      const photoHtml = imgsToShow.map((img) => `
+        <a class="guide-photo-card" href="${esc(img.url)}" target="_blank" rel="noopener noreferrer" title="Mở ảnh chụp web HD kích thước đầy đủ">
+          <img src="${esc(img.url)}" alt="${esc(img.title || 'Ảnh hướng dẫn trên web ELEC AI')}" loading="lazy" />
+          <div class="guide-photo-bar">
+            <span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              ${esc(img.caption || img.title || 'Ảnh hướng dẫn web')}
+            </span>
+            <span style="font-family:var(--font-mono);color:var(--cyan);white-space:nowrap;">MỞ FULL HD</span>
+          </div>
+        </a>
+      `).join('');
 
       const div = document.createElement('div');
       div.className = 'msg bot';

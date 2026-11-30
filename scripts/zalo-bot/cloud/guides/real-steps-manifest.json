@@ -1,0 +1,84 @@
+{
+  "classroom-create-and-join": [
+    {
+      "file": "classroom-create-and-join-step1.png",
+      "caption": "Bước 1/2: Vào mục Lớp học và bấm nút \"Tạo lớp mới\""
+    },
+    {
+      "file": "classroom-create-and-join-step2.png",
+      "caption": "Bước 2/2: Nhập tên lớp, chọn khối/môn và dán danh sách từ Excel/vnEdu/SMAS"
+    }
+  ],
+  "classroom-approval": [
+    {
+      "file": "classroom-approval-step1.png",
+      "caption": "Bước 1/2: Vào Quản lý Lớp học -> bấm mở lớp cần cấu hình duyệt thành viên"
+    },
+    {
+      "file": "classroom-approval-step2.png",
+      "caption": "Bước 2/2: Chọn tab \"Học sinh\" -> \"Chờ duyệt vào lớp\" -> bỏ tích \"Học sinh phải được duyệt mới vào lớp\""
+    }
+  ],
+  "classroom-retry-request": [
+    {
+      "file": "classroom-retry-request-step1.png",
+      "caption": "Mở lớp -> tab \"Học sinh\" -> mục con \"Đơn xin thi lại\" để duyệt hoặc từ chối"
+    }
+  ],
+  "scores-analytics-excel": [
+    {
+      "file": "scores-analytics-excel-step1.png",
+      "caption": "Mở lớp -> tab \"Bảng điểm & AI\" để xem bảng điểm ma trận, phân tích AI và bấm \"Xuất Excel\""
+    }
+  ],
+  "classroom-gvbm": [
+    {
+      "file": "classroom-gvbm-step1.png",
+      "caption": "Bước 1/2 (GV chủ nhiệm): Mở chi tiết lớp -> tab \"GV bộ môn\" -> chọn Môn học và bấm Tạo Key liên kết"
+    },
+    {
+      "file": "classroom-gvbm-step2.png",
+      "caption": "Bước 2/2 (GV bộ môn): Vào Quản lý Lớp học -> bấm khu vực Liên kết lớp GVBM và dán Key do GVCN gửi"
+    }
+  ],
+  "exam-word-shuffle": [
+    {
+      "file": "exam-word-shuffle-step1.png",
+      "caption": "Bước 1/2: Vào mục \"Biên soạn & Kho đề\" -> bấm nút Tạo đề / Nhập Word"
+    },
+    {
+      "file": "exam-word-shuffle-step2.png",
+      "caption": "Bước 2/2: Chọn tab Nhập Word (.docx) -> tải đề lên -> đảo mã đề và xuất ZIP in A4"
+    }
+  ],
+  "exam-ai-autoexam": [
+    {
+      "file": "exam-ai-autoexam-step1.png",
+      "caption": "Vào \"Biên soạn & Kho đề\" -> mở tab AutoExam AI Studio để sinh đề 3 phần chuẩn THPT 2025"
+    }
+  ],
+  "omr-paper-grading": [
+    {
+      "file": "omr-paper-grading-step1.png",
+      "caption": "Vào mục \"Khảo thí & Chấm thi\" -> chọn Chấm phiếu A4 (OMR) để in phiếu, quét camera và xuất Excel"
+    }
+  ],
+  "student-join-class": [
+    {
+      "file": "student-join-class-step1.png",
+      "caption": "Học sinh vào \"Lớp học của tôi\" -> bấm \"Tham gia lớp mới\" và nhập Mã lớp Thầy/Cô gửi"
+    }
+  ],
+  "pricing-vip-free": [
+    {
+      "file": "pricing-vip-free-step1.png",
+      "caption": "Vào mục Nâng cấp VIP trên web elecai.id.vn -> chọn gói Giáo viên VIP (999k) hoặc Học sinh VIP (299k)"
+    }
+  ],
+  "account-login-otp": [
+    {
+      "file": "account-login-otp-step1.png",
+      "caption": "Mở trang Hồ sơ cá nhân để xem Mã định danh tài khoản (ELECAI-XXXXXX)"
+    }
+  ]
+}
