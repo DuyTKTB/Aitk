@@ -23,6 +23,7 @@ import KeyManager from './KeyManager.jsx';
 import ProUserManager from './ProUserManager.jsx';
 import ReportManager from './ReportManager.jsx';
 import FinanceHealthPage from './FinanceHealthPage.jsx';
+import MonetizationControlPage from './MonetizationControlPage.jsx';
 import AuditLogPage from './AuditLogPage.jsx';
 import { subscribeAdminReports, countOpenReports } from '../../lib/userReportsService.js';
 import '../../styles/dash-vitality.css';
@@ -36,7 +37,7 @@ import '../../styles/admin-apple-emil.css';
 /* ============================================================
    ROUTING: hash = #admin/<sub>
    ============================================================ */
-const VIEWS = ['dashboard', 'exams', 'create', 'questions', 'keys', 'pro-users', 'users', 'finance', 'reports', 'audit', 'activity', 'settings', 'guide'];
+const VIEWS = ['dashboard', 'exams', 'create', 'questions', 'keys', 'pro-users', 'users', 'finance', 'monetization', 'reports', 'audit', 'activity', 'settings', 'guide'];
 
 function parseHash() {
   const h = (window.location.hash || '').replace(/^#/, '');
@@ -183,8 +184,9 @@ function AdminApp() {
         {view === 'keys'       && <KeyManager />}
         {view === 'pro-users'  && <ProUserManager />}
         {view === 'users'      && <UserManager />}
-        {view === 'finance'    && <FinanceHealthPage onNavigate={navigate} />}
-        {view === 'reports'    && <ReportManager />}
+        {view === 'finance'      && <FinanceHealthPage onNavigate={navigate} />}
+        {view === 'monetization' && <MonetizationControlPage onNavigate={navigate} />}
+        {view === 'reports'      && <ReportManager />}
         {view === 'audit'      && <AuditLogPage />}
         {view === 'activity'   && <ActivityPage />}
         {view === 'settings'   && <SettingsPage />}

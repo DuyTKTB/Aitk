@@ -8,6 +8,7 @@
    ============================================================ */
 import { supabase } from './supabase.js';
 import * as firebaseMod from './firebase.js';
+import { getMonetizationConfig, subscribeMonetizationConfig } from './monetizationConfig.js';
 
 const getFirebaseAuth = () => firebaseMod?.auth || null;
 
@@ -101,16 +102,19 @@ export const CREDIT_PACKAGES = [
 ];
 
 export function resolveCreditOrderAmount(rawAmount) {
+  const bankCfg = getMonetizationConfig()?.bank || {};
+  const minVnd = Number(bankCfg.minCreditTopupVnd) || MIN_CREDIT_TOPUP_VND;
+  const maxVnd = Number(bankCfg.maxCreditTopupVnd) || MAX_CREDIT_TOPUP_VND;
   const num = Number(rawAmount);
   if (!Number.isFinite(num)) {
-    return { ok: false, error: `Số tiền nạp tối thiểu là ${MIN_CREDIT_TOPUP_VND.toLocaleString('vi-VN')}đ.` };
+    return { ok: false, error: `Số tiền nạp tối thiểu là ${minVnd.toLocaleString('vi-VN')}đ.` };
   }
   const amount = Math.round(num);
-  if (amount < MIN_CREDIT_TOPUP_VND) {
-    return { ok: false, error: `Số tiền nạp tối thiểu là ${MIN_CREDIT_TOPUP_VND.toLocaleString('vi-VN')}đ.` };
+  if (amount < minVnd) {
+    return { ok: false, error: `Số tiền nạp tối thiểu là ${minVnd.toLocaleString('vi-VN')}đ.` };
   }
-  if (amount > MAX_CREDIT_TOPUP_VND) {
-    return { ok: false, error: `Số tiền mỗi giao dịch tối đa là ${MAX_CREDIT_TOPUP_VND.toLocaleString('vi-VN')}đ.` };
+  if (amount > maxVnd) {
+    return { ok: false, error: `Số tiền mỗi giao dịch tối đa là ${maxVnd.toLocaleString('vi-VN')}đ.` };
   }
   const matched = CREDIT_PACKAGES.find((p) => p.amount === amount);
   if (matched) {
@@ -142,6 +146,53 @@ export const BANK_INFO = {
   accountName: 'NGUYEN THE DUY',
   template: 'compact2',
 };
+
+const LEGACY_CREDIT_PACKAGES = [
+  { amount: 25000, credits: 25000, bonus: 0, total: 25000, name: 'TIẾP SỨC', label: '25.000 đ', coins: 1 },
+  { amount: 50000, credits: 50000, bonus: 0, total: 50000, name: 'ÔN LUYỆN', label: '50.000 đ', coins: 2 },
+];
+
+function syncCreditServiceFromConfig(cfg) {
+  if (!cfg) return;
+  if (cfg.creditTariff) {
+    Object.assign(CREDIT_TARIFF, cfg.creditTariff);
+    const tariffCosts = {
+      chat_fast: CREDIT_TARIFF.CHAT_FAST,
+      chat_img: CREDIT_TARIFF.CHAT_IMAGE_ADDON,
+      tutor: CREDIT_TARIFF.TUTOR_CONTEXT,
+      chat_deep: CREDIT_TARIFF.CHAT_DEEP,
+      error_analysis: CREDIT_TARIFF.ERROR_ANALYSIS,
+      exam_gen: CREDIT_TARIFF.EXAM_GEN_SMALL,
+      career_report: CREDIT_TARIFF.CAREER_REPORT,
+    };
+    CREDIT_TARIFF_LIST.forEach((row) => {
+      if (tariffCosts[row.id] !== undefined) row.cost = tariffCosts[row.id];
+      if (row.id === 'exam_gen') {
+        row.unit = `${formatCredits(CREDIT_TARIFF.EXAM_GEN_SMALL)}–${formatCredits(CREDIT_TARIFF.EXAM_GEN_XLARGE)}`;
+      }
+    });
+  }
+  if (cfg.bank) {
+    Object.assign(BANK_INFO, {
+      bankId: cfg.bank.bankId || '970422',
+      bankName: cfg.bank.bankName || 'MB BANK',
+      accountNo: cfg.bank.accountNo || '999988882010',
+      accountName: cfg.bank.accountName || 'NGUYEN THE DUY',
+      template: cfg.bank.template || 'compact2',
+    });
+  }
+  if (Array.isArray(cfg.creditPackages) && cfg.creditPackages.length > 0) {
+    const primaryAmounts = new Set(cfg.creditPackages.map((p) => p.amount));
+    const merged = [
+      ...cfg.creditPackages.map((p) => ({ ...p })),
+      ...LEGACY_CREDIT_PACKAGES.filter((lp) => !primaryAmounts.has(lp.amount)),
+    ];
+    CREDIT_PACKAGES.splice(0, CREDIT_PACKAGES.length, ...merged);
+  }
+}
+
+syncCreditServiceFromConfig(getMonetizationConfig());
+subscribeMonetizationConfig(syncCreditServiceFromConfig);
 
 /* ============================================================
    HELPERS
@@ -234,9 +285,16 @@ export async function spendCredit(userId, imageCount = 0, creditCost = null, opt
   const deepThink = Boolean(opts?.deepThink);
   const docCount = Math.max(0, Number(opts?.docCount) || 0);
   const reason = opts?.reason || '';
-  const cost = creditCost !== null
-    ? Math.max(1, Math.round(Number(creditCost)))
+  const liveCfg = getMonetizationConfig();
+  const rawCost = creditCost !== null
+    ? Math.max(0, Math.round(Number(creditCost)))
     : calcChatCreditCost({ imageCount: imgCount, deepThink, docCount });
+  const cost = liveCfg?.freeCreditMode ? 0 : rawCost;
+
+  if (cost === 0) {
+    const cached = userId ? getCachedCredits(userId) : null;
+    return { ok: true, balance: Math.max(0, Number(cached?.balance) || 0), cost: 0, freeMode: true };
+  }
 
   if (!userId) {
     try {

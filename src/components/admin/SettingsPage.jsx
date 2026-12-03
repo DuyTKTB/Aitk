@@ -18,8 +18,8 @@ import {
 import { fileToCompressedDataUrl } from '../../lib/imageUtils.js';
 import {
   FREE_TEACHER_LIMITS,
-  STUDENT_VIP_ANNUAL_PRICE,
-  TEACHER_VIP_ANNUAL_PRICE,
+  getStudentVipPrice,
+  getTeacherVipPrice,
   formatVnd,
 } from '../../lib/entitlements.js';
 import AdminShell, { Topbar } from './AdminShell.jsx';
@@ -1045,13 +1045,13 @@ export default function SettingsPage() {
         <div className="ad-kpi-strip" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', marginBottom: '1rem' }}>
           <div className="vt-card ad-mini-kpi">
             <span>🎓 Học sinh VIP / năm</span>
-            <b style={{ color: '#7c3aed' }}>{formatVnd(STUDENT_VIP_ANNUAL_PRICE)}</b>
-            <small>Trọn 1 năm (365 ngày) · ≈24.900đ/tháng</small>
+            <b style={{ color: '#7c3aed' }}>{formatVnd(getStudentVipPrice())}</b>
+            <small>Chỉnh trực tiếp giá, thời hạn &amp; Credit tặng</small>
           </div>
           <div className="vt-card ad-mini-kpi">
             <span>👨‍🏫 Giáo viên PRO / năm</span>
-            <b style={{ color: '#d97706' }}>{formatVnd(TEACHER_VIP_ANNUAL_PRICE)}</b>
-            <small>Trọn 1 năm (365 ngày) · ≈83.250đ/tháng</small>
+            <b style={{ color: '#d97706' }}>{formatVnd(getTeacherVipPrice())}</b>
+            <small>Chỉnh trực tiếp giá, thời hạn &amp; Credit tặng</small>
           </div>
           <div className="vt-card ad-mini-kpi">
             <span>📄 Nhập đề Word Free</span>
@@ -1067,6 +1067,13 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
           <button
             type="button"
+            className="vt-btn sm primary"
+            onClick={() => { window.location.hash = 'admin/monetization'; }}
+          >
+            <IconCrown size={13} /> Chỉnh Giá VIP, Bật/Tắt Quyền &amp; Số lượt →
+          </button>
+          <button
+            type="button"
             className="vt-btn sm"
             onClick={async () => {
               await adminResetTeacherTrialQuota(user?.uid || 'guest');
@@ -1077,10 +1084,10 @@ export default function SettingsPage() {
           </button>
           <button
             type="button"
-            className="vt-btn sm primary"
+            className="vt-btn sm"
             onClick={() => { window.location.hash = 'admin/keys'; }}
           >
-            <IconKey size={13} /> Mở Quản lý Key & Voucher
+            <IconKey size={13} /> Mở Quản lý Key &amp; Voucher
           </button>
         </div>
       </div>

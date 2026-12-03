@@ -1,4 +1,4 @@
-import { TEACHER_VIP_PRICE_TEXT, TEACHER_VIP_HIGHLIGHTS } from '../../lib/entitlements.js';
+import { getTeacherVipPriceText, TEACHER_VIP_HIGHLIGHTS } from '../../lib/entitlements.js';
 
 const Svg = ({ size = 18, children }) => (
   <svg
@@ -53,8 +53,9 @@ export default function TeacherVipLock({
   actionLabel = '',
 }) {
   const handleUpgrade = onUpgrade || defaultUpgradeNav;
+  const liveTeacherPriceText = getTeacherVipPriceText();
   const list = Array.isArray(highlights) && highlights.length ? highlights : TEACHER_VIP_HIGHLIGHTS.slice(0, 4);
-  const btnText = actionLabel || `Nâng cấp Giáo viên VIP — ${TEACHER_VIP_PRICE_TEXT}/năm`;
+  const btnText = actionLabel || `Nâng cấp Giáo viên VIP — ${liveTeacherPriceText}/năm`;
 
   if (compact) {
     return (
@@ -189,7 +190,7 @@ export default function TeacherVipLock({
                 color: '#0066CC',
               }}
             >
-              GIÁO VIÊN VIP · {TEACHER_VIP_PRICE_TEXT}/NĂM
+              GIÁO VIÊN VIP · {liveTeacherPriceText}/NĂM
             </span>
             {quotaText ? (
               <span
@@ -249,7 +250,7 @@ export default function TeacherVipLock({
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div style={{ fontSize: '0.82rem', color: 'var(--t-ink-2, var(--t-ink-muted, #6E6E73))' }}>
-          Chỉ <strong style={{ color: '#0066CC', fontSize: '0.95rem' }}>{TEACHER_VIP_PRICE_TEXT}</strong> / 1 năm · Kích hoạt ngay
+          Chỉ <strong style={{ color: '#0066CC', fontSize: '0.95rem' }}>{liveTeacherPriceText}</strong> / 1 năm · Kích hoạt ngay
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {secondaryAction?.label && typeof secondaryAction.onClick === 'function' && (

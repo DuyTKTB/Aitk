@@ -1,5 +1,10 @@
 import { isAdmin as checkIsAdmin } from './isAdmin.js';
 import { getUserRole } from './userRole.js';
+import {
+  getMonetizationConfig,
+  subscribeMonetizationConfig,
+  isFeatureVipRequired as checkFeatureVipRequired,
+} from './monetizationConfig.js';
 
 export const TEACHER_VIP_ANNUAL_PRICE = 999000;
 export const TEACHER_VIP_MONTHLY_PRICE = TEACHER_VIP_ANNUAL_PRICE;
@@ -10,7 +15,7 @@ export const STUDENT_VIP_MONTHLY_PRICE = STUDENT_VIP_ANNUAL_PRICE;
 export const STUDENT_VIP_PRICE_TEXT = '299.000đ';
 export const STUDENT_VIP_PERIOD_TEXT = '299.000đ/năm';
 
-export const FREE_TEACHER_LIMITS = Object.freeze({
+export const FREE_TEACHER_LIMITS = {
   maxClasses: 3,
   maxStudentsPerClass: 40,
   maxExams: 30,
@@ -21,15 +26,15 @@ export const FREE_TEACHER_LIMITS = Object.freeze({
   maxAiExamTrials: 3,
   maxAiBankTools: 3,
   maxPreviewShuffles: 3,
-});
+};
 
-export const FREE_STUDENT_LIMITS = Object.freeze({
+export const FREE_STUDENT_LIMITS = {
   maxHearts: 5,
-});
+};
 
-export const VIP_STUDENT_LIMITS = Object.freeze({
+export const VIP_STUDENT_LIMITS = {
   maxHearts: 99,
-});
+};
 
 // Explicitly kept free per user directive
 export const STUDENT_FREE_EXCLUDED_MODULES = Object.freeze([
@@ -38,7 +43,7 @@ export const STUDENT_FREE_EXCLUDED_MODULES = Object.freeze([
   'wrong-notebook',
 ]);
 
-export const SUBSCRIPTION_CATALOG = Object.freeze({
+export const SUBSCRIPTION_CATALOG = {
   // ======================== HỌC SINH (299k / 1 năm) ========================
   'hs-12m': {
     id: 'hs-12m',
@@ -76,7 +81,94 @@ export const SUBSCRIPTION_CATALOG = Object.freeze({
     featured: true,
     bonusCredits: 800,
   },
-});
+};
+
+export function getTeacherVipPrice() {
+  return SUBSCRIPTION_CATALOG['gv-12m'].price;
+}
+
+export function getStudentVipPrice() {
+  return SUBSCRIPTION_CATALOG['hs-12m'].price;
+}
+
+export function getTeacherVipPriceText() {
+  return formatVnd(getTeacherVipPrice());
+}
+
+export function getStudentVipPriceText() {
+  return formatVnd(getStudentVipPrice());
+}
+
+export function isFeatureVipRequired(featureKey) {
+  return checkFeatureVipRequired(featureKey);
+}
+
+export function canUseTeacherFeature(entitlements, featureKey) {
+  if (!checkFeatureVipRequired(featureKey)) return true;
+  if (!entitlements) return false;
+  return Boolean(entitlements.isAdmin || entitlements.isTeacherVip);
+}
+
+function syncEntitlementsFromConfig(cfg) {
+  if (!cfg) return;
+  const lim = cfg.limits || {};
+  FREE_TEACHER_LIMITS.maxClasses = lim.maxClasses ?? 3;
+  FREE_TEACHER_LIMITS.maxStudentsPerClass = lim.maxStudentsPerClass ?? 40;
+  FREE_TEACHER_LIMITS.maxExams = lim.maxExams ?? 30;
+  FREE_TEACHER_LIMITS.maxOmrTrialSheets = lim.maxOmrTrialSheets ?? 20;
+  FREE_TEACHER_LIMITS.maxBankQuestions = lim.maxBankQuestions ?? 100;
+  FREE_TEACHER_LIMITS.maxWordImports = lim.maxWordImports ?? 15;
+  FREE_TEACHER_LIMITS.maxManualEntries = lim.maxManualEntries ?? 40;
+  FREE_TEACHER_LIMITS.maxAiExamTrials = lim.maxAiExamTrials ?? 3;
+  FREE_TEACHER_LIMITS.maxAiBankTools = lim.maxAiBankTools ?? 3;
+  FREE_TEACHER_LIMITS.maxPreviewShuffles = lim.maxPreviewShuffles ?? 3;
+
+  FREE_STUDENT_LIMITS.maxHearts = lim.studentFreeMaxHearts ?? 5;
+  VIP_STUDENT_LIMITS.maxHearts = lim.studentVipMaxHearts ?? 99;
+
+  const sPkg = cfg.packages?.studentVip;
+  if (sPkg && SUBSCRIPTION_CATALOG['hs-12m']) {
+    const perMonth = sPkg.months > 0 ? Math.round(sPkg.price / sPkg.months) : sPkg.price;
+    const periodText = sPkg.months === 12 ? '/ 1 năm' : `/ ${sPkg.months} tháng`;
+    Object.assign(SUBSCRIPTION_CATALOG['hs-12m'], {
+      label: sPkg.label,
+      shortLabel: sPkg.shortLabel,
+      months: sPkg.months,
+      days: sPkg.days,
+      amount: sPkg.price,
+      price: sPkg.price,
+      originalPrice: sPkg.originalPrice,
+      period: periodText,
+      badge: sPkg.badge,
+      bonusCredits: sPkg.bonusCredits,
+      enabled: sPkg.enabled !== false,
+      sublabel: `Trọn ${sPkg.months === 12 ? '1 năm học' : `${sPkg.months} tháng`} (≈${perMonth.toLocaleString('vi-VN')}đ/tháng) · Mở khóa 100% kho đề PRO/VIP & tặng ${Number(sPkg.bonusCredits || 0).toLocaleString('vi-VN')} Credit AI`,
+    });
+  }
+
+  const tPkg = cfg.packages?.teacherVip;
+  if (tPkg && SUBSCRIPTION_CATALOG['gv-12m']) {
+    const perMonth = tPkg.months > 0 ? Math.round(tPkg.price / tPkg.months) : tPkg.price;
+    const periodText = tPkg.months === 12 ? '/ 1 năm' : `/ ${tPkg.months} tháng`;
+    Object.assign(SUBSCRIPTION_CATALOG['gv-12m'], {
+      label: tPkg.label,
+      shortLabel: tPkg.shortLabel,
+      months: tPkg.months,
+      days: tPkg.days,
+      amount: tPkg.price,
+      price: tPkg.price,
+      originalPrice: tPkg.originalPrice,
+      period: periodText,
+      badge: tPkg.badge,
+      bonusCredits: tPkg.bonusCredits,
+      enabled: tPkg.enabled !== false,
+      sublabel: `Trọn ${tPkg.months === 12 ? '1 năm học' : `${tPkg.months} tháng`} (≈${perMonth.toLocaleString('vi-VN')}đ/tháng) · Không giới hạn lớp, AI tạo đề, OMR & tặng ${Number(tPkg.bonusCredits || 0).toLocaleString('vi-VN')} Credit AI`,
+    });
+  }
+}
+
+syncEntitlementsFromConfig(getMonetizationConfig());
+subscribeMonetizationConfig(syncEntitlementsFromConfig);
 
 export const TEACHER_VIP_HIGHLIGHTS = Object.freeze([
   'Không giới hạn số lớp học & sĩ số học sinh (Free: 3 lớp / 40 HS)',
@@ -208,14 +300,16 @@ export function resolveEntitlements({
     (!isTeacherAccount && (tier?.key === 'vip' || subIsVip))
   );
 
-  const isTeacherVip = admin || hasTeacherProSignal;
-  const isStudentVip = admin || hasStudentVipSignal;
+  const liveCfg = getMonetizationConfig();
+  const freePass = Boolean(liveCfg?.globalFreePass);
+  const isTeacherVip = admin || freePass || hasTeacherProSignal;
+  const isStudentVip = admin || freePass || hasStudentVipSignal;
   // Teacher VIP also receives student-side AI/Exam access (so teachers can preview/demo VIP exams & DocStudio)
   const hasVipAccess = isTeacherVip || isStudentVip;
 
   let virtualExamPlan = 'FREE';
   if (admin) virtualExamPlan = 'ADMIN';
-  else if (isTeacherVip || isStudentVip) virtualExamPlan = 'VIP';
+  else if (isTeacherVip || isStudentVip || !checkFeatureVipRequired('student_vip_exams')) virtualExamPlan = 'VIP';
   else if (!isTeacherAccount && subQuota?.planName === 'PRO') virtualExamPlan = 'PRO';
 
   return {
@@ -275,15 +369,23 @@ export function getTeacherQuotaStatus({
       remainingPreviewShuffles: Infinity,
     };
   }
-  const remainingClasses = Math.max(0, FREE_TEACHER_LIMITS.maxClasses - Number(classesCount || 0));
-  const remainingExams = Math.max(0, FREE_TEACHER_LIMITS.maxExams - Number(examsCount || 0));
-  const remainingBank = Math.max(0, FREE_TEACHER_LIMITS.maxBankQuestions - Number(bankCount || 0));
-  const remainingOmr = Math.max(0, FREE_TEACHER_LIMITS.maxOmrTrialSheets - Number(omrUsed || 0));
-  const remainingWordImports = Math.max(0, FREE_TEACHER_LIMITS.maxWordImports - Number(wordImportUsed || 0));
-  const remainingManualEntries = Math.max(0, FREE_TEACHER_LIMITS.maxManualEntries - Number(manualEntryUsed || 0));
-  const remainingAiExamTrials = Math.max(0, FREE_TEACHER_LIMITS.maxAiExamTrials - Number(aiExamUsed || 0));
-  const remainingAiBankTools = Math.max(0, FREE_TEACHER_LIMITS.maxAiBankTools - Number(aiBankUsed || 0));
-  const remainingPreviewShuffles = Math.max(0, FREE_TEACHER_LIMITS.maxPreviewShuffles - Number(shufflePreviewUsed || 0));
+  const classGated = checkFeatureVipRequired('teacher_unlimited_classes');
+  const omrGated = checkFeatureVipRequired('teacher_omr');
+  const wordGated = checkFeatureVipRequired('teacher_word_import');
+  const manualGated = checkFeatureVipRequired('teacher_manual_entry');
+  const aiExamGated = checkFeatureVipRequired('teacher_ai_exam');
+  const aiBankGated = checkFeatureVipRequired('teacher_ai_bank_tools');
+  const shuffleGated = checkFeatureVipRequired('teacher_shuffle_a4');
+
+  const remainingClasses = classGated ? Math.max(0, FREE_TEACHER_LIMITS.maxClasses - Number(classesCount || 0)) : Infinity;
+  const remainingExams = classGated ? Math.max(0, FREE_TEACHER_LIMITS.maxExams - Number(examsCount || 0)) : Infinity;
+  const remainingBank = classGated ? Math.max(0, FREE_TEACHER_LIMITS.maxBankQuestions - Number(bankCount || 0)) : Infinity;
+  const remainingOmr = omrGated ? Math.max(0, FREE_TEACHER_LIMITS.maxOmrTrialSheets - Number(omrUsed || 0)) : Infinity;
+  const remainingWordImports = wordGated ? Math.max(0, FREE_TEACHER_LIMITS.maxWordImports - Number(wordImportUsed || 0)) : Infinity;
+  const remainingManualEntries = manualGated ? Math.max(0, FREE_TEACHER_LIMITS.maxManualEntries - Number(manualEntryUsed || 0)) : Infinity;
+  const remainingAiExamTrials = aiExamGated ? Math.max(0, FREE_TEACHER_LIMITS.maxAiExamTrials - Number(aiExamUsed || 0)) : Infinity;
+  const remainingAiBankTools = aiBankGated ? Math.max(0, FREE_TEACHER_LIMITS.maxAiBankTools - Number(aiBankUsed || 0)) : Infinity;
+  const remainingPreviewShuffles = shuffleGated ? Math.max(0, FREE_TEACHER_LIMITS.maxPreviewShuffles - Number(shufflePreviewUsed || 0)) : Infinity;
   return {
     isVip: false,
     canCreateClass: remainingClasses > 0,
@@ -308,7 +410,8 @@ export function getTeacherQuotaStatus({
 }
 
 export function canUseStudentFeature(entitlements, featureKey) {
-  if (STUDENT_FREE_EXCLUDED_MODULES.includes(featureKey)) return true;
+  if (featureKey === 'aspiration') return true;
+  if (!checkFeatureVipRequired(featureKey)) return true;
   if (!entitlements) return false;
   return Boolean(entitlements.hasVipAccess);
 }
@@ -368,7 +471,7 @@ export function resetOmrTrialCounterForTest(uid) {
 }
 
 export function getOmrTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
-  if (isTeacherVip) return Infinity;
+  if (isTeacherVip || !checkFeatureVipRequired('teacher_omr')) return Infinity;
   const used = getOmrTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxOmrTrialSheets - used);
 }
@@ -451,7 +554,7 @@ export function resetWordImportTrialCounterForTest(uid) {
 }
 
 export function getWordImportTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
-  if (isTeacherVip) return Infinity;
+  if (isTeacherVip || !checkFeatureVipRequired('teacher_word_import')) return Infinity;
   const used = getWordImportTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxWordImports - used);
 }
@@ -469,7 +572,7 @@ export function resetManualEntryTrialCounterForTest(uid) {
 }
 
 export function getManualEntryTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
-  if (isTeacherVip) return Infinity;
+  if (isTeacherVip || !checkFeatureVipRequired('teacher_manual_entry')) return Infinity;
   const used = getManualEntryTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxManualEntries - used);
 }
@@ -506,7 +609,7 @@ export function resetAiExamTrialCounterForTest(uid) {
 }
 
 export function getAiExamTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
-  if (isTeacherVip) return Infinity;
+  if (isTeacherVip || !checkFeatureVipRequired('teacher_ai_exam')) return Infinity;
   const used = getAiExamTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxAiExamTrials - used);
 }
@@ -524,7 +627,7 @@ export function resetAiBankToolTrialCounterForTest(uid) {
 }
 
 export function getAiBankToolTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
-  if (isTeacherVip) return Infinity;
+  if (isTeacherVip || !checkFeatureVipRequired('teacher_ai_bank_tools')) return Infinity;
   const used = getAiBankToolTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxAiBankTools - used);
 }
@@ -542,7 +645,7 @@ export function resetShufflePreviewTrialCounterForTest(uid) {
 }
 
 export function getShufflePreviewTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
-  if (isTeacherVip) return Infinity;
+  if (isTeacherVip || !checkFeatureVipRequired('teacher_shuffle_a4')) return Infinity;
   const used = getShufflePreviewTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxPreviewShuffles - used);
 }

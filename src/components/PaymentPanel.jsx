@@ -3,10 +3,12 @@ import '../styles/payment-apple.css';
 import { verifyDiscountCode, recordDiscountUsage } from '../lib/discountService.js';
 import {
   SUBSCRIPTION_CATALOG,
-  TEACHER_VIP_PRICE_TEXT,
-  STUDENT_VIP_PRICE_TEXT,
+  getTeacherVipPriceText,
+  getStudentVipPriceText,
   formatVnd,
 } from '../lib/entitlements.js';
+import { BANK_INFO } from '../lib/creditService.js';
+import { useSettings } from '../contexts/SettingsContext.jsx';
 import { OFFICIAL_YOUTUBE_CHANNEL_URL, OFFICIAL_TEACHER_ZALO_GROUP_URL } from '../lib/youtubeService.js';
 
 /* ============================================================
@@ -63,20 +65,15 @@ function SvgCrown({ size = 16, className }) {
 }
 
 /* ============================================================
-   CẤU HÌNH NGÂN HÀNG — MB BANK
+   CẤU HÌNH NGÂN HÀNG & BẢNG GIÁ ĐỘNG TỪ ADMIN (siteConfig/global)
    ============================================================ */
-const BANK_INFO = {
-  bankId: '970422',
-  bankName: 'MBBANK',
-  accountNo: '999988882010',
-  accountName: 'NGUYEN THE DUY',
-  template: 'compact2',
-};
-
-/* Bảng giá chuẩn 100% theo yêu cầu của người dùng */
 const ALL_PACKAGES = SUBSCRIPTION_CATALOG;
 
 export default function PaymentPanel({ identCode, userId, onPaymentSuccess, onCheckStatus, onClose, customPackage, lockedRole = null }) {
+  // Đọc settings để tự động re-render ngay khi Admin đổi giá hoặc tài khoản VietQR
+  useSettings();
+  const TEACHER_VIP_PRICE_TEXT = getTeacherVipPriceText();
+  const STUDENT_VIP_PRICE_TEXT = getStudentVipPriceText();
   const enforcedRole = lockedRole === 'teacher' || lockedRole === 'student'
     ? lockedRole
     : (customPackage?.lockedRole === 'teacher' || customPackage?.lockedRole === 'student' ? customPackage.lockedRole : null);

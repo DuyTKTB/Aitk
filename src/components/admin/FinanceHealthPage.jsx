@@ -14,10 +14,11 @@ import { useAuth } from '../../hooks/useAuth.jsx';
 import { isAdmin } from '../../lib/isAdmin.js';
 import { adminFetchMergedUsers } from '../../lib/proKeyApi.js';
 import {
-  STUDENT_VIP_ANNUAL_PRICE,
-  TEACHER_VIP_ANNUAL_PRICE,
+  getStudentVipPrice,
+  getTeacherVipPrice,
   formatVnd,
 } from '../../lib/entitlements.js';
+import { useSettings } from '../../contexts/SettingsContext.jsx';
 import {
   computeSaasRevenueMetrics,
   summarizeCreditLedger,
@@ -38,6 +39,7 @@ const SUB_TABS = [
 
 export default function FinanceHealthPage({ onNavigate }) {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [subTab, setSubTab] = useState('revenue');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -168,10 +170,10 @@ export default function FinanceHealthPage({ onNavigate }) {
 
   const saas = useMemo(
     () => computeSaasRevenueMetrics(proUsers, {
-      teacherPrice: TEACHER_VIP_ANNUAL_PRICE,
-      studentPrice: STUDENT_VIP_ANNUAL_PRICE,
+      teacherPrice: getTeacherVipPrice(),
+      studentPrice: getStudentVipPrice(),
     }),
-    [proUsers]
+    [proUsers, settings?.monetization]
   );
 
   const ledger = useMemo(() => summarizeCreditLedger(creditRows), [creditRows]);
@@ -216,6 +218,13 @@ export default function FinanceHealthPage({ onNavigate }) {
         subtitle="Theo dõi doanh thu ước tính MRR/ARR, sổ cái giao dịch Credit và trạng thái máy chủ thời gian thực"
         right={(
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="vt-btn"
+              onClick={() => (onNavigate ? onNavigate('monetization') : (window.location.hash = 'admin/monetization'))}
+            >
+              <IconCrown size={14} /> Chỉnh giá VIP &amp; Quyền
+            </button>
             {subTab === 'ledger' && (
               <button type="button" className="vt-btn" onClick={handleExportLedgerCsv} disabled={!filteredTx.length}>
                 <IconDownload size={14} /> Xuất CSV Sổ cái
