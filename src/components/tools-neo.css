@@ -1,12 +1,12 @@
 /* Giao diện bảng điều khiển tối kiểu neon cho trang Công cụ */
 .tools-page .tools-tabs{background:color-mix(in srgb,var(--acc) 7%,transparent);border:1px solid var(--line);border-radius:14px;padding:.3rem;overflow-x:auto;max-width:100%}
-.tools-page .tools-tab{border-radius:10px;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;font-family:'Be Vietnam Pro','Inter',sans-serif}
+.tools-page .tools-tab{border-radius:10px;text-transform:uppercase;letter-spacing:.08em;font-size: 0.8125rem;font-family:'Be Vietnam Pro','Inter',sans-serif}
 .tools-page .tools-tab.on{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc),0 0 18px color-mix(in srgb,var(--acc) 30%,transparent)}
 .tools-page .tools-search{border-radius:14px;padding:1rem 1.3rem}
 
 .tn{display:flex;flex-direction:column;gap:.9rem;font-family:'Be Vietnam Pro','Inter',sans-serif}
 .tn-stats{display:flex;flex-wrap:wrap;gap:.5rem}
-.tn-stats span{padding:.4rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--glass);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.tn-stats span{padding:.4rem .8rem;border:1px solid var(--line);border-radius:10px;background:var(--glass);font-size: 0.8125rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .tn-stats b{color:var(--ink);margin-right:.25rem}
 .tn-chips{display:flex;flex-wrap:wrap;gap:.4rem}
 .tn-chip{padding:.5rem .9rem;border:1px solid var(--line);border-radius:10px;background:var(--glass);color:var(--ink);font:600 .7rem/1 inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:border-color .2s,box-shadow .2s}
@@ -15,7 +15,7 @@
 
 .tn-head{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.1rem;border:1px solid var(--line);border-radius:16px;background:var(--glass)}
 .tn-head h2{margin:0;font-size:1rem;letter-spacing:.06em;text-transform:uppercase}
-.tn-head em{font-style:normal;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.35rem .7rem;border-radius:8px;background:var(--soft);color:var(--mut)}
+.tn-head em{font-style:normal;font-size: 0.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:.35rem .7rem;border-radius:8px;background:var(--soft);color:var(--mut)}
 
 .tn-tabs{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.6rem;border-bottom:2px solid var(--line);scrollbar-width:thin}
 .tn-tabs button{flex:none;display:inline-flex;gap:.5rem;align-items:center;padding:.65rem 1rem;border:1px solid var(--line);border-radius:10px;background:var(--glass);color:var(--ink);font:700 .68rem/1 inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
@@ -33,13 +33,13 @@
 .tn-card-content{padding:1.1rem;display:flex;flex-direction:column;gap:.7rem;flex:1}
 .tn-ico{position:relative;z-index:2;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 50%,#7c3aed));color:#fff;font-weight:700;font-size:.85rem;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 45%,transparent)}
 .tn-card h3{margin:0;font-size:.92rem;line-height:1.35;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;padding:0}
-.tn-badge{padding:.12rem .45rem;border-radius:4px;font-size:.55rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.tn-badge{padding:.12rem .45rem;border-radius:4px;font-size: 0.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#fff}
 .tn-badge.hot{background:linear-gradient(135deg,#ff4d1a,#ff8a1a)}
 .tn-badge.new{background:linear-gradient(135deg,#2f6bff,#6a9bff)}
 .tn-meta{display:flex;flex-wrap:wrap;gap:.35rem}
-.tn-meta span{padding:.28rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--soft);font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.tn-meta span{padding:.28rem .55rem;border:1px solid var(--line);border-radius:6px;background:var(--soft);font-size: 0.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .tn-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:auto;padding:.7rem 0 0;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.78rem;text-align:left;cursor:pointer}
-.tn-foot small{display:block;font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.tn-foot small{display:block;font-size: 0.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
 .tn-go{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
 .tn-card:hover .tn-go{background:var(--acc);color:#fff}
 .tn-ib{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--mut);cursor:pointer}
@@ -53,7 +53,7 @@
 .tn-pdf header{display:flex;align-items:center;gap:.5rem;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
 .tn-pdf header b{flex:1;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tn-pdf iframe{flex:1;width:100%;border:0;background:#fff}
-.tn-btn{padding:.45rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font-size:.72rem;font-weight:600;text-decoration:none}
+.tn-btn{padding:.45rem .8rem;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font-size: 0.8125rem;font-weight:600;text-decoration:none}
 .tn-btn:hover{border-color:var(--acc)}
 
 /* ===== BOOKS MODAL (Danh sách sách) ===== */
@@ -72,7 +72,7 @@
 .tn-book-thumb{width:100%;height:280px;object-fit:cover;border-radius:0;background:var(--soft)}
 .tn-book-info{display:flex;flex-direction:column;gap:.4rem;flex:1;padding:1rem;padding-top:.8rem}
 .tn-book-info b{font-size:.9rem;font-weight:600;color:var(--ink);line-height:1.4}
-.tn-book-info small{font-size:.7rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.tn-book-info small{font-size: 0.8125rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 .tn-book-go{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc);flex:none;margin-top:auto}
 .tn-book-item:hover .tn-book-go{background:var(--acc);color:#fff}
 @media(max-width:768px){.tn-books-list{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;padding:1rem}.tn-book-thumb{height:220px}}
@@ -101,9 +101,9 @@
 .tn-main{min-width:0;flex:1}
 
 .tn-top{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}
-.tn-top span{padding:.5rem .85rem;border:1px solid var(--line);border-radius:10px;background:var(--glass);font-size:.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.tn-top span{padding:.5rem .85rem;border:1px solid var(--line);border-radius:10px;background:var(--glass);font-size: 0.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .tn-top b{color:var(--ink);margin-right:.3rem}
-.tn-crumb{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem;padding:.85rem 1.2rem;border:1px solid var(--line);border-radius:14px;background:var(--glass);font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
+.tn-crumb{display:flex;align-items:center;gap:.7rem;margin-bottom:1rem;padding:.85rem 1.2rem;border:1px solid var(--line);border-radius:14px;background:var(--glass);font-size: 0.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
 .tn-crumb a{color:inherit;text-decoration:none}.tn-crumb i{font-style:normal;opacity:.5}.tn-crumb b{color:var(--ink)}
 .tools-page .tools-header h1{font-size:clamp(1.6rem,3.5vw,2.2rem);margin-bottom:.8rem}
 .tools-page .tools-search{padding:1rem 1.3rem;border-radius:16px;background:color-mix(in srgb,var(--acc) 5%,var(--glass))}
@@ -162,7 +162,7 @@ body.page-tools .petw {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--glass);
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--mut);
@@ -191,7 +191,7 @@ body.page-tools .petw {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--glass);
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--mut);
 }
@@ -237,7 +237,7 @@ body.page-tools .petw {
   background: transparent;
   padding: 0.35rem 0.75rem;
   border-radius: 9px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--mut);
   cursor: pointer;
@@ -266,7 +266,7 @@ body.page-tools .petw {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0.42rem 1.8rem 0.42rem 0.75rem;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -295,7 +295,7 @@ body.page-tools .petw {
   border-radius: 10px;
   background: var(--soft);
   color: var(--mut);
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -358,7 +358,7 @@ body.page-tools .petw {
   border-radius: 10px;
   background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 75%, #4f46e5));
   color: #fff;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -403,7 +403,7 @@ body.page-tools .petw {
   border-radius: 999px;
   background: var(--glass);
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -422,7 +422,7 @@ body.page-tools .petw {
   align-items: center;
 }
 .tn-chip-badge {
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 700;
   padding: 0.12rem 0.4rem;
   border-radius: 999px;
@@ -454,7 +454,7 @@ body.page-tools .petw {
   border: none;
   background: none;
   color: var(--acc);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -525,7 +525,7 @@ body.page-tools .petw {
   max-width: 520px;
 }
 .tn-list-meta-text {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   color: var(--mut);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -545,7 +545,7 @@ body.page-tools .petw {
   border-radius: 9px;
   background: var(--soft);
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -626,14 +626,14 @@ body.page-tools .petw {
   background: rgba(239, 68, 68, 0.12);
   border: 1px solid rgba(239, 68, 68, 0.25);
   color: #ef4444;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .tn-form-field {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -694,7 +694,7 @@ body.page-tools .petw {
   color: var(--ink);
 }
 .tn-dropzone-label small {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
 }
 .tn-or-divider {
   display: flex;
@@ -702,7 +702,7 @@ body.page-tools .petw {
   text-align: center;
   gap: 0.75rem;
   color: var(--mut);
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -757,7 +757,7 @@ body.page-tools .petw {
   cursor: pointer;
 }
 .tn-pdf-zoom-level {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--mut);
   min-width: 42px;

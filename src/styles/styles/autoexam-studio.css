@@ -838,7 +838,7 @@
 
 .aes-q-explain {
   background: #f8fafc;
-  border-left: 3px solid #7e22ce;
+  border: 1px solid color-mix(in srgb, #7e22ce 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 0 8px 8px 0;
   padding: 0.6rem 0.85rem;
   font-size: 0.82rem;
@@ -1529,7 +1529,7 @@
   padding: 14px 16px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--acc) 8%, transparent);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 14px;
   line-height: 1.6;
   color: var(--ink);
@@ -1544,7 +1544,7 @@
 }
 .aes-msg-trace-done {
   background: color-mix(in srgb, #22c55e 8%, transparent);
-  border-left: 3px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .aes-trace-head {
   display: flex;
@@ -2184,7 +2184,7 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--ink) 3%, transparent);
-  border-left: 3px solid var(--t-accent-2, #38bdf8);
+  border: 1px solid color-mix(in srgb, var(--t-accent-2, #38bdf8) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink);

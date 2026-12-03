@@ -24,6 +24,18 @@ import {
   incrementManualEntryTrialUsed,
   getManualEntryTrialRemaining,
   resetManualEntryTrialCounterForTest,
+  getAiExamTrialUsed,
+  incrementAiExamTrialUsed,
+  getAiExamTrialRemaining,
+  resetAiExamTrialCounterForTest,
+  getAiBankToolTrialUsed,
+  incrementAiBankToolTrialUsed,
+  getAiBankToolTrialRemaining,
+  resetAiBankToolTrialCounterForTest,
+  getShufflePreviewTrialUsed,
+  incrementShufflePreviewTrialUsed,
+  getShufflePreviewTrialRemaining,
+  resetShufflePreviewTrialCounterForTest,
   buildIdentCode,
 } from '../src/lib/entitlements.js';
 import { canAccessVirtualExam, redeemActivationCode, getSubscriptionAndQuota } from '../src/data/virtualExamsBank.js';
@@ -79,13 +91,16 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
     expect(ent.virtualExamPlan).toBe('FREE');
     expect(ent.maxHearts).toBe(5);
     expect(ent.teacherLimits).toEqual({
-      maxClasses: 1,
+      maxClasses: 3,
       maxStudentsPerClass: 40,
       maxExams: 30,
-      maxOmrTrialSheets: 5,
-      maxBankQuestions: 50,
-      maxWordImports: 10,
-      maxManualEntries: 30,
+      maxOmrTrialSheets: 20,
+      maxBankQuestions: 100,
+      maxWordImports: 15,
+      maxManualEntries: 40,
+      maxAiExamTrials: 3,
+      maxAiBankTools: 3,
+      maxPreviewShuffles: 3,
     });
 
     expect(canAccessVirtualExam(ent.virtualExamPlan, 'FREE')).toBe(true);
@@ -144,22 +159,28 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
     expect(canUseStudentFeature(vipStudent, 'docStudio')).toBe(true);
   });
 
-  it('tracks Teacher Free quotas accurately (1 class, 30 exams, 50 bank, 10 Word imports, 30 manual entries, 5 OMR sheets)', () => {
-    expect(FREE_TEACHER_LIMITS.maxClasses).toBe(1);
+  it('tracks Teacher Free quotas accurately (3 classes, 30 exams, 100 bank, 15 Word, 40 manual, 20 OMR, 3 AI/shuffle trials)', () => {
+    expect(FREE_TEACHER_LIMITS.maxClasses).toBe(3);
     expect(FREE_TEACHER_LIMITS.maxStudentsPerClass).toBe(40);
     expect(FREE_TEACHER_LIMITS.maxExams).toBe(30);
-    expect(FREE_TEACHER_LIMITS.maxOmrTrialSheets).toBe(5);
-    expect(FREE_TEACHER_LIMITS.maxBankQuestions).toBe(50);
-    expect(FREE_TEACHER_LIMITS.maxWordImports).toBe(10);
-    expect(FREE_TEACHER_LIMITS.maxManualEntries).toBe(30);
+    expect(FREE_TEACHER_LIMITS.maxOmrTrialSheets).toBe(20);
+    expect(FREE_TEACHER_LIMITS.maxBankQuestions).toBe(100);
+    expect(FREE_TEACHER_LIMITS.maxWordImports).toBe(15);
+    expect(FREE_TEACHER_LIMITS.maxManualEntries).toBe(40);
+    expect(FREE_TEACHER_LIMITS.maxAiExamTrials).toBe(3);
+    expect(FREE_TEACHER_LIMITS.maxAiBankTools).toBe(3);
+    expect(FREE_TEACHER_LIMITS.maxPreviewShuffles).toBe(3);
 
     const under = getTeacherQuotaStatus({
-      classesCount: 0,
+      classesCount: 2,
       examsCount: 2,
       bankCount: 19,
-      omrUsed: 4,
-      wordImportUsed: 9,
-      manualEntryUsed: 29,
+      omrUsed: 19,
+      wordImportUsed: 14,
+      manualEntryUsed: 39,
+      aiExamUsed: 2,
+      aiBankUsed: 2,
+      shufflePreviewUsed: 2,
       isTeacherVip: false,
     });
     expect(under.canCreateClass).toBe(true);
@@ -168,17 +189,24 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
     expect(under.canUseOmr).toBe(true);
     expect(under.canImportWord).toBe(true);
     expect(under.canUseManualEntry).toBe(true);
+    expect(under.canUseAiExam).toBe(true);
+    expect(under.canUseAiBankTool).toBe(true);
+    expect(under.canUseShufflePreview).toBe(true);
     expect(under.remainingWordImports).toBe(1);
     expect(under.remainingManualEntries).toBe(1);
     expect(under.remainingOmr).toBe(1);
+    expect(under.remainingAiExamTrials).toBe(1);
 
     const atCap = getTeacherQuotaStatus({
-      classesCount: 1,
+      classesCount: 3,
       examsCount: 30,
-      bankCount: 50,
-      omrUsed: 5,
-      wordImportUsed: 10,
-      manualEntryUsed: 30,
+      bankCount: 100,
+      omrUsed: 20,
+      wordImportUsed: 15,
+      manualEntryUsed: 40,
+      aiExamUsed: 3,
+      aiBankUsed: 3,
+      shufflePreviewUsed: 3,
       isTeacherVip: false,
     });
     expect(atCap.canCreateClass).toBe(false);
@@ -187,9 +215,13 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
     expect(atCap.canUseOmr).toBe(false);
     expect(atCap.canImportWord).toBe(false);
     expect(atCap.canUseManualEntry).toBe(false);
+    expect(atCap.canUseAiExam).toBe(false);
+    expect(atCap.canUseAiBankTool).toBe(false);
+    expect(atCap.canUseShufflePreview).toBe(false);
     expect(atCap.remainingOmr).toBe(0);
     expect(atCap.remainingWordImports).toBe(0);
     expect(atCap.remainingManualEntries).toBe(0);
+    expect(atCap.remainingAiExamTrials).toBe(0);
 
     const vip = getTeacherQuotaStatus({
       classesCount: 10,
@@ -198,6 +230,9 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
       omrUsed: 200,
       wordImportUsed: 50,
       manualEntryUsed: 200,
+      aiExamUsed: 20,
+      aiBankUsed: 20,
+      shufflePreviewUsed: 20,
       isTeacherVip: true,
     });
     expect(vip.canCreateClass).toBe(true);
@@ -206,22 +241,24 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
     expect(vip.canUseOmr).toBe(true);
     expect(vip.canImportWord).toBe(true);
     expect(vip.canUseManualEntry).toBe(true);
+    expect(vip.canUseAiExam).toBe(true);
     expect(vip.remainingOmr).toBe(Infinity);
     expect(vip.remainingWordImports).toBe(Infinity);
     expect(vip.remainingManualEntries).toBe(Infinity);
+    expect(vip.remainingAiExamTrials).toBe(Infinity);
   });
 
-  it('tracks persistent OMR 5-sheet trial count cleanly across sessions and floor counts', () => {
+  it('tracks persistent OMR 20-sheet trial count cleanly across sessions and floor counts', () => {
     const uid = 'teacher-omr-test';
     resetOmrTrialCounterForTest(uid);
-    expect(getOmrTrialRemaining(uid, false, 0)).toBe(5);
-    expect(incrementOmrTrialUsed(uid, 2, 0)).toBe(2);
-    expect(getOmrTrialRemaining(uid, false, 0)).toBe(3);
+    expect(getOmrTrialRemaining(uid, false, 0)).toBe(20);
+    expect(incrementOmrTrialUsed(uid, 5, 0)).toBe(5);
+    expect(getOmrTrialRemaining(uid, false, 0)).toBe(15);
     // FloorTotal overrides smaller stored value if teacher cleared storage
-    expect(getOmrTrialUsed(uid, 4)).toBe(4);
-    expect(getOmrTrialRemaining(uid, false, 4)).toBe(1);
-    incrementOmrTrialUsed(uid, 1, 4);
-    expect(getOmrTrialRemaining(uid, false, 4)).toBe(0);
+    expect(getOmrTrialUsed(uid, 18)).toBe(18);
+    expect(getOmrTrialRemaining(uid, false, 18)).toBe(2);
+    incrementOmrTrialUsed(uid, 2, 18);
+    expect(getOmrTrialRemaining(uid, false, 18)).toBe(0);
     // VIP is unlimited regardless of usage
     expect(getOmrTrialRemaining(uid, true, 50)).toBe(Infinity);
   });
@@ -284,34 +321,51 @@ describe('Student vs Teacher Free/VIP Entitlements & Pricing', () => {
     expect(unverifiedSubWithServerFree.hasVipAccess).toBe(false);
   });
 
-  it('tracks persistent 10x Word import & 30x manual entry trial quotas per teacher uid', () => {
+  it('tracks persistent 15x Word import, 40x manual entry & 3x AI/shuffle trial quotas per teacher uid', () => {
     const uidA = 'teacher-trial-a';
     const uidB = 'teacher-trial-b';
     resetWordImportTrialCounterForTest(uidA);
     resetWordImportTrialCounterForTest(uidB);
     resetManualEntryTrialCounterForTest(uidA);
     resetManualEntryTrialCounterForTest(uidB);
+    resetAiExamTrialCounterForTest(uidA);
+    resetAiBankToolTrialCounterForTest(uidA);
+    resetShufflePreviewTrialCounterForTest(uidA);
 
-    expect(getWordImportTrialRemaining(uidA, false)).toBe(10);
-    expect(getManualEntryTrialRemaining(uidA, false)).toBe(30);
+    expect(getWordImportTrialRemaining(uidA, false)).toBe(15);
+    expect(getManualEntryTrialRemaining(uidA, false)).toBe(40);
+    expect(getAiExamTrialRemaining(uidA, false)).toBe(3);
+    expect(getAiBankToolTrialRemaining(uidA, false)).toBe(3);
+    expect(getShufflePreviewTrialRemaining(uidA, false)).toBe(3);
 
     expect(incrementWordImportTrialUsed(uidA, 1)).toBe(1);
     expect(getWordImportTrialUsed(uidA)).toBe(1);
-    expect(getWordImportTrialRemaining(uidA, false)).toBe(9);
-    expect(getWordImportTrialRemaining(uidB, false)).toBe(10);
+    expect(getWordImportTrialRemaining(uidA, false)).toBe(14);
+    expect(getWordImportTrialRemaining(uidB, false)).toBe(15);
 
-    incrementWordImportTrialUsed(uidA, 9);
+    incrementWordImportTrialUsed(uidA, 14);
     expect(getWordImportTrialRemaining(uidA, false)).toBe(0);
     expect(getWordImportTrialRemaining(uidA, true)).toBe(Infinity);
 
-    expect(incrementManualEntryTrialUsed(uidA, 15)).toBe(15);
+    expect(incrementManualEntryTrialUsed(uidA, 25)).toBe(25);
     expect(getManualEntryTrialRemaining(uidA, false)).toBe(15);
-    expect(getManualEntryTrialRemaining(uidB, false)).toBe(30);
+    expect(getManualEntryTrialRemaining(uidB, false)).toBe(40);
 
     incrementManualEntryTrialUsed(uidA, 15);
-    expect(getManualEntryTrialUsed(uidA)).toBe(30);
+    expect(getManualEntryTrialUsed(uidA)).toBe(40);
     expect(getManualEntryTrialRemaining(uidA, false)).toBe(0);
     expect(getManualEntryTrialRemaining(uidA, true)).toBe(Infinity);
+
+    expect(incrementAiExamTrialUsed(uidA, 2)).toBe(2);
+    expect(getAiExamTrialRemaining(uidA, false)).toBe(1);
+    incrementAiExamTrialUsed(uidA, 1);
+    expect(getAiExamTrialRemaining(uidA, false)).toBe(0);
+    expect(getAiExamTrialRemaining(uidA, true)).toBe(Infinity);
+
+    expect(incrementAiBankToolTrialUsed(uidA, 3)).toBe(3);
+    expect(getAiBankToolTrialRemaining(uidA, false)).toBe(0);
+    expect(incrementShufflePreviewTrialUsed(uidA, 2)).toBe(2);
+    expect(getShufflePreviewTrialRemaining(uidA, false)).toBe(1);
   });
 
   it('treats Teacher PRO tier as unlimited in AI Chat quota.js and resolves Teacher PRO from tier fallback', () => {

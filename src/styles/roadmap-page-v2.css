@@ -100,7 +100,7 @@
 .rm-ins-card > b {
   font-size: 2rem;
   line-height: 1;
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
 .rm-ins-card > b span { margin-left: 6px; font-size: .85rem; font-weight: var(--fw-med); color: var(--mut); letter-spacing: 0; }
@@ -119,13 +119,13 @@
   justify-self: start;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: var(--fw-bold);
 }
 .rm-ins-pill.warn { background: var(--warn-bg, rgba(245, 158, 11, .14)); color: var(--rm2-warn); }
 
 .rm-ins-chart header { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.rm-ins-chart header span { font-size: 11.5px; color: var(--mut); }
+.rm-ins-chart header span { font-size: 12.5px; color: var(--mut); }
 .rm-bars {
   display: grid;
   grid-template-columns: repeat(14, minmax(0, 1fr));
@@ -149,7 +149,7 @@
 .rm-bar-col i[data-tone='low'] { background: var(--rm2-err); }
 .rm-bar-col i[data-tone='none'] { background: var(--surface-3, rgba(127, 127, 127, .22)); }
 .rm-bar-col.is-empty i { opacity: .55; }
-.rm-bar-col span { font-size: 9.5px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.rm-bar-col span { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
 .rm-bar-col.is-today span { color: var(--ink); font-weight: var(--fw-bold); }
 .rm-bar-col.is-today i { box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 40%, transparent); }
 

@@ -1,76 +1,211 @@
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
+  CLASS_GRADE_OPTIONS,
+  CLASS_SUBJECT_OPTIONS,
   parseExcelClassRoster,
   buildAutoSbdText,
+  buildFormattedNamesText,
   buildRosterMembers,
   downloadClassRosterTemplateExcel,
   readClassRosterExcelFile,
+  getDefaultSchoolYear,
+  getSchoolYearOptions,
+  inferGradeFromClassName,
+  normalizeSubjectOption,
+  normalizeStudentNameKey,
+  suggestNextClassNames,
 } from '../../lib/classRosterParser.js';
+import { classJoinUrl } from '../../lib/classroom.js';
 import '../../styles/create-class-modal.css';
 
-const SUBJECT_OPTIONS = [
-  'Hóa học',
-  'Toán',
-  'Vật lý',
-  'Sinh học',
-  'Tiếng Anh',
-  'Ngữ văn',
-  'Lịch sử',
-  'Địa lí',
-  'Tin học',
-  'Công nghệ',
-  'GDKT&PL',
-  'Khoa học tự nhiên',
-];
+const Svg = ({ size = 16, children }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
 
-const GRADE_OPTIONS = ['12', '11', '10', '9', '8', '7', '6'];
-
-const SCHOOL_YEAR_OPTIONS = [
-  '2025 - 2026',
-  '2026 - 2027',
-  '2027 - 2028',
-  '2028 - 2029',
-];
+const IconClass = (p) => (
+  <Svg {...p}>
+    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+    <path d="M6 12v5c3 3 9 3 12 0v-5" />
+  </Svg>
+);
+const IconClose = (p) => <Svg {...p}><path d="M18 6L6 18M6 6l12 12" /></Svg>;
+const IconUpload = (p) => (
+  <Svg {...p}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="17 8 12 3 7 8" />
+    <line x1="12" y1="3" x2="12" y2="15" />
+  </Svg>
+);
+const IconDownload = (p) => (
+  <Svg {...p}>
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <polyline points="7 10 12 15 17 10" />
+    <line x1="12" y1="15" x2="12" y2="3" />
+  </Svg>
+);
+const IconCheck = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 12.5l2.5 2.5 4.8-5.2" />
+  </Svg>
+);
+const IconWarn = (p) => (
+  <Svg {...p}>
+    <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+    <line x1="12" y1="9" x2="12" y2="13" />
+    <line x1="12" y1="17" x2="12.01" y2="17" />
+  </Svg>
+);
+const IconCopy = (p) => (
+  <Svg {...p}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+  </Svg>
+);
+const IconQr = (p) => (
+  <Svg {...p}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <path d="M14 14h3v3h-3zM17 20h4v-3M20 14v1" />
+  </Svg>
+);
+const IconLock = (p) => (
+  <Svg {...p}>
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Svg>
+);
+const IconBolt = (p) => <Svg {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></Svg>;
+const IconTable = (p) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 10h18M9 4v16" />
+  </Svg>
+);
+const IconInfo = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <line x1="12" y1="16" x2="12" y2="12" />
+    <line x1="12" y1="8" x2="12.01" y2="8" />
+  </Svg>
+);
 
 const PLACEHOLDER_TEXT = `260101\tNguyễn Văn An\n260102\tTrần Thị Bình\n260103\tLê Minh Châu`;
 
 export default function CreateClassModal({
   defaultSubject = 'Hóa học',
   defaultGrade = '10',
-  defaultSchoolYear = '2026 - 2027',
+  defaultSchoolYear = '',
+  defaultClassRole = 'homeroom',
   maxStudents = null,
+  existingClasses = [],
+  canCreateMore = true,
   onClose,
   onSubmit,
   onToast,
+  onOpenQr,
+  onOpenClass,
+  onRequestUpgrade,
 }) {
+  const schoolYearOptions = useMemo(() => {
+    const base = getSchoolYearOptions();
+    if (defaultSchoolYear && !base.includes(defaultSchoolYear)) {
+      return [defaultSchoolYear, ...base];
+    }
+    return base;
+  }, [defaultSchoolYear]);
+
+  const resolvedDefaultSubject = useMemo(
+    () => normalizeSubjectOption(defaultSubject, 'Hóa học'),
+    [defaultSubject]
+  );
+
+  const subjectOptions = useMemo(() => {
+    if (resolvedDefaultSubject && !CLASS_SUBJECT_OPTIONS.includes(resolvedDefaultSubject)) {
+      return [resolvedDefaultSubject, ...CLASS_SUBJECT_OPTIONS];
+    }
+    return CLASS_SUBJECT_OPTIONS;
+  }, [resolvedDefaultSubject]);
+
+  const [mode, setMode] = useState('quick'); // 'quick' | 'roster'
+  const [classRole, setClassRole] = useState(defaultClassRole === 'subject' ? 'subject' : 'homeroom');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [name, setName] = useState('');
   const [grade, setGrade] = useState(String(defaultGrade || '10'));
-  const [schoolYear, setSchoolYear] = useState(defaultSchoolYear);
-  const [subject, setSubject] = useState(defaultSubject || 'Hóa học');
+  const [gradeManual, setGradeManual] = useState(false);
+  const [autoDetectedGrade, setAutoDetectedGrade] = useState(false);
+  const [schoolYear, setSchoolYear] = useState(() => defaultSchoolYear || getDefaultSchoolYear());
+  const [subject, setSubject] = useState(resolvedDefaultSubject);
+  const [customSubject, setCustomSubject] = useState('');
+  const [requireApproval, setRequireApproval] = useState(true);
+  const [description, setDescription] = useState('');
   const [rosterText, setRosterText] = useState('');
+  const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [createdClass, setCreatedClass] = useState(null);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   const fileInputRef = useRef(null);
-  const sbdBoxRef = useRef(null);
-  const nameBoxRef = useRef(null);
-  const syncingScrollRef = useRef(false);
+  const nameInputRef = useRef(null);
+
+  const effectiveSubject = subject === '__custom__'
+    ? (customSubject.trim() || resolvedDefaultSubject || 'Hóa học')
+    : subject;
 
   const parsed = useMemo(() => parseExcelClassRoster(rosterText), [rosterText]);
-
   const overFreeLimit = Boolean(maxStudents && parsed.count > maxStudents);
+  const hasDuplicateSbd = parsed.duplicateSbds.length > 0;
+  const hasMissingName = parsed.missingNameCount > 0;
 
-  const handleSyncScroll = (source) => {
-    if (syncingScrollRef.current) return;
-    syncingScrollRef.current = true;
-    const target = source === 'sbd' ? nameBoxRef.current : sbdBoxRef.current;
-    const from = source === 'sbd' ? sbdBoxRef.current : nameBoxRef.current;
-    if (target && from) {
-      target.scrollTop = from.scrollTop;
+  // Kiểm tra trùng tên lớp theo thời gian thực
+  const duplicateClass = useMemo(() => {
+    const key = normalizeStudentNameKey(name);
+    if (!key) return null;
+    return (existingClasses || []).find(
+      (c) => normalizeStudentNameKey(c?.name || '') === key
+    ) || null;
+  }, [existingClasses, name]);
+
+  const quickSuggestions = useMemo(
+    () => suggestNextClassNames(existingClasses, grade),
+    [existingClasses, grade]
+  );
+
+  // Tự suy luận khối khi người dùng gõ tên lớp (trừ khi đã tự chọn khối bằng tay)
+  const handleNameChange = (val) => {
+    setName(val);
+    if (!gradeManual) {
+      const inferred = inferGradeFromClassName(val);
+      if (inferred && CLASS_GRADE_OPTIONS.includes(inferred)) {
+        setGrade(inferred);
+        setAutoDetectedGrade(true);
+      } else {
+        setAutoDetectedGrade(false);
+      }
     }
-    requestAnimationFrame(() => {
-      syncingScrollRef.current = false;
-    });
   };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !busy) onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [busy, onClose]);
 
   const handleDownloadTemplate = async () => {
     try {
@@ -81,277 +216,752 @@ export default function CreateClassModal({
     }
   };
 
-  const handleImportFile = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  const processImportedFile = async (file) => {
     if (!file) return;
     try {
       const text = await readClassRosterExcelFile(file);
       if (!text.trim()) {
-        onToast?.('File Excel không có dữ liệu học sinh.', 'warning');
+        onToast?.('File không có dữ liệu học sinh.', 'warning');
         return;
       }
       setRosterText(text);
+      setMode('roster');
       const result = parseExcelClassRoster(text);
-      onToast?.(`Đã nạp ${result.count} học sinh từ file "${file.name}"`, 'success');
+      onToast?.(`Đã nạp ${result.count} học sinh từ "${file.name}"`, 'success');
     } catch (err) {
-      onToast?.('Lỗi đọc file Excel: ' + (err?.message || err), 'error');
+      onToast?.('Lỗi đọc file: ' + (err?.message || err), 'error');
     }
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    await processImportedFile(file);
+  };
+
+  const handleDropFile = async (e) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) await processImportedFile(file);
   };
 
   const handleAutoFillSbd = () => {
     if (!parsed.students.length) return;
     const yearPrefix = (schoolYear.match(/\d{4}/)?.[0] || '').slice(-2);
-    const nextText = buildAutoSbdText(parsed.students, { grade, yearPrefix });
+    const nextText = buildAutoSbdText(parsed.students, {
+      grade,
+      yearPrefix,
+      fixDuplicates: true,
+    });
     setRosterText(nextText);
-    onToast?.(`Đã tự động cấp SBD cho ${parsed.students.length} học sinh`, 'success');
+    onToast?.(
+      hasDuplicateSbd
+        ? `Đã cấp lại SBD không trùng cho ${parsed.students.length} học sinh`
+        : `Đã tự động cấp SBD 6 số chuẩn OMR cho ${parsed.students.length} học sinh`,
+      'success'
+    );
   };
 
+  const handleFormatNames = () => {
+    if (!parsed.students.length) return;
+    setRosterText(buildFormattedNamesText(parsed.students));
+    onToast?.('Đã chuẩn hóa viết hoa họ và tên học sinh', 'success');
+  };
+
+  const handleTrimToFreeLimit = () => {
+    if (!maxStudents || !parsed.students.length) return;
+    const kept = parsed.students.slice(0, maxStudents);
+    const nextText = kept
+      .map((st) => [st.sbd, st.name, st.email].filter(Boolean).join('\t'))
+      .join('\n');
+    setRosterText(nextText);
+    onToast?.(`Đã giữ ${kept.length} học sinh đầu tiên theo giới hạn gói Free`, 'info');
+  };
+
+  const handleResetForAnother = () => {
+    setCreatedClass(null);
+    setName('');
+    setDescription('');
+    setRosterText('');
+    setGradeManual(false);
+    setAutoDetectedGrade(false);
+    setCopiedCode(false);
+    setCopiedInvite(false);
+    setTimeout(() => nameInputRef.current?.focus(), 40);
+  };
+
+  const canSubmit =
+    Boolean(name.trim()) &&
+    !duplicateClass &&
+    !busy &&
+    !overFreeLimit &&
+    !hasDuplicateSbd &&
+    (subject !== '__custom__' || Boolean(customSubject.trim()));
+
   const handleSubmit = async () => {
-    if (!name.trim() || busy) return;
+    if (!canSubmit) return;
     setBusy(true);
     try {
-      const initialMembers = buildRosterMembers(parsed.students);
-      await onSubmit?.({
+      const initialMembers = rosterText.trim() ? buildRosterMembers(parsed.students) : [];
+      const created = await onSubmit?.({
         name: name.trim(),
-        subject,
+        subject: effectiveSubject,
         grade,
         schoolYear,
+        description: description.trim(),
+        requireApproval,
         initialMembers,
+        classRole,
       });
+      if (created && created.id) {
+        setCreatedClass(created);
+      } else if (created !== false) {
+        onClose?.();
+      }
     } finally {
       setBusy(false);
     }
   };
 
+  const handleCopyKey = async () => {
+    if (!createdClass?.key) return;
+    try {
+      await navigator.clipboard.writeText(createdClass.key);
+      setCopiedCode(true);
+      onToast?.('Đã sao chép mã lớp', 'success');
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      onToast?.('Không sao chép được mã lớp', 'error');
+    }
+  };
+
+  const handleCopyInvite = async () => {
+    if (!createdClass?.key) return;
+    const joinLink = classJoinUrl(createdClass.key);
+    const inviteText = [
+      `Mời các em học sinh tham gia lớp ${createdClass.name} (${createdClass.subject || effectiveSubject}${createdClass.grade ? ` · Khối ${createdClass.grade}` : ''}${createdClass.schoolYear ? ` · Năm học ${createdClass.schoolYear}` : ''}) trên ELEC AI:`,
+      `- Mã vào lớp: ${createdClass.key}`,
+      `- Link tham gia nhanh: ${joinLink}`,
+      createdClass.requireApproval === false
+        ? '(Nhập mã để vào lớp ngay)'
+        : '(Sau khi nhập mã, chờ thầy/cô phê duyệt)',
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(inviteText);
+      setCopiedInvite(true);
+      onToast?.('Đã sao chép lời mời gửi Zalo / nhóm lớp', 'success');
+      setTimeout(() => setCopiedInvite(false), 1800);
+    } catch {
+      onToast?.('Không sao chép được lời mời', 'error');
+    }
+  };
+
+  /* ==================== MÀN HÌNH THÀNH CÔNG SAU KHI TẠO LỚP ==================== */
+  if (createdClass) {
+    const isLocalOnly = Boolean(createdClass._localOnly || /^local-/.test(String(createdClass.id || '')));
+    const memberCount = createdClass.members?.length || 0;
+    return (
+      <div
+        className="ccm-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tạo lớp thành công"
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) onClose?.();
+        }}
+      >
+        <div className="ccm-dialog is-success-mode">
+          <div className="ccm-header">
+            <div className="ccm-header-main">
+              <span className={`ccm-header-icon ${isLocalOnly ? 'is-warn' : 'is-success'}`}>
+                {isLocalOnly ? <IconWarn size={20} /> : <IconCheck size={20} />}
+              </span>
+              <div>
+                <h2 className="ccm-title">
+                  {isLocalOnly
+                    ? `Đã lưu tạm lớp ${createdClass.name}`
+                    : `Đã tạo lớp ${createdClass.name} thành công`}
+                </h2>
+                <p className="ccm-subtitle">
+                  {isLocalOnly
+                    ? 'Chưa đồng bộ được lên đám mây — kiểm tra kết nối mạng'
+                    : 'Chia sẻ mã lớp hoặc mã QR để học sinh tham gia ngay'}
+                </p>
+              </div>
+            </div>
+            <button type="button" className="ccm-close-btn" onClick={onClose} aria-label="Đóng">
+              <IconClose size={16} />
+            </button>
+          </div>
+
+          <div className="ccm-success-body">
+            {isLocalOnly && (
+              <div className="ccm-sync-warning">
+                <strong>Lưu ý đồng bộ:</strong> {createdClass._syncError || 'Không thể lưu lên Firestore.'} Lớp hiện chỉ lưu tạm trên trình duyệt này, học sinh chưa thể nhập mã để tham gia cho tới khi tạo lại khi có mạng/quyền đồng bộ.
+              </div>
+            )}
+
+            <div className="ccm-summary-pills">
+              <span className="ccm-summary-pill">{createdClass.subject || effectiveSubject}</span>
+              {createdClass.grade && <span className="ccm-summary-pill">Khối {createdClass.grade}</span>}
+              {createdClass.schoolYear && <span className="ccm-summary-pill">{createdClass.schoolYear}</span>}
+              <span className="ccm-summary-pill">
+                {createdClass.requireApproval === false ? 'Vào thẳng bằng mã' : 'Cần GV duyệt'}
+              </span>
+              {memberCount > 0 && (
+                <span className="ccm-summary-pill">{memberCount} HS từ danh sách Excel</span>
+              )}
+            </div>
+
+            {createdClass.key && (
+              <div className="ccm-key-box">
+                <span className="ccm-key-label">Mã mời học sinh vào lớp</span>
+                <div className="ccm-key-code">{createdClass.key}</div>
+                <div className="ccm-key-actions">
+                  <button type="button" className="ccm-mini-btn accent" onClick={handleCopyKey}>
+                    <IconCopy size={14} />
+                    {copiedCode ? 'Đã sao chép mã!' : 'Sao chép mã lớp'}
+                  </button>
+                  <button type="button" className="ccm-mini-btn" onClick={handleCopyInvite}>
+                    <IconCopy size={14} />
+                    {copiedInvite ? 'Đã chép lời mời!' : 'Chép tin nhắn mời Zalo'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="ccm-success-grid">
+              {onOpenQr && (
+                <button
+                  type="button"
+                  className="ccm-next-btn"
+                  onClick={() => {
+                    onClose?.();
+                    onOpenQr(createdClass);
+                  }}
+                >
+                  <IconQr size={16} /> Mở mã QR lớn
+                </button>
+              )}
+              {onOpenClass && (
+                <button
+                  type="button"
+                  className="ccm-next-btn primary"
+                  onClick={() => {
+                    onClose?.();
+                    onOpenClass(createdClass);
+                  }}
+                >
+                  Vào lớp ngay →
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              {canCreateMore ? (
+                <button type="button" className="ccm-link-btn" onClick={handleResetForAnother}>
+                  + Tạo thêm lớp khác
+                </button>
+              ) : (
+                <span />
+              )}
+              <button type="button" className="ccm-cancel-btn" onClick={onClose}>
+                Hoàn tất
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ==================== FORM TẠO LỚP ==================== */
   return (
     <div
       className="ccm-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Tạo mới lớp học"
+      aria-label="Tạo lớp học mới"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !busy) onClose?.();
       }}
     >
-      <div className="ccm-dialog">
+      <div className={`ccm-dialog${mode === 'roster' ? ' is-roster-mode' : ''}`}>
         <div className="ccm-header">
-          <h2 className="ccm-title">Tạo mới lớp học</h2>
+          <div className="ccm-header-main">
+            <span className="ccm-header-icon">
+              <IconClass size={20} />
+            </span>
+            <div>
+              <h2 className="ccm-title">Tạo lớp học mới</h2>
+              <p className="ccm-subtitle">
+                Chỉ cần nhập tên lớp — bấm tạo là có ngay mã lớp &amp; mã QR cho học sinh
+              </p>
+            </div>
+          </div>
           <button
             type="button"
-            className="ccm-back-btn"
+            className="ccm-close-btn"
             onClick={onClose}
             disabled={busy}
             aria-label="Đóng"
           >
-            ✕
+            <IconClose size={16} />
           </button>
         </div>
 
-        <div className="ccm-subbar">
-          <button type="button" className="ccm-back-btn" onClick={onClose} disabled={busy}>
-            ‹ Quay lại
-          </button>
-
-          <div className="ccm-excel-actions">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xlsx,.csv,.txt"
-              style={{ display: 'none' }}
-              onChange={handleImportFile}
-            />
+        <div className="ccm-body">
+          {/* VAI TRÒ LỚP HỌC: CHỦ NHIỆM (GVCN) vs DẠY BỘ MÔN (GVBM) */}
+          <div className="ccm-mode-tabs" role="tablist" aria-label="Vai trò giáo viên tại lớp">
             <button
               type="button"
-              className="ccm-upload-btn"
-              onClick={() => fileInputRef.current?.click()}
+              role="tab"
+              aria-selected={classRole === 'homeroom'}
+              className={`ccm-mode-tab${classRole === 'homeroom' ? ' active' : ''}`}
+              onClick={() => setClassRole('homeroom')}
             >
-              Nhập file Excel (.xlsx / .csv)
+              <span>Lớp Chủ nhiệm (GVCN)</span>
             </button>
-            <span>
-              Tải Excel mẫu{' '}
-              <button type="button" className="ccm-link-btn" onClick={handleDownloadTemplate}>
-                tại đây
-              </button>
-            </span>
-          </div>
-        </div>
-
-        <div className="ccm-card">
-          <div className="ccm-fields-grid">
-            <label className="ccm-field">
-              <span>Tên Lớp:</span>
-              <input
-                autoFocus
-                placeholder="VD: 10A1"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && name.trim()) handleSubmit();
-                }}
-                maxLength={40}
-              />
-            </label>
-
-            <label className="ccm-field">
-              <span>Khối:</span>
-              <select value={grade} onChange={(e) => setGrade(e.target.value)}>
-                {GRADE_OPTIONS.map((g) => (
-                  <option key={g} value={g}>Khối {g}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="ccm-field">
-              <span>Năm học:</span>
-              <select value={schoolYear} onChange={(e) => setSchoolYear(e.target.value)}>
-                {SCHOOL_YEAR_OPTIONS.map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="ccm-field">
-              <span>Môn học chính:</span>
-              <select value={subject} onChange={(e) => setSubject(e.target.value)}>
-                {SUBJECT_OPTIONS.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </label>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={classRole === 'subject'}
+              className={`ccm-mode-tab${classRole === 'subject' ? ' active' : ''}`}
+              onClick={() => setClassRole('subject')}
+            >
+              <span>Lớp Dạy bộ môn (GVBM)</span>
+            </button>
           </div>
 
-          <div className="ccm-count-bar">
-            <div className="ccm-count-left">
-              <span className={`ccm-count-pill${parsed.count > 0 ? ' has-rows' : ''}`}>
-                {parsed.count} học sinh
+          {/* CHUYỂN CHẾ ĐỘ: TẠO NHANH vs NHẬP DANH SÁCH EXCEL */}
+          <div className="ccm-mode-tabs" role="tablist" aria-label="Chế độ tạo lớp">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'quick'}
+              className={`ccm-mode-tab${mode === 'quick' ? ' active' : ''}`}
+              onClick={() => setMode('quick')}
+            >
+              <IconBolt size={15} />
+              <span>Tạo nhanh (dùng mã / QR)</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'roster'}
+              className={`ccm-mode-tab${mode === 'roster' ? ' active' : ''}`}
+              onClick={() => setMode('roster')}
+            >
+              <IconTable size={15} />
+              <span>Nhập sẵn danh sách Excel / OMR</span>
+              {parsed.count > 0 && <span className="ccm-tab-badge">{parsed.count} HS</span>}
+            </button>
+          </div>
+
+          {/* THÔNG TIN LỚP HỌC (3 Ô THIẾT YẾU + TÙY CHỌN THÊM THU GỌN) */}
+          <div className="ccm-card">
+            <label className="ccm-field">
+              <span className="ccm-field-label-row">
+                <span className="ccm-field-label">Tên lớp *</span>
               </span>
-              {parsed.skippedHeaders > 0 && (
-                <span style={{ fontSize: '0.78rem', color: 'var(--muted, #64748b)' }}>
-                  (Đã tự bỏ qua dòng tiêu đề)
-                </span>
-              )}
-              {parsed.duplicateSbds.length > 0 && (
-                <span className="ccm-warn-badge">
-                  Trùng SBD: {parsed.duplicateSbds.slice(0, 4).join(', ')}
-                  {parsed.duplicateSbds.length > 4 ? '…' : ''}
-                </span>
-              )}
-              {overFreeLimit && (
-                <span className="ccm-warn-badge">
-                  Gói Free lưu tối đa {maxStudents} HS/lớp
-                </span>
-              )}
-            </div>
-
-            <div className="ccm-count-actions">
-              {parsed.count > 0 && parsed.missingSbdCount > 0 && (
-                <button
-                  type="button"
-                  className="ccm-mini-btn accent"
-                  onClick={handleAutoFillSbd}
-                >
-                  Tự đánh SBD ({parsed.missingSbdCount})
-                </button>
-              )}
-              {rosterText.trim() && (
-                <button
-                  type="button"
-                  className="ccm-mini-btn"
-                  onClick={() => setRosterText('')}
-                >
-                  Xóa danh sách
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="ccm-roster-grid">
-            <div className="ccm-col">
-              <div className="ccm-col-label">
-                <span>Copy từ Excel dán vào</span>
-                <small>SBD + Họ tên (hoặc chỉ Họ tên)</small>
-              </div>
-              <textarea
-                className="ccm-textarea"
-                placeholder={PLACEHOLDER_TEXT}
-                value={rosterText}
-                onChange={(e) => setRosterText(e.target.value)}
-                spellCheck={false}
+              <input
+                ref={nameInputRef}
+                autoFocus
+                className={duplicateClass ? 'is-error' : ''}
+                placeholder="VD: 10A1, 11A5, 12 Chuyên Hóa"
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && canSubmit && mode === 'quick') handleSubmit();
+                }}
+                maxLength={48}
               />
+              {duplicateClass && (
+                <span className="ccm-field-error">
+                  Lớp “{duplicateClass.name}” đã tồn tại trong danh sách của bạn.
+                </span>
+              )}
+            </label>
+
+            {quickSuggestions.length > 0 && !name.trim() && (
+              <div className="ccm-chips-row">
+                <span className="ccm-chips-label">Gợi ý nhanh:</span>
+                {quickSuggestions.map((sg) => (
+                  <button
+                    key={sg}
+                    type="button"
+                    className="ccm-chip"
+                    onClick={() => handleNameChange(sg)}
+                  >
+                    {sg}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="ccm-fields-grid">
+              <label className="ccm-field">
+                <span className="ccm-field-label-row">
+                  <span className="ccm-field-label">Khối</span>
+                  {autoDetectedGrade && <span className="ccm-auto-tag">Tự nhận</span>}
+                </span>
+                <select
+                  value={grade}
+                  onChange={(e) => {
+                    setGrade(e.target.value);
+                    setGradeManual(true);
+                    setAutoDetectedGrade(false);
+                  }}
+                >
+                  {CLASS_GRADE_OPTIONS.map((g) => (
+                    <option key={g} value={g}>Khối {g}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="ccm-field">
+                <span className="ccm-field-label-row">
+                  <span className="ccm-field-label">Môn học chính</span>
+                </span>
+                <select value={subject} onChange={(e) => setSubject(e.target.value)}>
+                  {subjectOptions.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                  <option value="__custom__">Môn khác (tự nhập)...</option>
+                </select>
+              </label>
             </div>
 
-            <div className="ccm-col">
-              <div className="ccm-col-label">
-                <span>Số báo danh</span>
-              </div>
-              <div
-                ref={sbdBoxRef}
-                className="ccm-preview-box"
-                onScroll={() => handleSyncScroll('sbd')}
-              >
-                {parsed.students.length === 0 ? (
-                  <div className="ccm-preview-empty">Tự tách SBD khi bạn dán</div>
-                ) : (
-                  parsed.students.map((st, idx) => (
-                    <div
-                      key={`${st.lineNo}-${idx}`}
-                      className={`ccm-preview-row ${
-                        st.duplicateSbd ? 'dup' : st.sbd ? 'sbd' : 'muted'
-                      }`}
-                      title={st.duplicateSbd ? `SBD ${st.sbd} bị trùng` : st.sbd || 'Chưa có SBD'}
-                    >
-                      <span className="ccm-row-idx">{idx + 1}.</span>
-                      <span>{st.sbd || '—'}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            {subject === '__custom__' && (
+              <label className="ccm-field">
+                <span className="ccm-field-label">Tên môn học tự nhập *</span>
+                <input
+                  placeholder="VD: Khoa học tự nhiên (Hóa - Sinh), Bồi dưỡng HSG..."
+                  value={customSubject}
+                  onChange={(e) => setCustomSubject(e.target.value)}
+                  maxLength={40}
+                />
+              </label>
+            )}
 
-            <div className="ccm-col">
-              <div className="ccm-col-label">
-                <span>Họ và tên</span>
-              </div>
-              <div
-                ref={nameBoxRef}
-                className="ccm-preview-box"
-                onScroll={() => handleSyncScroll('name')}
-              >
-                {parsed.students.length === 0 ? (
-                  <div className="ccm-preview-empty">Tự tách Họ tên khi bạn dán</div>
-                ) : (
-                  parsed.students.map((st, idx) => (
-                    <div
-                      key={`${st.lineNo}-${idx}`}
-                      className={`ccm-preview-row ${st.duplicateSbd ? 'dup' : st.name ? '' : 'muted'}`}
-                      title={st.name || 'Thiếu họ tên'}
+            {/* TÙY CHỌN THÊM (THU GỌN MẶC ĐỊNH ĐỂ GV MỚI KHÔNG BỊ RỐI) */}
+            <button
+              type="button"
+              className="ccm-adv-toggle"
+              aria-expanded={showAdvanced}
+              onClick={() => setShowAdvanced((v) => !v)}
+            >
+              <span>Tùy chọn thêm (Năm học · Duyệt học sinh · Ghi chú)</span>
+              <span className="ccm-adv-summary">
+                {schoolYear} · {requireApproval ? 'Cần duyệt' : 'Vào thẳng'} {showAdvanced ? '▴' : '▾'}
+              </span>
+            </button>
+
+            {showAdvanced && (
+              <div className="ccm-adv-panel">
+                <div className="ccm-fields-grid">
+                  <label className="ccm-field">
+                    <span className="ccm-field-label">Năm học</span>
+                    <select value={schoolYear} onChange={(e) => setSchoolYear(e.target.value)}>
+                      {schoolYearOptions.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="ccm-field">
+                    <span className="ccm-field-label">Ghi chú / Phòng học</span>
+                    <input
+                      placeholder="VD: Phòng 204 · Chiều thứ 3 & 5"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      maxLength={120}
+                    />
+                  </label>
+                </div>
+
+                <div className="ccm-field">
+                  <span className="ccm-field-label">Chế độ học sinh vào lớp</span>
+                  <div className="ccm-approval-group" role="group" aria-label="Chế độ duyệt học sinh">
+                    <button
+                      type="button"
+                      className={`ccm-approval-opt${requireApproval ? ' active' : ''}`}
+                      onClick={() => setRequireApproval(true)}
                     >
-                      <span>{st.name || '(Chưa có họ tên)'}</span>
-                    </div>
-                  ))
-                )}
+                      <IconLock size={13} /> Cần GV duyệt
+                    </button>
+                    <button
+                      type="button"
+                      className={`ccm-approval-opt${!requireApproval ? ' active' : ''}`}
+                      onClick={() => setRequireApproval(false)}
+                    >
+                      <IconBolt size={13} /> Vào thẳng bằng mã
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
+
+          {/* NỘI DUNG THEO TAB */}
+          {mode === 'quick' ? (
+            <div className="ccm-quick-tip">
+              <span>
+                Hệ thống sẽ cấp ngay <strong>Mã lớp bảo mật &amp; Mã QR</strong> sau khi tạo.
+                {parsed.count > 0
+                  ? ` Bạn đang có sẵn ${parsed.count} học sinh trong tab Excel sẽ được nạp kèm.`
+                  : ' Cần chấm phiếu OMR hoặc chia mã đề ngay? Chuyển sang tab Nhập danh sách Excel.'}
+              </span>
+              <button
+                type="button"
+                className="ccm-mini-btn accent"
+                onClick={() => setMode('roster')}
+              >
+                <IconTable size={14} /> {parsed.count > 0 ? `Xem ${parsed.count} HS đã nạp` : 'Nhập từ Excel'}
+              </button>
+            </div>
+          ) : (
+            <div
+              className={`ccm-roster-card${dragOver ? ' is-dragover' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={handleDropFile}
+            >
+              <div className="ccm-roster-top">
+                <div className="ccm-excel-actions">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx,.csv,.txt"
+                    style={{ display: 'none' }}
+                    onChange={handleImportFile}
+                  />
+                  <button
+                    type="button"
+                    className="ccm-upload-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <IconUpload size={15} /> Chọn hoặc kéo thả file (.xlsx / .csv)
+                  </button>
+                  <button type="button" className="ccm-link-btn" onClick={handleDownloadTemplate}>
+                    <IconDownload size={14} /> Tải file Excel mẫu
+                  </button>
+                </div>
+              </div>
+
+              <div className="ccm-count-bar">
+                <div className="ccm-count-left">
+                  <span className={`ccm-count-pill${parsed.count > 0 ? ' has-rows' : ''}`}>
+                    {parsed.count} học sinh
+                  </span>
+                  {parsed.skippedHeaders > 0 && (
+                    <span className="ccm-info-badge">
+                      Đã bỏ {parsed.skippedHeaders} dòng tiêu đề
+                    </span>
+                  )}
+                  {parsed.detectedSttAsFirstCol && (
+                    <span className="ccm-info-badge">
+                      Đã tự tách bỏ cột STT
+                    </span>
+                  )}
+                  {hasDuplicateSbd && (
+                    <span className="ccm-err-badge">
+                      Trùng SBD: {parsed.duplicateSbds.slice(0, 4).join(', ')}
+                      {parsed.duplicateSbds.length > 4 ? '…' : ''}
+                    </span>
+                  )}
+                  {hasMissingName && (
+                    <span className="ccm-warn-badge">
+                      Thiếu họ tên: {parsed.missingNameCount} dòng
+                    </span>
+                  )}
+                </div>
+
+                <div className="ccm-count-actions">
+                  {parsed.count > 0 && (parsed.missingSbdCount > 0 || hasDuplicateSbd) && (
+                    <button
+                      type="button"
+                      className={`ccm-mini-btn ${hasDuplicateSbd ? 'warn' : 'accent'}`}
+                      onClick={handleAutoFillSbd}
+                    >
+                      {hasDuplicateSbd
+                        ? `Sửa trùng SBD (${parsed.duplicateSbds.length})`
+                        : `Tự đánh SBD (${parsed.missingSbdCount})`}
+                    </button>
+                  )}
+                  {parsed.count > 0 && (
+                    <button
+                      type="button"
+                      className="ccm-mini-btn"
+                      onClick={handleFormatNames}
+                      title="Chuyển chữ HOA/thường thành chuẩn Nguyễn Văn An"
+                    >
+                      Chuẩn hóa tên
+                    </button>
+                  )}
+                  {rosterText.trim() && (
+                    <button
+                      type="button"
+                      className="ccm-mini-btn"
+                      onClick={() => setRosterText('')}
+                    >
+                      Xóa DS
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {overFreeLimit && (
+                <div className="ccm-limit-banner">
+                  <span>
+                    <strong>Vượt giới hạn gói Free:</strong> Danh sách có <b>{parsed.count}</b> học sinh nhưng gói Free lưu tối đa <b>{maxStudents} HS/lớp</b>. Hãy rút gọn danh sách hoặc nâng cấp VIP để lưu toàn bộ.
+                  </span>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button type="button" className="ccm-mini-btn warn" onClick={handleTrimToFreeLimit}>
+                      Giữ {maxStudents} HS đầu
+                    </button>
+                    {onRequestUpgrade && (
+                      <button
+                        type="button"
+                        className="ccm-mini-btn accent"
+                        onClick={() => {
+                          onClose?.();
+                          onRequestUpgrade('Nâng cấp Giáo viên VIP để lưu không giới hạn sĩ số lớp học.');
+                        }}
+                      >
+                        Nâng cấp VIP
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="ccm-roster-split">
+                <div className="ccm-col">
+                  <div className="ccm-col-label">
+                    <span>Dán từ Excel / vnEdu / SMAS</span>
+                    <small>SBD + Họ tên, STT + Họ tên, hoặc chỉ Họ tên</small>
+                  </div>
+                  <textarea
+                    className="ccm-textarea"
+                    placeholder={PLACEHOLDER_TEXT}
+                    value={rosterText}
+                    onChange={(e) => setRosterText(e.target.value)}
+                    spellCheck={false}
+                  />
+                </div>
+
+                <div className="ccm-col">
+                  <div className="ccm-col-label">
+                    <span>Xem trước danh sách đã tách</span>
+                    <small>{parsed.count > 0 ? `${parsed.count} dòng hợp lệ` : 'Tự động cập nhật'}</small>
+                  </div>
+                  <div className="ccm-preview-wrap">
+                    {parsed.students.length === 0 ? (
+                      <div className="ccm-preview-empty">
+                        <IconTable size={24} />
+                        <div>Dán dữ liệu bên trái hoặc tải file Excel lên để xem trước</div>
+                      </div>
+                    ) : (
+                      <table className="ccm-preview-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: 38 }}>#</th>
+                            <th style={{ width: 104 }}>SBD</th>
+                            <th>Họ và tên</th>
+                            <th style={{ width: 82, textAlign: 'right' }}>Trạng thái</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {parsed.students.map((st, idx) => (
+                            <tr
+                              key={`${st.lineNo}-${idx}`}
+                              className={
+                                st.duplicateSbd ? 'is-dup' : st.missingName ? 'is-missing' : ''
+                              }
+                            >
+                              <td className="ccm-td-idx">{idx + 1}</td>
+                              <td
+                                className={`ccm-td-sbd ${
+                                  st.duplicateSbd ? 'dup' : st.sbd ? '' : 'muted'
+                                }`}
+                                title={st.duplicateSbd ? `SBD ${st.sbd} bị trùng` : st.sbd || 'Chưa có SBD'}
+                              >
+                                {st.sbd || '—'}
+                              </td>
+                              <td
+                                className={`ccm-td-name${st.missingName ? ' missing' : ''}`}
+                                title={st.name || 'Thiếu họ tên'}
+                              >
+                                {st.name || '(Thiếu họ tên)'}
+                              </td>
+                              <td className="ccm-td-state">
+                                {st.duplicateSbd ? (
+                                  <span className="ccm-row-tag warn">Trùng SBD</span>
+                                ) : st.missingName ? (
+                                  <span className="ccm-row-tag err">Thiếu tên</span>
+                                ) : st.sbd ? (
+                                  <span className="ccm-row-tag ok">Đủ SBD</span>
+                                ) : (
+                                  <span className="ccm-row-tag">Chưa SBD</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <p className="ccm-roster-note">
+                <IconInfo size={15} />
+                <span>
+                  Danh sách Excel sẵn sàng dùng ngay cho chấm phiếu OMR &amp; phân mã đề. Khi học sinh thật đăng nhập và được duyệt vào lớp, hệ thống sẽ <strong>tự động ghép tài khoản &amp; kế thừa SBD</strong> mà không làm nhân đôi sĩ số.
+                </span>
+              </p>
+            </div>
+          )}
         </div>
 
         <div className="ccm-footer">
-          <button
-            type="button"
-            className="ccm-submit-btn"
-            onClick={handleSubmit}
-            disabled={!name.trim() || busy}
-          >
-            {busy
-              ? 'Đang tạo lớp...'
-              : parsed.count > 0
-                ? `Tạo lớp học (${parsed.count} học sinh)`
-                : 'Tạo lớp học'}
-          </button>
-          <p className="ccm-hint">
-            Bạn có thể dán nhanh danh sách từ Excel/vnEdu/SMAS (dùng ngay cho chấm phiếu OMR &amp; phân mã đề) hoặc để trống để học sinh tự tham gia bằng mã lớp / mã QR sau khi tạo.
-          </p>
+          <span className="ccm-footer-meta">
+            {hasDuplicateSbd
+              ? 'Vui lòng bấm “Sửa trùng SBD” trước khi tạo lớp.'
+              : overFreeLimit
+                ? `Vượt giới hạn ${maxStudents} HS/lớp của gói Free.`
+                : duplicateClass
+                  ? 'Tên lớp bị trùng — hãy đặt tên khác.'
+                  : `${effectiveSubject} · Khối ${grade} · ${schoolYear}`}
+          </span>
+
+          <div className="ccm-footer-actions">
+            <button
+              type="button"
+              className="ccm-cancel-btn"
+              onClick={onClose}
+              disabled={busy}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="ccm-submit-btn"
+              onClick={handleSubmit}
+              disabled={!canSubmit}
+            >
+              {busy
+                ? 'Đang tạo lớp...'
+                : parsed.count > 0
+                  ? `Tạo lớp (${parsed.count} HS)`
+                  : 'Tạo lớp học'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -423,12 +423,12 @@
 }
 
 .ad-scope .vt-answer-item.ok {
-  border-left-color: #16a34a;
+  border-color: color-mix(in srgb, #16a34a 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: color-mix(in srgb, #16a34a 4%, var(--vt-tint));
 }
 
 .ad-scope .vt-answer-item.bad {
-  border-left-color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: color-mix(in srgb, #ef4444 4%, var(--vt-tint));
 }
 
@@ -486,7 +486,7 @@
   font-size: .82rem;
   line-height: 1.55;
   color: var(--ink);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ad-scope .vt-answer-explain small {

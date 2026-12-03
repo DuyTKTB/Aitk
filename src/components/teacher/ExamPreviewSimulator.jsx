@@ -30,6 +30,11 @@ import { scoreExam } from '../../lib/examScoring.js';
 import { createPaperExam } from '../../lib/paperStore.js';
 import { DEFAULT_SCORING, MAX_COUNTS, keyToStored } from '../../lib/paperGrade.js';
 import { auth } from '../../lib/firebase.js';
+import {
+  FREE_TEACHER_LIMITS,
+  getShufflePreviewTrialRemaining,
+  incrementShufflePreviewTrialUsed,
+} from '../../lib/entitlements.js';
 import '../../styles/exam-preview-simulator.css';
 
 /* ============ STORAGE KEYS ============ */
@@ -294,7 +299,7 @@ function PassageContextBox({ q, useMath, compact = false, forPrint = false }) {
         padding: compact ? '8px 10px' : '12px 14px',
         borderRadius: forPrint ? 4 : 10,
         background: forPrint ? '#f8fafc' : 'color-mix(in srgb, var(--acc, #0284c7) 6%, transparent)',
-        borderLeft: `3px solid ${forPrint ? '#334155' : 'var(--acc, #0284c7)'}`,
+        border: `1px solid color-mix(in srgb, ${forPrint ? '#334155' : 'var(--acc, #0284c7)'} 26%, rgba(15, 23, 42, 0.1))`,
         whiteSpace: 'pre-wrap',
         lineHeight: 1.55,
         fontSize: compact ? '0.8rem' : '0.94rem',
@@ -325,6 +330,8 @@ export default function ExamPreviewSimulator({
   initialWizardStep = null,
   onAssignShuffled,
   embedded = false,
+  isTeacherVip = true,
+  onRequestUpgrade = null,
 }) {
   const [tab, setTab] = useState(defaultTab || 'sim');
 
@@ -383,7 +390,9 @@ export default function ExamPreviewSimulator({
 
   // Step 2: Shuffle configuration state
   const [shuffleConfig, setShuffleConfig] = useState({
-    codeCount: exam.shuffleConfig?.codeCount || 4,
+    codeCount: isTeacherVip
+      ? (exam.shuffleConfig?.codeCount || 4)
+      : Math.min(2, exam.shuffleConfig?.codeCount || 2),
     seedInput: String(exam.seed || exam.shuffleConfig?.seedInput || '2025'),
     shuffleQuestions: exam.shuffleConfig?.shuffleQuestions ?? true,
     shuffleOptions: exam.shuffleConfig?.shuffleOptions ?? true,
@@ -888,6 +897,11 @@ export default function ExamPreviewSimulator({
   });
 
   const handleExportWord = async () => {
+    const uid = auth?.currentUser?.uid;
+    if (!isTeacherVip && getShufflePreviewTrialRemaining(uid, false) <= 0) {
+      onRequestUpgrade?.(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxPreviewShuffles} lượt xuất Word/PDF từ Trình mô phỏng A4. Nâng cấp Giáo viên VIP để xuất không giới hạn.`);
+      return;
+    }
     try {
       setExporting('word');
       const activeVersion = shuffledExams.find((e) => e.code === activeCode) || {
@@ -903,6 +917,7 @@ export default function ExamPreviewSimulator({
         includeAnswers: true,
         headerInfo: buildResolvedHeaderInfo(),
       });
+      if (!isTeacherVip) incrementShufflePreviewTrialUsed(uid, 1);
       sound.cheer();
       showToast(`Đã tải file Word chuẩn in ấn A4 (Mã đề ${activeCode})`, 'success');
     } catch (err) {
@@ -914,6 +929,10 @@ export default function ExamPreviewSimulator({
   };
 
   const handleExportZip = async () => {
+    if (!isTeacherVip) {
+      onRequestUpgrade?.('Đóng gói trọn bộ ZIP nhiều mã đề + Excel QM 2025 + Phiếu OMR thuộc gói Giáo viên VIP.');
+      return;
+    }
     try {
       setExporting('zip');
       await exportBundleZip({
@@ -952,6 +971,11 @@ export default function ExamPreviewSimulator({
   };
 
   const handleExportPDF = async () => {
+    const uid = auth?.currentUser?.uid;
+    if (!isTeacherVip && getShufflePreviewTrialRemaining(uid, false) <= 0) {
+      onRequestUpgrade?.(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxPreviewShuffles} lượt xuất Word/PDF từ Trình mô phỏng A4. Nâng cấp Giáo viên VIP để xuất không giới hạn.`);
+      return;
+    }
     try {
       setExporting('pdf');
       await exportToPDF({
@@ -959,6 +983,7 @@ export default function ExamPreviewSimulator({
         examTitle: editData.examTitle,
         code: activeCode,
       });
+      if (!isTeacherVip) incrementShufflePreviewTrialUsed(uid, 1);
       sound.cheer();
       showToast(`Đã tải file PDF (Mã đề ${activeCode})`, 'success');
     } catch (err) {
@@ -1389,17 +1414,26 @@ export default function ExamPreviewSimulator({
                 <div className="eps-cfg-block">
                   <label className="eps-cfg-label">Số lượng mã đề cần sinh (101 → {100 + shuffleConfig.codeCount})</label>
                   <div className="eps-code-count-pills">
-                    {[2, 4, 6, 8].map((cnt) => (
-                      <button
-                        key={cnt}
-                        type="button"
-                        className={`eps-count-btn ${shuffleConfig.codeCount === cnt ? 'on' : ''}`}
-                        onClick={() => setShuffleConfig((prev) => ({ ...prev, codeCount: cnt }))}
-                      >
-                        <strong>{cnt} mã đề</strong>
-                        <small>101 – {100 + cnt}</small>
-                      </button>
-                    ))}
+                    {[2, 4, 6, 8].map((cnt) => {
+                      const lockedCount = !isTeacherVip && cnt > 2;
+                      return (
+                        <button
+                          key={cnt}
+                          type="button"
+                          className={`eps-count-btn ${shuffleConfig.codeCount === cnt ? 'on' : ''}`}
+                          onClick={() => {
+                            if (lockedCount) {
+                              onRequestUpgrade?.(`Trộn ${cnt} mã đề song song thuộc gói Giáo viên VIP. Gói Free hỗ trợ xem & trộn tối đa 2 mã đề.`);
+                              return;
+                            }
+                            setShuffleConfig((prev) => ({ ...prev, codeCount: cnt }));
+                          }}
+                        >
+                          <strong>{cnt} mã đề{lockedCount ? ' · VIP' : ''}</strong>
+                          <small>101 – {100 + cnt}</small>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -2390,7 +2424,7 @@ export default function ExamPreviewSimulator({
                                 </div>
                               )}
                               {type === 'essay' && (
-                                <div style={{ marginTop: 6, fontSize: '0.82rem', color: '#0369a1', fontWeight: 600 }}>
+                                <div style={{ marginTop: 6, fontSize: '0.88rem', color: '#0369a1', fontWeight: 600 }}>
                                   Câu tự luận{q.points ? ` (${q.points} điểm)` : ''}
                                 </div>
                               )}
@@ -2619,7 +2653,7 @@ export default function ExamPreviewSimulator({
                       {exam.headerInfo?.schoolName || teacherExamPrefs.headerSchoolName || 'TRƯỜNG THPT'}
                     </p>
                     {teacherExamPrefs.headerSubjectGroup && (
-                      <p style={{ margin: '0 0 0.15rem', fontSize: '0.78rem', fontWeight: 700 }}>
+                      <p style={{ margin: '0 0 0.15rem', fontSize: '0.88rem', fontWeight: 700 }}>
                         {teacherExamPrefs.headerSubjectGroup}
                       </p>
                     )}
@@ -2810,7 +2844,7 @@ export default function ExamPreviewSimulator({
                         {printQuestions.map((q, idx) => {
                           if (!q.explain && !q.work) return null;
                           return (
-                            <div key={idx} style={{ padding: '8px 12px', background: '#f8fafc', borderRadius: '6px', borderLeft: '3px solid #2563eb', fontSize: '0.88rem' }}>
+                            <div key={idx} style={{ padding: '8px 12px', background: '#f8fafc', borderRadius: '6px', border: '1px solid color-mix(in srgb, #2563eb 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.88rem' }}>
                               <div style={{ fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>
                                 Câu {idx + 1}:
                               </div>
@@ -2821,7 +2855,7 @@ export default function ExamPreviewSimulator({
                               )}
                               {q.work && (
                                 <div style={{ marginTop: '4px', paddingTop: '4px', borderTop: '1px dashed #cbd5e1', color: '#0369a1' }}>
-                                  <strong style={{ fontSize: '0.82rem' }}>Các bước tính toán / Lập luận: </strong>
+                                  <strong style={{ fontSize: '0.88rem' }}>Các bước tính toán / Lập luận: </strong>
                                   {useMath ? <MathText text={q.work} /> : q.work}
                                 </div>
                               )}

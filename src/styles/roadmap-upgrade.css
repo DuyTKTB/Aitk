@@ -9,7 +9,7 @@
 /* ── Timer phiên luyện ── */
 .rm-session-timer {
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   padding: 3px 8px;
   border-radius: 999px;
@@ -20,7 +20,7 @@
 
 /* ── Số lần trả lời câu hỏi ── */
 .rm-quiz-history {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   display: flex;
   gap: 10px;
@@ -73,7 +73,7 @@
 .rm-done-list li.bad { border-color: color-mix(in srgb, var(--err) 30%, var(--rm-line)); }
 .rm-done-q { font-weight: var(--fw-med); line-height: 1.4; }
 .rm-done-ans {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   display: flex;
   flex-wrap: wrap;
@@ -83,7 +83,7 @@
 .rm-done-ans .picked { color: var(--err); }
 .rm-done-ans .correct { color: var(--ok); }
 .rm-done-expl {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.45;
   padding-top: 2px;
@@ -126,7 +126,7 @@
 
 /* ── Flashcard: hint "Lần trước" ── */
 .rm-flash-prev {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   text-align: right;
   padding: 0 2px 4px;
@@ -143,7 +143,7 @@
 }
 .rm-flash-done-group h4 {
   margin: 0 0 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: var(--fw-med);
   color: var(--mut);
   letter-spacing: .06em;
@@ -170,11 +170,11 @@
   background: var(--surface-2, rgba(127,127,127,.03));
 }
 .rm-flash-done-list li .rm-done-q { font-size: 12px; font-weight: normal; }
-.rm-flash-done-list li small { font-size: 10.5px; color: var(--mut); margin-left: auto; white-space: nowrap; }
+.rm-flash-done-list li small { font-size: 12.5px; color: var(--mut); margin-left: auto; white-space: nowrap; }
 
 /* ── StudyPlanCard: badge "Hôm nay" ── */
 .rm-plan-today {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: var(--fw-bold);
   padding: 2px 7px;
   border-radius: 999px;
@@ -212,7 +212,7 @@
   gap: 5px;
 }
 .rm-metric-due-badge {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: var(--fw-bold);
   padding: 2px 7px;
   border-radius: 999px;
@@ -253,7 +253,7 @@
 }
 .rm-sparkline-section h4 {
   margin: 0 0 8px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: var(--fw-med);
   color: var(--mut);
   text-transform: uppercase;
@@ -281,7 +281,7 @@
   bottom: calc(100% + 3px);
   left: 50%;
   transform: translateX(-50%);
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink);
   white-space: nowrap;
   background: var(--rm-surface);
@@ -296,12 +296,12 @@
 .rm-sparkline-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--mut);
   margin-top: 4px;
 }
 .rm-sparkline-trend {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   margin-top: 5px;
 }
@@ -343,7 +343,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--acc-soft, var(--acc));
   background: color-mix(in srgb, var(--acc) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--acc) 25%, transparent);
@@ -361,7 +361,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 /* ── Responsive: mobile 390px ── */
@@ -417,7 +417,7 @@
   gap: 6px;
 }
 .rm-level-filter > span {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   font-weight: var(--fw-med);
 }
@@ -445,7 +445,7 @@
 }
 
 .rm-quiz-level-badge {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: var(--fw-bold);
   padding: 2px 8px;
   border-radius: 999px;
@@ -517,7 +517,7 @@
   gap: 5px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: .05em;
   text-transform: uppercase;
@@ -584,7 +584,7 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 .ns-feas-badge.tone-ok { background: rgba(16,185,129,.15); color: var(--ok); }
@@ -622,7 +622,7 @@
 }
 
 .ns-score-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -651,7 +651,7 @@
 .ns-score-val strong {
   font-size: 26px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
@@ -678,13 +678,13 @@
 
 .ns-score-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.4;
 }
 
 .ns-elo-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
@@ -718,7 +718,7 @@
 }
 
 .ns-wish-rank {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 4px 8px;
   border-radius: 8px;
@@ -740,7 +740,7 @@
   text-overflow: ellipsis;
 }
 .ns-wish-info small {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   white-space: nowrap;
   overflow: hidden;
@@ -748,7 +748,7 @@
 }
 
 .ns-wish-status {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
@@ -781,7 +781,7 @@
 
 .ns-eyebrow {
   display: block;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -797,7 +797,7 @@
 }
 
 .ns-hint {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
 }
 
@@ -863,7 +863,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   background: rgba(127,127,127,.12);
   color: var(--ink);
@@ -880,7 +880,7 @@
 }
 
 .ns-step-state {
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .05em;
@@ -896,7 +896,7 @@
 }
 
 .ns-step-sub {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.35;
 }
@@ -904,7 +904,7 @@
 .ns-step-metric {
   margin-top: auto;
   padding-top: 6px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
   border-top: 1px dashed var(--rm-line);
@@ -993,7 +993,7 @@
 }
 
 .ns-rank-tag {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   text-transform: uppercase;
   color: var(--acc-soft, var(--acc));
@@ -1015,7 +1015,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   padding-top: 6px;
   border-top: 1px solid var(--rm-line);
@@ -1072,7 +1072,7 @@
   border-radius: 8px;
   background: color-mix(in srgb, var(--acc) 14%, transparent);
   color: var(--acc-soft, var(--acc));
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -1087,7 +1087,7 @@
 
 .ns-catalog-main small {
   display: block;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
 }
 
@@ -1102,7 +1102,7 @@
 .ns-catalog-scores b.hi { color: var(--ink); font-size: 13.5px; }
 
 .ns-trend {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
@@ -1151,7 +1151,7 @@
   font-size: 13px;
 }
 .ns-exam-top span {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--acc-soft, var(--acc));
   font-weight: 700;
 }
@@ -1163,7 +1163,7 @@
 }
 
 .ns-exam-card small {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.35;
 }
@@ -1223,7 +1223,7 @@
   accent-color: var(--acc);
 }
 .ns-slider-field small {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.4;
 }
@@ -1328,7 +1328,7 @@
 }
 
 .ns-mission-badge {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--acc-soft, var(--acc));
   text-transform: uppercase;
@@ -1336,7 +1336,7 @@
 }
 
 .ns-mission-dur {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
 }
 
@@ -1346,7 +1346,7 @@
 }
 
 .ns-mission-body small {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.4;
 }
@@ -1367,7 +1367,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: var(--mut);
   position: relative;
@@ -1377,7 +1377,7 @@
 
 .ns-day-cell i {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .ns-day-cell.is-fire {
@@ -1408,7 +1408,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--mut);
   padding-top: 4px;
 }
@@ -1638,7 +1638,7 @@
   background: rgba(15, 23, 42, 0.75);
   backdrop-filter: blur(8px);
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -1716,7 +1716,7 @@
 .ns9-qn-body h4 {
   margin: 0 0 4px;
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink, #0f172a);
 }
 
@@ -1785,7 +1785,7 @@
 }
 
 .ns9-eyebrow {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #2f6bff;
@@ -2044,7 +2044,7 @@
   gap: 8px;
 }
 .ns9-header-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 2.5px 8px;
   border-radius: 999px;
@@ -2064,7 +2064,7 @@
 }
 .ns9-ct-sub b {
   color: var(--ink);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .ns9-countdown-pill-btn {
@@ -2076,7 +2076,7 @@
   background: var(--surface);
   border: 1px solid var(--line-soft, rgba(226, 232, 240, 0.85));
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -2143,8 +2143,8 @@
   cursor: help;
 }
 .ns9-mb-radar-btn {
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   color: #2563eb;
   background: none;
   border: 0;
@@ -2160,7 +2160,7 @@
 
 .ns9-metric-label {
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--mut);
 }
 
@@ -2173,7 +2173,7 @@
 
 .ns9-metric-value strong {
   font-size: 26px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -2194,7 +2194,7 @@
 
 .ns9-mb-placeholder {
   font-size: 13.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
   line-height: 1.3;
 }
@@ -2233,7 +2233,7 @@
   color: #f1f5f9;
 }
 .ns9-mb-starter-tag {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 850;
   padding: 2px 7px;
   border-radius: 999px;
@@ -2262,8 +2262,8 @@
 }
 
 .ns9-mb-elo-starter {
-  font-size: 11px !important;
-  font-weight: 750 !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
   color: #8b5cf6 !important;
   background: rgba(139, 92, 246, 0.12);
   padding: 2px 6px;
@@ -2386,7 +2386,7 @@
 }
 
 .ns9-axis-txt {
-  font-size: 11px;
+  font-size: 12.5px;
   fill: #64748b;
   font-weight: 600;
 }
@@ -2398,7 +2398,7 @@
 }
 
 .ns9-target-label {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   fill: #10b981;
 }
@@ -2451,7 +2451,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #2f6bff;
   text-transform: uppercase;
@@ -2554,7 +2554,7 @@
 .ns9-tab-badge {
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   background: rgba(148, 163, 184, 0.18);
   color: inherit;
@@ -2734,7 +2734,7 @@
 }
 
 .ns9-ch-subject-tag {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 6px;
@@ -2762,7 +2762,7 @@
 }
 
 .ns9-ch-index {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 6px;
@@ -2771,8 +2771,8 @@
 }
 
 .ns9-ch-exam-tag {
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   color: #64748b;
   background: rgba(148, 163, 184, 0.08);
   padding: 3px 8px;
@@ -2782,7 +2782,7 @@
 .ns9-ch-title {
   margin: 0;
   font-size: 16px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink, #0f172a);
   cursor: pointer;
   line-height: 1.35;
@@ -2970,7 +2970,7 @@
 }
 
 .ns9-week-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #2f6bff;
   text-transform: uppercase;
@@ -2989,7 +2989,7 @@
 
 .ns9-week-expected span {
   display: block;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--mut);
 }
 
@@ -3020,7 +3020,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .ns9-day-tag {
@@ -3028,7 +3028,7 @@
   border-radius: 999px;
   background: rgba(47, 107, 255, 0.12);
   color: #2f6bff;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -3199,17 +3199,17 @@
   }
 
   .ns9-mb-starter-val {
-    font-size: 11.5px !important;
+    font-size: 12.5px !important;
   }
 
   .ns9-status-tag {
-    font-size: 10.5px !important;
+    font-size: 12.5px !important;
     padding: 3px 8px !important;
   }
 
   .ns9-countdown-pill-btn {
     padding: 6px 10px !important;
-    font-size: 11px !important;
+    font-size: 12.5px !important;
   }
 
   .ns9-chapter-grid {
@@ -3348,7 +3348,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #fff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 850;
   letter-spacing: 0.02em;
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
@@ -3361,11 +3361,11 @@
 }
 .ns9-home-wish-txt b {
   font-size: 13.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
 }
 .ns9-home-wish-txt small {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--mut);
   line-height: 1.35;
 }
@@ -3450,7 +3450,7 @@
   border-radius: 999px;
   background: var(--surface-2, rgba(148, 163, 184, 0.1));
   color: var(--mut);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -3691,7 +3691,7 @@
 .ns9-diag-summary-box strong {
   display: block;
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
   color: #2f6bff;
 }
 
@@ -3745,7 +3745,7 @@
   border-radius: 999px;
   background: rgba(239, 68, 68, 0.14);
   color: #ef4444;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -3895,7 +3895,7 @@
   border-radius: 999px;
   background: rgba(47, 107, 255, 0.14);
   color: #2f6bff;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
@@ -3907,7 +3907,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.12);
   color: #10b981;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -4135,7 +4135,7 @@
   border-radius: 999px;
   background: rgba(139, 92, 246, 0.12);
   color: #8b5cf6;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -4145,7 +4145,7 @@
 }
 
 .ns9-builtin-tag {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--mut);
 }
@@ -4153,7 +4153,7 @@
 .ns9-quiz-qtext {
   margin: 0 !important;
   font-size: 16px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   line-height: 1.62 !important;
   color: var(--ink) !important;
   white-space: pre-line;
@@ -4211,7 +4211,7 @@
 .ns9-opt-badge {
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -4384,8 +4384,8 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #f97316, #ea580c);
   color: #ffffff;
-  font-size: 9.5px;
-  font-weight: 900;
+  font-size: 12px;
+  font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.3;
   box-shadow: 0 3px 8px rgba(249, 115, 22, 0.45);
@@ -4639,7 +4639,7 @@
   border-radius: 999px;
   background: #eef4ff;
   color: #2f6bff;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
@@ -4651,7 +4651,7 @@
 }
 
 .ns9-uprof-major-txt {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -4683,7 +4683,7 @@
   color: inherit;
   font-family: inherit;
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -4730,7 +4730,7 @@
 
 .ns9-uprof-item.is-logout {
   color: #2f6bff;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 /* ============================================================
@@ -4946,7 +4946,7 @@
 }
 
 .ns9-vex-flabel {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--mut);
   letter-spacing: 0.04em;
@@ -5167,14 +5167,14 @@
   border-radius: 999px;
   background: #2563eb;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
 .ns9-vex-tier-pill {
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   border: 1px solid rgba(255, 255, 255, 0.5);
 }
@@ -5199,7 +5199,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #ef4444, #ea580c);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -5223,7 +5223,7 @@
   background: #ffffff;
   color: #047857;
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.02em;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
@@ -5236,7 +5236,7 @@
 }
 
 .ns9-vex-team-line {
-  font-size: 9.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.9);
 }
 
@@ -5263,13 +5263,13 @@
 }
 
 .ns9-vex-exam-code {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--mut);
 }
 
 .ns9-vex-badge-tag {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
@@ -5291,7 +5291,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.14);
   color: #10b981;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -5356,7 +5356,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #4f46e5;
   font-weight: 600;
 }
@@ -5466,7 +5466,7 @@
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.75);
   color: #fbbf24;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   backdrop-filter: blur(4px);
   border: 1px solid rgba(251, 191, 36, 0.3);
@@ -5645,7 +5645,7 @@
   background: transparent;
   color: var(--mut);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -5748,7 +5748,7 @@
 
 .ns9-sub-plan-name-row strong {
   font-size: 24px;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--ink);
 }
 
@@ -5757,7 +5757,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.15);
   color: #10b981;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -5861,7 +5861,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.16);
   color: #10b981;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -5874,7 +5874,7 @@
 
 .ns9-hearts-num strong {
   font-size: 32px;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--ink);
 }
 
@@ -6271,7 +6271,7 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-pedagogy-count-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -6305,7 +6305,7 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-concept-tag {
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 6px;
@@ -6342,7 +6342,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 999px;
   background: linear-gradient(135deg, #2563eb, #4f46e5);
   color: #ffffff;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
   flex-shrink: 0;
@@ -6373,7 +6373,7 @@ body[data-virtual-exam-active='1'] #main,
   background: rgba(245, 158, 11, 0.08);
   padding: 6px 10px;
   border-radius: 8px;
-  border-left: 3px solid #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   display: flex;
   align-items: center;
   gap: 6px;
@@ -6417,7 +6417,7 @@ body[data-virtual-exam-active='1'] #main,
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   padding: 4px 10px;
   border-radius: 8px;
@@ -6479,7 +6479,7 @@ body[data-virtual-exam-active='1'] #main,
 
 .ns9-symbol-unit {
   color: var(--mut, #94a3b8);
-  font-size: 11.5px;
+  font-size: 12.5px;
   margin-left: auto;
 }
 
@@ -6490,7 +6490,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 8px;
   font-size: 12px;
   color: var(--ink-soft, rgba(255, 255, 255, 0.85));
-  border-left: 3px solid #3b82f6;
+  border: 1px solid color-mix(in srgb, #3b82f6 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   line-height: 1.5;
 }
 
@@ -6501,7 +6501,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 8px;
   font-size: 12px;
   color: var(--ink-soft, rgba(255, 255, 255, 0.85));
-  border-left: 3px solid #10b981;
+  border: 1px solid color-mix(in srgb, #10b981 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   line-height: 1.5;
 }
 
@@ -6532,7 +6532,7 @@ body[data-virtual-exam-active='1'] #main,
 .ns9-trap-tag {
   background: rgba(239, 68, 68, 0.16);
   color: #ef4444;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 6px;
@@ -6552,7 +6552,7 @@ body[data-virtual-exam-active='1'] #main,
   background: rgba(52, 211, 153, 0.08);
   padding: 8px 12px;
   border-radius: 8px;
-  border-left: 3px solid #10b981;
+  border: 1px solid color-mix(in srgb, #10b981 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   line-height: 1.5;
 }
 
@@ -6659,16 +6659,16 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-pipe-label {
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: #2563eb;
 }
 
 .ns9-pipe-subhint {
-  font-size: 10.5px;
-  font-weight: 550;
+  font-size: 12.5px;
+  font-weight: 500;
   color: #64748b;
 }
 
@@ -6713,7 +6713,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 50%;
   background: #2563eb;
   color: #ffffff;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -6728,8 +6728,8 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-pipe-txt {
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--rm-text, #334155);
   line-height: 1.15;
   white-space: nowrap;
@@ -6758,15 +6758,15 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-ch-lessons-title {
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--rm-text, #0f172a);
 }
 
 .ns9-ch-lessons-toggle {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #2563eb;
-  font-weight: 650;
+  font-weight: 600;
   background: none;
   border: none;
   cursor: pointer;
@@ -6815,8 +6815,8 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-les-idx {
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   color: #2563eb;
   background: rgba(37, 99, 235, 0.1);
   padding: 2px 6px;
@@ -6828,7 +6828,7 @@ body[data-virtual-exam-active='1'] #main,
 
 .ns9-les-title {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--rm-text, #1e293b);
   flex: 1;
   line-height: 1.35;
@@ -6846,15 +6846,15 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-les-meta {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #64748b;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .ns9-les-tag {
-  font-size: 10px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
   background: #fef3c7;
@@ -6967,7 +6967,7 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .ns9-subtab-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -7061,7 +7061,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 999px;
   background: #0f172a;
   color: #f8fafc;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -7170,7 +7170,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 7px;
   background: var(--st-accent, #2563eb);
   color: #ffffff;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -7178,7 +7178,7 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .tid-st-status {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -7221,8 +7221,8 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .tid-st-score-band small {
-  font-size: 0.74rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: #64748b;
   white-space: nowrap;
 }
@@ -7230,7 +7230,7 @@ body[data-virtual-exam-active='1'] #main,
 .tid-st-title {
   margin: 0 0 6px;
   font-size: 0.94rem;
-  font-weight: 750;
+  font-weight: 700;
   color: #0f172a;
   line-height: 1.35;
 }
@@ -7256,7 +7256,7 @@ body[data-virtual-exam-active='1'] #main,
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: #64748b;
   margin-bottom: 10px;
@@ -7286,7 +7286,7 @@ body[data-virtual-exam-active='1'] #main,
   align-items: center;
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -7318,7 +7318,7 @@ body[data-virtual-exam-active='1'] #main,
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #ffffff;
   letter-spacing: 0.03em;
@@ -7376,15 +7376,15 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .tid-tb-ratio {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #64748b;
   letter-spacing: 0.03em;
 }
 
 .tid-tb-status {
-  font-size: 0.71rem;
-  font-weight: 750;
+  font-size: 0.8125rem;
+  font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
   white-space: nowrap;
@@ -7409,7 +7409,7 @@ body[data-virtual-exam-active='1'] #main,
 .tid-task-box h4 {
   margin: 0 0 6px;
   font-size: 0.96rem;
-  font-weight: 750;
+  font-weight: 700;
   color: #0f172a;
 }
 
@@ -7476,7 +7476,7 @@ body[data-virtual-exam-active='1'] #main,
   background: transparent;
   color: #475569;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -7520,7 +7520,7 @@ body[data-virtual-exam-active='1'] #main,
   top: 6px;
   right: 14px;
   font-size: 3.4rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   color: var(--mc-accent, #2563eb);
   opacity: 0.12;
@@ -7537,7 +7537,7 @@ body[data-virtual-exam-active='1'] #main,
   border-radius: 6px;
   background: var(--mc-accent, #2563eb);
   color: #ffffff;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 800;
   margin-bottom: 5px;
 }
@@ -7600,7 +7600,7 @@ body[data-virtual-exam-active='1'] #main,
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -7632,8 +7632,8 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .tid-sk-tag {
-  font-size: 0.67rem;
-  font-weight: 750;
+  font-size: 0.78rem;
+  font-weight: 700;
   padding: 2px 6px;
   border-radius: 999px;
   flex-shrink: 0;
@@ -7702,7 +7702,7 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .tid-srs-stage {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 6px;
@@ -7711,7 +7711,7 @@ body[data-virtual-exam-active='1'] #main,
 }
 
 .tid-srs-count {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--srs-accent, #2563eb);
 }
@@ -7790,7 +7790,7 @@ body[data-virtual-exam-active='1'] #main,
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.26);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 
@@ -7798,7 +7798,7 @@ body[data-virtual-exam-active='1'] #main,
   padding: 4px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.2);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -7867,7 +7867,7 @@ body[data-virtual-exam-active='1'] #main,
 
 .tid-sm-col-tag {
   display: inline-block;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   margin-bottom: 8px;
   letter-spacing: 0.04em;
@@ -7921,7 +7921,7 @@ body[data-virtual-exam-active='1'] #main,
   background: rgba(37, 99, 235, 0.07);
   color: #1d4ed8;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 

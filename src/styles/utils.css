@@ -1314,16 +1314,28 @@ body > .vt:not(.t-shell) {
 .vt-health .warn i { background: var(--vt-amber); }
 .vt-health .off i { background: color-mix(in srgb, var(--mut) 60%, transparent); }
 
-.vt-cams { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(var(--cam-min, 200px), 1fr)); }
-.vt-cams.size-s { --cam-min: 150px; }
-.vt-cams.size-m { --cam-min: 205px; }
-.vt-cams.size-l { --cam-min: 300px; }
+.vt-cams { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(var(--cam-min, 240px), 1fr)); }
+.vt-cams.size-s { --cam-min: 175px; }
+.vt-cams.size-m { --cam-min: 240px; }
+.vt-cams.size-l { --cam-min: 330px; }
 
-.vt-cam { position: relative; border-radius: 22px; background: var(--panel); box-shadow: var(--vt-shadow); overflow: hidden; transition: transform .2s var(--vt-ease), box-shadow .2s; }
-.vt-cam:hover { transform: translateY(-2px); }
+.vt-cam {
+  position: relative;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, .08);
+  overflow: hidden;
+  transition: transform .22s var(--vt-ease), box-shadow .22s var(--vt-ease), border-color .22s;
+}
+.vt-cam:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 28px -8px rgba(37, 99, 235, .18);
+  border-color: color-mix(in srgb, var(--acc) 38%, transparent);
+}
 .vt-cam-open { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
-.vt-cam-thumb { position: relative; aspect-ratio: 4 / 3; background: color-mix(in srgb, var(--ink) 88%, var(--acc)); overflow: hidden; }
-.vt-cam-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; animation: vt-fade .5s ease-out; }
+.vt-cam-thumb { position: relative; aspect-ratio: 16 / 10; background: #0f172a; overflow: hidden; }
+.vt-cam-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vt-cam-none { width: 100%; height: 100%; display: grid; place-content: center; justify-items: center; gap: .4rem; color: rgba(255,255,255,.55); }
 .vt-cam-none.big { min-height: 320px; }
 .vt-cam-none p { font: 600 .85rem var(--sans); }
@@ -1828,7 +1840,7 @@ body > .vt:not(.t-shell) {
 .fl-note {
   margin: 0;
   padding: .6rem .85rem;
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   font: 400 .85rem/1.5 var(--sans);
   color: var(--ink);
@@ -2740,7 +2752,7 @@ body > .vt:not(.t-shell) {
   border: 1px solid var(--nb-glass-border);
   border-radius: 18px;
   box-shadow: var(--nb-inset), var(--nb-shadow-1);
-  border-left: 3px solid var(--nb-diff, var(--acc));
+  border-color: color-mix(in srgb, var(--nb-diff, var(--acc)) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   transition: all .25s cubic-bezier(.32, .72, 0, 1);
   overflow: hidden;
 }

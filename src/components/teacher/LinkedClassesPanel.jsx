@@ -34,6 +34,7 @@ import {
   exportStyledWorkbook,
 } from '../../lib/excelExport.js';
 import '../../styles/subject-teachers.css';
+import '../../styles/homeroom-workspace.css';
 
 const fmtDate = (ms) => {
   if (!ms) return '—';
@@ -78,6 +79,10 @@ export default function LinkedClassesPanel({
   onSay,
   onFocusKeyInput,
   onLinkedChange,
+  onCreateSubjectClass,
+  onOpenSelfClass,
+  selfSubjectClasses = [],
+  allExams = [],
   reloadToken = 0,
   initialItems = null,
 }) {
@@ -86,6 +91,7 @@ export default function LinkedClassesPanel({
   const [err, setErr] = useState('');
   const [search, setSearch] = useState('');
   const [subjectFilter, setSubjectFilter] = useState('all');
+  const [gradeFilter, setGradeFilter] = useState('all');
   const [openClass, setOpenClass] = useState('');
   const [detail, setDetail] = useState({}); // classId → { loading, subs, sessions }
   const [resultsOf, setResultsOf] = useState(''); // examId đang xem kết quả
@@ -406,12 +412,37 @@ export default function LinkedClassesPanel({
     }
   };
 
+  const combinedItems = useMemo(() => {
+    const linkedIds = new Set(items.map((it) => it.classId));
+    const selfItems = (selfSubjectClasses || [])
+      .filter((c) => c && !linkedIds.has(c.id))
+      .map((c) => ({
+        id: `self_${c.id}`,
+        classId: c.id,
+        className: c.name,
+        subject: c.subject || 'Chuyên môn',
+        linkedAtMs: toMs(c.createdAt),
+        isSelfCreated: true,
+        cls: c,
+        mine: (allExams || []).filter((e) => e.classId === c.id),
+      }));
+    return [...items, ...selfItems];
+  }, [items, selfSubjectClasses, allExams]);
+
+  const inferItemGrade = (it) => {
+    const raw = it.cls?.grade ?? it.grade;
+    if (raw) return String(raw);
+    const m = String(it.cls?.name || it.className || '').trim().match(/^(\d{1,2})\b/);
+    return m ? m[1] : '';
+  };
+
   const summary = useMemo(() => {
     let totalStudents = 0;
     let totalExams = 0;
     let openExams = 0;
     const subjects = new Set();
-    items.forEach((it) => {
+    const grades = new Set();
+    combinedItems.forEach((it) => {
       totalStudents += studentCountOf(it.cls);
       const mine = it.mine || [];
       totalExams += mine.length;
@@ -419,25 +450,44 @@ export default function LinkedClassesPanel({
         if (examStatus(ex).code === 'open') openExams += 1;
       });
       if (it.subject) subjects.add(it.subject);
+      const g = inferItemGrade(it);
+      if (g) grades.add(g);
     });
     return {
-      classCount: items.length,
+      classCount: combinedItems.length,
       totalStudents,
       totalExams,
       openExams,
       subjects: [...subjects].sort((a, b) => a.localeCompare(b, 'vi')),
+      grades: [...grades].sort((a, b) => Number(b) - Number(a)),
     };
-  }, [items]);
+  }, [combinedItems]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return items.filter((it) => {
+    return combinedItems.filter((it) => {
       if (subjectFilter !== 'all' && it.subject !== subjectFilter) return false;
+      if (gradeFilter !== 'all' && inferItemGrade(it) !== gradeFilter) return false;
       if (!q) return true;
-      const hay = `${it.cls?.name || it.className || ''} ${it.cls?.key || ''} ${it.cls?.teacherName || ''} ${it.subject || ''}`.toLowerCase();
+      const hay = `${it.cls?.name || it.className || ''} ${it.cls?.key || ''} ${it.cls?.teacherName || ''} ${it.subject || ''} ${inferItemGrade(it)}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [items, search, subjectFilter]);
+  }, [combinedItems, search, subjectFilter, gradeFilter]);
+
+  const gradeGroups = useMemo(() => {
+    const map = new Map();
+    filteredItems.forEach((it) => {
+      const g = inferItemGrade(it) || 'Khác';
+      if (!map.has(g)) map.set(g, []);
+      map.get(g).push(it);
+    });
+    return [...map.entries()].sort((a, b) => {
+      const na = Number(a[0]);
+      const nb = Number(b[0]);
+      if (Number.isFinite(na) && Number.isFinite(nb)) return nb - na;
+      return String(a[0]).localeCompare(String(b[0]), 'vi');
+    });
+  }, [filteredItems]);
 
   /* ---------- trạng thái tải / lỗi ---------- */
   if (loading) {
@@ -459,15 +509,15 @@ export default function LinkedClassesPanel({
     );
   }
 
-  if (!items.length) {
+  if (!combinedItems.length) {
     return (
       <section className="gvbm-onboarding" aria-label="Hướng dẫn nhận lớp dạy bộ môn">
         <div className="gvbm-onboarding-head">
           <span className="gvbm-pill-tag">Không gian Giáo viên Bộ môn</span>
-          <h3>Chưa có lớp dạy bộ môn nào được liên kết</h3>
+          <h3>Chưa có lớp dạy bộ môn nào</h3>
           <p>
-            Nhận lớp bằng key phân công từ Giáo viên Chủ nhiệm để soạn đề AI gắn thẳng vào lớp,
-            mở phòng thi giám sát và xuất bảng điểm chuẩn Thông tư 22.
+            1 GV chuyên môn có thể dạy nhiều lớp, nhiều khối khác nhau: nhận lớp bằng key từ GV Chủ nhiệm
+            hoặc tự tạo lớp dạy bộ môn riêng để soạn đề theo khối, mở phòng thi và xuất bảng điểm chuẩn Thông tư 22.
           </p>
         </div>
 
@@ -489,17 +539,24 @@ export default function LinkedClassesPanel({
           <li>
             <span className="gvbm-step-num" aria-hidden="true">3</span>
             <div>
-              <b>Giao đề, Giám sát &amp; Xuất Excel một chạm</b>
-              <small>Đề bạn giao tự đồng bộ để GVCN xem tiến độ chung nhưng vẫn giữ quyền chỉnh sửa độc lập của bạn.</small>
+              <b>Giao đề đa lớp theo Khối &amp; Xuất Excel TT22</b>
+              <small>Đề bạn giao tự đồng bộ để GVCN tổng hợp học lực đa môn nhưng vẫn giữ quyền giảng dạy độc lập của bạn.</small>
             </div>
           </li>
         </ol>
 
-        {onFocusKeyInput && (
-          <div className="gvbm-onboarding-foot">
-            <button type="button" className="vt-btn sm primary" onClick={onFocusKeyInput}>
-              Nhập key nhận lớp ngay →
-            </button>
+        {(onFocusKeyInput || onCreateSubjectClass) && (
+          <div className="gvbm-onboarding-foot" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {onFocusKeyInput && (
+              <button type="button" className="vt-btn sm primary" onClick={onFocusKeyInput}>
+                Nhập key nhận lớp ngay →
+              </button>
+            )}
+            {onCreateSubjectClass && (
+              <button type="button" className="vt-btn sm" onClick={onCreateSubjectClass}>
+                + Tự tạo lớp Dạy bộ môn
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -532,38 +589,61 @@ export default function LinkedClassesPanel({
         </div>
       </div>
 
-      {/* Bộ lọc & tìm kiếm thông minh */}
-      <div className="gvbm-filterbar">
-        <input
-          type="search"
-          className="gvbm-search-input"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm theo tên lớp, môn học, GVCN hoặc mã lớp…"
-          aria-label="Tìm lớp dạy bộ môn"
-        />
-        {summary.subjects.length > 1 && (
-          <div className="gvbm-subject-pills" role="group" aria-label="Lọc theo phân môn">
-            <button
-              type="button"
-              className={`gvbm-chip${subjectFilter === 'all' ? ' is-on' : ''}`}
-              onClick={() => setSubjectFilter('all')}
-            >
-              Tất cả ({items.length})
-            </button>
-            {summary.subjects.map((sub) => (
+      {/* Bộ lọc & tìm kiếm (chỉ hiện khi có từ 2 lớp trở lên hoặc đang lọc) */}
+      {(combinedItems.length > 1 || Boolean(search.trim()) || summary.grades.length > 1 || summary.subjects.length > 1) && (
+        <div className="gvbm-filterbar">
+          <input
+            type="search"
+            className="gvbm-search-input"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm theo tên lớp, môn học, GVCN hoặc mã lớp…"
+            aria-label="Tìm lớp dạy bộ môn"
+          />
+          {summary.grades.length > 1 && (
+            <div className="gvbm-subject-pills" role="group" aria-label="Lọc theo khối">
               <button
-                key={sub}
                 type="button"
-                className={`gvbm-chip${subjectFilter === sub ? ' is-on' : ''}`}
-                onClick={() => setSubjectFilter(sub)}
+                className={`gvbm-chip${gradeFilter === 'all' ? ' is-on' : ''}`}
+                onClick={() => setGradeFilter('all')}
               >
-                {sub}
+                Mọi khối ({combinedItems.length})
               </button>
-            ))}
-          </div>
-        )}
-      </div>
+              {summary.grades.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  className={`gvbm-chip${gradeFilter === g ? ' is-on' : ''}`}
+                  onClick={() => setGradeFilter(g)}
+                >
+                  Khối {g}
+                </button>
+              ))}
+            </div>
+          )}
+          {summary.subjects.length > 1 && (
+            <div className="gvbm-subject-pills" role="group" aria-label="Lọc theo phân môn">
+              <button
+                type="button"
+                className={`gvbm-chip${subjectFilter === 'all' ? ' is-on' : ''}`}
+                onClick={() => setSubjectFilter('all')}
+              >
+                Tất cả ({combinedItems.length})
+              </button>
+              {summary.subjects.map((sub) => (
+                <button
+                  key={sub}
+                  type="button"
+                  className={`gvbm-chip${subjectFilter === sub ? ' is-on' : ''}`}
+                  onClick={() => setSubjectFilter(sub)}
+                >
+                  {sub}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {filteredItems.length === 0 ? (
         <div className="gvbm-state-card">
@@ -572,91 +652,114 @@ export default function LinkedClassesPanel({
             type="button"
             className="vt-btn sm"
             style={{ marginTop: '0.5rem' }}
-            onClick={() => { setSearch(''); setSubjectFilter('all'); }}
+            onClick={() => { setSearch(''); setSubjectFilter('all'); setGradeFilter('all'); }}
           >
             Xóa bộ lọc
           </button>
         </div>
       ) : (
-        <div className="gvbm-card-list">
-          {filteredItems.map((item) => {
-            const d = detail[item.classId];
-            const isOpen = openClass === item.classId;
-            const clsName = item.cls?.name || item.className || item.classId;
-            const studentCount = studentCountOf(item.cls);
-            const mine = item.mine || [];
-            const badge = classBadgeOf(clsName);
-            const liveCount = Object.values(d?.sessions || {}).filter((s) => s?.status === 'live').length;
+        <div className="gvbm-grade-groups">
+          {gradeGroups.map(([gKey, groupItems]) => (
+            <div key={gKey} className="gvbm-grade-section">
+              {gradeGroups.length > 1 && (
+                <div className="gvbm-grade-head">
+                  <h4 className="gvbm-grade-title">
+                    {gKey === 'Khác' ? 'Lớp chưa gắn khối' : `Khối ${gKey}`}
+                    <span className="gvbm-subject-tag">{groupItems.length} lớp</span>
+                  </h4>
+                </div>
+              )}
+              <div className="gvbm-card-list">
+                {groupItems.map((item) => {
+                  const d = detail[item.classId];
+                  const isOpen = openClass === item.classId;
+                  const clsName = item.cls?.name || item.className || item.classId;
+                  const studentCount = studentCountOf(item.cls);
+                  const mine = item.mine || [];
+                  const badge = classBadgeOf(clsName);
+                  const liveCount = Object.values(d?.sessions || {}).filter((s) => s?.status === 'live').length;
 
-            return (
-              <article key={item.classId} className={`gvbm-class-card${isOpen ? ' is-expanded' : ''}`}>
-                <header className="gvbm-class-head">
-                  <div className="gvbm-class-identity">
-                    <span className={`gvbm-avatar${badge.length >= 3 ? ' is-long' : ''}`} aria-hidden="true">
-                      {badge}
-                    </span>
-                    <div className="gvbm-class-title">
-                      <div className="gvbm-title-row">
-                        <h4>{clsName}</h4>
-                        <span className="gvbm-subject-tag">{item.subject || 'Chưa rõ môn'}</span>
-                        {item.cls?.key && <code className="gvbm-class-code">{item.cls.key}</code>}
-                        {liveCount > 0 && <span className="gvbm-live-tag">LIVE</span>}
-                      </div>
-                      <p className="gvbm-meta-line">
-                        <span>GVCN: <b>{item.cls?.teacherName || '—'}</b></span>
-                        <span>·</span>
-                        <span><b>{studentCount}</b> học sinh</span>
-                        <span>·</span>
-                        <span><b>{mine.length}</b> đề đã giao</span>
-                        <span>·</span>
-                        <span>Nhận lớp {fmtDate(toMs(item.linkedAt) || item.linkedAtMs)}</span>
-                      </p>
-                    </div>
-                  </div>
+                  return (
+                    <article key={item.classId} className={`gvbm-class-card${isOpen ? ' is-expanded' : ''}`}>
+                      <header className="gvbm-class-head">
+                        <div className="gvbm-class-identity">
+                          <span className={`gvbm-avatar${badge.length >= 3 ? ' is-long' : ''}`} aria-hidden="true">
+                            {badge}
+                          </span>
+                          <div className="gvbm-class-title">
+                            <div className="gvbm-title-row">
+                              <h4>{clsName}</h4>
+                              <span className="gvbm-subject-tag">{item.subject || 'Chưa rõ môn'}</span>
+                              {item.cls?.grade && <span className="gvbm-subject-tag">Khối {item.cls.grade}</span>}
+                              {item.cls?.key && <code className="gvbm-class-code">{item.cls.key}</code>}
+                              {liveCount > 0 && <span className="gvbm-live-tag">LIVE</span>}
+                            </div>
+                            <p className="gvbm-meta-line">
+                              <span>{item.isSelfCreated ? 'Nhóm bộ môn tự tạo' : <>GVCN: <b>{item.cls?.teacherName || '—'}</b></>}</span>
+                              <span>·</span>
+                              <span><b>{studentCount}</b> học sinh</span>
+                              <span>·</span>
+                              <span><b>{mine.length}</b> đề đã giao</span>
+                              <span>·</span>
+                              <span>{item.isSelfCreated ? 'Tạo' : 'Nhận lớp'} {fmtDate(toMs(item.linkedAt) || item.linkedAtMs)}</span>
+                            </p>
+                          </div>
+                        </div>
 
-                  <div className="gvbm-card-actions">
-                    <button
-                      type="button"
-                      className="vt-btn sm primary"
-                      onClick={() => onAssign?.({
-                        id: item.classId,
-                        name: clsName,
-                        teacherId: item.cls?.teacherId || '',
-                        teacherName: item.cls?.teacherName || '',
-                        subject: item.subject || '',
-                        members: item.cls?.members || [],
-                      })}
-                    >
-                      + Giao đề
-                    </button>
-                    <button
-                      type="button"
-                      className={`vt-btn sm${isOpen ? ' active' : ''}`}
-                      onClick={() => openClassDetail(item)}
-                    >
-                      {isOpen ? 'Thu gọn' : `Đề đã giao (${mine.length})`}
-                    </button>
-                    <button
-                      type="button"
-                      className="vt-btn sm"
-                      disabled={exportingClassId === item.classId}
-                      onClick={() => exportLinkedClassXlsx(item)}
-                      title="Xuất bảng điểm GVBM (.xlsx) có hệ số Thông tư 22"
-                    >
-                      {exportingClassId === item.classId ? 'Đang xuất…' : 'Xuất Excel'}
-                    </button>
-                    <button
-                      type="button"
-                      className="vt-btn sm danger"
-                      onClick={() => setConfirmUnlinkItem(item)}
-                      title="Gỡ liên kết khỏi lớp này"
-                    >
-                      Gỡ liên kết
-                    </button>
-                  </div>
-                </header>
+                        <div className="gvbm-card-actions">
+                          <button
+                            type="button"
+                            className="vt-btn sm primary"
+                            onClick={() => onAssign?.({
+                              id: item.classId,
+                              name: clsName,
+                              grade: item.cls?.grade || '',
+                              teacherId: item.cls?.teacherId || '',
+                              teacherName: item.cls?.teacherName || '',
+                              subject: item.subject || '',
+                              members: item.cls?.members || [],
+                            })}
+                          >
+                            + Giao đề
+                          </button>
+                          <button
+                            type="button"
+                            className={`vt-btn sm${isOpen ? ' active' : ''}`}
+                            onClick={() => openClassDetail(item)}
+                          >
+                            {isOpen ? 'Thu gọn' : `Đề đã giao (${mine.length})`}
+                          </button>
+                          <button
+                            type="button"
+                            className="vt-btn sm"
+                            disabled={exportingClassId === item.classId}
+                            onClick={() => exportLinkedClassXlsx(item)}
+                            title="Xuất bảng điểm GVBM (.xlsx) có hệ số Thông tư 22"
+                          >
+                            {exportingClassId === item.classId ? 'Đang xuất…' : 'Xuất Excel'}
+                          </button>
+                          {item.isSelfCreated && onOpenSelfClass ? (
+                            <button
+                              type="button"
+                              className="vt-btn sm"
+                              onClick={() => onOpenSelfClass(item.cls)}
+                            >
+                              Quản lý lớp
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="vt-btn sm danger"
+                              onClick={() => setConfirmUnlinkItem(item)}
+                              title="Gỡ liên kết khỏi lớp này"
+                            >
+                              Gỡ liên kết
+                            </button>
+                          )}
+                        </div>
+                      </header>
 
-                {item.classError && <p className="st-error" style={{ marginTop: '0.6rem' }}>{item.classError}</p>}
+                      {item.classError && <p className="st-error" style={{ marginTop: '0.6rem' }}>{item.classError}</p>}
 
                 {isOpen && (
                   <div className="gvbm-class-drawer">
@@ -854,6 +957,9 @@ export default function LinkedClassesPanel({
               </article>
             );
           })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

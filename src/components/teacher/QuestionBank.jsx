@@ -25,6 +25,9 @@ import {
   getWordImportTrialRemaining,
   getManualEntryTrialRemaining,
   incrementManualEntryTrialUsed,
+  getAiBankToolTrialRemaining,
+  incrementAiBankToolTrialUsed,
+  getAiExamTrialRemaining,
 } from '../../lib/entitlements.js';
 import TeacherVipLock from './TeacherVipLock.jsx';
 import MathText, { MathTextConfigContext } from '../MathText.jsx';
@@ -504,6 +507,8 @@ export default function QuestionBank({
   }, []);
   const wordTrialLeft = getWordImportTrialRemaining(user?.uid, vipUnlocked);
   const manualTrialLeft = getManualEntryTrialRemaining(user?.uid, vipUnlocked);
+  const aiBankTrialLeft = getAiBankToolTrialRemaining(user?.uid, vipUnlocked);
+  const aiExamTrialLeft = getAiExamTrialRemaining(user?.uid, vipUnlocked);
   void trialTick;
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1528,8 +1533,8 @@ export default function QuestionBank({
   const stripOptPrefix = (s) => String(s || '').trim().replace(/^[A-Da-d][.):\s]+/, '').trim();
 
   const callBankAI = async ({ prompt, system, cost = CREDIT_TARIFF.TUTOR_CONTEXT, actionType = 'ai_text', reason = 'AI Ngân hàng câu hỏi', validate = null }) => {
-    if (!vipUnlocked) {
-      const msg = `Công cụ AI trong Ngân hàng câu hỏi dành riêng cho Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`;
+    if (!vipUnlocked && getAiBankToolTrialRemaining(user?.uid, false) <= 0) {
+      const msg = `Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxAiBankTools}/${FREE_TEACHER_LIMITS.maxAiBankTools} lượt dùng thử AI Ngân hàng câu hỏi. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để sử dụng không giới hạn.`;
       onRequestUpgrade?.(msg);
       throw new Error(msg);
     }
@@ -1545,7 +1550,9 @@ export default function QuestionBank({
         if (!txt) {
           throw new Error('AI chưa trả về nội dung (ELEC Credit đã được hoàn trả).');
         }
-        return typeof validate === 'function' ? validate(txt) : txt;
+        const out = typeof validate === 'function' ? validate(txt) : txt;
+        if (!vipUnlocked) incrementAiBankToolTrialUsed(user?.uid, 1);
+        return out;
       }
     );
   };
@@ -2341,8 +2348,8 @@ Trả về DUY NHẤT JSON:
 
   /* Mở trình tạo câu hỏi AI khi bấm "Sinh đề bằng AI" */
   const handleTriggerAiStudio = () => {
-    if (!vipUnlocked) {
-      promptVipBank(`AI sinh câu hỏi theo ma trận thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`);
+    if (!vipUnlocked && aiExamTrialLeft <= 0) {
+      promptVipBank(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxAiExamTrials}/${FREE_TEACHER_LIMITS.maxAiExamTrials} lượt dùng thử AI tạo đề. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để sinh câu hỏi không giới hạn.`);
       return;
     }
     if (typeof onOpenAiStudio === 'function') {
@@ -2427,13 +2434,13 @@ Trả về DUY NHẤT JSON:
                   onClick={() => {
                     setShowImportMenu(false);
                     if (!vipUnlocked && wordTrialLeft <= 0) {
-                      promptVipBank(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxWordImports}/10 lượt nhập file Word miễn phí. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để nhập không giới hạn.`);
+                      promptVipBank(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxWordImports}/${FREE_TEACHER_LIMITS.maxWordImports} lượt nhập file Word miễn phí. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để nhập không giới hạn.`);
                       return;
                     }
                     setShowImporter(true);
                   }}
                 >
-                  <IcoFileText size={15} /> Word / PDF / Moodle / Excel {!vipUnlocked ? `(${wordTrialLeft}/10)` : ''}
+                  <IcoFileText size={15} /> Word / PDF / Moodle / Excel {!vipUnlocked ? `(${wordTrialLeft}/${FREE_TEACHER_LIMITS.maxWordImports})` : ''}
                 </button>
                 <button
                   type="button"
@@ -2488,7 +2495,7 @@ Trả về DUY NHẤT JSON:
             className="vt-btn sm"
             onClick={handleTriggerAiStudio}
           >
-            <IcoSparkles size={15} /> Sinh bằng AI {!vipUnlocked ? '(VIP)' : ''}
+            <IcoSparkles size={15} /> Sinh bằng AI {!vipUnlocked ? (aiExamTrialLeft > 0 ? `(Thử ${aiExamTrialLeft}/${FREE_TEACHER_LIMITS.maxAiExamTrials})` : '(VIP)') : ''}
           </button>
 
           <button
@@ -2517,7 +2524,7 @@ Trả về DUY NHẤT JSON:
               if (bankLimitReached || (!vipUnlocked && manualTrialLeft <= 0)) {
                 promptVipBank(
                   manualTrialLeft <= 0
-                    ? `Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxManualEntries}/30 lượt nhập thủ công miễn phí. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để thêm không giới hạn.`
+                    ? `Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxManualEntries}/${FREE_TEACHER_LIMITS.maxManualEntries} lượt nhập thủ công miễn phí. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để thêm không giới hạn.`
                     : `Ngân hàng miễn phí hỗ trợ tối đa ${FREE_TEACHER_LIMITS.maxBankQuestions} câu hỏi. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để lưu không giới hạn.`
                 );
                 return;
@@ -2539,7 +2546,7 @@ Trả về DUY NHẤT JSON:
               <strong style={{ fontSize: '0.94rem' }}>
                 Rút Đề Thi Tự Động Theo Ma Trận (từ {filtered.length} câu đang lọc)
               </strong>
-              <div style={{ fontSize: '0.78rem', color: 'var(--mut)', marginTop: 2 }}>
+              <div style={{ fontSize: '0.88rem', color: 'var(--mut)', marginTop: 2 }}>
                 Chọn số câu từng mức độ nhận thức — hệ thống rút ngẫu nhiên không trùng &amp; mở ngay khung tạo đề
               </div>
             </div>
@@ -2627,12 +2634,16 @@ Trả về DUY NHẤT JSON:
       )}
 
       {!vipUnlocked && (
+        list.length >= FREE_TEACHER_LIMITS.maxBankQuestions - 10 ||
+        wordTrialLeft <= 3 ||
+        manualTrialLeft <= 5
+      ) && (
         <div style={{ margin: '0.65rem 0' }}>
           <TeacherVipLock
             compact
             title={`Ngân hàng Miễn phí (${list.length}/${FREE_TEACHER_LIMITS.maxBankQuestions} câu lưu)`}
-            quotaText={`Word: ${wordTrialLeft}/10 · Thủ công: ${manualTrialLeft}/30`}
-            description="Gói Free được dùng thử 10 lần nhập file Word (.docx) & 30 lần nhập thủ công. Nâng cấp Giáo viên VIP để mở khóa AI, CSV/Excel & lưu không giới hạn."
+            quotaText={`Word: ${wordTrialLeft}/${FREE_TEACHER_LIMITS.maxWordImports} · Thủ công: ${manualTrialLeft}/${FREE_TEACHER_LIMITS.maxManualEntries}`}
+            description="Gói Free tặng 100 câu lưu trữ, 15 lượt nhập Word & 40 lượt nhập thủ công. Nâng cấp Giáo viên VIP để lưu và dùng AI không giới hạn."
             onUpgrade={onRequestUpgrade}
           />
         </div>
@@ -3367,7 +3378,7 @@ Trả về DUY NHẤT JSON:
                         {/* Nội dung câu hỏi */}
                         <MathTextConfigContext.Provider value={{ disableChemFormat: Boolean(q.subject || filterSubject) && !subjectUsesMath(q.subject || filterSubject) }}>
                           {q.passage && (
-                            <div style={{ fontSize: '.78rem', color: 'var(--mut)', marginBottom: '.25rem', whiteSpace: 'pre-line' }}>
+                            <div style={{ fontSize: '0.88rem', color: 'var(--mut)', marginBottom: '.25rem', whiteSpace: 'pre-line' }}>
                               {q.passage.length > 200 ? q.passage.slice(0, 200) + '…' : q.passage}
                             </div>
                           )}
@@ -3893,14 +3904,41 @@ Trả về DUY NHẤT JSON:
                 {/* TAB 3: TRỢ LÝ AI (4 TÁC VỤ) */}
                 {rightTab === 'ai' && (
                   <div className="qb-ai-pane">
-                    {!vipUnlocked && (
+                    {!vipUnlocked && aiBankTrialLeft <= 0 && (
                       <div style={{ marginBottom: 12 }}>
                         <TeacherVipLock
                           compact
-                          title="4 Công cụ AI Ngân hàng câu hỏi thuộc Giáo viên VIP"
-                          description="Nâng cấp Giáo viên VIP để sinh câu tương tự, viết lời giải từng bước, phân loại Bloom/chuyên đề và thẩm định đáp án bằng AI."
+                          title={`Đã dùng hết ${FREE_TEACHER_LIMITS.maxAiBankTools}/${FREE_TEACHER_LIMITS.maxAiBankTools} lượt dùng thử AI Ngân hàng câu hỏi`}
+                          description="Nâng cấp Giáo viên VIP để sinh câu tương tự, viết lời giải từng bước, phân loại Bloom/chuyên đề và thẩm định đáp án bằng AI không giới hạn."
                           onUpgrade={onRequestUpgrade}
                         />
+                      </div>
+                    )}
+                    {!vipUnlocked && aiBankTrialLeft > 0 && (
+                      <div
+                        role="status"
+                        style={{
+                          marginBottom: 10,
+                          padding: '0.55rem 0.8rem',
+                          borderRadius: 10,
+                          background: '#F5F5F7',
+                          border: '1px solid #E5E5EA',
+                          fontSize: '0.82rem',
+                          color: '#1d1d1f',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                        }}
+                      >
+                        <span>Dùng thử AI Ngân hàng: còn <strong>{aiBankTrialLeft}/{FREE_TEACHER_LIMITS.maxAiBankTools}</strong> lượt</span>
+                        <button
+                          type="button"
+                          onClick={() => onRequestUpgrade?.('Mở khóa Giáo viên VIP để dùng 4 công cụ AI không giới hạn.')}
+                          style={{ border: 'none', background: 'transparent', color: '#0066CC', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                        >
+                          Mở VIP →
+                        </button>
                       </div>
                     )}
                     <p className="qb-ai-intro">
@@ -3916,7 +3954,7 @@ Trả về DUY NHẤT JSON:
                       >
                         <IcoSparkles size={18} />
                         <div>
-                          <b>Sinh câu tương tự {!vipUnlocked ? '(VIP)' : `(${formatCredits(CREDIT_TARIFF.TUTOR_CONTEXT)} Credit)`}</b>
+                          <b>Sinh câu tương tự {!vipUnlocked ? (aiBankTrialLeft > 0 ? `(Thử ${aiBankTrialLeft}/${FREE_TEACHER_LIMITS.maxAiBankTools})` : '(VIP)') : `(${formatCredits(CREDIT_TARIFF.TUTOR_CONTEXT)} Credit)`}</b>
                           <small>Tạo biến thể mới cùng chuyên đề &amp; đảo phương án</small>
                         </div>
                       </button>
@@ -3929,7 +3967,7 @@ Trả về DUY NHẤT JSON:
                       >
                         <IcoFileText size={18} />
                         <div>
-                          <b>Viết lời giải chi tiết {!vipUnlocked ? '(VIP)' : `(${formatCredits(CREDIT_TARIFF.TUTOR_CONTEXT)} Credit)`}</b>
+                          <b>Viết lời giải chi tiết {!vipUnlocked ? (aiBankTrialLeft > 0 ? `(Thử ${aiBankTrialLeft}/${FREE_TEACHER_LIMITS.maxAiBankTools})` : '(VIP)') : `(${formatCredits(CREDIT_TARIFF.TUTOR_CONTEXT)} Credit)`}</b>
                           <small>Tự động phân tích từng bước cho đáp án đúng</small>
                         </div>
                       </button>
@@ -3942,7 +3980,7 @@ Trả về DUY NHẤT JSON:
                       >
                         <IcoTag size={18} />
                         <div>
-                          <b>Gợi ý độ khó &amp; chuyên đề {!vipUnlocked ? '(VIP)' : `(${formatCredits(CREDIT_TARIFF.CHAT_FAST)} Credit)`}</b>
+                          <b>Gợi ý độ khó &amp; chuyên đề {!vipUnlocked ? (aiBankTrialLeft > 0 ? `(Thử ${aiBankTrialLeft}/${FREE_TEACHER_LIMITS.maxAiBankTools})` : '(VIP)') : `(${formatCredits(CREDIT_TARIFF.CHAT_FAST)} Credit)`}</b>
                           <small>Nhận diện mức độ nhận thức &amp; chủ đề kiến thức</small>
                         </div>
                       </button>
@@ -3955,7 +3993,7 @@ Trả về DUY NHẤT JSON:
                       >
                         <IcoCheck size={18} />
                         <div>
-                          <b>Kiểm tra đáp án sai {!vipUnlocked ? '(VIP)' : `(${formatCredits(CREDIT_TARIFF.TUTOR_CONTEXT)} Credit)`}</b>
+                          <b>Kiểm tra đáp án sai {!vipUnlocked ? (aiBankTrialLeft > 0 ? `(Thử ${aiBankTrialLeft}/${FREE_TEACHER_LIMITS.maxAiBankTools})` : '(VIP)') : `(${formatCredits(CREDIT_TARIFF.TUTOR_CONTEXT)} Credit)`}</b>
                           <small>Rà soát phương án trùng, thiếu hoặc sai khoa học</small>
                         </div>
                       </button>
@@ -4037,7 +4075,7 @@ Trả về DUY NHẤT JSON:
                               • Chuyên đề đề xuất: <b>{aiResult.suggestedTopicName}</b> ({aiResult.suggestedSubject})
                             </p>
                             {aiResult.reasonText && (
-                              <p style={{ fontSize: '0.78rem', color: 'var(--mut)' }}>
+                              <p style={{ fontSize: '0.88rem', color: 'var(--mut)' }}>
                                 {aiResult.reasonText}
                               </p>
                             )}
@@ -4382,7 +4420,7 @@ Trả về DUY NHẤT JSON:
               </div>
 
               {aiGenError && (
-                <div style={{ padding: '8px 12px', borderRadius: 10, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#dc2626', fontSize: '0.82rem', fontWeight: 600 }}>
+                <div style={{ padding: '8px 12px', borderRadius: 10, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#dc2626', fontSize: '0.88rem', fontWeight: 600 }}>
                   {aiGenError}
                 </div>
               )}
@@ -4484,7 +4522,7 @@ Trả về DUY NHẤT JSON:
             return (
               <div key={q.id || idx} className="qb-pdf-q-block">
                 {q.passage && (
-                  <div style={{ margin: '0 0 6px', padding: '6px 8px', background: '#f8fafc', borderLeft: '3px solid #94a3b8', fontSize: '0.86rem', whiteSpace: 'pre-wrap' }}>
+                  <div style={{ margin: '0 0 6px', padding: '6px 8px', background: '#f8fafc', border: '1px solid color-mix(in srgb, #94a3b8 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.86rem', whiteSpace: 'pre-wrap' }}>
                     {q.instruction && <div style={{ fontStyle: 'italic', marginBottom: 3 }}>{q.instruction}</div>}
                     <MathText text={q.passage} />
                   </div>

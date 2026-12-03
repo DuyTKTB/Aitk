@@ -41,25 +41,27 @@
   --err: #ff3b30;
   --err-bg: rgba(255, 59, 48, 0.12);
 
-  /* ============ 2. TYPOGRAPHY (SF PRO HIERARCHY) ============ */
-  --sans: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
-  --fs-xs: 0.75rem;
-  --fs-sm: 0.875rem;
-  --fs-md: 1rem;
-  --fs-lg: 1.1875rem;
-  --fs-xl: 1.5rem;
-  --fs-2xl: clamp(1.8rem, 3.5vw, 2.75rem);
-  --fs-3xl: clamp(2.4rem, 5vw, 3.8rem);
+  /* ============ 2. TYPOGRAPHY (BE VIETNAM PRO — CHUẨN TIẾNG VIỆT CÂN ĐỐI) ============ */
+  --sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-xs: 0.8125rem;            /* 13px — nhãn, badge, chú thích rõ nét */
+  --fs-sm: 0.90625rem;           /* 14.5px — văn bản phụ, mô tả thẻ */
+  --fs-md: 1rem;                 /* 16px — văn bản chính chuẩn đọc */
+  --fs-lg: 1.1875rem;            /* 19px — tiêu đề phụ / đoạn nổi bật */
+  --fs-xl: 1.4375rem;            /* 23px — tiêu đề khối */
+  --fs-2xl: clamp(1.6rem, 2.8vw, 2.25rem);   /* 25.6px – 36px */
+  --fs-3xl: clamp(2rem, 3.8vw, 3rem);        /* 32px – 48px */
 
   --fw-reg: 400;
   --fw-med: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
 
-  --lh-tight: 1.12;
-  --lh-body: 1.52;
-  --letter-spacing-tight: -0.025em;
-  --letter-spacing-headline: -0.035em;
+  --lh-tight: 1.24;              /* Thoáng đủ cho dấu tiếng Việt ghép (Ệ, Ổ, Ự) */
+  --lh-heading: 1.28;
+  --lh-body: 1.6;
+  --letter-spacing-tight: -0.015em;
+  --letter-spacing-headline: -0.02em;
 
   /* ============ 3. SPACING & SQUIRCLE RADII ============ */
   --s-1: 0.25rem;

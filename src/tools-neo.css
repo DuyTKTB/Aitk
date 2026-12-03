@@ -532,7 +532,7 @@
 .tools-page .fl-unit { text-align: right; font: 500 .78rem var(--mono); color: var(--mut); }
 .tools-page .fl-example-problem { margin: 0; font: 500 .9rem/1.5 var(--sans); color: var(--ink); }
 .tools-page .fl-example-steps { margin: .4rem 0 0; padding-left: 1.4rem; font: 400 .86rem/1.6 var(--sans); color: var(--ink); }
-.tools-page .fl-note { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--acc); background: var(--soft); font: 400 .85rem/1.5 var(--sans); color: var(--ink); border-radius: 0 8px 8px 0; }
+.tools-page .fl-note { margin: 0; padding: .7rem .9rem; border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); background: var(--soft); font: 400 .85rem/1.5 var(--sans); color: var(--ink); border-radius: 0 8px 8px 0; }
 .tools-page .fl-actions { display: flex; gap: .4rem; flex-wrap: wrap; padding-top: .3rem; }
 .tools-page .fl-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .9rem; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--bg); color: var(--ink); font: 600 .78rem var(--sans); cursor: pointer; transition: all .15s; font-family: inherit; }
 .tools-page .fl-btn:hover { background: var(--ink); color: var(--bg); transform: translateY(-1px); }

@@ -13,7 +13,7 @@
   overflow: hidden;
   background: linear-gradient(180deg, #f6f9ff 0%, #eef4ff 100%);
   color: #0a1230;
-  font-family: -apple-system, BlinkMacSystemFont, 'Be Vietnam Pro', 'Inter', sans-serif;
+  font-family: var(--sans);
 }
 
 [data-theme='dark'] .iqc-shell {
@@ -105,7 +105,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -118,7 +118,7 @@
 }
 
 .iqc-mood-chip {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: rgba(226, 238, 255, 0.94);
   white-space: nowrap;
@@ -403,7 +403,7 @@
 }
 
 .iqc-q-status {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
@@ -571,7 +571,7 @@
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
@@ -792,7 +792,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: #7c8bb5;
 }
 
@@ -803,7 +803,7 @@
   background: #f4f7ff;
   color: #4b5a84;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -925,7 +925,7 @@
 .iqc-comp-hero h3 {
   margin: 2px 0 0;
   font-size: 1.32rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .iqc-comp-hero p {
@@ -963,7 +963,7 @@
 .iqc-comp-stat b {
   display: block;
   font-size: 1.18rem;
-  font-weight: 900;
+  font-weight: 800;
   color: #1f4fe6;
   font-variant-numeric: tabular-nums;
 }
@@ -991,7 +991,7 @@
 .iqc-comp-stat span {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #5b6992;
 }
@@ -1016,7 +1016,7 @@
 }
 
 .iqc-review-strip small {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #5b6992;
 }
@@ -1055,7 +1055,7 @@
 
 .iqc-comp-wb-left span {
   display: block;
-  font-size: 11.2px;
+  font-size: 12.5px;
   opacity: 0.88;
 }
 
@@ -1132,7 +1132,7 @@
   align-items: center;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -1216,7 +1216,7 @@
 .iqc-tf-key {
   display: block;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -1269,7 +1269,7 @@
 }
 
 .iqc-tf-scale-note {
-  font-size: 11.6px;
+  font-size: 12.5px;
   color: #5b6992;
   font-weight: 600;
 }

@@ -61,7 +61,7 @@ html[data-theme='light'] .ds-mode-select {
   background: rgba(255, 255, 255, 0.04);
   color: #cfdcf7;
   font-size: 0.8rem;
-  font-weight: 550;
+  font-weight: 500;
   cursor: pointer;
   transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
@@ -210,7 +210,7 @@ html[data-theme='light'] .ds-suggest-chip svg {
 .ds-folder-count {
   grid-area: count;
   margin-bottom: 0 !important;
-  font-size: 0.72rem !important;
+  font-size: 0.8125rem !important;
   color: var(--mut);
   white-space: nowrap;
 }
@@ -218,7 +218,7 @@ html[data-theme='light'] .ds-suggest-chip svg {
 .ds-folder-preview {
   grid-area: prev;
   margin-top: 0.15rem !important;
-  font-size: 0.72rem !important;
+  font-size: 0.8125rem !important;
   opacity: 0.75;
 }
 
@@ -263,7 +263,7 @@ html[data-theme='light'] .ds-folder-icon {
   display: inline-flex;
   align-items: center;
   gap: 0.32rem;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   padding: 0.22rem 0.6rem;
   border-radius: 999px;
@@ -288,7 +288,7 @@ html[data-theme='light'] .ds-folder-icon {
 .ds-ai-cite {
   display: inline-flex;
   align-items: center;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   padding: 0.2rem 0.55rem;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
@@ -323,7 +323,7 @@ html[data-theme='light'] .ds-ai-cite {
   .ds-mode-select {
     max-width: 8.5rem;
     min-height: 2.5rem;
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
   }
 
   .ds-ai-cite {

@@ -157,7 +157,7 @@
 }
 .wn-explain {
   padding: .8rem 1rem;
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   border-radius: 10px;
   font-size: .88rem;

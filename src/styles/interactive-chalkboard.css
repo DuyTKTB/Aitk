@@ -11,7 +11,7 @@
   width: 100%;
   background: #ffffff;
   color: #1e293b;
-  font-family: -apple-system, BlinkMacSystemFont, 'Google Sans', 'Be Vietnam Pro', Roboto, sans-serif;
+  font-family: var(--sans);
 }
 
 [data-theme='dark'] .ds-geo-canvas-wrap {
@@ -154,7 +154,7 @@
 }
 
 .ds-qc-live-dot {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #10b981;
 }
@@ -208,7 +208,7 @@
   background: rgba(255, 255, 255, 0.9);
   padding: 3px 9px;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #475569;
   border: 1px solid #e2e8f0;
@@ -264,7 +264,7 @@
   color: #475569;
   padding: 5px 9px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -351,7 +351,7 @@
   color: #ffffff;
   padding: 4px 12px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -375,7 +375,7 @@
   background: #0f172a;
   color: #ffffff;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
@@ -413,7 +413,7 @@
 }
 
 .ds-geo-step-badge {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   background: #1a73e8;
   color: #ffffff;
@@ -453,7 +453,7 @@
 }
 
 .ds-geo-final-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -492,7 +492,7 @@
 }
 
 .ds-geo-tip-title {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #2563eb;
   letter-spacing: 0.04em;
@@ -617,7 +617,7 @@
   color: #64748b;
   padding: 5px 10px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -665,7 +665,7 @@
   color: #1d4ed8;
   font-family: inherit;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.16s ease;
@@ -754,7 +754,7 @@
 }
 
 .ds-geo-preset-badge {
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -765,7 +765,7 @@
 
 .ds-geo-preset-name {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
@@ -790,7 +790,7 @@
   background: #ffffff;
   color: #64748b;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -839,7 +839,7 @@
 .ds-geo-fbtn {
   border-radius: 999px !important;
   padding: 5px 9px !important;
-  font-size: 11.5px !important;
+  font-size: 12.5px !important;
 }
 
 /* Góc nhìn Camera chuẩn 1-Click góc trên phải */
@@ -872,8 +872,8 @@
   background: transparent;
   color: #475569;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -908,7 +908,7 @@
   background: rgba(255, 255, 255, 0.92);
   border: 1px solid rgba(37, 99, 235, 0.18);
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #1e293b;
 }
@@ -943,7 +943,7 @@
   border-radius: 999px;
   padding: 2px 8px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -992,8 +992,8 @@
   background: #ffffff;
   color: #2563eb;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1038,7 +1038,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: #64748b;
 }
 
@@ -1056,7 +1056,7 @@
   .ds-geo-pill-action {
     height: 28px !important;
     padding: 0 9px !important;
-    font-size: 11px !important;
+    font-size: 12.5px !important;
   }
 
   .ds-geo-canvas-wrap .ds-qc-actions {
@@ -1173,7 +1173,7 @@
 
 .ds-geo-sandbox-live {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.06em;
   padding: 2px 7px;
@@ -1194,8 +1194,8 @@
   border-radius: 999px;
   padding: 4px 11px;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -1224,7 +1224,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #475569;
   font-weight: 600;
 }
@@ -1232,7 +1232,7 @@
 .ds-geo-slider-lbl b {
   font-variant-numeric: tabular-nums;
   color: #0f172a;
-  font-weight: 750;
+  font-weight: 700;
 }
 
 [data-theme='dark'] .ds-geo-slider-lbl { color: #94a3b8; }
@@ -1266,14 +1266,14 @@
 }
 
 .ds-geo-readout-pill small {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #64748b;
 }
 
 .ds-geo-readout-pill b {
   font-size: 12.5px;
-  font-weight: 750;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: #0f172a;
 }

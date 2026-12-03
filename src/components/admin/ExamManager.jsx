@@ -355,7 +355,7 @@ function ExamList({ onEdit, onCreate }) {
           <b className="ad-mini-kpi-val">{stats.total}</b>
           <small className="ad-mini-kpi-sub">{stats.published} đang hiện · {stats.total - stats.published} đang ẩn</small>
         </div>
-        <div className="vt-card ad-mini-kpi" style={{ borderLeft: '3px solid #7c3aed' }}>
+        <div className="vt-card ad-mini-kpi" style={{ border: '1px solid color-mix(in srgb, #7c3aed 26%, rgba(15, 23, 42, 0.1))' }}>
           <span className="ad-mini-kpi-label" style={{ color: '#7c3aed' }}>⭐ Phòng thi ảo</span>
           <b className="ad-mini-kpi-val" style={{ color: '#7c3aed' }}>{stats.virtual}</b>
           <small className="ad-mini-kpi-sub">{stats.virtual > 0 ? `${stats.virtual} đề trực tuyến #virtual-exams` : 'Chưa có đề cấp'}</small>
@@ -661,7 +661,7 @@ function ExamCard({
         flexDirection: 'column',
         gap: '.65rem',
         position: 'relative',
-        borderLeft: isVirtual ? '4px solid #7c3aed' : (exam.is_published ? undefined : '4px dashed var(--mut)'),
+        border: isVirtual ? '1px solid rgba(124, 58, 237, 0.28)' : (exam.is_published ? undefined : '1px dashed var(--t-border-strong, rgba(15, 23, 42, 0.22))'),
         boxShadow: selected ? '0 0 0 2px var(--acc)' : undefined,
       }}
     >

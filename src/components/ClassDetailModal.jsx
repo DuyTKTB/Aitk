@@ -164,7 +164,10 @@ export function formatClassBadge(name = '') {
   if (!cleaned) return '?';
   const compact = cleaned.replace(/\s+/g, '');
   if (compact.length <= 4) return compact.toUpperCase();
-  const words = cleaned.split(/\s+/).filter(Boolean);
+  const words = cleaned.split(/[\s\-–—/·]+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+  if (words[0] && /^\d{1,2}[A-Za-z0-9]{1,3}$/.test(words[0])) {
+    return words[0].toUpperCase();
+  }
   if (words.length >= 2) {
     return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   }
@@ -258,6 +261,11 @@ export default function ClassDetailModal({
   onRegenKey,
   onDeleteClass,
   onShareKey,
+  onOpenHomeroom,
+  onCreateExamForClass,
+  onStartExamSession,
+  onEditExam,
+  onExamDetail,
 }) {
   const { user, tier } = useAuth();
   const pro = useTeacherPro();
@@ -281,6 +289,10 @@ export default function ClassDetailModal({
   const [copiedKey, setCopiedKey] = useState(false);
   const [search, setSearch] = useState('');
   const [memberFilter, setMemberFilter] = useState('all');
+  const [memberSort, setMemberSort] = useState('score_desc');
+  const [examSearch, setExamSearch] = useState('');
+  const [copiedExamId, setCopiedExamId] = useState(null);
+  const [scoreSearch, setScoreSearch] = useState('');
   const [submissionsMap, setSubmissionsMap] = useState(() => initialSubmissionsMap || {});
   const [loadingSubs, setLoadingSubs] = useState(!initialSubmissionsMap);
   const [openStudent, setOpenStudent] = useState(null);
@@ -418,15 +430,47 @@ export default function ClassDetailModal({
     if (q) {
       list = list.filter((s) =>
         (s.name || '').toLowerCase().includes(q) ||
-        (s.email || '').toLowerCase().includes(q)
+        (s.email || '').toLowerCase().includes(q) ||
+        String(s.sbd || s.studentCode || s.code || '').toLowerCase().includes(q)
       );
     }
-    return list.sort((a, b) => {
+    return [...list].sort((a, b) => {
+      if (memberSort === 'name_asc') {
+        return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+      }
+      if (memberSort === 'viol_desc') {
+        return (b.totalViolations || 0) - (a.totalViolations || 0) || (b.avgScore || 0) - (a.avgScore || 0);
+      }
+      if (memberSort === 'score_asc') {
+        if (a.avgScore == null && b.avgScore != null) return 1;
+        if (b.avgScore == null && a.avgScore != null) return -1;
+        return (a.avgScore || 0) - (b.avgScore || 0);
+      }
       if (a.avgScore == null && b.avgScore != null) return 1;
       if (b.avgScore == null && a.avgScore != null) return -1;
       return (b.avgScore || 0) - (a.avgScore || 0);
     });
-  }, [studentsStats, memberFilter, search]);
+  }, [studentsStats, memberFilter, search, memberSort]);
+
+  const filteredClassExams = useMemo(() => {
+    const kw = examSearch.trim().toLowerCase();
+    if (!kw) return exams;
+    return exams.filter((ex) => `${ex.title || ''} ${ex.subject || ''}`.toLowerCase().includes(kw));
+  }, [exams, examSearch]);
+
+  const filteredMatrixStudents = useMemo(() => {
+    const kw = scoreSearch.trim().toLowerCase();
+    if (!kw) return studentsStats;
+    return studentsStats.filter((s) => (s.name || '').toLowerCase().includes(kw));
+  }, [studentsStats, scoreSearch]);
+
+  const copyExamLink = (ex) => {
+    if (!ex?.token) return;
+    const link = `${window.location.origin}${window.location.pathname}#exam/${ex.token}`;
+    try { navigator.clipboard?.writeText(link); } catch { /* */ }
+    setCopiedExamId(ex.id);
+    setTimeout(() => setCopiedExamId((cur) => (cur === ex.id ? null : cur)), 1800);
+  };
 
   const trendPoints = useMemo(
     () => buildTrendPoints(exams, submissionsMap),
@@ -502,18 +546,36 @@ export default function ClassDetailModal({
 
   return (
     <div
-      className="vt-backdrop cd-backdrop"
-      onMouseDown={(e) => e.target === e.currentTarget && !openStudent && onClose?.()}
+      className="t-shell cd-fullscreen-shell"
     >
-      <div className="cd-modal vt-modal xl" role="dialog" aria-modal="true" aria-label={`Chi tiết lớp ${classInfo?.name}`}>
+      <div className="cd-modal vt-modal xl cd-fullscreen-page" role="dialog" aria-modal="true" aria-label={`Chi tiết lớp ${classInfo?.name}`}>
         <header className="cd-head">
+          <button
+            type="button"
+            className="cd-back-btn"
+            onClick={onClose}
+            title="Quay lại danh sách lớp"
+            aria-label="Quay lại"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
           <span className={`cd-head-avatar${classBadge.length >= 3 ? ' is-long' : ''}`}>
             {classBadge}
           </span>
           <div className="cd-head-info">
             <div className="cd-head-title-row">
               <h2>{classInfo?.name || 'Lớp học'}</h2>
-              {classInfo?.subject && <span className="cd-subject-pill">{classInfo.subject}</span>}
+              {(classInfo?.subject || classInfo?.grade || classInfo?.schoolYear) && (
+                <span className="cd-subject-pill">
+                  {[
+                    classInfo?.subject,
+                    classInfo?.grade ? `Khối ${classInfo.grade}` : '',
+                    classInfo?.schoolYear,
+                  ].filter(Boolean).join(' · ')}
+                </span>
+              )}
               {classInfo?.key && (
                 <button
                   type="button"
@@ -521,20 +583,31 @@ export default function ClassDetailModal({
                   onClick={handleCopyClassKey}
                   title="Bấm để sao chép mã lớp"
                 >
-                  <span>Mã: <b>{classInfo.key}</b></span>
+                  <span><b>{classInfo.key}</b></span>
                   <small>
                     {copiedKey ? <IconCheck size={12} /> : <IconCopy size={12} />}
-                    {copiedKey ? 'Đã chép!' : 'Sao chép'}
+                    {copiedKey ? 'Đã chép' : 'Sao chép'}
                   </small>
                 </button>
               )}
             </div>
             <p>
-              GV chủ nhiệm: <b>{classInfo?.teacherName || 'Giáo viên'}</b>
-              {` · ${members.length} học sinh · ${exams.length} đề kiểm tra`}
+              GVCN: <b>{classInfo?.teacherName || 'Giáo viên'}</b>
+              {` · ${members.length} học sinh · ${exams.length} đề`}
+              {classInfo?.description ? ` · ${classInfo.description}` : ''}
             </p>
           </div>
           <div className="cd-head-actions">
+            {isClassOwner && classInfo?.classRole !== 'subject' && onOpenHomeroom && (
+              <button
+                type="button"
+                className="cd-action-btn"
+                onClick={() => { onClose?.(); onOpenHomeroom(classInfo); }}
+                title="Mở Sổ Chủ nhiệm: Điểm danh, Nề nếp, Thu tiền, Lao động, Phong trào, Hạnh kiểm"
+              >
+                <IconShield size={14} /> <span>Sổ GVCN</span>
+              </button>
+            )}
             {isClassOwner && onShareKey && (
               <button
                 type="button"
@@ -706,41 +779,52 @@ export default function ClassDetailModal({
               {classStats.totalSubs === 0 ? (
                 <section className="cd-launchpad" aria-label="Thiết lập lớp học">
                   <div className="cd-launchpad-intro">
-                    <span className="cd-launchpad-badge">Chưa có dữ liệu điểm</span>
-                    <h3>Khởi động lớp học &amp; nhận bài nộp đầu tiên</h3>
-                    <p>
-                      Hoàn tất 2 bước chuẩn bị để mở khóa biểu đồ điểm trung bình, tỷ lệ đạt và xu hướng qua các đề.
-                    </p>
+                    <div>
+                      <h3>Chuẩn bị lớp học</h3>
+                      <p>Hoàn tất 2 bước bên dưới để học sinh bắt đầu làm bài và mở khóa biểu đồ thống kê.</p>
+                    </div>
+                    <span className="cd-launchpad-progress">
+                      {(members.length > 0 ? 1 : 0) + (exams.length > 0 && emptyQuestionExamsCount === 0 ? 1 : 0)}/2 bước hoàn tất
+                    </span>
                   </div>
                   <div className="cd-checklist">
                     <div className={`cd-check-step${members.length > 0 ? ' is-done' : ''}`}>
-                      <span className="cd-step-num" aria-hidden="true">
-                        {members.length > 0 ? <IconCheck size={14} /> : '1'}
-                      </span>
-                      <div className="cd-step-body">
-                        <b>Mời học sinh vào lớp</b>
-                        <small>
-                          {members.length > 0
-                            ? `Đã có ${members.length} học sinh tham gia lớp.`
-                            : 'Gửi mã lớp hoặc mã QR để học sinh tham gia nhanh chóng.'}
-                        </small>
+                      <div className="cd-step-top">
+                        <span className="cd-step-num" aria-hidden="true">
+                          {members.length > 0 ? <IconCheck size={15} /> : '1'}
+                        </span>
+                        <div className="cd-step-body">
+                          <b>Mời học sinh vào lớp</b>
+                          <small>
+                            {members.length > 0
+                              ? `Đã có ${members.length} học sinh tham gia lớp.`
+                              : 'Gửi mã lớp, chiếu mã QR lên bảng hoặc nhập nhanh danh sách Excel.'}
+                          </small>
+                        </div>
                       </div>
                       <div className="cd-step-actions">
                         {members.length > 0 ? (
-                          <span className="cd-step-done-pill">Hoàn tất</span>
+                          <span className="cd-step-done-pill">✓ Hoàn tất</span>
                         ) : (
                           <>
                             {classInfo?.key && (
-                              <button type="button" className="vt-btn sm primary" onClick={handleCopyClassKey}>
-                                {copiedKey ? <IconCheck size={13} /> : <IconCopy size={13} />}
-                                {copiedKey ? 'Đã chép mã!' : 'Sao chép mã'}
+                              <button type="button" className="cd-btn-primary" onClick={handleCopyClassKey}>
+                                {copiedKey ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                                {copiedKey ? 'Đã chép mã' : 'Sao chép mã'}
                               </button>
                             )}
-                            {onShareKey && (
-                              <button type="button" className="vt-btn sm" onClick={() => onShareKey(classInfo)}>
-                                <IconQr size={13} /> Mở mã QR
+                            {isClassOwner && onShareKey && (
+                              <button type="button" className="cd-btn-outline" onClick={() => onShareKey(classInfo)}>
+                                <IconQr size={14} /> Chiếu mã QR
                               </button>
                             )}
+                            <button
+                              type="button"
+                              className="cd-btn-outline"
+                              onClick={() => { setTab('members'); setPeopleSubTab('roster'); }}
+                            >
+                              Nhập DS / Thêm HS
+                            </button>
                           </>
                         )}
                       </div>
@@ -755,30 +839,37 @@ export default function ClassDetailModal({
                             : ''
                       }`}
                     >
-                      <span className="cd-step-num" aria-hidden="true">
-                        {exams.length > 0 && emptyQuestionExamsCount === 0 ? (
-                          <IconCheck size={14} />
-                        ) : emptyQuestionExamsCount > 0 ? (
-                          <IconAlert size={14} />
-                        ) : (
-                          '2'
-                        )}
-                      </span>
-                      <div className="cd-step-body">
-                        <b>Kiểm tra đề kiểm tra</b>
-                        <small>
-                          {exams.length === 0
-                            ? 'Lớp chưa có đề kiểm tra nào.'
-                            : emptyQuestionExamsCount > 0
-                              ? `${emptyQuestionExamsCount}/${exams.length} đề chưa có câu hỏi — cần bổ sung nội dung.`
-                              : `Đã gán ${exams.length} đề hợp lệ · Sẵn sàng chờ bài nộp.`}
-                        </small>
+                      <div className="cd-step-top">
+                        <span className="cd-step-num" aria-hidden="true">
+                          {exams.length > 0 && emptyQuestionExamsCount === 0 ? (
+                            <IconCheck size={15} />
+                          ) : emptyQuestionExamsCount > 0 ? (
+                            <IconAlert size={15} />
+                          ) : (
+                            '2'
+                          )}
+                        </span>
+                        <div className="cd-step-body">
+                          <b>Đề kiểm tra của lớp</b>
+                          <small>
+                            {exams.length === 0
+                              ? 'Chưa giao đề kiểm tra nào cho lớp này.'
+                              : emptyQuestionExamsCount > 0
+                                ? `${emptyQuestionExamsCount}/${exams.length} đề cần bổ sung thêm câu hỏi.`
+                                : `Đã gán ${exams.length} đề hợp lệ · Sẵn sàng phát đề & nhận bài nộp.`}
+                          </small>
+                        </div>
                       </div>
                       <div className="cd-step-actions">
                         {exams.length > 0 && emptyQuestionExamsCount === 0 ? (
-                          <span className="cd-step-done-pill">Sẵn sàng</span>
+                          <>
+                            <span className="cd-step-done-pill">✓ Sẵn sàng</span>
+                            <button type="button" className="cd-btn-outline" onClick={() => setTab('exams')}>
+                              Quản lý đề →
+                            </button>
+                          </>
                         ) : (
-                          <button type="button" className="vt-btn sm" onClick={() => setTab('exams')}>
+                          <button type="button" className="cd-btn-primary" onClick={() => setTab('exams')}>
                             Mở mục Đề thi →
                           </button>
                         )}
@@ -946,7 +1037,16 @@ export default function ClassDetailModal({
                   {studentsStats.length === 0 ? (
                     <div className="cd-mini-empty">
                       <strong>Chưa có học sinh nào tham gia</strong>
-                      <small>Dùng mã lớp hoặc duyệt đơn chờ trong Quản lý HS.</small>
+                      <small>Gửi mã lớp cho học sinh hoặc nhập nhanh danh sách lớp từ file Excel.</small>
+                      <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="cd-btn-primary"
+                          onClick={() => { setTab('members'); setPeopleSubTab('roster'); }}
+                        >
+                          <IconUserPlus size={14} /> Thêm học sinh / Nhập Excel
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <ul className="cd-mini-list">
@@ -1011,14 +1111,14 @@ export default function ClassDetailModal({
 
               {peopleSubTab === 'roster' && (
                 <>
-                  <div className="cd-toolbar">
+                  <div className="cd-toolbar cd-toolbar-row">
                     <label className="cd-search">
-                      <IconSearch size={15} />
+                      <IconSearch size={16} />
                       <input
                         type="search"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Tìm tên hoặc email học sinh..."
+                        placeholder="Tìm tên, SBD hoặc email..."
                         aria-label="Tìm học sinh"
                       />
                     </label>
@@ -1045,23 +1145,72 @@ export default function ClassDetailModal({
                         Chưa làm <em>{studentsStats.filter((s) => s.doneCount === 0).length}</em>
                       </button>
                     </div>
-                    {onExportRoster && (
-                      <button
-                        type="button"
-                        className="vt-btn sm"
-                        onClick={() => onExportRoster(classInfo)}
-                        title="Xuất danh sách học sinh lớp ra Excel (.xlsx)"
-                      >
-                        <IconDownload size={13} /> Xuất DS lớp (.xlsx)
-                      </button>
-                    )}
+                    <select
+                      className="cd-sort-select"
+                      value={memberSort}
+                      onChange={(e) => setMemberSort(e.target.value)}
+                      aria-label="Sắp xếp học sinh"
+                    >
+                      <option value="score_desc">Điểm TB cao → thấp</option>
+                      <option value="score_asc">Điểm TB thấp → cao</option>
+                      <option value="name_asc">Tên A → Z</option>
+                      <option value="viol_desc">Vi phạm nhiều nhất</option>
+                    </select>
+                    <div className="cd-toolbar-right">
+                      {isClassOwner && onShareKey && (
+                        <button type="button" className="cd-btn-outline" onClick={() => onShareKey(classInfo)}>
+                          <IconQr size={14} /> Mã QR
+                        </button>
+                      )}
+                      {onExportRoster && members.length > 0 && (
+                        <button
+                          type="button"
+                          className="cd-btn-outline"
+                          onClick={() => onExportRoster(classInfo)}
+                          title="Xuất danh sách học sinh lớp ra Excel (.xlsx)"
+                        >
+                          <IconDownload size={14} /> Xuất Excel
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {filteredStudents.length === 0 ? (
+                  {members.length === 0 ? (
+                    <div className="cd-empty" style={{ padding: '42px 24px', borderRadius: 22, background: 'var(--t-surface-0, #fff)', border: '1px solid var(--t-border)' }}>
+                      <span><IconUsers size={34} /></span>
+                      <h3 style={{ fontSize: 19, margin: '8px 0 6px' }}>Lớp {classInfo?.name} chưa có học sinh nào</h3>
+                      <p style={{ fontSize: 15, maxWidth: 520, margin: '0 auto 18px', lineHeight: 1.5 }}>
+                        Gửi mã lớp <b>{classInfo?.key || '—'}</b> vào nhóm lớp hoặc chiếu mã QR lên màn hình để học sinh tự tham gia ngay.
+                      </p>
+                      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
+                        {classInfo?.key && (
+                          <button type="button" className="cd-btn-primary" onClick={handleCopyClassKey}>
+                            {copiedKey ? <IconCheck size={15} /> : <IconCopy size={15} />}
+                            {copiedKey ? 'Đã sao chép mã lớp' : 'Sao chép mã lớp'}
+                          </button>
+                        )}
+                        {isClassOwner && onShareKey && (
+                          <button type="button" className="cd-btn-outline" onClick={() => onShareKey(classInfo)}>
+                            <IconQr size={15} /> Chiếu mã QR lên bảng
+                          </button>
+                        )}
+                      </div>
+                      {isClassOwner && onToggleApproval && (
+                        <label className="cd-check" style={{ justifyContent: 'center', fontSize: 14.5 }}>
+                          <input
+                            type="checkbox"
+                            checked={classInfo?.requireApproval !== false}
+                            onChange={(e) => onToggleApproval?.(classInfo, e.target.checked)}
+                          />
+                          <span>Yêu cầu giáo viên duyệt từng học sinh khi vào lớp (tắt để HS nhập mã là vào ngay)</span>
+                        </label>
+                      )}
+                    </div>
+                  ) : filteredStudents.length === 0 ? (
                     <div className="cd-empty">
                       <span><IconUsers size={30} /></span>
-                      <h3>Không có học sinh nào</h3>
-                      <p>Thử đổi bộ lọc hoặc từ khóa tìm kiếm.</p>
+                      <h3>Không tìm thấy học sinh phù hợp</h3>
+                      <p>Thử đổi bộ lọc hoặc xoá từ khóa tìm kiếm.</p>
                     </div>
                   ) : (
                     <div className="cd-table-wrap">
@@ -1078,15 +1227,33 @@ export default function ClassDetailModal({
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredStudents.map((s, i) => (
+                          {filteredStudents.map((s, i) => {
+                            const sbdVal = s.sbd || s.studentCode || s.code || '';
+                            const isExcelOnly = s.source === 'excel_roster' || String(s.id || '').startsWith('roster-');
+                            return (
                             <tr key={s.id} className="cd-row">
                               <td className="cd-idx">{i + 1}</td>
                               <td onClick={() => setOpenStudent(s)} style={{ cursor: 'pointer' }}>
                                 <div className="cd-cell-student">
                                   <Avatar name={s.name} size={34} />
                                   <div>
-                                    <b>{s.name}</b>
-                                    <small>{s.email}</small>
+                                    <b style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                      <span>{s.name}</span>
+                                      {sbdVal && (
+                                        <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '1px 6px', borderRadius: 6, background: 'rgba(37, 99, 235, 0.12)', color: 'var(--t-accent, #2563eb)', fontFamily: 'var(--mono, monospace)' }}>
+                                          SBD {sbdVal}
+                                        </span>
+                                      )}
+                                      {isExcelOnly && (
+                                        <span
+                                          title="Nhập từ danh sách Excel — sẽ tự động ghép khi học sinh nhập mã vào lớp"
+                                          style={{ fontSize: '0.7rem', fontWeight: 600, padding: '1px 6px', borderRadius: 6, background: 'rgba(245, 158, 11, 0.15)', color: '#b45309' }}
+                                        >
+                                          DS Excel
+                                        </span>
+                                      )}
+                                    </b>
+                                    <small>{isExcelOnly ? (s.email && s.email.includes('@') ? s.email : 'Chưa liên kết tài khoản ELEC AI') : s.email}</small>
                                   </div>
                                 </div>
                               </td>
@@ -1120,7 +1287,7 @@ export default function ClassDetailModal({
                                   </span>
                                 )}
                               </td>
-                              <td className="cd-muted" style={{ fontSize: '.78rem' }}>
+                              <td className="cd-muted" style={{ fontSize: '0.88rem' }}>
                                 {s.lastSubAt ? fmtDate(s.lastSubAt) : '—'}
                               </td>
                               <td>
@@ -1140,7 +1307,8 @@ export default function ClassDetailModal({
                                 )}
                               </td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -1349,48 +1517,139 @@ export default function ClassDetailModal({
           )}
 
           {tab === 'exams' && (
-            <div className="cd-exams">
+            <div className="cd-exams" style={{ display: 'grid', gap: 16 }}>
+              <div className="cd-toolbar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                <label className="cd-search" style={{ minWidth: 260, maxWidth: 420 }}>
+                  <IconSearch size={15} />
+                  <input
+                    type="search"
+                    value={examSearch}
+                    onChange={(e) => setExamSearch(e.target.value)}
+                    placeholder="Tìm tên đề thi trong lớp..."
+                    aria-label="Tìm đề thi"
+                  />
+                </label>
+                {onCreateExamForClass && (
+                  <button
+                    type="button"
+                    className="cd-btn-primary"
+                    onClick={() => onCreateExamForClass(classInfo)}
+                  >
+                    + Tạo / Giao đề mới cho lớp {classInfo?.name}
+                  </button>
+                )}
+              </div>
+
               {exams.length === 0 ? (
+                <div className="cd-empty" style={{ padding: '42px 24px', borderRadius: 22, background: 'var(--t-surface-0, #fff)', border: '1px solid var(--t-border)' }}>
+                  <span><IconBook size={34} /></span>
+                  <h3 style={{ fontSize: 19, margin: '8px 0 6px' }}>Lớp chưa có đề kiểm tra nào</h3>
+                  <p style={{ fontSize: 15, margin: '0 auto 18px' }}>Tạo đề bằng AI, nhập từ file Word hoặc gán đề có sẵn cho lớp này.</p>
+                  {onCreateExamForClass && (
+                    <button
+                      type="button"
+                      className="cd-btn-primary"
+                      onClick={() => onCreateExamForClass(classInfo)}
+                    >
+                      + Tạo đề đầu tiên cho lớp {classInfo?.name}
+                    </button>
+                  )}
+                </div>
+              ) : filteredClassExams.length === 0 ? (
                 <div className="cd-empty">
                   <span><IconBook size={30} /></span>
-                  <h3>Lớp chưa có đề nào</h3>
-                  <p>Vào tab "Tạo đề" để giao bài cho lớp.</p>
+                  <h3>Không tìm thấy đề phù hợp</h3>
+                  <p>Thử nhập từ khóa khác.</p>
                 </div>
               ) : (
-                <ul className="cd-exam-list">
-                  {exams.map((ex) => {
+                <ul className="cd-exam-list" style={{ gap: 14 }}>
+                  {filteredClassExams.map((ex) => {
                     const subs = submissionsMap[ex.id] || [];
                     const scores = subs.filter((s) => s.totalPoints > 0).map((s) => (s.score / s.totalPoints) * 100);
                     const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+                    const submitPct = members.length > 0 ? Math.min(100, Math.round((subs.length / members.length) * 100)) : 0;
                     return (
-                      <li key={ex.id} className="cd-exam-card">
-                        <div className="cd-exam-main">
-                          <h4>{ex.title}</h4>
-                          <p>
+                      <li key={ex.id} className="cd-exam-card cd-exam-card-pro">
+                        <div className="cd-exam-ico">
+                          <IconBook size={22} />
+                        </div>
+                        <div className="cd-exam-main" style={{ flex: '1 1 280px', minWidth: 0 }}>
+                          <h4 style={{ fontSize: 17, margin: '0 0 5px', fontWeight: 800 }}>{ex.title}</h4>
+                          <p style={{ fontSize: 14, margin: 0, color: 'var(--t-ink-muted)' }}>
                             {(ex.questions?.length || 0) > 0
                               ? `${ex.questions.length} câu`
                               : <span className="cd-warn-tag">Chưa có câu hỏi</span>}
                             {' · '}
                             {ex.duration || '—'} phút · {ex.totalPoints || 0} điểm
                           </p>
+                          {members.length > 0 && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8, maxWidth: 280 }}>
+                              <div style={{ flex: 1, height: 6, borderRadius: 999, background: 'var(--t-surface-3, #e2e8f0)', overflow: 'hidden' }}>
+                                <div style={{ width: `${submitPct}%`, height: '100%', borderRadius: 999, background: 'var(--t-accent, #2563eb)' }} />
+                              </div>
+                              <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--t-ink-muted)' }}>{submitPct}% đã nộp</span>
+                            </div>
+                          )}
                         </div>
-                        <div className="cd-exam-stats">
+                        <div className="cd-exam-stats" style={{ gap: 22 }}>
                           <div>
-                            <small>Đã nộp</small>
-                            <b>{subs.length}/{members.length}</b>
+                            <small style={{ fontSize: 13 }}>Đã nộp</small>
+                            <b style={{ fontSize: 19 }}>{subs.length}/{members.length}</b>
                           </div>
                           <div>
-                            <small>Điểm TB</small>
-                            <b>{avg == null ? '—' : `${avg}%`}</b>
+                            <small style={{ fontSize: 13 }}>Điểm TB</small>
+                            <b style={{ fontSize: 19, color: avg == null ? 'var(--mut)' : avg >= 70 ? '#16a34a' : avg >= 50 ? '#d97706' : '#dc2626' }}>
+                              {avg == null ? '—' : `${avg}%`}
+                            </b>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className="vt-btn sm"
-                          onClick={() => onOpenExam?.(ex.id)}
-                        >
-                          Mở đề
-                        </button>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                          {onStartExamSession && (
+                            <button
+                              type="button"
+                              className="cd-btn-primary"
+                              onClick={() => onStartExamSession(ex)}
+                              title="Thiết lập và mở phòng thi trực tuyến LIVE"
+                            >
+                              ▶ Mở phòng LIVE
+                            </button>
+                          )}
+                          {ex.token && (
+                            <button
+                              type="button"
+                              className="cd-btn-outline"
+                              onClick={() => copyExamLink(ex)}
+                              title="Sao chép đường link làm bài gửi học sinh"
+                            >
+                              {copiedExamId === ex.id ? <><IconCheck size={14} /> Đã chép</> : <><IconCopy size={14} /> Chép link</>}
+                            </button>
+                          )}
+                          {onEditExam && (!ex.teacherId || ex.teacherId === user?.uid) && (
+                            <button
+                              type="button"
+                              className="cd-btn-outline"
+                              onClick={() => onEditExam(ex)}
+                            >
+                              Sửa đề
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="cd-btn-outline"
+                            onClick={() => onOpenExam?.(ex.id)}
+                          >
+                            Thống kê
+                          </button>
+                          {onExamDetail && (
+                            <button
+                              type="button"
+                              className="cd-btn-outline"
+                              onClick={() => onExamDetail(ex)}
+                            >
+                              Công cụ
+                            </button>
+                          )}
+                        </div>
                       </li>
                     );
                   })}
@@ -1419,13 +1678,26 @@ export default function ClassDetailModal({
                   </button>
                 </div>
                 {scoreSubTab === 'matrix' && (
-                  <button
-                    type="button"
-                    className="vt-btn sm"
-                    onClick={() => onExportCsv?.(classInfo, exams, submissionsMap)}
-                  >
-                    <IconDownload size={13} /> Xuất Excel (.xlsx)
-                  </button>
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                    {members.length > 0 && exams.length > 0 && (
+                      <label className="cd-search" style={{ minWidth: 220 }}>
+                        <IconSearch size={15} />
+                        <input
+                          type="search"
+                          value={scoreSearch}
+                          onChange={(e) => setScoreSearch(e.target.value)}
+                          placeholder="Tìm tên học sinh..."
+                        />
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      className="cd-btn-outline"
+                      onClick={() => onExportCsv?.(classInfo, exams, submissionsMap)}
+                    >
+                      <IconDownload size={14} /> Xuất Excel (.xlsx)
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -1446,59 +1718,79 @@ export default function ClassDetailModal({
                   />
                 )
               ) : exams.length === 0 || members.length === 0 ? (
-                <div className="cd-empty">
-                  <span><IconTable size={30} /></span>
-                  <h3>Chưa có dữ liệu</h3>
-                  <p>Cần có ít nhất 1 đề và 1 học sinh.</p>
+                <div className="cd-empty" style={{ padding: '42px 24px', borderRadius: 22, background: 'var(--t-surface-0, #fff)', border: '1px solid var(--t-border)' }}>
+                  <span><IconTable size={34} /></span>
+                  <h3 style={{ fontSize: 19, margin: '8px 0 6px' }}>Chưa đủ dữ liệu tạo bảng điểm</h3>
+                  <p style={{ fontSize: 15, margin: '0 auto 18px' }}>
+                    {members.length === 0 && exams.length === 0
+                      ? 'Cần mời học sinh vào lớp và giao ít nhất 1 đề kiểm tra.'
+                      : members.length === 0
+                        ? 'Lớp đã có đề nhưng chưa có học sinh nào tham gia.'
+                        : 'Lớp đã có học sinh nhưng chưa có đề kiểm tra nào.'}
+                  </p>
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                    {members.length === 0 && (
+                      <button type="button" className="cd-btn-primary" onClick={() => { setTab('members'); setPeopleSubTab('roster'); }}>
+                        <IconUserPlus size={14} /> Mời học sinh ngay →
+                      </button>
+                    )}
+                    {exams.length === 0 && (
+                      <button type="button" className="cd-btn-primary" onClick={() => (onCreateExamForClass ? onCreateExamForClass(classInfo) : setTab('exams'))}>
+                        + Tạo / Giao đề ngay →
+                      </button>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="cd-score-wrap">
-                  <table className="cd-score-table">
+                  <table className="cd-score-table cd-matrix-clean">
                     <thead>
                       <tr>
-                        <th className="cd-sticky-col">Học sinh</th>
+                        <th className="cd-sticky-col" style={{ minWidth: 240 }}>Học sinh</th>
                         {exams.map((ex, i) => (
-                          <th key={ex.id} title={ex.title}>
-                            Đề {i + 1}
+                          <th key={ex.id} title={ex.title} style={{ textAlign: 'center', minWidth: 160 }}>
+                            {ex.title || `Đề ${i + 1}`}
                           </th>
                         ))}
-                        <th>TB</th>
+                        <th style={{ textAlign: 'center', width: 120 }}>Trung bình</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {studentsStats.map((s) => {
+                      {filteredMatrixStudents.map((s) => {
                         const totalPct = s.avgScore;
                         return (
-                          <tr key={s.id}>
+                          <tr key={s.id} onClick={() => setOpenStudent(s)} style={{ cursor: 'pointer' }}>
                             <td className="cd-sticky-col">
                               <div className="cd-cell-student compact">
-                                <Avatar name={s.name} size={26} />
+                                <Avatar name={s.name} size={32} />
                                 <b>{s.name}</b>
                               </div>
                             </td>
                             {exams.map((ex) => {
                               const sub = (submissionsMap[ex.id] || []).find((x) => x.studentId === s.id);
-                              if (!sub) return <td key={ex.id} className="cd-score-cell empty">—</td>;
+                              if (!sub) {
+                                return (
+                                  <td key={ex.id} style={{ textAlign: 'center' }}>
+                                    <span className="cd-score-pill is-empty">—</span>
+                                  </td>
+                                );
+                              }
                               const pct = pctOf(sub);
+                              const tone = pct >= 80 ? 'is-ok' : pct >= 50 ? 'is-mid' : 'is-low';
                               return (
                                 <td
                                   key={ex.id}
-                                  className="cd-score-cell"
-                                  style={{
-                                    background: `color-mix(in srgb, ${
-                                      pct >= 70 ? '#16a34a' : pct >= 50 ? '#f59e0b' : '#ef4444'
-                                    } ${Math.min(55, 14 + Math.round(pct * 0.4))}% , var(--t-surface-0, var(--panel, #fff)))`,
-                                    cursor: 'pointer',
-                                  }}
-                                  onClick={() => setOpenStudent(s)}
+                                  style={{ textAlign: 'center' }}
                                   title={`${fmtDate(sub.submittedAt)} · ${fmtTime(sub.timeSpent)}`}
                                 >
-                                  {pct}%
+                                  <span className={`cd-score-pill ${tone}`}>{pct}%</span>
                                 </td>
                               );
                             })}
-                            <td className="cd-score-cell total">
-                              {totalPct == null ? '—' : `${totalPct}%`}
+                            <td style={{ textAlign: 'center' }}>
+                              <b className="cd-matrix-avg">
+                                {totalPct == null ? '—' : `${totalPct}%`}
+                              </b>
                             </td>
                           </tr>
                         );
@@ -1559,6 +1851,25 @@ export default function ClassDetailModal({
                     </button>
                   </div>
                 </div>
+
+                {onToggleApproval && (
+                  <div style={{ marginTop: 16, padding: '14px 16px', borderRadius: 16, background: 'var(--t-surface-2, #f8fafc)', border: '1px solid var(--t-border)' }}>
+                    <label className="cd-check" style={{ alignItems: 'flex-start', gap: 12 }}>
+                      <input
+                        type="checkbox"
+                        checked={classInfo?.requireApproval !== false}
+                        onChange={(e) => onToggleApproval?.(classInfo, e.target.checked)}
+                        style={{ width: 18, height: 18, marginTop: 2 }}
+                      />
+                      <span>
+                        <b style={{ display: 'block', fontSize: 15, color: 'var(--t-ink)' }}>Duyệt học sinh trước khi vào lớp</b>
+                        <small style={{ display: 'block', fontSize: 13.5, color: 'var(--t-ink-muted)', marginTop: 2 }}>
+                          Bật: Học sinh nhập mã sẽ nằm ở mục Chờ duyệt. Tắt: Học sinh nhập đúng mã lớp sẽ tự động vào lớp ngay.
+                        </small>
+                      </span>
+                    </label>
+                  </div>
+                )}
               </section>
 
               <section className="cd-card cd-danger-card">

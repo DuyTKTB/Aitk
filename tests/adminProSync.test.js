@@ -90,12 +90,19 @@ import {
   adminResetTeacherTrialQuota,
 } from '../src/lib/proKeyApi.js';
 import {
+  FREE_TEACHER_LIMITS,
   incrementWordImportTrialUsed,
   getWordImportTrialRemaining,
   incrementManualEntryTrialUsed,
   getManualEntryTrialRemaining,
   incrementOmrTrialUsed,
   getOmrTrialRemaining,
+  incrementAiExamTrialUsed,
+  getAiExamTrialRemaining,
+  incrementAiBankToolTrialUsed,
+  getAiBankToolTrialRemaining,
+  incrementShufflePreviewTrialUsed,
+  getShufflePreviewTrialRemaining,
 } from '../src/lib/entitlements.js';
 
 describe('Admin VIP/PRO & Firestore/Supabase Sync', () => {
@@ -146,21 +153,30 @@ describe('Admin VIP/PRO & Firestore/Supabase Sync', () => {
     );
   });
 
-  it('adminResetTeacherTrialQuota restores 10 Word, 30 Manual, and 5 OMR free trials', async () => {
+  it('adminResetTeacherTrialQuota restores Word, Manual, OMR, AI, and Shuffle free trials', async () => {
     const uid = 'uid-free-teacher';
-    incrementWordImportTrialUsed(uid, 10);
-    incrementManualEntryTrialUsed(uid, 30);
-    incrementOmrTrialUsed(uid, 5);
+    incrementWordImportTrialUsed(uid, FREE_TEACHER_LIMITS.maxWordImports);
+    incrementManualEntryTrialUsed(uid, FREE_TEACHER_LIMITS.maxManualEntries);
+    incrementOmrTrialUsed(uid, FREE_TEACHER_LIMITS.maxOmrTrialSheets);
+    incrementAiExamTrialUsed(uid, FREE_TEACHER_LIMITS.maxAiExamTrials);
+    incrementAiBankToolTrialUsed(uid, FREE_TEACHER_LIMITS.maxAiBankTools);
+    incrementShufflePreviewTrialUsed(uid, FREE_TEACHER_LIMITS.maxPreviewShuffles);
 
     expect(getWordImportTrialRemaining(uid, false)).toBe(0);
     expect(getManualEntryTrialRemaining(uid, false)).toBe(0);
     expect(getOmrTrialRemaining(uid, false)).toBe(0);
+    expect(getAiExamTrialRemaining(uid, false)).toBe(0);
+    expect(getAiBankToolTrialRemaining(uid, false)).toBe(0);
+    expect(getShufflePreviewTrialRemaining(uid, false)).toBe(0);
 
     const out = await adminResetTeacherTrialQuota(uid);
     expect(out.ok).toBe(true);
-    expect(getWordImportTrialRemaining(uid, false)).toBe(10);
-    expect(getManualEntryTrialRemaining(uid, false)).toBe(30);
-    expect(getOmrTrialRemaining(uid, false)).toBe(5);
+    expect(getWordImportTrialRemaining(uid, false)).toBe(FREE_TEACHER_LIMITS.maxWordImports);
+    expect(getManualEntryTrialRemaining(uid, false)).toBe(FREE_TEACHER_LIMITS.maxManualEntries);
+    expect(getOmrTrialRemaining(uid, false)).toBe(FREE_TEACHER_LIMITS.maxOmrTrialSheets);
+    expect(getAiExamTrialRemaining(uid, false)).toBe(FREE_TEACHER_LIMITS.maxAiExamTrials);
+    expect(getAiBankToolTrialRemaining(uid, false)).toBe(FREE_TEACHER_LIMITS.maxAiBankTools);
+    expect(getShufflePreviewTrialRemaining(uid, false)).toBe(FREE_TEACHER_LIMITS.maxPreviewShuffles);
     expect(mockSetDoc).toHaveBeenCalledWith(
       { col: 'users', id: uid },
       expect.objectContaining({

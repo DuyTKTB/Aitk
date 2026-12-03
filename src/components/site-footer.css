@@ -11,7 +11,7 @@
   border-top: 1px solid rgba(30, 100, 180, .12);
   background: transparent;
   color: #5a7a99;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--sans, 'Be Vietnam Pro', system-ui, sans-serif);
 }
 [data-theme='dark'] .sf {
   border-top-color: rgba(120, 200, 255, .12);
@@ -90,8 +90,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: .5rem;
-  font-size: .82rem;
-  opacity: .8;
+  font-size: .85rem;
+  line-height: 1.55;
+  opacity: .88;
+}
+.sf-bot small {
+  font-size: 1em;
 }
 [data-theme='dark'] .sf-bot {
   border-top-color: rgba(120, 200, 255, .1);

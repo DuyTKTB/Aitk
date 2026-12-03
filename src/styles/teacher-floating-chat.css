@@ -35,12 +35,12 @@
 }
 
 .tfc-launcher-tooltip strong {
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   font-weight: 800;
 }
 
 .tfc-launcher-tooltip span {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   color: #93c5fd;
   font-weight: 600;
 }
@@ -245,7 +245,7 @@
 }
 
 .tfc-header-pill {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   font-weight: 700;
   background: #dbeafe;
   color: #1d4ed8;
@@ -255,7 +255,7 @@
 }
 
 .tfc-header-status {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: #64748b;
   display: flex;
   align-items: center;
@@ -343,7 +343,7 @@
 }
 
 .tfc-radar-title {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: #1e293b;
   white-space: nowrap;
   overflow: hidden;
@@ -356,7 +356,7 @@
 }
 
 .tfc-radar-badge {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   font-weight: 600;
   background: #e0e7ff;
   color: #3730a3;
@@ -375,7 +375,7 @@
   color: #ffffff;
   border: none;
   border-radius: 999px;
-  font-size: 0.71rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -445,7 +445,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -522,7 +522,7 @@
 
 .tfc-markdown-content h3 {
   font-size: 0.96rem;
-  font-weight: 750;
+  font-weight: 700;
   color: #0f172a;
   margin: 0.85rem 0 0.4rem 0;
   padding-bottom: 4px;
@@ -542,7 +542,7 @@
 }
 
 .tfc-markdown-content strong {
-  font-weight: 650;
+  font-weight: 600;
   color: #0f172a;
 }
 
@@ -575,7 +575,7 @@
   border-radius: 0 8px 8px 0;
   padding: 0.6rem 0.85rem;
   margin: 0.7rem 0;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   color: #1e40af;
   line-height: 1.55;
 }
@@ -586,7 +586,7 @@
   border: 1px solid #e2e8f0;
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color: #0f172a;
   font-weight: 600;
@@ -607,7 +607,7 @@
 .tfc-markdown-content table.ds-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   border: 1px solid #e2e8f0;
 }
 
@@ -662,7 +662,7 @@
 }
 
 .tfc-copied-chip {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #16a34a;
   background: #f0fdf4;
@@ -675,7 +675,7 @@
 }
 
 .tfc-time {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   opacity: 0.7;
   margin-top: 0.35rem;
   display: block;
@@ -715,7 +715,7 @@
 
 .tfc-file-name {
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   color: #0f172a;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -723,7 +723,7 @@
 }
 
 .tfc-file-sub {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: #64748b;
 }
 
@@ -743,7 +743,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: #1e3a8a;
   font-weight: 600;
 }
@@ -756,7 +756,7 @@
 }
 
 .tfc-diag-chip {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
@@ -789,7 +789,7 @@
   border: none;
   background: #2563eb;
   color: #ffffff;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 6px 12px;
   border-radius: 10px;
@@ -855,7 +855,7 @@
 
 .tfc-chip {
   white-space: nowrap;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 5px 11px;
   border-radius: 999px;
@@ -945,7 +945,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   color: #0f172a;
   font-family: inherit;
 }
@@ -1050,7 +1050,7 @@
 
 .tfc-agent-title {
   font-weight: 800;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   color: #38bdf8;
   display: flex;
   align-items: center;
@@ -1058,7 +1058,7 @@
 }
 
 .tfc-agent-badge {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1077,7 +1077,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   color: #cbd5e1;
 }
 
@@ -1094,7 +1094,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
 }
 
 .tfc-agent-step.done .tfc-agent-step-icon {
@@ -1124,12 +1124,12 @@
 
 .tfc-sim-score-big {
   font-size: 1.4rem;
-  font-weight: 900;
+  font-weight: 800;
   color: #0f172a;
 }
 
 .tfc-sim-score-label {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: #64748b;
   font-weight: 600;
 }
@@ -1161,13 +1161,13 @@
 }
 
 .tfc-bell-n {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #475569;
 }
 
 .tfc-bell-lbl {
-  font-size: 0.62rem;
+  font-size: 0.875rem;
   color: #64748b;
 }
 
@@ -1187,13 +1187,13 @@
 }
 
 .tfc-sim-metric-val {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 800;
   color: #1e293b;
 }
 
 .tfc-sim-metric-lbl {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   color: #64748b;
 }
 
@@ -1217,7 +1217,7 @@
   justify-content: space-between;
   color: #92400e;
   font-weight: 800;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 .tfc-rx-layers {
@@ -1230,13 +1230,13 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   color: #451a03;
   line-height: 1.4;
 }
 
 .tfc-rx-layer-tag {
-  font-size: 0.64rem;
+  font-size: 0.875rem;
   font-weight: 800;
   padding: 1px 6px;
   border-radius: 6px;
@@ -1324,13 +1324,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: #1e40af;
 }
 
 .tfc-wizard-badge {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1346,7 +1346,7 @@
 }
 
 .tfc-wizard-label {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #475569;
 }
@@ -1359,7 +1359,7 @@
 
 .tfc-pill-btn {
   padding: 4px 10px;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   border-radius: 8px;
   border: 1px solid #cbd5e1;
@@ -1387,7 +1387,7 @@
   flex: 1;
   min-width: 140px;
   padding: 4px 8px;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   border-radius: 8px;
   border: 1px solid #cbd5e1;
   background: #ffffff;
@@ -1407,7 +1407,7 @@
   color: #ffffff;
   padding: 7px 12px;
   border-radius: 10px;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1453,7 +1453,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: #92400e;
 }
@@ -1481,7 +1481,7 @@
 }
 
 .tfc-doctor-box-lbl {
-  font-size: 0.64rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #64748b;
 }
@@ -1500,7 +1500,7 @@
   background: #fef2f2;
   border: 1px solid #fecdd3;
   border-radius: 10px;
-  font-size: 0.73rem;
+  font-size: 0.875rem;
   color: #9f1239;
   line-height: 1.4;
 }
@@ -1550,7 +1550,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: #0f172a;
 }
@@ -1563,7 +1563,7 @@
 }
 
 .tfc-audit-badge {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -1595,7 +1595,7 @@
 }
 
 .tfc-audit-body {
-  font-size: 0.77rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: #334155;
   background: #ffffff;
@@ -2087,7 +2087,7 @@
   padding: 8px 14px;
   background: #fffbeb;
   border-bottom: 1px solid #fde68a;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #92400e;
   flex-shrink: 0;
@@ -2104,7 +2104,7 @@
   border: 1px solid #d97706;
   background: #ffffff;
   color: #92400e;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2115,7 +2115,7 @@
   border: none;
   background: #dc2626;
   color: #ffffff;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2221,14 +2221,14 @@
 }
 
 .tfc-welcome-card-text strong {
-  font-size: 0.78rem;
-  font-weight: 750;
+  font-size: 0.875rem;
+  font-weight: 700;
   color: #0f172a;
   line-height: 1.25;
 }
 
 .tfc-welcome-card-text span {
-  font-size: 0.69rem;
+  font-size: 0.875rem;
   color: #64748b;
   line-height: 1.3;
   display: -webkit-box;
@@ -2250,7 +2250,7 @@
 }
 
 .tfc-typing-label {
-  font-size: 0.77rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #475569;
 }
@@ -2264,7 +2264,7 @@
   border: 1px solid #fecaca;
   background: #fef2f2;
   color: #dc2626;
-  font-size: 0.69rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   margin-left: auto;
@@ -2347,7 +2347,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 8px 6px;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #64748b;
   border-bottom: 1px solid #f1f5f9;
@@ -2380,7 +2380,7 @@
 }
 
 .tfc-slash-cmd {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #1d4ed8;
   background: #dbeafe;
@@ -2397,7 +2397,7 @@
 }
 
 .tfc-slash-meta strong {
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   color: #0f172a;
   font-weight: 700;
   white-space: nowrap;
@@ -2406,7 +2406,7 @@
 }
 
 .tfc-slash-meta small {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -2548,7 +2548,7 @@
 }
 
 .tfc-mode-label {
-  font-size: 0.67rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: #64748b;
   flex-shrink: 0;
@@ -2570,7 +2570,7 @@
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   color: #475569;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -2635,7 +2635,7 @@
 }
 
 .tfc-img-stage-info strong {
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -2643,7 +2643,7 @@
 }
 
 .tfc-img-stage-info span {
-  font-size: 0.67rem;
+  font-size: 0.875rem;
   color: #2563eb;
   font-weight: 600;
 }
@@ -2677,7 +2677,7 @@
   border: 1px solid #bfdbfe;
   background: #ffffff;
   color: #1d4ed8;
-  font-size: 0.69rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 3px 9px;
   border-radius: 999px;
@@ -2713,7 +2713,7 @@
   padding: 3px 8px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.18);
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -2741,13 +2741,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: #0f172a;
 }
 
 .tfc-health-grade {
-  font-size: 0.69rem;
+  font-size: 0.875rem;
   font-weight: 800;
   padding: 2px 9px;
   border-radius: 999px;
@@ -2799,7 +2799,7 @@
 }
 
 .tfc-health-kpi span {
-  font-size: 0.63rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: #64748b;
 }
@@ -2811,8 +2811,8 @@
 }
 
 .tfc-health-sec-lbl {
-  font-size: 0.71rem;
-  font-weight: 750;
+  font-size: 0.875rem;
+  font-weight: 700;
   color: #334155;
 }
 
@@ -2844,13 +2844,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.73rem;
+  font-size: 0.875rem;
   margin-bottom: 4px;
 }
 
 .tfc-health-topic-top span {
   color: #1e293b;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2910,7 +2910,7 @@
 }
 
 .tfc-health-q-rate {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   font-weight: 800;
   color: #be123c;
   background: #ffe4e6;
@@ -2919,7 +2919,7 @@
 }
 
 .tfc-health-q-exam {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -2927,7 +2927,7 @@
 }
 
 .tfc-health-q-text {
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   color: #1e293b;
   line-height: 1.4;
   display: -webkit-box;
@@ -2944,7 +2944,7 @@
   border: 1px solid #bfdbfe;
   background: #eff6ff;
   color: #1d4ed8;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 8px;
@@ -2959,10 +2959,10 @@
 }
 
 .tfc-health-next {
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   color: #1e3a8a;
   background: #eff6ff;
-  border-left: 3px solid #2563eb;
+  border: 1px solid color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 0 8px 8px 0;
   padding: 6px 9px;
   line-height: 1.45;
@@ -2992,13 +2992,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 800;
   color: #166534;
 }
 
 .tfc-parent-student {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   background: #dcfce7;
   color: #15803d;
@@ -3016,7 +3016,7 @@
   border: 1px solid #cbd5e1;
   background: #ffffff;
   color: #475569;
-  font-size: 0.69rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 4px 9px;
   border-radius: 999px;
@@ -3036,7 +3036,7 @@
   border: 1px solid #e2e8f0;
   border-radius: 11px;
   padding: 0.65rem 0.75rem;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   line-height: 1.55;
   color: #1e293b;
   white-space: pre-wrap;
@@ -3054,8 +3054,8 @@
   border: 1px dashed #cbd5e1;
   background: #f8fafc;
   color: #475569;
-  font-size: 0.69rem;
-  font-weight: 650;
+  font-size: 0.875rem;
+  font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
   cursor: pointer;
@@ -3242,7 +3242,7 @@
 }
 
 .tfc-diag-chip {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   padding: 2px 7px;
 }
 
@@ -3257,7 +3257,7 @@
   width: 100%;
   justify-content: center;
   padding: 6px 8px;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   border-radius: 9px;
   white-space: nowrap;
   overflow: hidden;
@@ -3277,8 +3277,8 @@
 }
 
 .tfc-chip {
-  font-size: 0.7rem;
-  font-weight: 650;
+  font-size: 0.875rem;
+  font-weight: 600;
   padding: 4px 10px;
 }
 
@@ -3323,7 +3323,7 @@ textarea.tfc-composer-textarea {
   resize: none !important;
   overflow-y: auto;
   font-family: inherit;
-  font-size: 0.85rem !important;
+  font-size: 0.92rem !important;
   line-height: 1.45 !important;
   color: #0f172a !important;
 }
@@ -3400,7 +3400,7 @@ textarea.tfc-composer-textarea::placeholder {
   border: 1px solid #e2e8f0;
   background: #ffffff;
   color: #475569;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
@@ -3420,7 +3420,7 @@ textarea.tfc-composer-textarea::placeholder {
 }
 
 .tfc-mode-caret {
-  font-size: 0.65rem;
+  font-size: 0.875rem;
   opacity: 0.7;
 }
 
@@ -3465,8 +3465,8 @@ textarea.tfc-composer-textarea::placeholder {
 }
 
 .tfc-mode-option strong {
-  font-size: 0.74rem;
-  font-weight: 750;
+  font-size: 0.875rem;
+  font-weight: 700;
   color: #0f172a;
 }
 
@@ -3475,7 +3475,7 @@ textarea.tfc-composer-textarea::placeholder {
 }
 
 .tfc-mode-option small {
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   color: #64748b;
   line-height: 1.3;
 }

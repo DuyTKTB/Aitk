@@ -961,7 +961,7 @@ export default function SettingsPage() {
         </div>
 
         {form.maintenanceMode && (
-          <div className="vt-card soft" style={{ marginTop: '1rem', borderLeft: '4px solid var(--vt-amber)' }}>
+          <div className="vt-card soft" style={{ marginTop: '1rem', border: '1px solid color-mix(in srgb, var(--vt-amber) 26%, rgba(15, 23, 42, 0.1))' }}>
             <p className="vt-muted" style={{ margin: 0 }}>
               Chế độ bảo trì đang được bật: học sinh sẽ thấy trang bảo trì thay vì web.
             </p>
@@ -1070,7 +1070,7 @@ export default function SettingsPage() {
             className="vt-btn sm"
             onClick={async () => {
               await adminResetTeacherTrialQuota(user?.uid || 'guest');
-              say('Đã reset lượt dùng thử (10 Word / 30 Thủ công / 5 OMR) trên phiên hiện tại.');
+              say(`Đã reset lượt dùng thử (${FREE_TEACHER_LIMITS.maxWordImports} Word / ${FREE_TEACHER_LIMITS.maxManualEntries} Thủ công / ${FREE_TEACHER_LIMITS.maxOmrTrialSheets} OMR / ${FREE_TEACHER_LIMITS.maxAiExamTrials} AI) trên phiên hiện tại.`);
             }}
           >
             <IconRefresh size={13} /> Reset lượt dùng thử thiết bị này
@@ -1085,7 +1085,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="vt-card" style={{ borderLeft: '4px solid var(--vt-red)' }}>
+      <div className="vt-card" style={{ border: '1px solid color-mix(in srgb, var(--vt-red) 26%, rgba(15, 23, 42, 0.1))' }}>
         <header className="vt-card-head">
           <h3 className="vt-card-title">
             <IconWarning size={16} className="vt-title-ico" style={{ color: 'var(--vt-red)' }} />

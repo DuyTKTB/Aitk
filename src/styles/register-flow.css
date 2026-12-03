@@ -41,7 +41,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--rf-mut);
   background: var(--rf-card);
@@ -54,7 +54,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
@@ -115,7 +115,7 @@
 }
 
 .rf-role-btn b { font-size: 0.86rem; }
-.rf-role-btn small { font-size: 0.72rem; color: var(--rf-mut); }
+.rf-role-btn small { font-size: 0.8125rem; color: var(--rf-mut); }
 .rf-role-btn.on { border-color: var(--rf-acc); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
 
 .rf-name-grid {
@@ -169,7 +169,7 @@
 .rf-strength[data-tone='good'] .rf-meter span { background: #22c55e; }
 .rf-strength[data-tone='very'] .rf-meter span { background: #15803d; }
 
-.rf-strength-label { font-size: 0.74rem; color: var(--rf-mut); white-space: nowrap; }
+.rf-strength-label { font-size: 0.8125rem; color: var(--rf-mut); white-space: nowrap; }
 .rf-strength-label b { color: var(--rf-ink); }
 
 /* ---------- checklist ---------- */
@@ -212,7 +212,7 @@
 
 .rf-err { margin: -0.35rem 0 0; font-size: 0.76rem; color: #b91c1c; }
 
-.rf-hint { margin: 0; font-size: 0.74rem; color: var(--rf-mut); line-height: 1.45; }
+.rf-hint { margin: 0; font-size: 0.8125rem; color: var(--rf-mut); line-height: 1.45; }
 
 .rf-msg {
   margin: 0;
@@ -294,7 +294,7 @@
   margin-top: 0.35rem;
   padding-top: 0.55rem;
   border-top: 1px solid var(--rf-line);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--rf-mut);
 }

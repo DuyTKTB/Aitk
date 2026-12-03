@@ -12,6 +12,8 @@ import '../styles/dash-vitality.css';
 import '../styles/teacher-ds.css';
 import '../styles/teacher-studio-v2.css';
 import '../styles/teacher-quantum-polish.css';
+import '../styles/teacher-clarity-polish.css';
+import '../styles/teacher-calm-unified.css';
 
 /* ---------- LOGOMARK SVG CỦA APP ---------- */
 import { ElecFlaskBrandSvg } from './teacher/ElecBrandMark.jsx';
@@ -149,6 +151,9 @@ export function TrendChart({ points = [], mode = 'line', max = 100, unit = '%', 
   const pad = 16;
   if (!points.length) {
     return <div className="vt-chart-empty">Chưa có dữ liệu để vẽ</div>;
+  }
+  if (points.length === 1) {
+    return <div className="vt-chart-empty">Cần thêm đề để xem xu hướng</div>;
   }
   const n = points.length;
   const top = Math.max(max, 1);
@@ -290,13 +295,149 @@ export function Topbar({
   onOpenCommandPalette, onOpenAiCopilot,
   user = null, roleLabel = '', quickAction = null,
   onGoOverview = null, isOverview = false, onOpenProfile = null,
+  appleMode = false, accountMenuItems = [],
 }) {
   const searchInputRef = useRef(null);
+  const accountMenuRef = useRef(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const onDoc = (e) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [accountOpen]);
+
   const now = new Date();
   const dowLabels = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
   const todayChip = `${dowLabels[now.getDay()]}, ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
   const isAdminRole = String(roleLabel || '').toLowerCase().includes('quản trị');
   const displayName = user?.displayName || user?.email?.split('@')?.[0] || (isAdminRole ? 'Quản trị viên' : 'Giáo viên');
+
+  if (appleMode) {
+    return (
+      <header className="t-topbar-slim">
+        <div className="t-top-left">
+          {title && (
+            <div className="t-top-heading">
+              <h1 className="t-top-title">{title}</h1>
+            </div>
+          )}
+        </div>
+
+        <div className="t-top-right">
+          {onSearch ? (
+            <div className="t-search-pill">
+              <IcoSearch size={18} />
+              <input
+                ref={searchInputRef}
+                className="vt-search-input"
+                value={search}
+                onChange={(e) => onSearch(e.target.value)}
+                placeholder={placeholder}
+                aria-label={placeholder}
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => onSearch('')}
+                  style={{ border: 0, background: 'none', color: 'var(--ta-ink-2)', cursor: 'pointer', padding: 0 }}
+                  aria-label="Xóa tìm kiếm"
+                >
+                  <IcoClose size={14} />
+                </button>
+              ) : null}
+            </div>
+          ) : onOpenCommandPalette ? (
+            <button
+              type="button"
+              className="t-top-action-btn"
+              onClick={onOpenCommandPalette}
+              title="Tìm nhanh (Ctrl + K)"
+              aria-label="Tìm kiếm nhanh"
+            >
+              <IcoSearch size={18} />
+            </button>
+          ) : null}
+
+          {bell && (
+            <button
+              type="button"
+              className={`t-top-action-btn ${bell.on ? 'has-notice' : ''}`}
+              onClick={bell.onClick}
+              title={bell.title || 'Thông báo'}
+              aria-label={bell.title || 'Thông báo'}
+            >
+              {bell.Icon ? <bell.Icon size={18} /> : <IcoBell size={18} />}
+            </button>
+          )}
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              className="t-top-action-btn"
+              onClick={onToggleTheme}
+              title={theme === 'light' ? 'Chế độ tối' : 'Chế độ sáng'}
+              aria-label="Đổi sáng tối"
+            >
+              {theme === 'light' ? <IcoMoon size={18} /> : <IcoSun size={18} />}
+            </button>
+          )}
+
+          <div className="ta-account-wrap" ref={accountMenuRef}>
+            <button
+              type="button"
+              className="ta-account-btn"
+              aria-expanded={accountOpen}
+              aria-haspopup="menu"
+              onClick={() => setAccountOpen((v) => !v)}
+            >
+              <Avatar name={displayName} src={user?.photoURL || ''} size={34} />
+              <span className="ta-account-name">{displayName}</span>
+            </button>
+
+            {accountOpen && (
+              <div className="ta-account-menu" role="menu" aria-label="Menu tài khoản">
+                <div className="ta-account-head">
+                  <strong>{displayName}</strong>
+                  {roleLabel ? <span>{roleLabel}</span> : null}
+                </div>
+                {accountMenuItems.map((m) => {
+                  const MIcon = m.Icon;
+                  return (
+                    <button
+                      key={m.key}
+                      type="button"
+                      role="menuitem"
+                      className={`ta-account-item${m.danger ? ' danger' : ''}`}
+                      onClick={() => {
+                        setAccountOpen(false);
+                        m.onClick?.();
+                      }}
+                    >
+                      {MIcon && <MIcon size={18} />}
+                      <span>{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="t-topbar-slim">
@@ -328,12 +469,12 @@ export function Topbar({
 
       <div className="t-top-right">
         {right && <div className="t-top-custom-right">{right}</div>}
-        {(onGoOverview || quickAction) && (
+        {((onGoOverview && !isOverview) || quickAction) && (
           <div className="t-top-seg-pill" role="group" aria-label="Thao tác nhanh">
-            {onGoOverview && (
+            {onGoOverview && !isOverview && (
               <button
                 type="button"
-                className={`t-top-seg-btn ${isOverview ? 'active' : ''}`}
+                className="t-top-seg-btn"
                 onClick={onGoOverview}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -401,27 +542,7 @@ export function Topbar({
           </button>
         )}
 
-        <span className="t-top-date-pill" title="Ngày làm việc hiện tại">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />
-          </svg>
-          {todayChip}
-        </span>
-
-        {onOpenAiCopilot && (
-          <button
-            type="button"
-            className="t-top-ai-btn"
-            onClick={onOpenAiCopilot}
-            title="Mở AI Trợ lý Toàn năng (Sửa đề, Phân tích học sinh, Giám thị)"
-            aria-label="Mở AI Trợ lý Toàn năng"
-          >
-            <IcoSparkles size={15} />
-            <span>ELEC Agent</span>
-          </button>
-        )}
-
-        {onOpenCommandPalette && (
+        {!onSearch && onOpenCommandPalette && (
           <button
             type="button"
             className="t-top-action-btn"
@@ -464,10 +585,9 @@ export function Topbar({
             onClick={onOpenProfile}
             title={`${displayName}${roleLabel ? ` · ${roleLabel}` : ''} — Bấm để mở hồ sơ`}
           >
-            <Avatar name={displayName} src={user?.photoURL || ''} size={28} />
+            <Avatar name={displayName} size={28} />
             <span className="t-top-profile-meta">
               <b>{displayName}</b>
-              {roleLabel ? <small>{roleLabel}</small> : null}
             </span>
           </button>
         )}
@@ -492,16 +612,27 @@ export function DashFrame({
   roleLabel = '',
   quickAction = null,
   onOpenProfile = null,
+  appleMode = false,
+  accountMenuItems = [],
   className = '',
   children,
 }) {
-  const [theme, setTheme] = useState(() => {
+  const readSyncedTheme = () => {
     try {
-      return localStorage.getItem('elec_teacher_theme') || 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+      const domTheme = document.documentElement.getAttribute('data-theme');
+      if (domTheme === 'dark' || domTheme === 'light') return domTheme;
+      const rawApp = localStorage.getItem('cs-theme-v2');
+      if (rawApp) {
+        const parsed = JSON.parse(rawApp);
+        if (parsed === 'dark' || parsed === 'light') return parsed;
+      }
+      const t = localStorage.getItem('elec_teacher_theme');
+      if (t === 'dark' || t === 'light') return t;
+    } catch { /* ignore */ }
+    return 'light';
+  };
+
+  const [theme, setTheme] = useState(readSyncedTheme);
   const [railCollapsed, setRailCollapsed] = useState(() => {
     try {
       return localStorage.getItem('elec_teacher_rail_collapsed') === '1';
@@ -514,9 +645,12 @@ export function DashFrame({
   const handleToggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
     try {
       localStorage.setItem('elec_teacher_theme', next);
+      localStorage.setItem('cs-theme-v2', JSON.stringify(next));
       window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'elec_teacher_theme' }));
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'cs-theme-v2' }));
     } catch { /* */ }
   };
 
@@ -534,18 +668,34 @@ export function DashFrame({
   useEffect(() => {
     const syncTeacherPrefs = () => {
       try {
-        const t = localStorage.getItem('elec_teacher_theme');
-        if (t === 'dark' || t === 'light') setTheme(t);
+        const nextTheme = readSyncedTheme();
+        setTheme((prev) => (prev === nextTheme ? prev : nextTheme));
         const r = localStorage.getItem('elec_teacher_rail_collapsed');
         if (r === '0' || r === '1') setRailCollapsed(r === '1');
       } catch { /* ignore */ }
     };
     window.addEventListener('cs-cloud-sync-update', syncTeacherPrefs);
-    return () => window.removeEventListener('cs-cloud-sync-update', syncTeacherPrefs);
+    const mo = new MutationObserver(() => {
+      const domTheme = document.documentElement.getAttribute('data-theme');
+      if (domTheme === 'dark' || domTheme === 'light') {
+        setTheme((prev) => (prev === domTheme ? prev : domTheme));
+      }
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      window.removeEventListener('cs-cloud-sync-update', syncTeacherPrefs);
+      mo.disconnect();
+    };
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    if (document.documentElement.getAttribute('data-theme') !== theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    try {
+      localStorage.setItem('elec_teacher_theme', theme);
+      localStorage.setItem('cs-theme-v2', JSON.stringify(theme));
+    } catch { /* */ }
   }, [theme]);
 
   useEffect(() => {
@@ -570,7 +720,7 @@ export function DashFrame({
   const displayName = user?.displayName || user?.email?.split('@')?.[0] || 'Giáo viên';
 
   return (
-    <div className={`t-root t-shell ${className}`} data-theme={theme}>
+    <div className={`t-root t-shell ${appleMode ? 'ta-apple' : ''} ${className}`} data-theme={theme}>
       <aside className={`t-rail-sidebar ${railCollapsed ? 'collapsed' : 'expanded'}`}>
         <div className="t-rail-header">
           <div className="t-rail-logo" onClick={onExit} title="Về trang chủ ELEC AI">
@@ -674,6 +824,8 @@ export function DashFrame({
               onGoOverview: !isAdminScope ? () => onChange('overview') : null,
               isOverview: active === 'overview',
               onOpenProfile: onOpenProfile || (() => onChange('profile')),
+              appleMode,
+              accountMenuItems,
             });
           }
           return null;

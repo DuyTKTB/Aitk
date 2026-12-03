@@ -807,7 +807,7 @@
   align-items: center;
   gap: .5rem;
   padding: .7rem 1rem;
-  border-left: 4px solid;
+  border: 1px solid var(--t-border, rgba(15, 23, 42, 0.12));
   font: 500 .82rem var(--sans);
   margin-bottom: 1rem;
 }

@@ -1172,16 +1172,22 @@ export async function adminResetTeacherTrialQuota(userId) {
   const uid = String(userId || '').trim();
   if (!uid) throw new Error('Thiếu ID người dùng.');
 
-  // 1. Xóa sạch bộ đếm dùng thử (Word 10, Thủ công 30, OMR 5) trong RAM & localStorage
+  // 1. Xóa sạch bộ đếm dùng thử (Word, Thủ công, OMR, AI Tạo đề, AI Ngân hàng, Trộn đề) trong RAM & localStorage
   try {
     const {
       resetOmrTrialCounterForTest,
       resetWordImportTrialCounterForTest,
       resetManualEntryTrialCounterForTest,
+      resetAiExamTrialCounterForTest,
+      resetAiBankToolTrialCounterForTest,
+      resetShufflePreviewTrialCounterForTest,
     } = await import('./entitlements.js');
     resetOmrTrialCounterForTest(uid);
     resetWordImportTrialCounterForTest(uid);
     resetManualEntryTrialCounterForTest(uid);
+    resetAiExamTrialCounterForTest(uid);
+    resetAiBankToolTrialCounterForTest(uid);
+    resetShufflePreviewTrialCounterForTest(uid);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(`cs_teacher_trial_quota_v1:${uid}`);
       localStorage.removeItem('cs_teacher_trial_quota_v1');

@@ -128,7 +128,7 @@ function ApiCard({ data, onReset }) {
       style={{
         background: 'var(--vt-tint)',
         boxShadow: 'none',
-        borderLeft: `4px solid ${status.color}`,
+        border: `1px solid color-mix(in srgb, ${status.color} 26%, rgba(15, 23, 42, 0.1))`,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', marginBottom: '.7rem' }}>

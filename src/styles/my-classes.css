@@ -539,7 +539,7 @@
     color-mix(in srgb, var(--mc-amber) 10%, var(--mc-panel)),
     var(--mc-panel) 80%);
   box-shadow: var(--mc-shadow-sm);
-  border-left: 3px solid var(--mc-amber);
+  border: 1px solid color-mix(in srgb, var(--mc-amber) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .mc-upcoming-head {
   display: flex;
@@ -729,7 +729,7 @@
     color-mix(in srgb, var(--c, var(--acc)) 12%, var(--mc-panel)),
     var(--mc-panel) 80%);
   box-shadow: var(--mc-shadow-sm);
-  border-left: 4px solid var(--c, var(--acc));
+  border: 1px solid color-mix(in srgb, var(--c, var(--acc)) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .mc-class-banner-avatar {
   display: grid;

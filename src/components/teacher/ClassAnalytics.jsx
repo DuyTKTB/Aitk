@@ -20,6 +20,7 @@ import { detectExamCollusion } from '../../lib/examCollusionDetector.js';
 import { getExamsByClass, getSubmissionsByExam, hydrateExamAnswerKey } from '../../lib/classroom.js';
 import { computeStudentPeriodGrades, classifyExamGradeColumn, exportStyledWorkbook } from '../../lib/excelExport.js';
 import { ElecFlaskBrandSvg, ElecMascot } from './ElecBrandMark.jsx';
+import TeacherVipLock from './TeacherVipLock.jsx';
 import { IconClose } from '../Icons.jsx';
 import '../../styles/teacher-analytics.css';
 import '../../styles/teacher-pro-studio.css';
@@ -553,7 +554,7 @@ function StudentDrawer({ student, classNameLabel = '', onClose }) {
                         alignItems: 'center',
                         padding: '1px 6px',
                         borderRadius: 999,
-                        fontSize: '0.68rem',
+                        fontSize: '0.88rem',
                         fontWeight: 700,
                         background: isOmr ? 'var(--t-warn-soft, rgba(217, 119, 6, 0.14))' : 'var(--t-accent-soft, rgba(37, 99, 235, 0.12))',
                         color: isOmr ? 'var(--t-warn, #b45309)' : 'var(--t-accent, #1d4ed8)',
@@ -586,6 +587,8 @@ export default function ClassAnalytics({
   submissionsMap = {},
   loading = false,
   onCreateRemedialExam = null,
+  isTeacherVip = true,
+  onRequestUpgrade = null,
 }) {
   const [classId, setClassId] = useState(() => (classes[0] ? classes[0].id : ''));
   const [range, setRange] = useState('all');
@@ -1403,10 +1406,16 @@ export default function ClassAnalytics({
             <button
               type="button"
               className={`ta-btn${compareMode ? ' active' : ''}`}
-              onClick={() => setCompareMode((v) => !v)}
+              onClick={() => {
+                if (!isTeacherVip && !compareMode) {
+                  onRequestUpgrade?.('So sánh trực tiếp đa lớp thuộc gói Giáo viên VIP.');
+                  return;
+                }
+                setCompareMode((v) => !v);
+              }}
               title="So sánh trực tiếp 2 lớp học"
             >
-              <IcoCompare /> {compareMode ? 'Đang so sánh 2 lớp' : 'So sánh 2 lớp'}
+              <IcoCompare /> {compareMode ? 'Đang so sánh 2 lớp' : `So sánh 2 lớp${!isTeacherVip ? ' (VIP)' : ''}`}
             </button>
           )}
           {compareMode && classes.length > 1 && (
@@ -1585,7 +1594,7 @@ export default function ClassAnalytics({
                 <span className="ta-score-dot gioi" />
                 <span>Giỏi &amp; Xuất sắc (8 - 10)</span>
               </div>
-              <span className="ta-score-card-val">{scoreDist.gioi} <small style={{ fontSize: '0.74rem', fontWeight: 500 }}>em</small></span>
+              <span className="ta-score-card-val">{scoreDist.gioi} <small style={{ fontSize: '0.88rem', fontWeight: 500 }}>em</small></span>
               <span className="ta-score-card-pct">{scoreDist.pcts.gioi}% sĩ số</span>
             </div>
 
@@ -1598,7 +1607,7 @@ export default function ClassAnalytics({
                 <span className="ta-score-dot kha" />
                 <span>Khá (6.5 - 7.9)</span>
               </div>
-              <span className="ta-score-card-val">{scoreDist.kha} <small style={{ fontSize: '0.74rem', fontWeight: 500 }}>em</small></span>
+              <span className="ta-score-card-val">{scoreDist.kha} <small style={{ fontSize: '0.88rem', fontWeight: 500 }}>em</small></span>
               <span className="ta-score-card-pct">{scoreDist.pcts.kha}% sĩ số</span>
             </div>
 
@@ -1611,7 +1620,7 @@ export default function ClassAnalytics({
                 <span className="ta-score-dot tb" />
                 <span>Trung bình (5 - 6.4)</span>
               </div>
-              <span className="ta-score-card-val">{scoreDist.tb} <small style={{ fontSize: '0.74rem', fontWeight: 500 }}>em</small></span>
+              <span className="ta-score-card-val">{scoreDist.tb} <small style={{ fontSize: '0.88rem', fontWeight: 500 }}>em</small></span>
               <span className="ta-score-card-pct">{scoreDist.pcts.tb}% sĩ số</span>
             </div>
 
@@ -1625,7 +1634,7 @@ export default function ClassAnalytics({
                 <span>Yếu / Cần kèm (&lt;5)</span>
               </div>
               <span className="ta-score-card-val" style={{ color: scoreDist.yeu > 0 ? '#ef4444' : undefined }}>
-                {scoreDist.yeu} <small style={{ fontSize: '0.74rem', fontWeight: 500 }}>em</small>
+                {scoreDist.yeu} <small style={{ fontSize: '0.88rem', fontWeight: 500 }}>em</small>
               </span>
               <span className="ta-score-card-pct">{scoreDist.pcts.yeu}% sĩ số</span>
             </div>
@@ -2019,7 +2028,7 @@ export default function ClassAnalytics({
                         <td className="ta-num" style={{ fontWeight: 800, fontSize: '0.94rem' }}>{sc10}</td>
                         <td>
                           <span className={`ta-rank-badge tone-${rankTone}`} style={{
-                            padding: '2px 8px', borderRadius: 999, fontSize: '0.74rem', fontWeight: 800,
+                            padding: '2px 8px', borderRadius: 999, fontSize: '0.88rem', fontWeight: 800,
                             background: rankTone === 'ex' ? '#dcfce7' : rankTone === 'good' ? '#dbeafe' : rankTone === 'mid' ? '#fef3c7' : rankTone === 'bad' ? '#fee2e2' : '#f3f4f6',
                             color: rankTone === 'ex' ? '#15803d' : rankTone === 'good' ? '#1d4ed8' : rankTone === 'mid' ? '#b45309' : rankTone === 'bad' ? '#b91c1c' : '#4b5563',
                           }}>
@@ -2143,6 +2152,17 @@ export default function ClassAnalytics({
 
       {/* TAB 4: PHÂN TÍCH KHẢO THÍ CHUẨN CTT (CRONBACH'S ALPHA, ĐỘ KHÓ p, ĐỘ PHÂN BIỆT D, PHƯƠNG ÁN NHIỄU) */}
       {activeTab === 'psychometrics' && (
+        !isTeacherVip ? (
+          <TeacherVipLock
+            title="Phân tích Khảo thí (CTT) & Phát hiện sao chép thuộc Giáo viên VIP"
+            description="Đo độ tin cậy Cronbach's alpha, độ khó p, độ phân biệt câu hỏi D/r_pb và đối chiếu cặp bài nộp nghi ngờ gian lận (Harpp-Hogan & TF-IDF)."
+            onUpgrade={onRequestUpgrade}
+            secondaryAction={{
+              label: 'Quay lại Biểu đồ & Tổng quan',
+              onClick: () => setActiveTab('overview'),
+            }}
+          />
+        ) : (
         <div className="ta-card">
           <div className="ta-card-head" style={{ flexWrap: 'wrap', gap: 12 }}>
             <div>
@@ -2217,7 +2237,7 @@ export default function ClassAnalytics({
                 <div className="tps-ctt-scatter-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
                     <strong style={{ fontSize: '0.86rem' }}>Biểu đồ 4 vùng Khảo thí: Độ khó (p) × Độ phân biệt (D)</strong>
-                    <div style={{ display: 'flex', gap: 10, fontSize: '0.72rem', fontWeight: 700, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: 10, fontSize: '0.88rem', fontWeight: 700, flexWrap: 'wrap' }}>
                       <span style={{ color: '#059669' }}>● Câu chuẩn tốt</span>
                       <span style={{ color: '#2563eb' }}>● Đạt yêu cầu</span>
                       <span style={{ color: '#d97706' }}>● Quá dễ / Quá khó / Kém</span>
@@ -2288,7 +2308,7 @@ export default function ClassAnalytics({
                           <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600 }} title={it.question}>
                             {it.question}
                           </div>
-                          <small style={{ color: 'var(--mut, #64748b)', fontSize: '0.72rem' }}>
+                          <small style={{ color: 'var(--mut, #64748b)', fontSize: '0.88rem' }}>
                             Cao 27%: {it.upperPct}% đúng · Thấp 27%: {it.lowerPct}% đúng
                           </small>
                         </td>
@@ -2309,7 +2329,7 @@ export default function ClassAnalytics({
                                   key={op.index}
                                   title={op.isCorrect ? 'Đáp án đúng' : op.isStrongTrap ? 'Nhiễu bẫy mạnh (> đáp án đúng)' : op.isDead ? 'Nhiễu chết (0% chọn)' : 'Phương án nhiễu'}
                                   style={{
-                                    fontSize: '0.71rem',
+                                    fontSize: '0.88rem',
                                     fontWeight: op.isCorrect ? 800 : 600,
                                     padding: '2px 6px',
                                     borderRadius: 6,
@@ -2344,7 +2364,7 @@ export default function ClassAnalytics({
                               display: 'inline-block',
                               padding: '3px 8px',
                               borderRadius: 999,
-                              fontSize: '0.73rem',
+                              fontSize: '0.88rem',
                               fontWeight: 750,
                               background:
                                 it.quality.tone === 'ex'
@@ -2389,7 +2409,7 @@ export default function ClassAnalytics({
                       <strong style={{ fontSize: '0.92rem' }}>
                         Rà soát nghi vấn chép bài &amp; trùng lặp bài làm (Harpp-Hogan Index &amp; TF-IDF)
                       </strong>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--mut, #64748b)', marginTop: 2 }}>
+                      <div style={{ fontSize: '0.88rem', color: 'var(--mut, #64748b)', marginTop: 2 }}>
                         Đã đối chiếu {collusionReport.totalPairsChecked} cặp bài nộp — chỉ cảnh báo khi 2 học sinh trùng nhiều câu sai giống hệt nhau hoặc bài tự luận sao chép cao
                       </div>
                     </div>
@@ -2397,7 +2417,7 @@ export default function ClassAnalytics({
                       style={{
                         padding: '4px 10px',
                         borderRadius: 999,
-                        fontSize: '0.75rem',
+                        fontSize: '0.88rem',
                         fontWeight: 800,
                         background: collusionReport.flaggedPairs.length > 0 ? 'rgba(239,68,68,0.14)' : 'rgba(16,185,129,0.14)',
                         color: collusionReport.flaggedPairs.length > 0 ? '#dc2626' : '#059669',
@@ -2424,12 +2444,12 @@ export default function ClassAnalytics({
                             borderRadius: 10,
                             background: 'var(--panel, #ffffff)',
                             border: '1px solid var(--ta-border, rgba(15,23,42,0.08))',
-                            fontSize: '0.82rem',
+                            fontSize: '0.88rem',
                           }}
                         >
                           <div>
                             <strong>{pair.studentA}</strong> ↔ <strong>{pair.studentB}</strong>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--mut, #64748b)', marginTop: 2 }}>
+                            <div style={{ fontSize: '0.88rem', color: 'var(--mut, #64748b)', marginTop: 2 }}>
                               {pair.reasons.join(' · ')}
                               {pair.sharedWrongQs.length > 0 ? ` · Câu sai chung: #${pair.sharedWrongQs.join(', #')}` : ''}
                             </div>
@@ -2438,7 +2458,7 @@ export default function ClassAnalytics({
                             style={{
                               padding: '3px 9px',
                               borderRadius: 999,
-                              fontSize: '0.72rem',
+                              fontSize: '0.88rem',
                               fontWeight: 800,
                               background: pair.severity === 'high' ? 'rgba(239,68,68,0.15)' : 'rgba(245,158,11,0.16)',
                               color: pair.severity === 'high' ? '#dc2626' : '#b45309',
@@ -2455,6 +2475,7 @@ export default function ClassAnalytics({
             </>
           )}
         </div>
+        )
       )}
 
       {drawerStudent && <StudentDrawer student={drawerStudent} classNameLabel={cls?.name || ''} onClose={() => setDrawerId(null)} />}

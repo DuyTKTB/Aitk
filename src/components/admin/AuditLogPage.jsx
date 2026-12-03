@@ -109,7 +109,7 @@ export default function AuditLogPage() {
       />
 
       {error && (
-        <div className="vt-card" style={{ padding: '12px 16px', marginBottom: 14, borderLeft: '4px solid #dc2626', color: '#dc2626' }}>
+        <div className="vt-card" style={{ padding: '12px 16px', marginBottom: 14, border: '1px solid color-mix(in srgb, #dc2626 26%, rgba(15, 23, 42, 0.1))', color: '#dc2626' }}>
           <IconWarning size={15} /> {error}
         </div>
       )}

@@ -398,15 +398,15 @@ function MiniSubjectTrendSvg({ points = [] }) {
   if (safePoints.length === 0) {
     return (
       <div className="tps-trend-empty">
-        <span>Chưa có dữ liệu điểm 4 đề gần nhất</span>
+        <span>Chưa có bài nộp</span>
       </div>
     );
   }
 
-  const width = 148;
-  const height = 42;
-  const padX = 12;
-  const padY = 7;
+  const width = 116;
+  const height = 34;
+  const padX = 10;
+  const padY = 6;
   const innerW = width - padX * 2;
   const innerH = height - padY * 2;
 
@@ -424,7 +424,7 @@ function MiniSubjectTrendSvg({ points = [] }) {
   const firstVal = coords[0]?.val ?? 0;
   const lastVal = coords[coords.length - 1]?.val ?? 0;
   const diff = Number((lastVal - firstVal).toFixed(2));
-  const strokeColor = diff > 0.15 ? '#0f9d76' : diff < -0.15 ? '#dc2626' : '#2563eb';
+  const strokeColor = diff < -0.15 ? '#dc2626' : '#0066cc';
 
   return (
     <div className="tps-mini-chart-wrap">
@@ -928,17 +928,17 @@ export default function TeacherProfileSection({
     return [
       {
         id: 'ten-exams',
-        title: 'Đã soạn 10 đề',
+        title: 'Soạn 10 đề',
         desc: 'Xây dựng bộ đề kiểm tra thường xuyên và định kỳ chất lượng.',
         current: Math.min(10, totalExams),
         target: 10,
         unit: 'đề',
         unlocked: totalExams >= 10,
-        badgeLabel: `${totalExams}/10 đề`,
+        badgeLabel: `${totalExams}/10`,
       },
       {
         id: 'class-streak-3',
-        title: 'Lớp tăng điểm 3 đề liền',
+        title: 'Tăng điểm 3 đề',
         desc: streakClassName
           ? `Chuỗi tiến bộ liên tiếp tại ${streakClassName}.`
           : 'Theo dõi chuỗi cải thiện điểm trung bình qua 3 kỳ kiểm tra liên tiếp.',
@@ -946,37 +946,37 @@ export default function TeacherProfileSection({
         target: 3,
         unit: 'đề liên tiếp',
         unlocked: bestStreak >= 3,
-        badgeLabel: `${Math.min(3, bestStreak)}/3 đề liền`,
+        badgeLabel: `${Math.min(3, bestStreak)}/3`,
       },
       {
         id: 'bank-100-questions',
-        title: 'Ngân hàng 100 câu hỏi',
+        title: 'Kho 100 câu',
         desc: 'Tích lũy kho câu hỏi phân hóa theo 4 mức độ nhận thức.',
         current: Math.min(100, effectiveQuestionBank),
         target: 100,
         unit: 'câu',
         unlocked: effectiveQuestionBank >= 100,
-        badgeLabel: `${effectiveQuestionBank}/100 câu`,
+        badgeLabel: `${effectiveQuestionBank}/100`,
       },
       {
         id: 'submit-rate-85',
-        title: 'Tỉ lệ nộp bài trên 85%',
+        title: 'Nộp bài ≥85%',
         desc: 'Duy trì kỷ luật học tập và tỉ lệ hoàn thành bài tập cao.',
         current: Math.min(85, avgSubmitRate),
         target: 85,
         unit: '%',
         unlocked: avgSubmitRate >= 85,
-        badgeLabel: `${avgSubmitRate}% chuyên cần`,
+        badgeLabel: `${avgSubmitRate}%`,
       },
       {
         id: 'anti-cheat-master',
-        title: 'Chuyên gia Đảo đề & Chống gian lận',
+        title: 'Đảo đề & Bảo mật',
         desc: 'Ứng dụng công nghệ trộn mã đề A4 và giám sát phòng thi nghiêm túc.',
         current: Math.min(5, Math.max(shuffledOrAntiCheatCount, totalExams > 0 ? 1 : 0)),
         target: 5,
         unit: 'đề bảo mật',
         unlocked: shuffledOrAntiCheatCount >= 5 || totalExams >= 5,
-        badgeLabel: `${Math.max(shuffledOrAntiCheatCount, totalExams > 0 ? 1 : 0)}/5 đề`,
+        badgeLabel: `${Math.max(shuffledOrAntiCheatCount, totalExams > 0 ? 1 : 0)}/5`,
       },
     ];
   }, [exams, allClasses, submissionsMap, questionsCount, subjectStats]);
@@ -1075,47 +1075,47 @@ export default function TeacherProfileSection({
             title: weakestClass.name.toLowerCase().startsWith('lớp') ? weakestClass.name : `Lớp ${weakestClass.name}`,
             detail:
               weakestClass.avg !== null
-                ? `Điểm trung bình hiện tại ${weakestClass.avg}/10 · Tỉ lệ nộp bài ${weakestClass.rate}%. Nên giao 1 đề ôn tập 15 phút tập trung vào các câu hay sai.`
-                : `Lớp ${weakestClass.name} (${weakestClass.subject}) chưa có dữ liệu điểm mới. Hãy khởi tạo đề ôn tập nhanh để khảo sát năng lực.`,
-            actionLabel: 'Tạo đề ôn tập',
+                ? `TB ${weakestClass.avg}/10 · Nộp ${weakestClass.rate}%`
+                : `${weakestClass.subject} · Chưa có điểm`,
+            actionLabel: 'Tạo đề ôn',
             onAction: () => onNavigate?.('create', { classId: weakestClass.cls?.id, subject: weakestClass.subject }),
           }
         : {
-            title: `Khởi tạo đề ôn tập môn ${profile.mainSubject}`,
-            detail: 'Tạo đề 15 phút hoặc 45 phút phân hóa theo ma trận đặc tả để đánh giá tiến độ học tập của các lớp phụ trách.',
-            actionLabel: 'Tạo đề ôn tập',
+            title: `Đề ôn tập ${profile.mainSubject}`,
+            detail: 'Tạo đề 15–45 phút theo ma trận GDPT 2025.',
+            actionLabel: 'Tạo đề',
             onAction: () => onNavigate?.('create', { subject: profile.mainSubject }),
           },
       shuffleExam: candidateExam
         ? {
             title: candidateExam.title,
-            detail: `Đề môn ${candidateExam.subject} đã có ${candidateExam.subsCount} lượt làm bài${candidateExam.ageDays > 0 ? ` (tạo cách đây ${candidateExam.ageDays} ngày)` : ''}. Hãy trộn lại 4–6 mã đề mới trước khi giao cho lớp tiếp theo.`,
-            actionLabel: 'Mở Đảo đề',
+            detail: `${candidateExam.subsCount} lượt làm${candidateExam.ageDays > 0 ? ` · ${candidateExam.ageDays} ngày trước` : ''}`,
+            actionLabel: 'Đảo đề',
             onAction: () => onNavigate?.('simulator', candidateExam.exam),
           }
         : {
-            title: 'Trộn mã đề A4 & Xuất phiếu tô trắc nghiệm',
-            detail: 'Sử dụng công cụ Đảo đề thông minh để sinh nhiều mã đề độc lập, giữ nguyên nhóm câu hỏi đọc hiểu và công thức.',
-            actionLabel: 'Mở Đảo đề',
+            title: 'Trộn mã đề A4',
+            detail: 'Sinh nhiều mã đề độc lập tự động.',
+            actionLabel: 'Đảo đề',
             onAction: () => onNavigate?.('simulator'),
           },
       supportStudents:
         strugglingStudents.length > 0
           ? {
-              title: `${strugglingStudents.length} học sinh cần kèm thêm tuần này`,
+              title: `${strugglingStudents.length} HS cần kèm thêm`,
               detail: strugglingStudents
-                .slice(0, 3)
+                .slice(0, 2)
                 .map((s) => `${s.name} (${s.reason})`)
                 .join(' · '),
               students: strugglingStudents.slice(0, 4),
-              actionLabel: 'Xem số liệu lớp',
+              actionLabel: 'Xem danh sách',
               onAction: () => onNavigate?.('analytics'),
             }
           : {
-              title: 'Theo dõi học sinh có nguy cơ giảm phong độ',
-              detail: 'Hệ thống tự động phát hiện học sinh có điểm dưới 5.0 hoặc giảm điểm liên tiếp qua các bài kiểm tra để nhắc giáo viên hỗ trợ kịp thời.',
+              title: 'Theo dõi HS điểm dưới 5.0',
+              detail: 'Tự động lọc học sinh giảm phong độ.',
               students: [],
-              actionLabel: 'Xem số liệu lớp',
+              actionLabel: 'Thống kê',
               onAction: () => onNavigate?.('analytics'),
             },
     };
@@ -1604,24 +1604,10 @@ export default function TeacherProfileSection({
       )}
 
       {/* ============================================================
-         1. THÔNG TIN HỒ SƠ GIÁO VIÊN (ELEC EDUCATOR IDENTITY STUDIO)
+         1. THÔNG TIN HỒ SƠ GIÁO VIÊN (GỌN GÀNG, 2 TÔNG MÀU APPLE)
          ============================================================ */}
-      <div className="tps-bento-card tps-header-card">
-        <div className="tps-cover-band">
-          <div className="tps-cover-brand">
-            <ElecFlaskBrandSvg size={15} variant="duo" />
-            <span>HỒ SƠ CHUYÊN MÔN ELEC AI</span>
-          </div>
-          <div className="tps-cover-stats-mini">
-            <span>{profileMetrics.totalClasses} lớp đang dạy</span>
-            <span>·</span>
-            <span>{profileMetrics.uniqueStudents} học sinh</span>
-            <span>·</span>
-            <span>{profileMetrics.totalExams} đề thi</span>
-          </div>
-        </div>
-
-        <div className="tps-header-top" style={{ borderBottom: editingProfile ? '1px solid var(--tps-line)' : 'none', paddingBottom: editingProfile ? '0.75rem' : 0 }}>
+      <div className="tps-bento-card tps-header-card tps-header-clean">
+        <div className="tps-header-top" style={{ borderBottom: editingProfile ? '1px solid var(--tps-line)' : 'none', paddingBottom: editingProfile ? '0.85rem' : 0 }}>
           <div className="tps-avatar-block">
             <div className="tps-avatar-ring">
               {profile.avatarUrl && !avatarFailed ? (
@@ -1630,11 +1616,14 @@ export default function TeacherProfileSection({
                   alt={profile.displayName}
                   referrerPolicy="no-referrer"
                   className="tps-avatar-img"
+                  onLoad={(e) => {
+                    if (!e.currentTarget.naturalWidth) setAvatarFailed(true);
+                  }}
                   onError={() => setAvatarFailed(true)}
                 />
               ) : (
-                <div className="tps-avatar-fallback" title={profile.displayName}>
-                  <ElecMascot mood="cool" size={56} alt={profile.displayName} />
+                <div className="tps-avatar-initial" title={profile.displayName}>
+                  {avatarInitial}
                 </div>
               )}
               <button
@@ -1666,127 +1655,92 @@ export default function TeacherProfileSection({
                 <span>{profile.department}</span>
               </div>
 
-              {profile.bio && (
+              {profile.bio && profile.bio.trim() !== DEFAULT_PROFILE.bio && (
                 <p className="tps-bio">{profile.bio}</p>
               )}
 
-              {/* Dải chip chuyên môn & lớp GVCN / GVBM tách bạch */}
-              <div className="tps-chip-row" style={{ marginTop: '0.35rem' }}>
+              <div className="tps-chip-row">
                 <span className="tps-chip tps-chip-primary" title="Môn giảng dạy chính">
                   <SubjectIcon subjectName={profile.mainSubject} size={13} />
                   <b>{normalizeSubjectName(profile.mainSubject) || profile.mainSubject}</b>
                 </span>
-                {(profile.subSubjects || []).map((s) => (
-                  <span key={s} className="tps-chip tps-chip-soft" title="Môn kiêm nhiệm">
+                {(profile.subSubjects || []).slice(0, 2).map((s) => (
+                  <span key={s} className="tps-chip tps-chip-soft">
                     {s}
                   </span>
                 ))}
-                {(profile.grades || []).map((g) => (
-                  <span key={g} className="tps-chip tps-chip-grade">
-                    {g}
+                {(profile.grades || []).length > 0 && (
+                  <span className="tps-chip tps-chip-soft">
+                    {profile.grades.length === 3
+                      ? 'Khối 10–12'
+                      : profile.grades.join(', ')}
                   </span>
-                ))}
-                {classes.slice(0, 4).map((cls) => {
-                  const rawName = String(cls.name || '').trim();
-                  const displayName = rawName.toLowerCase().startsWith('lớp') ? rawName : `Lớp ${rawName}`;
-                  return (
-                    <button
-                      key={`cn-${cls.id}`}
-                      type="button"
-                      className="tps-chip tps-chip-class-btn is-homeroom"
-                      onClick={() => onNavigate?.('classes', cls)}
-                      title={`Lớp Chủ nhiệm: ${displayName} (${cls.members?.length || 0} HS)`}
-                    >
-                      <span>GVCN · {displayName}</span>
-                    </button>
-                  );
-                })}
-                {linkedClasses.slice(0, 4).map((cls) => {
-                  const rawName = String(cls.name || '').trim();
-                  const displayName = rawName.toLowerCase().startsWith('lớp') ? rawName : `Lớp ${rawName}`;
-                  return (
-                    <button
-                      key={`bm-${cls.id}`}
-                      type="button"
-                      className="tps-chip tps-chip-class-btn is-linked"
-                      onClick={() => onNavigate?.('classes', cls)}
-                      title={`Lớp Bộ môn: ${displayName}`}
-                    >
-                      <span>GVBM · {displayName}</span>
-                    </button>
-                  );
-                })}
-                {allClasses.length === 0 && (
-                  <button
-                    type="button"
-                    className="tps-chip tps-chip-class-btn"
-                    onClick={() => onNavigate?.('classes')}
-                  >
-                    <span>+ Tạo lớp học</span>
-                  </button>
                 )}
+                <button
+                  type="button"
+                  className="tps-chip tps-chip-class-btn"
+                  onClick={() => onNavigate?.('classes')}
+                >
+                  <span>
+                    {allClasses.length > 0
+                      ? `${profileMetrics.homeroomCount} CN · ${profileMetrics.linkedCount} BM`
+                      : '+ Tạo lớp'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>
 
-          <div className="tps-header-right-col">
-            <ElecMascot mood="celebrate" size={78} className="tps-header-mascot" alt="ELEC AI Chúc mừng" />
-            <div className="tps-header-actions" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="tps-btn tps-btn-sm tps-btn-primary"
-                onClick={() => onNavigate?.('create', { subject: profile.mainSubject })}
-              >
-                <span>+ Soạn đề {profile.mainSubject}</span>
-              </button>
-              <button
-                type="button"
-                className="tps-btn tps-btn-sm tps-btn-outline"
-                onClick={() => {
-                  setProfileDraft(profile);
-                  setEditingProfile((v) => !v);
-                }}
-              >
-                <IcoEdit size={14} />
-                <span>{editingProfile ? 'Đóng' : 'Sửa hồ sơ'}</span>
-              </button>
-            </div>
+          <div className="tps-header-actions">
+            <button
+              type="button"
+              className="tps-btn tps-btn-sm tps-btn-primary"
+              onClick={() => onNavigate?.('create', { subject: profile.mainSubject })}
+            >
+              <span>+ Soạn đề {profile.mainSubject}</span>
+            </button>
+            <button
+              type="button"
+              className="tps-btn tps-btn-sm tps-btn-outline"
+              onClick={() => {
+                setProfileDraft(profile);
+                setEditingProfile((v) => !v);
+              }}
+            >
+              <IcoEdit size={14} />
+              <span>{editingProfile ? 'Đóng' : 'Sửa hồ sơ'}</span>
+            </button>
           </div>
         </div>
 
-        {/* 4 THẺ SỐ LIỆU THỰC TẾ ĐỒNG BỘ 100% */}
-        <div className="tps-profile-kpi-grid" aria-label="Thống kê hồ sơ giáo viên thực tế">
-          <div className="tps-profile-kpi-tile">
-            <span className="tps-kpi-label">Phụ trách lớp &amp; Học sinh</span>
-            <strong className="tps-kpi-value">{profileMetrics.totalClasses} lớp · {profileMetrics.uniqueStudents} HS</strong>
+        {/* 4 SỐ LIỆU GỌN GÀNG */}
+        <div className="tps-kpi-bar" aria-label="Thống kê hồ sơ giáo viên thực tế">
+          <div className="tps-kpi-cell">
+            <span className="tps-kpi-label">Lớp học</span>
+            <strong className="tps-kpi-value">{profileMetrics.totalClasses}</strong>
             <span className="tps-kpi-sub">
-              Chủ nhiệm {profileMetrics.homeroomCount} lớp ({profileMetrics.homeroomStudents} HS) · Bộ môn {profileMetrics.linkedCount} lớp
+              {profileMetrics.uniqueStudents} HS · {profileMetrics.homeroomCount} CN · {profileMetrics.linkedCount} BM
             </span>
           </div>
-          <div className="tps-profile-kpi-tile">
-            <span className="tps-kpi-label">Ngân hàng &amp; Kho đề</span>
-            <strong className="tps-kpi-value">{profileMetrics.totalExams} đề thi</strong>
-            <span className="tps-kpi-sub">
-              {profileMetrics.draftExams > 0
-                ? `${profileMetrics.readyExams} đã giao · ${profileMetrics.draftExams} nháp · `
-                : ''}
-              {profileMetrics.totalQuestions} câu hỏi chuẩn GDPT 2025
-            </span>
+          <div className="tps-kpi-cell">
+            <span className="tps-kpi-label">Kho đề</span>
+            <strong className="tps-kpi-value">{profileMetrics.totalExams}</strong>
+            <span className="tps-kpi-sub">{profileMetrics.totalQuestions} câu hỏi</span>
           </div>
-          <div className="tps-profile-kpi-tile">
-            <span className="tps-kpi-label">Lượt nộp &amp; Điểm TB</span>
+          <div className="tps-kpi-cell">
+            <span className="tps-kpi-label">Điểm TB</span>
             <strong className="tps-kpi-value">
-              {profileMetrics.overallAvg10 !== null ? `${profileMetrics.overallAvg10}/10` : 'Chưa có điểm'}
+              {profileMetrics.overallAvg10 !== null ? profileMetrics.overallAvg10 : '—'}
             </strong>
-            <span className="tps-kpi-sub">{profileMetrics.totalSubmissions} bài nộp đã chấm tự động</span>
+            <span className="tps-kpi-sub">{profileMetrics.totalSubmissions} bài nộp</span>
           </div>
-          <div className="tps-profile-kpi-tile">
-            <span className="tps-kpi-label">Khảo thí &amp; Giám sát AI</span>
+          <div className="tps-kpi-cell">
+            <span className="tps-kpi-label">Phiên thi</span>
             <strong className="tps-kpi-value">
-              {profileMetrics.liveSessionsCount > 0 ? `${profileMetrics.liveSessionsCount} phòng LIVE` : `${profileMetrics.totalSessionsCount} phiên thi`}
+              {profileMetrics.liveSessionsCount > 0 ? profileMetrics.liveSessionsCount : profileMetrics.totalSessionsCount}
             </strong>
             <span className="tps-kpi-sub">
-              {profileMetrics.liveSessionsCount > 0 ? 'Đang bật giám sát AI thời gian thực' : 'Bấm tab Khảo thí để mở phòng thi'}
+              {profileMetrics.liveSessionsCount > 0 ? 'Phòng đang LIVE' : 'Khảo thí trực tuyến'}
             </span>
           </div>
         </div>
@@ -1990,11 +1944,11 @@ export default function TeacherProfileSection({
       </div>
 
       {/* ============================================================
-         TAB 1: BẢNG ĐIỀU KHIỂN THEO MÔN + GỢI Ý AI + HUY HIỆU GỌN
+         TAB 1: BẢNG ĐIỀU KHIỂN THEO MÔN + GỢI Ý AI + THÀNH TỰU GỌN
          ============================================================ */}
       {activeProfileTab === 'overview' && (
         <>
-          {/* Dải huy hiệu thành tựu thu gọn (Compact Strip) */}
+          {/* Dải huy hiệu thành tựu gọn gàng */}
           <div className="tps-achievements-strip" aria-label="Dấu ấn & Thành tựu giảng dạy">
             {achievements.map((ach) => {
               const pct = Math.min(100, Math.round((ach.current / ach.target) * 100));
@@ -2004,15 +1958,6 @@ export default function TeacherProfileSection({
                   className={`tps-ach-pill ${ach.unlocked ? 'is-unlocked' : ''}`}
                   title={ach.desc}
                 >
-                  <div className="tps-ach-medal">
-                    {ach.id === 'anti-cheat-master' ? (
-                      <IcoShield size={16} />
-                    ) : ach.id === 'class-streak-3' ? (
-                      <IcoTrendUp size={16} />
-                    ) : (
-                      <IcoAward size={16} />
-                    )}
-                  </div>
                   <div className="tps-ach-pill-body">
                     <div className="tps-ach-pill-row">
                       <strong>{ach.title}</strong>
@@ -2027,85 +1972,84 @@ export default function TeacherProfileSection({
             })}
           </div>
 
-          {/* Lưới 2 cột: Bên trái = Thẻ Môn Dạy | Bên phải = Gợi ý hôm nay từ AI */}
+          {/* Lưới 2 cột: Trái = Môn học | Phải = Gợi ý AI */}
           <div className="tps-overview-two-col">
             <div className="tps-section-block">
               <div className="tps-section-head">
                 <h3 className="tps-section-title">
-                  <IcoBook size={17} />
-                  <span>Bảng điều khiển theo môn ({subjectStats.length})</span>
+                  <IcoBook size={16} />
+                  <span>Theo môn học ({subjectStats.length})</span>
                 </h3>
               </div>
 
               <div className="tps-subject-grid">
                 {subjectStats.map((item) => (
-                  <article key={item.subject} className={`tps-bento-card tps-subject-card ${item.isMain ? 'is-main-subject' : ''}`}>
+                  <article key={item.subject} className={`tps-bento-card tps-subject-card ${item.isMain ? 'is-main-subject' : ''} ${item.examsCount === 0 ? 'is-empty' : ''}`}>
                     <div className="tps-subject-card-top">
                       <div className="tps-subject-icon-wrap">
-                        <SubjectIcon subjectName={item.subject} size={18} />
+                        <SubjectIcon subjectName={item.subject} size={17} />
                       </div>
                       <div className="tps-subject-title-wrap">
                         <h4>{item.subject}</h4>
                         <span className={`tps-role-tag ${item.isMain ? 'main' : 'sub'}`}>
-                          {item.isMain ? 'Môn dạy chính' : 'Môn kiêm nhiệm'}
+                          {item.isMain ? 'Môn chính' : 'Kiêm nhiệm'}
                         </span>
                       </div>
-                      <div className={`tps-trend-pill trend-${item.trendDirection}`}>
-                        {item.trendDirection === 'up' && <IcoTrendUp size={13} />}
-                        {item.trendDirection === 'down' && <IcoTrendDown size={13} />}
-                        {item.trendDirection === 'flat' && <IcoTrendFlat size={13} />}
-                        <span>
-                          {item.trendDirection === 'up'
-                            ? `+${item.trendDelta}`
-                            : item.trendDirection === 'down'
-                              ? `${item.trendDelta}`
-                              : 'Ổn định'}
-                        </span>
-                      </div>
+                      {item.examsCount > 0 ? (
+                        <div className={`tps-trend-pill trend-${item.trendDirection}`}>
+                          {item.trendDirection === 'up' && <IcoTrendUp size={13} />}
+                          {item.trendDirection === 'down' && <IcoTrendDown size={13} />}
+                          {item.trendDirection === 'flat' && <IcoTrendFlat size={13} />}
+                          <span>
+                            {item.trendDirection === 'up'
+                              ? `+${item.trendDelta}`
+                              : item.trendDirection === 'down'
+                                ? `${item.trendDelta}`
+                                : 'Ổn định'}
+                          </span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="tps-btn tps-btn-sm tps-btn-outline"
+                          onClick={() => onNavigate?.('create', { subject: item.subject })}
+                        >
+                          + Soạn đề
+                        </button>
+                      )}
                     </div>
 
-                    {item.examsCount > 0 ? (
+                    {item.examsCount > 0 && (
                       <>
                         <div className="tps-subject-metrics">
                           <div className="tps-metric-cell">
-                            <small>Đề thi</small>
+                            <small>Đề</small>
                             <strong>{item.examsCount}</strong>
                           </div>
                           <div className="tps-metric-cell">
-                            <small>Câu hỏi</small>
+                            <small>Câu</small>
                             <strong>{item.questionsCount}</strong>
                           </div>
                           <div className="tps-metric-cell">
-                            <small>Điểm TB</small>
+                            <small>TB</small>
                             <strong className="tps-score-highlight">
                               {item.avgScore10 !== null ? item.avgScore10.toFixed(1) : '—'}
                             </strong>
                           </div>
                           <div className="tps-metric-cell">
-                            <small>Tỉ lệ nộp</small>
+                            <small>Nộp</small>
                             <strong>{item.submitRate}%</strong>
                           </div>
                         </div>
 
                         <div className="tps-subject-trend-box">
                           <div className="tps-trend-header">
-                            <span>Xu hướng 4 đề gần nhất</span>
+                            <span>4 đề gần nhất</span>
                             <small>{item.totalSubmissions} bài nộp</small>
                           </div>
                           <MiniSubjectTrendSvg points={item.last4} />
                         </div>
                       </>
-                    ) : (
-                      <div className="tps-subject-empty-state">
-                        <span className="tps-subject-empty-hint">Chưa có đề thi được giao cho môn này</span>
-                        <button
-                          type="button"
-                          className="tps-btn tps-btn-sm tps-btn-outline"
-                          onClick={() => onNavigate?.('create', { subject: item.subject })}
-                        >
-                          + Soạn đề môn {item.subject}
-                        </button>
-                      </div>
                     )}
                   </article>
                 ))}
@@ -2115,15 +2059,15 @@ export default function TeacherProfileSection({
             <div className="tps-section-block">
               <div className="tps-section-head">
                 <h3 className="tps-section-title">
-                  <IcoSparkles size={17} />
-                  <span>Gợi ý chuyên môn hôm nay từ AI</span>
+                  <IcoSparkles size={16} />
+                  <span>Gợi ý AI</span>
                 </h3>
               </div>
 
               <div className="tps-ai-compact-stack">
-                <div className="tps-bento-card tps-ai-row tone-amber">
+                <div className="tps-bento-card tps-ai-row">
                   <div className="tps-ai-row-info">
-                    <span className="tps-ai-tag">Lớp cần củng cố</span>
+                    <span className="tps-ai-tag">Ôn tập</span>
                     <h4>{aiDailySuggestions.reviewClass.title}</h4>
                     <p>{aiDailySuggestions.reviewClass.detail}</p>
                   </div>
@@ -2137,9 +2081,9 @@ export default function TeacherProfileSection({
                   </button>
                 </div>
 
-                <div className="tps-bento-card tps-ai-row tone-blue">
+                <div className="tps-bento-card tps-ai-row">
                   <div className="tps-ai-row-info">
-                    <span className="tps-ai-tag">Đảo mã đề mới</span>
+                    <span className="tps-ai-tag">Đảo mã đề</span>
                     <h4>{aiDailySuggestions.shuffleExam.title}</h4>
                     <p>{aiDailySuggestions.shuffleExam.detail}</p>
                   </div>
@@ -2153,9 +2097,9 @@ export default function TeacherProfileSection({
                   </button>
                 </div>
 
-                <div className="tps-bento-card tps-ai-row tone-emerald">
+                <div className="tps-bento-card tps-ai-row">
                   <div className="tps-ai-row-info">
-                    <span className="tps-ai-tag">Học sinh cần kèm</span>
+                    <span className="tps-ai-tag">Hỗ trợ HS</span>
                     <h4>{aiDailySuggestions.supportStudents.title}</h4>
                     <p>{aiDailySuggestions.supportStudents.detail}</p>
                   </div>

@@ -186,14 +186,12 @@ export default function LinkClassPanel({
       <section className={`gvbm-connect-card${highlighted ? ' is-highlighted' : ''}`} aria-label="Nhận lớp mới bằng Key GVBM">
         <div className="gvbm-connect-head">
           <div>
-            <span className="gvbm-pill-tag">Liên kết bộ môn</span>
             <h3>Nhận lớp bằng Key GVBM</h3>
           </div>
         </div>
 
         <p className="gvbm-connect-desc">
-          Nhập mã liên kết dạng <code>GV-XXXXXX</code> do Giáo viên Chủ nhiệm cấp trong mục <b>GV bộ môn</b>.
-          Hệ thống tự gắn đúng lớp &amp; phân môn, không làm thay đổi quyền chủ nhiệm gốc.
+          Nhập mã <code>GV-XXXXXX</code> do GVCN cấp trong mục <b>GV bộ môn</b>.
         </p>
 
         <div className="gvbm-input-stack">

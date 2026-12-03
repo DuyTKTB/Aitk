@@ -198,7 +198,7 @@ export default function ExamManagePanel({ exam, submissions = [], onChanged, toa
 
                   {qType === 'short_answer' && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>Đáp án chuẩn:</span>
+                      <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>Đáp án chuẩn:</span>
                       <input
                         value={chg?.answer ?? q.answer ?? ''}
                         onChange={(e) => {

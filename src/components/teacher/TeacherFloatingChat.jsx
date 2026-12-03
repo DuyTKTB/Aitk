@@ -24,7 +24,17 @@ import { exportToWord, exportAiNoteDocx } from '../../lib/examExport.js';
 import { askAI } from '../../lib/ai.js';
 import * as tts from '../../lib/tts.js';
 import { runWithCredit, CREDIT_TARIFF } from '../../lib/creditService.js';
+import {
+  FREE_TEACHER_LIMITS,
+  getAiExamTrialRemaining,
+  incrementAiExamTrialUsed,
+} from '../../lib/entitlements.js';
 import { detectExamSubjectAndGrade } from '../../lib/subjectClassifier.js';
+import {
+  inferGradeFromClassName,
+  getDefaultSchoolYear,
+  normalizeSubjectOption,
+} from '../../lib/classRosterParser.js';
 import { getCurrentTabInfo, buildTabDetailedAnalysis } from '../../lib/tabContextAnalyzer.js';
 import { getSessionStudents } from '../../lib/examSession.js';
 const WordDocxEditor = React.lazy(() => import('./WordDocxEditor.jsx'));
@@ -745,6 +755,8 @@ export default function TeacherFloatingChat({
   onSay,
   isOpen: controlledOpen,
   onToggleOpen,
+  isTeacherVip = true,
+  onRequestUpgrade = null,
   initialOpen = false,
   activeSection = 'overview',
   activeSubTab = 'all',
@@ -821,8 +833,13 @@ export default function TeacherFloatingChat({
     );
   }, []);
 
-  const callCopilotAI = (promptOrHistory, opts = {}, cost = CREDIT_TARIFF.TUTOR_CONTEXT, reason = 'AI Trợ lý Lớp học', onChunk = null, creditMeta = {}) =>
-    runWithCredit(
+  const callCopilotAI = async (promptOrHistory, opts = {}, cost = CREDIT_TARIFF.TUTOR_CONTEXT, reason = 'AI Trợ lý Lớp học', onChunk = null, creditMeta = {}) => {
+    if (!isTeacherVip && getAiExamTrialRemaining(user?.uid, false) <= 0) {
+      const msg = `Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxAiExamTrials}/${FREE_TEACHER_LIMITS.maxAiExamTrials} lượt dùng thử AI Copilot miễn phí. Các lệnh điều hướng, phân tích tab, tin nhắn phụ huynh & số liệu lớp vẫn miễn phí hoàn toàn!`;
+      onRequestUpgrade?.(msg);
+      throw new Error(msg);
+    }
+    const result = await runWithCredit(
       {
         userId: user?.uid,
         cost,
@@ -855,23 +872,34 @@ export default function TeacherFloatingChat({
         }
       }
     );
+    if (!isTeacherVip) {
+      incrementAiExamTrialUsed(user?.uid, 1);
+    }
+    return result;
+  };
 
   const aiErrMsg = (err, fallback) =>
     err?.code === 'OUT_OF_CREDITS' || err?.code === 'CREDIT_SYSTEM_ERROR' || err?.code === 'LOGIN_REQUIRED'
       ? err.message
       : (fallback || err?.message || 'Kết nối AI tạm thời gián đoạn.');
 
-  const handleCreateClassDirectly = async (className) => {
+  const handleCreateClassDirectly = async (payload) => {
+    const className = typeof payload === 'string' ? payload : payload?.className;
     if (!className) return;
-    const gradeMatch = String(className).match(/^(10|11|12)/);
-    const grade = gradeMatch ? gradeMatch[1] : '12';
-    const subject = inferredSubject;
+    const grade = (typeof payload === 'object' && payload?.grade)
+      || inferGradeFromClassName(className)
+      || '12';
+    const subject = normalizeSubjectOption(
+      (typeof payload === 'object' && payload?.subject) || inferredSubject,
+      inferredSubject || 'Hóa học'
+    );
+    const schoolYear = getDefaultSchoolYear();
 
     if (onCreateClass) {
       try {
         setTypingStatus(`Đang khởi tạo lớp ${className}...`);
         setIsTyping(true);
-        const res = await onCreateClass({ name: className, grade, subject });
+        const res = await onCreateClass({ name: className, grade, subject, schoolYear });
         setIsTyping(false);
         setTypingStatus('');
         if (!res) {
@@ -3545,16 +3573,17 @@ Thầy/Cô có muốn em hỗ trợ soạn đề hoặc giao bài kiểm tra cho
 
       // Lớp chưa tồn tại: Xác nhận thông tin với giáo viên trước khi tạo
       setIsTyping(false);
-      const gradeMatch = clsName.match(/^(10|11|12)/);
-      const grade = gradeMatch ? gradeMatch[1] : (norm.includes('10') ? '10' : norm.includes('11') ? '11' : '12');
+      const inferredFromName = inferGradeFromClassName(clsName);
+      const inferredFromQuery = inferGradeFromClassName(query);
+      const grade = inferredFromName || inferredFromQuery || (norm.includes('10') ? '10' : norm.includes('11') ? '11' : '12');
       const detectedInfo = detectExamSubjectAndGrade({ text: query, fileName: '' });
-      const subject = detectedInfo.subject || inferredSubject || 'Hóa học';
+      const subject = normalizeSubjectOption(detectedInfo.subject || inferredSubject || 'Hóa học', 'Hóa học');
 
       // Nếu giáo viên ra lệnh tạo khẩn cấp (vd: "tạo ngay lớp 11A5" hoặc "xác nhận tạo")
       const isUrgentCreate = norm.includes('tạo ngay') || norm.includes('tạo luôn') || norm.includes('xác nhận tạo');
       if (isUrgentCreate && onCreateClass) {
         try {
-          const newCls = await onCreateClass({ name: clsName, grade, subject });
+          const newCls = await onCreateClass({ name: clsName, grade, subject, schoolYear: getDefaultSchoolYear() });
           if (!newCls) {
             onSay?.('Không thể tạo lớp học (đã hủy hoặc vượt giới hạn gói).', 'warn');
             return;
@@ -3592,7 +3621,7 @@ Thầy/Cô có muốn em hỗ trợ soạn đề hoặc giao bài kiểm tra cho
 
 Thầy/Cô bấm nút **"Xác nhận Tạo Lớp ${clsName}"** bên dưới để khởi tạo ngay và nhận Mã vào lớp, hoặc gửi lại tin nhắn nếu muốn điều chỉnh môn học / khối lớp:`,
           navSuggestions: [
-            { label: `Xác nhận Tạo Lớp ${clsName}`, action: 'create_class', className: clsName },
+            { label: `Xác nhận Tạo Lớp ${clsName}`, action: 'create_class', className: clsName, grade, subject },
             { label: 'Mở tab Lớp học để tự điền form', sec: 'classes' },
           ],
           time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),

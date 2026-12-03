@@ -130,7 +130,7 @@
 
 .ad-scope .vt-hero-num b {
   font-feature-settings: 'tnum';
-  letter-spacing: -.04em;
+  letter-spacing: -0.02em;
 }
 
 /* ============================================================
@@ -191,7 +191,7 @@
 .ad-scope .vt-stat-label {
   display: block;
   color: var(--mut);
-  font-size: .72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -211,7 +211,7 @@
   align-items: center;
   gap: .2rem;
   color: #16a34a;
-  font-size: .72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   margin-top: .25rem;
 }
@@ -219,7 +219,7 @@
 .ad-scope .vt-stat-sub {
   display: block;
   color: var(--mut);
-  font-size: .72rem;
+  font-size: 0.8125rem;
   margin-top: .2rem;
 }
 
@@ -251,7 +251,7 @@
   backdrop-filter: saturate(180%) blur(10px);
   -webkit-backdrop-filter: saturate(180%) blur(10px);
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
-  font-size: .7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -464,7 +464,7 @@
 .ad-scope .vt-detail-score small,
 .ad-scope .vt-detail-stat small {
   color: var(--mut);
-  font-size: .7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -472,7 +472,7 @@
 
 .ad-scope .vt-detail-score b {
   font: 800 1.6rem var(--mono);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   font-feature-settings: 'tnum';
 }
 
@@ -499,12 +499,12 @@
 }
 
 .ad-scope .vt-answer-item.ok {
-  border-left-color: #16a34a;
+  border-color: color-mix(in srgb, #16a34a 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: color-mix(in srgb, #16a34a 4%, var(--vt-tint));
 }
 
 .ad-scope .vt-answer-item.bad {
-  border-left-color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: color-mix(in srgb, #ef4444 4%, var(--vt-tint));
 }
 
@@ -542,7 +542,7 @@
 .ad-scope .vt-answer-label {
   display: block;
   color: var(--mut);
-  font-size: .7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -562,13 +562,13 @@
   font-size: .82rem;
   line-height: 1.55;
   color: var(--ink);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ad-scope .vt-answer-explain small {
   display: block;
   color: var(--mut);
-  font-size: .68rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .05em;
@@ -715,7 +715,7 @@
 }
 
 .ad-scope .vt-key-meta {
-  font-size: .7rem;
+  font-size: 0.8125rem;
   color: var(--mut);
   margin-top: .25rem;
 }
@@ -905,7 +905,7 @@
   flex-wrap: wrap;
 }
 .ad-context-group-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -948,7 +948,7 @@
   border-radius: 99px;
   background: var(--ad-brand);
   color: #fff;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 .ad-cmd-trigger {
@@ -975,7 +975,7 @@
   border-radius: 4px;
   background: var(--ad-panel);
   border: 1px solid var(--ad-line);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -1020,7 +1020,7 @@
   border: 1px solid var(--ad-line);
   background: var(--ad-panel-soft);
   color: var(--ad-ink-soft);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1078,7 +1078,7 @@
 }
 .ad-cmd-body small,
 .ad-cmd-item-sub {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ad-ink-soft);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1092,7 +1092,7 @@
   border-top: 1px solid var(--ad-line);
   background: var(--ad-panel-soft);
   color: var(--ad-ink-soft);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .ad-cmd-foot span {
   display: inline-flex;
@@ -1104,7 +1104,7 @@
   border-radius: 5px;
   background: var(--ad-panel);
   border: 1px solid var(--ad-line);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .ad-cmd-empty {
@@ -1141,7 +1141,7 @@
   transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .ad-mini-kpi > span:not(.ad-mini-kpi-ico) {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ad-ink-soft);
 }
@@ -1153,7 +1153,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ad-mini-kpi > small {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ad-ink-muted);
   line-height: 1.35;
 }
@@ -1197,7 +1197,7 @@ button.ad-mini-kpi:hover {
   flex: 1;
 }
 .ad-mini-kpi-label {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ad-ink-soft);
   text-transform: uppercase;
@@ -1212,7 +1212,7 @@ button.ad-mini-kpi:hover {
   font-variant-numeric: tabular-nums;
 }
 .ad-mini-kpi-sub {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ad-ink-muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -1250,7 +1250,7 @@ button.ad-mini-kpi:hover {
   height: 100%;
 }
 .ad-bar-count {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ad-ink-muted);
   font-variant-numeric: tabular-nums;
@@ -1272,7 +1272,7 @@ button.ad-mini-kpi:hover {
   transition: height 0.25s ease;
 }
 .ad-bar-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ad-ink-soft);
 }
@@ -1372,7 +1372,7 @@ button.ad-mini-kpi:hover {
   border: 1px solid var(--ad-line-strong);
   background: var(--ad-panel-soft);
   color: var(--ad-ink);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1418,7 +1418,7 @@ button.ad-mini-kpi:hover {
 }
 
 .ad-scope .vt-stat-label {
-  font-size: 0.72rem !important;
+  font-size: 0.8125rem !important;
   font-weight: 600 !important;
   letter-spacing: 0.02em !important;
   text-transform: none !important;
@@ -1442,7 +1442,7 @@ button.ad-mini-kpi:hover {
 /* 7-day bar chart typography & alignment */
 .ad-bar-val,
 .ad-bar-count {
-  font-size: 0.72rem !important;
+  font-size: 0.8125rem !important;
   font-weight: 700 !important;
   color: var(--mut, #64748b) !important;
   line-height: 1 !important;
@@ -1450,7 +1450,7 @@ button.ad-mini-kpi:hover {
 
 .ad-bar-lbl,
 .ad-bar-label {
-  font-size: 0.72rem !important;
+  font-size: 0.8125rem !important;
   font-weight: 600 !important;
   color: var(--mut, #64748b) !important;
   margin-top: 4px !important;
@@ -1477,7 +1477,7 @@ button.ad-mini-kpi:hover {
 }
 
 .ad-week-summary span {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--mut, #64748b);
   white-space: nowrap;
@@ -1582,7 +1582,7 @@ button.ad-mini-kpi:hover {
 
 .ad-health-item small {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   color: var(--mut, #64748b);
   line-height: 1.3;
 }
@@ -1594,7 +1594,7 @@ button.ad-mini-kpi:hover {
   gap: 4px;
   padding: 2.5px 8px;
   border-radius: 99px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }

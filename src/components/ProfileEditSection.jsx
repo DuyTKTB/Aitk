@@ -1062,7 +1062,7 @@ export default function ProfileEditSection({
                           padding: '10px 14px',
                           borderRadius: 10,
                           background: 'rgba(37,99,235,0.06)',
-                          borderLeft: '3px solid #2563eb',
+                          border: '1px solid color-mix(in srgb, #2563eb 26%, rgba(15, 23, 42, 0.1))',
                         }}>
                           <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#2563eb', marginBottom: 3 }}>
                             Phản hồi từ {rp.adminName || 'Admin ELEC AI'}

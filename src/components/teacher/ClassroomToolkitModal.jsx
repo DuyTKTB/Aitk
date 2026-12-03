@@ -640,7 +640,7 @@ export default function ClassroomToolkitModal({ classes = [], initialClassId = '
         {toolTab === 'seating' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', fontSize: '0.88rem' }}>
                 <label>Hàng <input type="number" min={1} max={12} value={seatRows} onChange={(e) => setSeatRows(Number(e.target.value) || 4)} className="tps-select" style={{ width: 58, height: 32 }} /></label>
                 <label>Dãy <input type="number" min={1} max={8} value={seatCols} onChange={(e) => setSeatCols(Number(e.target.value) || 4)} className="tps-select" style={{ width: 58, height: 32 }} /></label>
                 <select value={seatCodeCount} onChange={(e) => setSeatCodeCount(Number(e.target.value))} className="tps-select" style={{ height: 32 }}>
@@ -684,7 +684,7 @@ export default function ClassroomToolkitModal({ classes = [], initialClassId = '
                         </span>
                       )}
                     </div>
-                    <strong style={{ fontSize: '0.82rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
+                    <strong style={{ fontSize: '0.88rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
                       {cell.student ? cell.student.name : '— Trống —'}
                     </strong>
                   </button>
@@ -716,11 +716,11 @@ export default function ClassroomToolkitModal({ classes = [], initialClassId = '
                 <div key={g.index} className="tps-studio-card" style={{ alignItems: 'stretch', padding: '14px 16px', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <strong style={{ color: '#2563eb' }}>{g.name}</strong>
-                    <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--t-ink-3, #64748b)' }}>
+                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--t-ink-3, #64748b)' }}>
                       {g.members.length} HS{g.avgScore !== null ? ` · TB ${g.avgScore}` : ''}
                     </span>
                   </div>
-                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: '0.88rem', display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {g.members.map((m) => <li key={m.id}>{m.name}</li>)}
                   </ol>
                 </div>
@@ -757,7 +757,7 @@ export default function ClassroomToolkitModal({ classes = [], initialClassId = '
                     key={m}
                     type="button"
                     className="tps-btn"
-                    style={{ height: 30, padding: '0 10px', fontSize: '0.76rem' }}
+                    style={{ height: 30, padding: '0 10px', fontSize: '0.88rem' }}
                     onClick={() => { setTimerRunning(false); setTimerSec(m * 60); }}
                   >
                     {m}p
@@ -781,7 +781,7 @@ export default function ClassroomToolkitModal({ classes = [], initialClassId = '
                   style={{
                     padding: '3px 9px',
                     borderRadius: 99,
-                    fontSize: '0.73rem',
+                    fontSize: '0.88rem',
                     fontWeight: 800,
                     background: !micActive ? 'rgba(148,163,184,0.16)' : noiseLevel >= noiseThreshold ? 'rgba(239,68,68,0.16)' : noiseLevel >= noiseThreshold * 0.7 ? 'rgba(245,158,11,0.16)' : 'rgba(16,185,129,0.16)',
                     color: !micActive ? '#64748b' : noiseLevel >= noiseThreshold ? '#dc2626' : noiseLevel >= noiseThreshold * 0.7 ? '#b45309' : '#059669',
@@ -804,7 +804,7 @@ export default function ClassroomToolkitModal({ classes = [], initialClassId = '
                 ))}
               </div>
 
-              <label style={{ width: '100%', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: 10 }}>
+              <label style={{ width: '100%', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span>Ngưỡng báo ồn ({noiseThreshold}%)</span>
                 <input
                   type="range"

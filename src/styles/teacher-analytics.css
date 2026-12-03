@@ -46,7 +46,7 @@
 
 .ta-head-titles p {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   color: var(--ta-mut);
 }
 
@@ -64,7 +64,7 @@
   color: var(--ta-ink);
   border-radius: 999px;
   padding: 0.45rem 0.9rem;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -81,7 +81,7 @@
   border: 0;
   background: transparent;
   color: var(--ta-mut);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   padding: 0.4rem 0.75rem;
   border-radius: 999px;
@@ -129,7 +129,7 @@
 }
 
 .ta-kpi-label {
-  font-size: 0.73rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--ta-mut);
@@ -162,19 +162,19 @@
   font-size: 1.65rem;
   font-weight: 800;
   line-height: 1.1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   color: var(--ta-ink);
 }
 
 .ta-kpi-value small {
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 700;
   margin-left: 2px;
   color: var(--ta-mut);
 }
 
 .ta-kpi-diff-pill {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -195,7 +195,7 @@
 }
 
 .ta-kpi-hint {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
   line-height: 1.35;
 }
@@ -228,7 +228,7 @@
   border: 0;
   background: transparent;
   color: var(--ta-mut);
-  font-size: 0.79rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 0.38rem 0.85rem;
   border-radius: 9px;
@@ -279,7 +279,7 @@
 }
 
 .ta-card-sub {
-  font-size: 0.71rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
 }
 
@@ -294,7 +294,7 @@
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
 }
 
@@ -318,12 +318,12 @@
   border-spacing: 3px;
   width: 100%;
   min-width: 520px;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
 }
 
 .ta-heat-table th {
   font-weight: 600;
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
   text-align: center;
   padding: 0.35rem 0.3rem;
@@ -336,7 +336,7 @@
 .ta-heat-table tbody th {
   text-align: left;
   color: var(--ta-ink);
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
   max-width: 140px;
@@ -389,12 +389,12 @@
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 .ta-student-table th {
   text-align: left;
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--ta-mut);
@@ -446,9 +446,9 @@
 .ta-mastery-fill.tone-bad { background: var(--ta-bad); }
 
 .ta-mastery b { font-variant-numeric: tabular-nums; }
-.ta-mastery em { font-style: normal; font-size: 0.7rem; color: var(--ta-mut); }
+.ta-mastery em { font-style: normal; font-size: 0.875rem; color: var(--ta-mut); }
 
-.ta-mastery-na { font-size: 0.74rem; color: var(--ta-mut); }
+.ta-mastery-na { font-size: 0.875rem; color: var(--ta-mut); }
 
 .tone-ex { color: var(--ta-ex); }
 .tone-good { color: var(--ta-good); }
@@ -460,7 +460,7 @@
 /* ---------- Flags ---------- */
 .ta-flag {
   display: inline-block;
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   font-weight: 700;
   padding: 0.12rem 0.4rem;
   border-radius: 6px;
@@ -474,7 +474,7 @@
 .ta-flag.flag-weak { background: rgba(217, 119, 6, 0.14); color: #a45c05; }
 .ta-flag.flag-none { background: rgba(100, 116, 139, 0.16); color: #475569; }
 .ta-flag.flag-fast { background: rgba(124, 58, 237, 0.13); color: #6d28d9; }
-.ta-flag-ok { font-size: 0.72rem; color: var(--ta-mut); }
+.ta-flag-ok { font-size: 0.875rem; color: var(--ta-mut); }
 
 /* ---------- Hardest questions (Nâng cấp giao diện trực quan) ---------- */
 .ta-hardest {
@@ -513,7 +513,7 @@
 }
 
 .ta-hard-rate {
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 800;
   padding: 0.22rem 0.55rem;
   border-radius: 999px;
@@ -522,7 +522,7 @@
 }
 
 .ta-hard-rank {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--ta-mut);
 }
@@ -534,7 +534,7 @@
 
 .ta-hard-q-title {
   margin: 0 0 0.3rem;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--ta-ink);
   line-height: 1.45;
@@ -545,7 +545,7 @@
   flex-wrap: wrap;
   gap: 0.4rem;
   align-items: center;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
 }
 
 .ta-hard-exam-tag {
@@ -576,11 +576,11 @@
   border: 1px dashed var(--ta-line);
   border-radius: 18px;
   color: var(--ta-mut);
-  font-size: 0.86rem;
+  font-size: 0.92rem;
 }
 
 .ta-state b { display: block; color: var(--ta-ink); font-size: 0.95rem; margin-bottom: 0.3rem; }
-.ta-note { font-size: 0.78rem; color: var(--ta-mut); margin: 0.5rem 0 0; line-height: 1.5; }
+.ta-note { font-size: 0.875rem; color: var(--ta-mut); margin: 0.5rem 0 0; line-height: 1.5; }
 
 /* ---------- Drawer ---------- */
 .ta-drawer-backdrop {
@@ -619,7 +619,7 @@
 }
 
 .ta-drawer-head b { display: block; font-size: 1rem; }
-.ta-drawer-head span { font-size: 0.76rem; color: var(--ta-mut); }
+.ta-drawer-head span { font-size: 0.875rem; color: var(--ta-mut); }
 
 .ta-drawer-x {
   border: 0;
@@ -642,11 +642,11 @@
 }
 
 .ta-drawer-score strong { font-size: 1.9rem; font-weight: 800; line-height: 1; }
-.ta-drawer-score span { font-size: 0.82rem; font-weight: 700; }
+.ta-drawer-score span { font-size: 0.92rem; font-weight: 700; }
 
 .ta-drawer-title {
   margin: 1rem 0 0.45rem;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ta-mut);
@@ -659,11 +659,11 @@
   grid-template-columns: 1fr 90px 34px;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .ta-parts-label { display: flex; align-items: baseline; gap: 0.3rem; }
-.ta-parts-label small { color: var(--ta-mut); font-size: 0.68rem; }
+.ta-parts-label small { color: var(--ta-mut); font-size: 0.875rem; }
 
 .ta-parts-track, .ta-topicbars-track {
   height: 6px;
@@ -692,20 +692,20 @@
   white-space: nowrap;
 }
 
-.ta-topicbars small { display: block; color: var(--ta-mut); font-size: 0.66rem; }
+.ta-topicbars small { display: block; color: var(--ta-mut); font-size: 0.875rem; }
 
 .ta-sublist li {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 0.5rem;
   align-items: baseline;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   padding: 0.35rem 0;
   border-bottom: 1px solid var(--ta-line);
 }
 
 .ta-sublist b { font-variant-numeric: tabular-nums; }
-.ta-sublist small { color: var(--ta-mut); font-size: 0.7rem; }
+.ta-sublist small { color: var(--ta-mut); font-size: 0.875rem; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 720px) {
@@ -759,7 +759,7 @@
 
 .ta-tcard-top em {
   font-style: normal;
-  font-size: 0.66rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
   background: var(--ta-panel);
   border: 1px solid var(--ta-line);
@@ -782,7 +782,7 @@
 
 .ta-tcard-grid small {
   display: block;
-  font-size: 0.6rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -801,7 +801,7 @@
 
 .ta-tcard-track i { display: block; height: 100%; background: var(--ta-good); }
 
-.ta-tcard-foot small { font-size: 0.66rem; color: var(--ta-mut); }
+.ta-tcard-foot small { font-size: 0.875rem; color: var(--ta-mut); }
 
 /* ---------- Ma trận học sinh × giáo viên ---------- */
 .ta-matrix {
@@ -809,11 +809,11 @@
   min-width: 640px;
   border-collapse: separate;
   border-spacing: 3px;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
 }
 
 .ta-matrix th {
-  font-size: 0.68rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ta-mut);
   text-align: center;
@@ -827,7 +827,7 @@
 .ta-matrix tbody th {
   text-align: left;
   color: var(--ta-ink);
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   white-space: nowrap;
   max-width: 150px;
   overflow: hidden;
@@ -842,8 +842,8 @@
   min-width: 58px;
 }
 
-.ta-cell b { display: block; font-size: 0.78rem; line-height: 1.2; }
-.ta-cell small { display: block; font-size: 0.64rem; opacity: 0.9; }
+.ta-cell b { display: block; font-size: 0.875rem; line-height: 1.2; }
+.ta-cell small { display: block; font-size: 0.875rem; opacity: 0.9; }
 
 /* ---------- Drawer: theo giáo viên ---------- */
 .ta-tlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
@@ -853,13 +853,13 @@
   grid-template-columns: 1fr auto auto;
   gap: 0.5rem;
   align-items: baseline;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   padding: 0.32rem 0;
   border-bottom: 1px solid var(--ta-line);
 }
 
-.ta-tlist-name small { display: block; font-size: 0.66rem; color: var(--ta-mut); }
-.ta-tlist-num { font-size: 0.72rem; color: var(--ta-mut); }
+.ta-tlist-name small { display: block; font-size: 0.875rem; color: var(--ta-mut); }
+.ta-tlist-num { font-size: 0.875rem; color: var(--ta-mut); }
 
 @media (max-width: 480px) {
   .ta-teachers { grid-template-columns: 1fr; }
@@ -878,7 +878,7 @@
   border: 1px solid var(--ta-line);
   background: var(--ta-panel);
   color: var(--ta-ink);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
@@ -921,7 +921,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -931,7 +931,7 @@
   border: 1px solid var(--ta-line);
   background: var(--ta-sheet);
   color: var(--ta-ink);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
 }
 
 .ta-kpi-diff.up { color: var(--ta-ex); }
@@ -962,7 +962,7 @@
   gap: 1rem;
   justify-content: center;
   margin-top: 0.35rem;
-  font-size: 0.76rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
 }
 
@@ -982,7 +982,7 @@
 .ta-compare-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 .ta-compare-table th,
@@ -1011,7 +1011,7 @@
   border: 1px solid var(--ta-line);
   background: var(--ta-sheet);
   color: var(--ta-ink);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   min-width: 190px;
 }
 
@@ -1046,13 +1046,13 @@
 }
 
 .ta-student-card-head b { font-size: 0.88rem; }
-.ta-student-card-head span { font-size: 0.72rem; color: var(--ta-mut); }
+.ta-student-card-head span { font-size: 0.875rem; color: var(--ta-mut); }
 
 .ta-student-card-meta {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   color: var(--ta-mut);
 }
 
@@ -1162,7 +1162,7 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ta-mut, #a1a1aa);
 }
@@ -1186,7 +1186,7 @@
 }
 
 .ta-score-card-pct {
-  font-size: 0.7rem;
+  font-size: 0.875rem;
   color: var(--ta-mut, #a1a1aa);
 }
 

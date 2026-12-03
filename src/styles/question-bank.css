@@ -76,7 +76,7 @@
   color: #fbbf24;
 }
 .qb-shortcut-hint {
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   color: var(--mut);
 }
 .qb-shortcut-hint kbd {
@@ -504,7 +504,7 @@
 .qb-tree-badge.sm {
   min-width: 16px;
   height: 16px;
-  font-size: 0.64rem;
+  font-size: 0.875rem;
 }
 .qb-tree-children {
   padding-left: 10px;
@@ -658,8 +658,8 @@
 .qb-matrix-cell label {
   display: flex;
   justify-content: space-between;
-  font-size: 0.76rem;
-  font-weight: 750;
+  font-size: 0.875rem;
+  font-weight: 700;
   color: var(--ink);
 }
 .qb-matrix-cell small {

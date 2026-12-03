@@ -12,5 +12,7 @@ import './apple-cobalt-polish.css';
 import './native-mobile-app.css';
 import './classroom.css';
 import './teacher-pro.css';
+/* Chuẩn hóa font chữ & cỡ chữ tiếng Việt cân đối trên toàn ứng dụng */
+import './typography.css';
 /* Chế độ nhẹ luôn đặt cuối để ghi đè hiệu ứng GPU nặng */
 import '../perf-lite.css';

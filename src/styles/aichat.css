@@ -551,7 +551,7 @@
 
 .ds-disclaimer {
   text-align: center !important;
-  font-size: 0.72rem !important;
+  font-size: 0.8125rem !important;
   color: var(--mut) !important;
   margin-top: 0.4rem !important;
   opacity: 0.8 !important;
@@ -1328,7 +1328,7 @@
 }
 
 .ds-credit-pill .ds-credit-unit {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   opacity: 0.75;
   font-weight: 600;
   text-transform: uppercase;
@@ -1444,7 +1444,7 @@
 .ds-empty-title {
   font-size: clamp(1.6rem, 4vw, 2.2rem);
   font-weight: 700;
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   margin: 0 0 .6rem;
   color: var(--ink);
   text-wrap: balance;
@@ -1685,7 +1685,7 @@
 
 .ds-msg-content.quota-error {
   background: color-mix(in srgb, var(--acc) 10%, transparent);
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: var(--acc);
   font-weight: 600;
 }
@@ -2312,7 +2312,7 @@
   padding: .6rem .9rem;
   background: color-mix(in srgb, var(--acc) 12%, transparent);
   border: 1.5px solid var(--acc);
-  border-left-width: 4px;
+  border-width: 1px;
   border-radius: 10px;
   font: 600 .8rem var(--sans);
   color: var(--acc);
@@ -2711,7 +2711,7 @@
   }
 
   .ds-status {
-    font-size: .65rem;
+    font-size: 0.78rem;
   }
 
   .ds-quota {
@@ -2721,7 +2721,7 @@
 
   .ds-quota-item {
     padding: .25rem .5rem;
-    font-size: .62rem;
+    font-size: 0.78rem;
   }
 
   .ds-grade {
@@ -2906,7 +2906,7 @@
   --ds-wash: rgba(255, 255, 255, .05);
   --ds-wash-2: rgba(255, 255, 255, .09);
 
-  font-family: 'Inter', var(--sans);
+  font-family: var(--sans);
   color-scheme: dark;
   background:
     radial-gradient(60% 42% at 50% 100%, rgba(59, 130, 246, .22), transparent 70%),
@@ -2941,7 +2941,7 @@
 
 /* ---------- 3. Trạng thái trống ---------- */
 [data-theme='dark'] .ds-page .ds-empty-title {
-  font-weight: 600; letter-spacing: -.04em;
+  font-weight: 600; letter-spacing: -0.02em;
   background: linear-gradient(180deg, #fff 25%, rgba(170, 188, 255, .55));
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent; color: transparent;
@@ -2963,7 +2963,7 @@
   border-color: rgba(130, 160, 255, .5); transform: translateY(-2px);
 }
 [data-theme='dark'] .ds-page .ds-suggestion:hover::before { opacity: .9; }
-[data-theme='dark'] .ds-page .ds-suggestion-tag { text-transform: none; letter-spacing: 0; font: 600 .74rem 'Inter', var(--sans); color: #8fb2ff; }
+[data-theme='dark'] .ds-page .ds-suggestion-tag { text-transform: none; letter-spacing: 0; font: 600 .8rem var(--sans); color: #8fb2ff; }
 [data-theme='dark'] .ds-page .ds-suggestion::after { z-index: 1; }
 
 /* ---------- 4. Tin nhắn ---------- */
@@ -3079,7 +3079,7 @@
   --ds-line: rgba(30, 50, 120, .10);
   --ds-wash: rgba(47, 107, 255, .06);
   --ds-wash-2: rgba(47, 107, 255, .11);
-  font-family: 'Inter', var(--sans);
+  font-family: var(--sans);
   background:
     radial-gradient(60% 42% at 50% 100%, rgba(59, 130, 246, .20), transparent 70%),
     radial-gradient(40% 30% at 88% 0%, rgba(139, 92, 246, .10), transparent 70%),
@@ -3099,7 +3099,7 @@
 [data-theme='light'] .ds-page .ds-group-label { text-transform: none; letter-spacing: 0; font-family: inherit; font-weight: 600; }
 
 [data-theme='light'] .ds-page .ds-empty-title {
-  font-weight: 600; letter-spacing: -.04em;
+  font-weight: 600; letter-spacing: -0.02em;
   background: linear-gradient(180deg, #0a1230 30%, #3b5bd6);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent; color: transparent;
@@ -3117,7 +3117,7 @@
 [data-theme='light'] .ds-page .ds-suggestion > * { position: relative; z-index: 1; }
 [data-theme='light'] .ds-page .ds-suggestion:hover { background: #fff; border-color: rgba(59, 130, 246, .55); transform: translateY(-2px); box-shadow: 0 12px 30px -14px rgba(59, 130, 246, .5); }
 [data-theme='light'] .ds-page .ds-suggestion:hover::before { opacity: 1; }
-[data-theme='light'] .ds-page .ds-suggestion-tag { text-transform: none; letter-spacing: 0; font: 600 .74rem 'Inter', var(--sans); color: #2f6bff; }
+[data-theme='light'] .ds-page .ds-suggestion-tag { text-transform: none; letter-spacing: 0; font: 600 .8rem var(--sans); color: #2f6bff; }
 [data-theme='light'] .ds-page .ds-suggestion::after { z-index: 1; }
 
 [data-theme='light'] .ds-page .ds-msg-user-text {
@@ -3236,7 +3236,7 @@
   height: 34px; padding: 0 .7rem;
   border: 1px solid var(--pro-edge); border-radius: 999px;
   background: var(--ds-wash, var(--soft)); color: var(--ink);
-  font-family: inherit; font-weight: 600; font-size: .72rem; cursor: pointer;
+  font-family: inherit; font-weight: 600; font-size: 0.8125rem; cursor: pointer;
 }
 
 /* ---------- THẺ GỢI Ý & PROMPT NHANH: icon SVG trong ô gradient ---------- */
@@ -3285,7 +3285,7 @@
   min-width: 18px; height: 18px; padding: 0 5px;
   display: grid; place-items: center;
   border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff;
-  font-family: inherit; font-weight: 700; font-size: .62rem; line-height: 1; pointer-events: none;
+  font-family: inherit; font-weight: 700; font-size: 0.78rem; line-height: 1; pointer-events: none;
 }
 .ds-page .ds-img-grid-x { width: 22px !important; height: 22px !important; top: 4px !important; right: 4px !important; }
 
@@ -3355,7 +3355,7 @@
 }
 .ds-page .ds-listening {
   display: flex; align-items: center; gap: .4rem; justify-content: center;
-  margin: .45rem 0 0; font-size: .74rem; font-weight: 600; color: #ef4444;
+  margin: .45rem 0 0; font-size: 0.8125rem; font-weight: 600; color: #ef4444;
 }
 .ds-page .ds-listening i {
   width: 4px; height: 10px; border-radius: 2px; background: currentColor;
@@ -3365,7 +3365,7 @@
 .ds-page .ds-listening i:nth-child(3) { animation-delay: .3s; }
 @keyframes ds-eq { 50% { transform: scaleY(2); } }
 
-.ds-page .ds-counter { text-align: right; margin: .3rem .4rem 0; font-size: .68rem; color: var(--mut); }
+.ds-page .ds-counter { text-align: right; margin: .3rem .4rem 0; font-size: 0.8125rem; color: var(--mut); }
 .ds-page .ds-counter.max { color: #ef4444; font-weight: 700; }
 
 /* ---------- NÚT CUỘN XUỐNG ---------- */
@@ -3545,7 +3545,7 @@ body.ds-lock { overflow: hidden !important; touch-action: none; }
     box-shadow: 0 14px 34px -16px rgba(15, 23, 42, .45) !important;
   }
   .ds-page .ds-input { font-size: 16px !important; }   /* chống iOS tự zoom */
-  .ds-page .ds-disclaimer { font-size: .62rem; margin: .3rem 0 0; opacity: .8; }
+  .ds-page .ds-disclaimer { font-size: 0.78rem; margin: .3rem 0 0; opacity: .8; }
 
   .ds-page .ds-jump { top: -48px; }
   .ds-page .ds-suggestions { grid-template-columns: 1fr !important; gap: .5rem !important; }
@@ -4587,7 +4587,7 @@ body.on-ai-page::before {
   }
   body.on-ai-page .ds-page .ds-suggestion-icon { width: 36px; height: 36px; border-radius: 12px; }
   body.on-ai-page .ds-page .ds-suggestion-body { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
-  body.on-ai-page .ds-page .ds-suggestion-tag { font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; opacity: .65; }
+  body.on-ai-page .ds-page .ds-suggestion-tag { font-size: 0.78rem; letter-spacing: .04em; text-transform: uppercase; opacity: .65; }
   body.on-ai-page .ds-page .ds-suggestion-text { font-size: .8rem !important; line-height: 1.38; font-weight: 600; }
   body.on-ai-page .ds-suggest-refresh { margin-top: 1rem; margin-left: 0; }
 
@@ -4647,7 +4647,7 @@ body.on-ai-page::before {
     box-shadow: 0 10px 22px -8px rgba(124, 108, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .35);
   }
   body.on-ai-page .ds-page .ds-send.stop { background: #ef4444 !important; box-shadow: 0 10px 22px -8px rgba(239, 68, 68, .7); }
-  body.on-ai-page .ds-page .ds-disclaimer { margin: .35rem 0 0; font-size: .6rem; opacity: .6; }
+  body.on-ai-page .ds-page .ds-disclaimer { margin: .35rem 0 0; font-size: 0.78rem; opacity: .6; }
 
   body.on-ai-page .ds-page .ds-quick-prompts,
   body.on-ai-page .ds-page .ds-img-grid { border-radius: 20px; margin-bottom: .5rem; }
@@ -6031,7 +6031,7 @@ body.on-ai-page::before {
   overflow: hidden;
   background: inherit;
   color: #e3e3e3;
-  font-family: -apple-system, BlinkMacSystemFont, 'Google Sans', 'Be Vietnam Pro', Roboto, sans-serif;
+  font-family: var(--sans);
 }
 
 [data-theme='light'] .ds-quiz-canvas {
@@ -6756,7 +6756,7 @@ body.on-ai-page::before {
   padding: 9px 14px;
   background: rgba(37, 99, 235, 0.05);
   border: 1px solid rgba(37, 99, 235, 0.14);
-  border-left: 4px solid #2563eb;
+  border-color: color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 12px;
   transition: all 0.2s ease;
 }
@@ -6764,7 +6764,7 @@ body.on-ai-page::before {
 [data-theme='dark'] .ds-step-header-card {
   background: rgba(37, 99, 235, 0.1);
   border-color: rgba(96, 165, 250, 0.22);
-  border-left-color: #60a5fa;
+  border-color: color-mix(in srgb, #60a5fa 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ds-step-badge-pill {
@@ -6774,7 +6774,7 @@ body.on-ai-page::before {
   padding: 3px 8px;
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   border-radius: 6px;
   letter-spacing: 0.04em;
@@ -6800,14 +6800,14 @@ body.on-ai-page::before {
   padding: 7px 13px;
   background: rgba(124, 58, 237, 0.05);
   border: 1px solid rgba(124, 58, 237, 0.14);
-  border-left: 4px solid #7c3aed;
+  border-color: color-mix(in srgb, #7c3aed 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 12px;
 }
 
 [data-theme='dark'] .ds-section-header-card {
   background: rgba(124, 58, 237, 0.1);
   border-color: rgba(167, 139, 250, 0.22);
-  border-left-color: #a78bfa;
+  border-color: color-mix(in srgb, #a78bfa 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ds-section-badge-roman {
@@ -6885,7 +6885,7 @@ body.on-ai-page::before {
   padding: 12px 16px;
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(217, 119, 6, 0.03) 100%);
   border: 1px solid rgba(245, 158, 11, 0.28);
-  border-left: 4px solid #f59e0b;
+  border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 12px;
   box-shadow: 0 2px 10px rgba(245, 158, 11, 0.06);
 }
@@ -6893,7 +6893,7 @@ body.on-ai-page::before {
 [data-theme='dark'] .ds-pro-tip-box {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(120, 53, 15, 0.2) 100%);
   border-color: rgba(251, 191, 36, 0.25);
-  border-left-color: #fbbf24;
+  border-color: color-mix(in srgb, #fbbf24 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ds-pro-tip-icon {
@@ -6958,7 +6958,7 @@ body.on-ai-page::before {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #2563eb;
   text-transform: uppercase;

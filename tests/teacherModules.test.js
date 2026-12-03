@@ -664,7 +664,7 @@ describe('Round 3 — Regression checks (insightAi, exportBundleZip, examSession
     expect(emptyHtml).toContain('Đang chờ bài nộp');
     expect(emptyHtml).toContain('Chưa ghi nhận');
     expect(emptyHtml).toContain('data-tone="ok"');
-    expect(emptyHtml).toContain('Chưa có dữ liệu điểm');
+    expect(emptyHtml).toContain('Chuẩn bị lớp học');
     expect(emptyHtml).toContain('Chưa có câu hỏi');
     expect(emptyHtml).toContain('Sao chép mã');
     expect(emptyHtml).toContain('Mở mục Đề thi');
@@ -870,7 +870,7 @@ describe('Round 3 — Regression checks (insightAi, exportBundleZip, examSession
     expect(stCss).toMatch(/\.st \.st-keymaker\s*\{[\s\S]*display:\s*grid/);
     expect(stCss).toMatch(/\.st \.st-filters \.st-search\s*\{[\s\S]*width:\s*auto/);
     expect(stCss).toMatch(/\.st \.st-filters select\s*\{[\s\S]*width:\s*auto/);
-    expect(stCss).toContain('.st-kpi[data-tone="ok"]::before');
+    expect(stCss).toContain('.st-kpi[data-tone="ok"]');
   });
 });
 

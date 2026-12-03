@@ -322,6 +322,7 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
   const [classId, setClassId] = useState(() => (
     initial?.classId !== undefined ? initial.classId : (classInfo?.id || classes[0]?.id || '')
   ));
+  const [extraClassIds, setExtraClassIds] = useState([]);
   const [questions, setQuestions] = useState(
     initial?.questions?.length
       ? initial.questions.map(toFormQuestion)
@@ -335,7 +336,10 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
   const [closesAt, setClosesAt] = useState(() => toDatetimeLocal(initial?.closesAt));
   const [error, setError] = useState('');
   const [showBankPicker, setShowBankPicker] = useState(false);
-  const [showSymBar, setShowSymBar] = useState(true);
+  const [showSymBar, setShowSymBar] = useState(false);
+  const [showAdvancedInfo, setShowAdvancedInfo] = useState(() => Boolean(initial?.opensAt || initial?.closesAt || initial?.gradeType || initial?.description));
+  const [showProctorDetail, setShowProctorDetail] = useState(false);
+  const [expandedExplain, setExpandedExplain] = useState({});
   const [imgBusyIdx, setImgBusyIdx] = useState(-1);
 
   /* Con trỏ ô đang nhập để chèn công thức LaTeX / ký hiệu */
@@ -525,7 +529,38 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
   };
 
   const addQuestion = (type = 'single_choice') => {
-    setQuestions((qs) => [...qs, emptyQuestion(type)]);
+    setQuestions((qs) => {
+      const nextIdx = qs.length;
+      setTimeout(() => {
+        const el = document.getElementById(`ecf-qcard-${nextIdx}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 40);
+      return [...qs, emptyQuestion(type)];
+    });
+  };
+
+  const duplicateQuestion = (qi) => {
+    setQuestions((qs) => {
+      const src = qs[qi];
+      if (!src) return qs;
+      const cloned = {
+        ...src,
+        id: undefined,
+        _bankId: undefined,
+        options: Array.isArray(src.options) ? [...src.options] : [],
+        statements: Array.isArray(src.statements) ? src.statements.map((s) => ({ ...s })) : undefined,
+        accepted: Array.isArray(src.accepted) ? [...src.accepted] : undefined,
+        warns: [],
+      };
+      const next = [...qs];
+      next.splice(qi + 1, 0, cloned);
+      return next;
+    });
+  };
+
+  const scrollToQuestion = (qi) => {
+    const el = document.getElementById(`ecf-qcard-${qi}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const removeQuestion = (i) => setQuestions((qs) => qs.filter((_, idx) => idx !== i));
@@ -635,9 +670,91 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
         audioMonitor: true,
         snapshotOnEvent: true,
         cameraChecks: { noFace: true, multiFace: true, lookAway: true, handRaise: true, phoneLike: true },
-      } : {}),
+      } : {
+        camera: 'off',
+        requireAiModel: false,
+        audioMonitor: false,
+        tabSwitchLimit: 3,
+        softToHard: 5,
+      }),
     }));
   };
+
+  const applyProctorPreset = (mode) => {
+    if (mode === 'lockdown') {
+      applyLockdownPreset(true);
+      return;
+    }
+    if (mode === 'basic') {
+      setProctor((p) => ({
+        ...p,
+        lockdown: false,
+        fullscreenLock: false,
+        blockCopyPaste: true,
+        blurOnFocusLost: false,
+        singleDeviceLock: false,
+        blockMultiScreen: false,
+        watermark: true,
+        audioMonitor: false,
+        requireAiModel: false,
+        camera: 'off',
+        tabSwitchLimit: 5,
+        softToHard: 0,
+      }));
+      return;
+    }
+    /* standard */
+    setProctor((p) => ({
+      ...p,
+      lockdown: false,
+      fullscreenLock: true,
+      blockCopyPaste: true,
+      blurOnFocusLost: true,
+      singleDeviceLock: vipUnlocked ? true : false,
+      blockMultiScreen: vipUnlocked ? true : false,
+      watermark: true,
+      audioMonitor: false,
+      requireAiModel: false,
+      camera: 'off',
+      tabSwitchLimit: 3,
+      softToHard: 5,
+    }));
+  };
+
+  const proctorPresetKey = proctor.lockdown
+    ? 'lockdown'
+    : (proctor.fullscreenLock || proctor.blurOnFocusLost)
+      ? 'standard'
+      : 'basic';
+
+  const questionIssuesList = useMemo(() => questions.map((q) => {
+    const qType = normType(q);
+    if (!String(q.q || '').trim() && !String(q.passage || '').trim() && !q.image) return 'Thiếu đề bài';
+    if (qType === 'single_choice') {
+      const filled = (q.options || []).filter((o) => String(o).trim()).length;
+      if (filled < 2) return 'Thiếu phương án';
+      if (q.correct < 0 || !String(q.options?.[q.correct] || '').trim()) return 'Chưa chọn đáp án đúng';
+    } else if (qType === 'true_false') {
+      if ((q.statements || []).some((s) => !String(s.text || '').trim())) return 'Thiếu mệnh đề a–d';
+    } else if (qType === 'short_answer') {
+      if (!String(q.answer ?? '').trim()) return 'Chưa nhập đáp số';
+    }
+    if (q.warns && q.warns.length > 0) return q.warns[0];
+    return '';
+  }), [questions]);
+
+  const invalidCount = useMemo(
+    () => questionIssuesList.filter(Boolean).length,
+    [questionIssuesList]
+  );
+
+  const selectedClassName = useMemo(() => {
+    if (!classId) return 'Lưu nháp cá nhân';
+    const list = classes.length ? classes : (classInfo ? [classInfo] : []);
+    const found = list.find((c) => c.id === classId);
+    const base = found ? (found.name || found.title || classId) : classId;
+    return extraClassIds.length > 0 ? `${base} (+${extraClassIds.length} lớp)` : base;
+  }, [classId, classes, classInfo, extraClassIds.length]);
 
   /* ============ VALIDATE & SUBMIT ============ */
   const validate = () => {
@@ -754,6 +871,9 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
       description: description.trim(),
       duration: Number(duration) || 45,
       classId,
+      classIds: classId
+        ? [classId, ...extraClassIds.filter((id) => id && id !== classId)]
+        : [],
       isDraft: !classId,
       questions: cleanQuestions(),
       showAnswerAfter,
@@ -767,718 +887,714 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
   };
 
   /* ============ RENDER ============ */
+  const hasAdvancedSet = Boolean(description.trim() || opensAt || closesAt || gradeType);
+  const proctorSummaryBits = [
+    proctor.fullscreenLock && 'Toàn màn hình',
+    proctor.blockCopyPaste && 'Chặn Copy',
+    proctor.blurOnFocusLost !== false && 'Làm mờ khi rời tab',
+    proctor.watermark !== false && 'Thủy vân',
+    proctor.camera !== 'off' && `Camera AI (${proctor.camera === 'required' ? 'Bắt buộc' : 'Khuyến khích'})`,
+    `Tối đa ${proctor.tabSwitchLimit || 3} vi phạm`,
+  ].filter(Boolean);
+
   return (
-    <div className="cep">
-      {/* ===== THÔNG TIN ĐỀ ===== */}
-      <div className="cep-card">
-        <header className="cep-card-head">
-          <h3 className="cep-card-title">
-            <IcoDoc size={16} /> Thông tin đề thi
-          </h3>
-        </header>
-
-        <div className="cep-form">
-          <div className="cep-row">
-            <label className="cep-field">
-              <span>Tên đề</span>
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="VD: Kiểm tra 45 phút Chương Este - Lipit"
-                maxLength={100}
-              />
-            </label>
-            <label className="cep-field">
-              <span>Thời gian (phút)</span>
-              <input
-                type="number"
-                min="1"
-                max="300"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <label className="cep-field">
-            <span>Mô tả / Ghi chú cho học sinh (tùy chọn)</span>
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="VD: Đề gồm 3 phần chuẩn cấu trúc THPT 2025 — Học sinh không dùng tài liệu"
-              maxLength={160}
-            />
-          </label>
-
-          <div className="cep-row">
-            <label className="cep-field">
-              <span>Mở lúc (tùy chọn)</span>
-              <input
-                type="datetime-local"
-                value={opensAt}
-                onChange={(e) => setOpensAt(e.target.value)}
-              />
-            </label>
-            <label className="cep-field">
-              <span>Đóng lúc (tùy chọn)</span>
-              <input
-                type="datetime-local"
-                value={closesAt}
-                onChange={(e) => setClosesAt(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="cep-row">
-            <label className="cep-field">
-              <span>Giao cho lớp</span>
-              <select value={classId} onChange={(e) => setClassId(e.target.value)}>
-                {(classes.length ? classes : (classInfo ? [classInfo] : [])).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name || c.title || c.id}{c.grade ? ` (Khối ${c.grade})` : ''}
-                  </option>
-                ))}
-                <option value="">Lưu nháp cá nhân (chưa gắn lớp)</option>
-              </select>
-            </label>
-            <label className="cep-field">
-              <span>Cột điểm vnEdu / SMAS (Thông tư 22)</span>
-              <select value={gradeType} onChange={(e) => setGradeType(e.target.value)}>
-                <option value="">Tự động nhận diện theo tên đề &amp; thời gian</option>
-                <option value="tx">Kiểm tra thường xuyên — TX (Hệ số 1)</option>
-                <option value="dgk">Đánh giá giữa kỳ — ĐGK (Hệ số 2)</option>
-                <option value="ckk">Đánh giá cuối kỳ — CKK (Hệ số 3)</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="cep-chips">
-            <label className={'cep-check' + (showAnswerAfter ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={showAnswerAfter}
-                onChange={(e) => setShowAnswerAfter(e.target.checked)}
-              />
-              Hiện đáp án & lời giải sau khi nộp
-            </label>
-            <label className={'cep-check' + (allowRetry ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={allowRetry}
-                onChange={(e) => setAllowRetry(e.target.checked)}
-              />
-              Cho phép làm lại
-            </label>
-            <label className={'cep-check' + (shuffle ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={shuffle}
-                onChange={(e) => setShuffle(e.target.checked)}
-              />
-              Xáo trộn câu hỏi khi thi
-            </label>
-          </div>
-        </div>
-      </div>
-
-      {/* ===== GIÁM SÁT ===== */}
-      <div className="cep-card">
-        <header className="cep-card-head">
-          <h3 className="cep-card-title">
-            <IcoShield size={16} /> Giám sát &amp; Chống gian lận khi thi
-            {!vipUnlocked && <span style={{ marginLeft: 8, fontSize: '.72rem', fontWeight: 700, color: 'var(--t-warn, #d97706)', background: 'rgba(245,158,11,0.16)', padding: '2px 8px', borderRadius: 999 }}>Camera AI / Siêu chặt: VIP</span>}
-          </h3>
-        </header>
-
-        <div className="cep-form">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '.6rem', padding: '.65rem .85rem', borderRadius: 12, background: proctor.lockdown ? 'rgba(220, 38, 38, .12)' : 'var(--t-surface-2, var(--soft, rgba(148, 163, 184, 0.1)))', border: '1px solid ' + (proctor.lockdown ? '#ef4444' : 'var(--t-border, rgba(148, 163, 184, .3))') }}>
-            <div style={{ fontSize: '.84rem', lineHeight: 1.4 }}>
-              <b>Chế độ Siêu chặt (Lockdown)</b>
-              <div style={{ fontSize: '.76rem', opacity: .8 }}>
-                Tự bật camera + AI bắt buộc, mic chống trao đổi, làm mờ khi rời tab, khoá 1 thiết bị &amp; giới hạn tối đa 2 lần vi phạm.
-              </div>
+    <div className="cep ecf-studio">
+      <div className="ecf-grid">
+        {/* ==================== CỘT TRÁI: CẤU HÌNH & BẢN ĐỒ CÂU HỎI ==================== */}
+        <aside className="ecf-sidebar">
+          {/* 1. THÔNG TIN CỐT LÕI & GIAO LỚP */}
+          <section className="ecf-panel">
+            <div className="ecf-panel-head">
+              <span className="ecf-step-badge">1</span>
+              <h3 className="ecf-panel-title">Thông tin đề &amp; Giao lớp</h3>
             </div>
-            <button
-              type="button"
-              className={'cep-chip' + (proctor.lockdown ? ' on' : '')}
-              onClick={() => applyLockdownPreset(!proctor.lockdown)}
-            >
-              {proctor.lockdown ? 'Đang bật Siêu chặt' : 'Bật Siêu chặt'}
-            </button>
-          </div>
 
-          <div className="cep-chips">
-            <label className={'cep-check' + (proctor.fullscreenLock ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={proctor.fullscreenLock}
-                onChange={(e) => setProctorField('fullscreenLock', e.target.checked)}
-              />
-              Bắt buộc toàn màn hình
-            </label>
-            <label className={'cep-check' + (proctor.blockCopyPaste ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={proctor.blockCopyPaste}
-                onChange={(e) => setProctorField('blockCopyPaste', e.target.checked)}
-              />
-              Chặn sao chép / dán
-            </label>
-            <label className={'cep-check' + (proctor.blurOnFocusLost !== false ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={proctor.blurOnFocusLost !== false}
-                onChange={(e) => setProctorField('blurOnFocusLost', e.target.checked)}
-              />
-              Làm mờ đề khi rời cửa sổ
-            </label>
-            <label className={'cep-check' + (proctor.singleDeviceLock !== false ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={proctor.singleDeviceLock !== false}
-                onChange={(e) => setProctorField('singleDeviceLock', e.target.checked)}
-              />
-              Khoá 1 tab / 1 thiết bị
-            </label>
-            <label className={'cep-check' + (proctor.blockMultiScreen !== false ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={proctor.blockMultiScreen !== false}
-                onChange={(e) => setProctorField('blockMultiScreen', e.target.checked)}
-              />
-              Chặn đa màn hình
-            </label>
-            <label className={'cep-check' + (proctor.watermark !== false ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={proctor.watermark !== false}
-                onChange={(e) => setProctorField('watermark', e.target.checked)}
-              />
-              Thủy vân định danh đề thi
-            </label>
-            <label className={'cep-check' + (proctor.audioMonitor ? ' on' : '')}>
-              <input
-                type="checkbox"
-                checked={!!proctor.audioMonitor}
-                onChange={(e) => setProctorField('audioMonitor', e.target.checked)}
-              />
-              Giám sát âm thanh (Micro)
-            </label>
-            {proctor.camera !== 'off' && (
-              <label className={'cep-check' + (proctor.requireAiModel ? ' on' : '')}>
+            <div className="ecf-stack">
+              <label className="ecf-field">
+                <span>Tên đề thi *</span>
                 <input
-                  type="checkbox"
-                  checked={!!proctor.requireAiModel}
-                  onChange={(e) => setProctorField('requireAiModel', e.target.checked)}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="VD: Kiểm tra 45 phút Chương Este - Lipit"
+                  maxLength={100}
                 />
-                Bắt buộc tải xong AI khuôn mặt
               </label>
-            )}
-          </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '.8rem' }}>
-            <label className="cep-field" style={{ flex: '1 1 220px', maxWidth: 280 }}>
-              <span>Ngưỡng tự động nộp (số lần vi phạm nặng)</span>
-              <input
-                type="number"
-                min="1"
-                max="10"
-                value={proctor.tabSwitchLimit}
-                onChange={(e) => setProctorField('tabSwitchLimit', Math.max(1, Math.min(10, Number(e.target.value) || 3)))}
-              />
-            </label>
-            <label className="cep-field" style={{ flex: '1 1 220px', maxWidth: 280 }}>
-              <span>Vi phạm nhẹ -&gt; 1 nặng (0 = tắt)</span>
-              <input
-                type="number"
-                min="0"
-                max="20"
-                value={proctor.softToHard ?? 5}
-                onChange={(e) => setProctorField('softToHard', Math.max(0, Math.min(20, Number(e.target.value) || 0)))}
-              />
-            </label>
-          </div>
-
-          <div className="cep-field">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem' }}>
-              <IcoCam size={13} /> Camera giám sát AI
-            </span>
-            <div className="cep-chips">
-              {[
-                ['off', 'Không dùng'],
-                ['optional', 'Khuyến khích'],
-                ['required', 'Bắt buộc'],
-              ].map(([val, label]) => (
-                <button
-                  key={val}
-                  type="button"
-                  className={'cep-chip' + (proctor.camera === val ? ' on' : '')}
-                  onClick={() => setProctorField('camera', val)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {proctor.camera !== 'off' && (
-            <div className="cep-field">
-              <span>Phát hiện hành vi bất thường qua Camera</span>
-              <div className="cep-chips">
-                <label className={'cep-check' + (proctor.cameraChecks.noFace ? ' on' : '')}>
-                  <input type="checkbox" checked={proctor.cameraChecks.noFace} onChange={(e) => setCameraCheck('noFace', e.target.checked)} />
-                  Không thấy mặt
-                </label>
-                <label className={'cep-check' + (proctor.cameraChecks.multiFace ? ' on' : '')}>
-                  <input type="checkbox" checked={proctor.cameraChecks.multiFace} onChange={(e) => setCameraCheck('multiFace', e.target.checked)} />
-                  Nhiều khuôn mặt
-                </label>
-                <label className={'cep-check' + (proctor.cameraChecks.lookAway ? ' on' : '')}>
-                  <input type="checkbox" checked={proctor.cameraChecks.lookAway} onChange={(e) => setCameraCheck('lookAway', e.target.checked)} />
-                  Nhìn ra ngoài
-                </label>
-                <label className={'cep-check' + (proctor.cameraChecks.handRaise ? ' on' : '')}>
-                  <input type="checkbox" checked={proctor.cameraChecks.handRaise} onChange={(e) => setCameraCheck('handRaise', e.target.checked)} />
-                  Cử chỉ tay
-                </label>
-                <label className={'cep-check' + (proctor.cameraChecks.phoneLike ? ' on' : '')}>
-                  <input type="checkbox" checked={proctor.cameraChecks.phoneLike} onChange={(e) => setCameraCheck('phoneLike', e.target.checked)} />
-                  Vật thể lạ (điện thoại)
-                </label>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ===== CÂU HỎI & THANH CÔNG THỨC ===== */}
-      <div className="cep-card">
-        <header className="cep-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
-          <div>
-            <h3 className="cep-card-title" style={{ margin: 0 }}>
-              Danh sách câu hỏi ({questions.length} câu · Tổng {totalPoints} điểm)
-            </h3>
-            <small style={{ color: 'var(--mut)', fontSize: '0.76rem' }}>
-              Phần I (Trắc nghiệm): {typeCounts.single_choice} · Phần II (Đúng/Sai): {typeCounts.true_false} · Phần III (Trả lời ngắn): {typeCounts.short_answer}{typeCounts.essay > 0 ? ` · Tự luận: ${typeCounts.essay}` : ''}
-            </small>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="cep-chip"
-              onClick={applyThpt2025Points}
-              title="Trắc nghiệm & Trả lời ngắn: 0.25đ/câu · Đúng/Sai: 1.0đ/câu"
-            >
-              Chia điểm chuẩn THPT 2025
-            </button>
-            <button
-              type="button"
-              className="cep-chip"
-              onClick={applyEvenTenPoints}
-              title="Chia đều các câu để tổng điểm đúng bằng 10"
-            >
-              Chia đều tổng 10đ
-            </button>
-            <button
-              type="button"
-              className="cep-chip on"
-              onClick={() => setShowBankPicker(true)}
-            >
-              <IcoLibrary size={13} /> + Lấy câu từ Ngân hàng
-            </button>
-          </div>
-        </header>
-
-        {/* Thanh chèn công thức LaTeX & Ký hiệu */}
-        <div style={{ margin: '0.5rem 0 1rem', padding: '0.6rem 0.75rem', borderRadius: 12, background: 'var(--vt-tint, rgba(148,163,184,0.08))', border: '1px solid var(--soft, rgba(148,163,184,0.2))' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: showSymBar ? '0.45rem' : 0 }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--mut)' }}>
-              ∑ Thanh chèn nhanh Công thức LaTeX & Ký hiệu Toán - Lý - Hóa (bấm vào ô nhập rồi chọn ký hiệu)
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowSymBar((v) => !v)}
-              style={{ border: 'none', background: 'transparent', color: 'var(--acc)', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' }}
-            >
-              {showSymBar ? 'Thu gọn ▴' : 'Mở bảng ký hiệu ▾'}
-            </button>
-          </div>
-
-          {showSymBar && (
-            <div style={{ display: 'grid', gap: '0.4rem' }}>
-              {SYM_GROUPS.map((g) => (
-                <div key={g.name} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                  <small style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--mut)', minWidth: 115 }}>{g.name}:</small>
-                  {g.items.map((it) => (
-                    <button
-                      key={it.l}
-                      type="button"
-                      title={it.title || `Chèn ${it.l}`}
-                      onMouseDown={(e) => {
-                        e.preventDefault(); // giữ focus ở ô đang nhập
-                        handleInsertSymbol(it);
-                      }}
-                      style={{
-                        padding: '0.2rem 0.48rem',
-                        borderRadius: 7,
-                        border: '1px solid var(--soft, rgba(148,163,184,0.28))',
-                        background: 'var(--panel, #fff)',
-                        color: 'var(--ink)',
-                        fontSize: '0.76rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {it.l}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="cep-qlist">
-          {questions.map((q, qi) => {
-            const qType = normType(q);
-            const isInvalid =
-              (qType === 'single_choice' && q.correct < 0) ||
-              (qType === 'short_answer' && !String(q.answer ?? '').trim()) ||
-              (q.warns && q.warns.length > 0);
-
-            return (
-              <div key={qi} className={'cep-qitem' + (isInvalid ? ' invalid' : '')}>
-                <div className="cep-qhead" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
-                  <span className="cep-qnum">Câu {qi + 1}</span>
-
-                  {/* Chọn loại câu hỏi chuẩn THPT 2025 */}
-                  <select
-                    aria-label={`Loại câu hỏi ${qi + 1}`}
-                    value={qType}
-                    onChange={(e) => changeQuestionType(qi, e.target.value)}
-                    style={{
-                      padding: '0.22rem 0.55rem',
-                      borderRadius: 8,
-                      border: '1px solid var(--soft)',
-                      background: 'var(--panel)',
-                      color: 'var(--ink)',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <option value="single_choice">Phần I · Trắc nghiệm 4 lựa chọn</option>
-                    <option value="true_false">Phần II · Đúng / Sai (4 ý a, b, c, d)</option>
-                    <option value="short_answer">Phần III · Trả lời ngắn (Điền đáp số)</option>
-                    <option value="essay">Tự luận / Đọc hiểu mở</option>
-                  </select>
-
-                  {q.topic && (
-                    <span className="cep-qbadge" style={{ background: 'rgba(59,130,246,0.12)', color: '#2563eb' }}>
-                      {q.topic}
-                    </span>
-                  )}
-                  {q.level && (
-                    <span className="cep-qbadge" style={{ background: 'rgba(139,92,246,0.12)', color: '#7c3aed' }}>
-                      {q.level}
-                    </span>
-                  )}
-
-                  {qType === 'single_choice' && q.correct < 0 && (
-                    <span className="cep-qbadge warn">Chưa chọn đáp án đúng</span>
-                  )}
-                  {qType === 'short_answer' && !String(q.answer ?? '').trim() && (
-                    <span className="cep-qbadge warn">Chưa nhập đáp số</span>
-                  )}
-
-                  {(q.warns || []).filter((w) => !/chưa xác định được đáp án/i.test(w)).map((w, wi) => (
-                    <span key={wi} className="cep-qbadge warn" title={w}>
-                      <IcoWarn size={11} /> {w.length > 48 ? w.slice(0, 46) + '…' : w}
-                    </span>
-                  ))}
-
-                  <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <label
-                      className="cep-chip"
-                      style={{ cursor: 'pointer', padding: '0.22rem 0.55rem', fontSize: '0.73rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
-                      title="Đính kèm hình ảnh minh họa cho câu hỏi này"
-                    >
-                      <IcoImage size={13} />
-                      {imgBusyIdx === qi ? 'Đang nén…' : q.image ? 'Đổi ảnh' : '+ Ảnh'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) handleAttachImage(qi, file);
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-
-                    {questions.length > 1 && (
-                      <button
-                        type="button"
-                        className="cep-iconbtn danger"
-                        onClick={() => removeQuestion(qi)}
-                        title="Xóa câu"
-                        aria-label={`Xóa câu ${qi + 1}`}
-                      >
-                        <IcoX size={14} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {(q.instruction || q.passage) && (
-                  <div
-                    style={{
-                      marginBottom: '.65rem',
-                      padding: '.6rem .75rem',
-                      borderRadius: 8,
-                      background: 'rgba(14,165,233,.06)',
-                      border: '1px solid rgba(14,165,233,.22)',
-                      fontSize: '.86rem',
-                      whiteSpace: 'pre-wrap',
-                    }}
-                  >
-                    {q.instruction && (
-                      <div style={{ fontStyle: 'italic', marginBottom: q.passage ? '.35rem' : 0, color: '#0369a1' }}>
-                        {q.instruction}
-                      </div>
-                    )}
-                    {q.passage && (
-                      <div style={{ lineHeight: 1.55 }}>{q.passage}</div>
-                    )}
-                  </div>
-                )}
-
-                <label className="cep-field" style={{ marginBottom: '.6rem' }}>
-                  <span>Nội dung câu hỏi (hỗ trợ công thức LaTeX $...$)</span>
-                  <textarea
-                    placeholder={q.passage ? 'Câu hỏi điền khuyết (có thể để trống nếu chỉ chọn đáp án cho chỗ trống trong đoạn văn)...' : 'Nhập đề bài hoặc bấm thanh công thức phía trên...'}
-                    value={q.q}
-                    onFocus={(e) => {
-                      activeInputRef.current = e.target;
-                      activeTargetRef.current = { qi, field: 'q', subIdx: -1 };
-                    }}
-                    onChange={(e) => updateQ(qi, { q: e.target.value })}
-                    rows={2}
+              <div className="ecf-row-2">
+                <label className="ecf-field" style={{ flex: '0 0 110px' }}>
+                  <span>Thời gian (phút)</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="300"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
                   />
                 </label>
 
-                {q.image && (
-                  <div style={{ marginBottom: '0.65rem', display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
-                    <img
-                      src={q.image}
-                      alt={`Hình minh họa câu ${qi + 1}`}
-                      style={{ maxHeight: 160, maxWidth: '100%', borderRadius: 10, border: '1px solid var(--soft)' }}
-                    />
-                    <button
-                      type="button"
-                      className="cep-iconbtn danger"
-                      onClick={() => updateQ(qi, { image: undefined })}
-                      title="Gỡ ảnh minh họa"
-                    >
-                      <IcoX size={13} />
-                    </button>
-                  </div>
-                )}
-
-                {/* DẠNG 1: TRẮC NGHIỆM 4 LỰA CHỌN */}
-                {qType === 'single_choice' && (
-                  <div style={{ marginBottom: '.5rem' }}>
-                    <span style={{ font: '700 .78rem var(--sans)', color: 'var(--mut)', display: 'block', marginBottom: '.4rem' }}>
-                      Phương án lựa chọn — tích tròn ở đáp án đúng
-                    </span>
-                    {(q.options || []).map((opt, oi) => (
-                      <div key={oi} className={'cep-opt-row' + (q.correct === oi ? ' correct' : '')}>
-                        <input
-                          type="radio"
-                          name={`correct-${qi}`}
-                          checked={q.correct === oi}
-                          onChange={() => chooseCorrect(qi, oi)}
-                          style={{ accentColor: '#22c55e', width: 18, height: 18, flexShrink: 0 }}
-                          aria-label={`Đáp án ${ANSWERS[oi]} là đáp án đúng`}
-                        />
-                        <span className="cep-opt-key">{ANSWERS[oi]}</span>
-                        <input
-                          className="cep-opt-input"
-                          placeholder={`Nội dung đáp án ${ANSWERS[oi]}`}
-                          value={opt}
-                          onFocus={(e) => {
-                            activeInputRef.current = e.target;
-                            activeTargetRef.current = { qi, field: 'opt', subIdx: oi };
-                          }}
-                          onChange={(e) => updateOption(qi, oi, e.target.value)}
-                        />
-                        {q.options.length > 2 && (
-                          <button
-                            type="button"
-                            className="cep-iconbtn danger"
-                            onClick={() => removeOption(qi, oi)}
-                            title="Xóa đáp án này"
-                            aria-label={`Xóa đáp án ${ANSWERS[oi]}`}
-                          >
-                            <IcoX size={12} />
-                          </button>
-                        )}
-                      </div>
+                <label className="ecf-field" style={{ flex: 1, minWidth: 0 }}>
+                  <span>Giao cho lớp chính</span>
+                  <select value={classId} onChange={(e) => setClassId(e.target.value)}>
+                    {(classes.length ? classes : (classInfo ? [classInfo] : [])).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name || c.title || c.id}{c.grade ? ` (Khối ${c.grade})` : ''}{c.subject ? ` · ${c.subject}` : ''}
+                      </option>
                     ))}
-                    {q.options.length < MAX_OPTS && (
-                      <button type="button" className="cep-add-btn" style={{ marginTop: '.3rem' }} onClick={() => addOption(qi)}>
-                        <IcoPlus size={12} /> Thêm phương án
-                      </button>
-                    )}
-                  </div>
-                )}
+                    <option value="">Lưu nháp cá nhân (chưa gắn lớp)</option>
+                  </select>
+                </label>
+              </div>
 
-                {/* DẠNG 2: TRẮC NGHIỆM ĐÚNG / SAI 4 Ý (a, b, c, d) */}
-                {qType === 'true_false' && (
-                  <div style={{ marginBottom: '.65rem' }}>
-                    <span style={{ font: '700 .78rem var(--sans)', color: 'var(--mut)', display: 'block', marginBottom: '.4rem' }}>
-                      4 mệnh đề Đúng / Sai (a, b, c, d) — bấm nút Đúng hoặc Sai cho từng mệnh đề
-                    </span>
-                    <div style={{ display: 'grid', gap: '0.45rem' }}>
-                      {(q.statements || []).map((stmt, si) => (
-                        <div key={si} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span className="cep-opt-key" style={{ fontWeight: 800 }}>{STMT_KEYS[si] || si + 1})</span>
+              {classId && classes.length > 1 && (
+                <div className="ecf-field">
+                  <span>Giao thêm cùng lúc (GVBM nhiều lớp)</span>
+                  <div className="ecf-mini-checks">
+                    {classes.filter((c) => c.id !== classId).map((c) => {
+                      const checked = extraClassIds.includes(c.id);
+                      return (
+                        <label key={c.id} className={'ecf-pill-check' + (checked ? ' on' : '')}>
                           <input
-                            className="cep-opt-input"
-                            style={{ flex: 1 }}
-                            placeholder={`Nội dung mệnh đề ${STMT_KEYS[si] || si + 1})`}
-                            value={stmt.text || ''}
-                            onFocus={(e) => {
-                              activeInputRef.current = e.target;
-                              activeTargetRef.current = { qi, field: 'stmt', subIdx: si };
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              setExtraClassIds((prev) => (
+                                e.target.checked
+                                  ? [...prev, c.id]
+                                  : prev.filter((id) => id !== c.id)
+                              ));
                             }}
-                            onChange={(e) => updateStatement(qi, si, { text: e.target.value })}
                           />
-                          <div style={{ display: 'inline-flex', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--soft)', flexShrink: 0 }}>
-                            <button
-                              type="button"
-                              onClick={() => updateStatement(qi, si, { answer: true })}
-                              style={{
-                                padding: '0.32rem 0.65rem',
-                                border: 'none',
-                                cursor: 'pointer',
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                background: stmt.answer === true ? '#10b981' : 'transparent',
-                                color: stmt.answer === true ? '#fff' : 'var(--mut)',
-                              }}
-                            >
-                              Đúng
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => updateStatement(qi, si, { answer: false })}
-                              style={{
-                                padding: '0.32rem 0.65rem',
-                                border: 'none',
-                                cursor: 'pointer',
-                                fontSize: '0.75rem',
-                                fontWeight: 800,
-                                background: stmt.answer === false ? '#ef4444' : 'transparent',
-                                color: stmt.answer === false ? '#fff' : 'var(--mut)',
-                              }}
-                            >
-                              Sai
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                          <span>{c.name}{c.grade ? ` (K${c.grade})` : ''}</span>
+                        </label>
+                      );
+                    })}
                   </div>
-                )}
+                </div>
+              )}
 
-                {/* DẠNG 3: TRẢ LỜI NGẮN (ĐIỀN ĐÁP SỐ) */}
-                {qType === 'short_answer' && (
-                  <div style={{ marginBottom: '.65rem' }}>
-                    <label className="cep-field" style={{ maxWidth: 340 }}>
-                      <span>Đáp số đúng (chấp nhận cả dấu phẩy và dấu chấm thập phân, VD: 12,5 hoặc 12.5)</span>
-                      <input
-                        placeholder="VD: 24,5"
-                        value={q.answer ?? ''}
-                        onFocus={(e) => {
-                          activeInputRef.current = e.target;
-                          activeTargetRef.current = { qi, field: 'answer', subIdx: -1 };
-                        }}
-                        onChange={(e) => updateQ(qi, { answer: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                )}
+              <div className="ecf-mini-checks">
+                <label className={'ecf-pill-check' + (showAnswerAfter ? ' on' : '')}>
+                  <input type="checkbox" checked={showAnswerAfter} onChange={(e) => setShowAnswerAfter(e.target.checked)} />
+                  <span>Hiện đáp án sau nộp</span>
+                </label>
+                <label className={'ecf-pill-check' + (shuffle ? ' on' : '')}>
+                  <input type="checkbox" checked={shuffle} onChange={(e) => setShuffle(e.target.checked)} />
+                  <span>Xáo trộn câu hỏi</span>
+                </label>
+                <label className={'ecf-pill-check' + (allowRetry ? ' on' : '')}>
+                  <input type="checkbox" checked={allowRetry} onChange={(e) => setAllowRetry(e.target.checked)} />
+                  <span>Cho làm lại</span>
+                </label>
+              </div>
 
-                {/* DẠNG 4: TỰ LUẬN */}
-                {qType === 'essay' && (
-                  <div style={{ marginBottom: '.65rem' }}>
-                    <label className="cep-field">
-                      <span>Gợi ý trả lời / Hướng dẫn chấm (tùy chọn)</span>
-                      <textarea
-                        rows={2}
-                        placeholder="Nhập ý chính hoặc biểu điểm hướng dẫn chấm..."
-                        value={q.answer ?? ''}
-                        onFocus={(e) => {
-                          activeInputRef.current = e.target;
-                          activeTargetRef.current = { qi, field: 'answer', subIdx: -1 };
-                        }}
-                        onChange={(e) => updateQ(qi, { answer: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                )}
+              <button
+                type="button"
+                className={'ecf-accordion-btn' + (showAdvancedInfo ? ' open' : '')}
+                onClick={() => setShowAdvancedInfo((v) => !v)}
+              >
+                <span>
+                  Lịch mở/đóng · Cột điểm vnEdu · Ghi chú
+                  {hasAdvancedSet && <em className="ecf-dot-set">Đã cài</em>}
+                </span>
+                <span>{showAdvancedInfo ? 'Thu gọn ▴' : 'Mở rộng ▾'}</span>
+              </button>
 
-                <div className="cep-row" style={{ alignItems: 'flex-start' }}>
-                  <label className="cep-field" style={{ flex: 1 }}>
-                    <span>Lời giải chi tiết (tùy chọn — hiện sau khi học sinh nộp bài)</span>
-                    <textarea
-                      placeholder="Giải thích từng bước vì sao chọn đáp án đó…"
-                      value={q.explain || ''}
-                      onFocus={(e) => {
-                        activeInputRef.current = e.target;
-                        activeTargetRef.current = { qi, field: 'explain', subIdx: -1 };
-                      }}
-                      onChange={(e) => updateQ(qi, { explain: e.target.value })}
-                      rows={2}
+              {showAdvancedInfo && (
+                <div className="ecf-subbox">
+                  <label className="ecf-field">
+                    <span>Mô tả / Ghi chú cho học sinh</span>
+                    <input
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="VD: Đề chuẩn cấu trúc THPT 2025 — Không dùng tài liệu"
+                      maxLength={160}
                     />
                   </label>
+                  <label className="ecf-field">
+                    <span>Cột điểm vnEdu / SMAS (Thông tư 22)</span>
+                    <select value={gradeType} onChange={(e) => setGradeType(e.target.value)}>
+                      <option value="">Tự động nhận diện theo tên đề &amp; thời gian</option>
+                      <option value="tx">Kiểm tra thường xuyên — TX (Hệ số 1)</option>
+                      <option value="dgk">Đánh giá giữa kỳ — ĐGK (Hệ số 2)</option>
+                      <option value="ckk">Đánh giá cuối kỳ — CKK (Hệ số 3)</option>
+                    </select>
+                  </label>
+                  <div className="ecf-row-2">
+                    <label className="ecf-field">
+                      <span>Mở lúc</span>
+                      <input type="datetime-local" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
+                    </label>
+                    <label className="ecf-field">
+                      <span>Đóng lúc</span>
+                      <input type="datetime-local" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
 
-                  <label className="cep-field" style={{ maxWidth: 150 }}>
-                    <span>Điểm câu này</span>
+          {/* 2. GIÁM SÁT & CHỐNG GIAN LẬN (3 MỨC ĐỘ GỌN) */}
+          <section className="ecf-panel">
+            <div className="ecf-panel-head">
+              <span className="ecf-step-badge is-shield">2</span>
+              <h3 className="ecf-panel-title">Giám sát &amp; Chống gian lận</h3>
+              {!vipUnlocked && <span className="ecf-vip-tag">AI: VIP</span>}
+            </div>
+
+            <div className="ecf-preset-row">
+              {[
+                { id: 'basic', label: 'Cơ bản', sub: 'Luyện tập nhẹ' },
+                { id: 'standard', label: 'Tiêu chuẩn', sub: 'Khuyên dùng' },
+                { id: 'lockdown', label: 'Siêu chặt', sub: vipUnlocked ? 'Camera AI + Mic' : 'VIP · Lockdown' },
+              ].map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={'ecf-preset-btn' + (proctorPresetKey === p.id ? ' on' : '') + (p.id === 'lockdown' && proctorPresetKey === 'lockdown' ? ' danger' : '')}
+                  onClick={() => applyProctorPreset(p.id)}
+                >
+                  <strong>{p.label}</strong>
+                  <small>{p.sub}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="ecf-proctor-summary">
+              {proctorSummaryBits.join(' · ')}
+            </div>
+
+            <button
+              type="button"
+              className={'ecf-accordion-btn' + (showProctorDetail ? ' open' : '')}
+              onClick={() => setShowProctorDetail((v) => !v)}
+            >
+              <span>Tùy chỉnh chi tiết giám sát &amp; Camera AI</span>
+              <span>{showProctorDetail ? 'Thu gọn ▴' : 'Chỉnh sửa ▾'}</span>
+            </button>
+
+            {showProctorDetail && (
+              <div className="ecf-subbox">
+                <div className="ecf-mini-checks">
+                  <label className={'ecf-pill-check' + (proctor.fullscreenLock ? ' on' : '')}>
+                    <input type="checkbox" checked={proctor.fullscreenLock} onChange={(e) => setProctorField('fullscreenLock', e.target.checked)} />
+                    <span>Toàn màn hình</span>
+                  </label>
+                  <label className={'ecf-pill-check' + (proctor.blockCopyPaste ? ' on' : '')}>
+                    <input type="checkbox" checked={proctor.blockCopyPaste} onChange={(e) => setProctorField('blockCopyPaste', e.target.checked)} />
+                    <span>Chặn Copy/Dán</span>
+                  </label>
+                  <label className={'ecf-pill-check' + (proctor.blurOnFocusLost !== false ? ' on' : '')}>
+                    <input type="checkbox" checked={proctor.blurOnFocusLost !== false} onChange={(e) => setProctorField('blurOnFocusLost', e.target.checked)} />
+                    <span>Mờ đề khi rời tab</span>
+                  </label>
+                  <label className={'ecf-pill-check' + (proctor.singleDeviceLock !== false ? ' on' : '')}>
+                    <input type="checkbox" checked={proctor.singleDeviceLock !== false} onChange={(e) => setProctorField('singleDeviceLock', e.target.checked)} />
+                    <span>Khóa 1 thiết bị</span>
+                  </label>
+                  <label className={'ecf-pill-check' + (proctor.blockMultiScreen !== false ? ' on' : '')}>
+                    <input type="checkbox" checked={proctor.blockMultiScreen !== false} onChange={(e) => setProctorField('blockMultiScreen', e.target.checked)} />
+                    <span>Chặn đa màn hình</span>
+                  </label>
+                  <label className={'ecf-pill-check' + (proctor.watermark !== false ? ' on' : '')}>
+                    <input type="checkbox" checked={proctor.watermark !== false} onChange={(e) => setProctorField('watermark', e.target.checked)} />
+                    <span>Thủy vân định danh</span>
+                  </label>
+                  <label className={'ecf-pill-check' + (proctor.audioMonitor ? ' on' : '')}>
+                    <input type="checkbox" checked={!!proctor.audioMonitor} onChange={(e) => setProctorField('audioMonitor', e.target.checked)} />
+                    <span>Giám sát Micro</span>
+                  </label>
+                </div>
+
+                <div className="ecf-row-2">
+                  <label className="ecf-field">
+                    <span>Tự nộp sau (vi phạm nặng)</span>
                     <input
                       type="number"
-                      min="0.05"
-                      step="0.25"
-                      value={q.points}
-                      onChange={(e) => updateQ(qi, { points: Number(e.target.value) || 0.25 })}
+                      min="1"
+                      max="10"
+                      value={proctor.tabSwitchLimit}
+                      onChange={(e) => setProctorField('tabSwitchLimit', Math.max(1, Math.min(10, Number(e.target.value) || 3)))}
+                    />
+                  </label>
+                  <label className="ecf-field">
+                    <span>Vi phạm nhẹ → 1 nặng</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="20"
+                      value={proctor.softToHard ?? 5}
+                      onChange={(e) => setProctorField('softToHard', Math.max(0, Math.min(20, Number(e.target.value) || 0)))}
                     />
                   </label>
                 </div>
-              </div>
-            );
-          })}
-        </div>
 
-        {/* Hàng nút thêm nhanh 3 dạng câu + lấy từ Ngân hàng */}
-        <div className="cep-add-row" style={{ marginTop: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button type="button" className="cep-add-btn" onClick={() => addQuestion('single_choice')}>
-            <IcoPlus size={14} /> + Câu Trắc nghiệm (Phần I)
-          </button>
-          <button type="button" className="cep-add-btn" onClick={() => addQuestion('true_false')}>
-            <IcoPlus size={14} /> + Câu Đúng/Sai 4 ý (Phần II)
-          </button>
-          <button type="button" className="cep-add-btn" onClick={() => addQuestion('short_answer')}>
-            <IcoPlus size={14} /> + Câu Trả lời ngắn (Phần III)
-          </button>
-          <button type="button" className="cep-add-btn" onClick={() => addQuestion('essay')}>
-            <IcoPlus size={14} /> + Câu Tự luận
-          </button>
-          <button type="button" className="cep-add-btn" onClick={() => setShowBankPicker(true)}>
-            <IcoLibrary size={14} /> + Chọn từ Ngân hàng câu hỏi
-          </button>
-        </div>
+                <div className="ecf-field">
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <IcoCam size={13} /> Camera giám sát AI
+                  </span>
+                  <div className="ecf-cam-seg">
+                    {[
+                      ['off', 'Tắt'],
+                      ['optional', 'Khuyến khích'],
+                      ['required', 'Bắt buộc'],
+                    ].map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        className={'ecf-cam-btn' + (proctor.camera === val ? ' on' : '')}
+                        onClick={() => setProctorField('camera', val)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {proctor.camera !== 'off' && (
+                  <div className="ecf-mini-checks">
+                    <label className={'ecf-pill-check' + (proctor.requireAiModel ? ' on' : '')}>
+                      <input type="checkbox" checked={!!proctor.requireAiModel} onChange={(e) => setProctorField('requireAiModel', e.target.checked)} />
+                      <span>Bắt buộc tải AI</span>
+                    </label>
+                    <label className={'ecf-pill-check' + (proctor.cameraChecks.noFace ? ' on' : '')}>
+                      <input type="checkbox" checked={proctor.cameraChecks.noFace} onChange={(e) => setCameraCheck('noFace', e.target.checked)} />
+                      <span>Không thấy mặt</span>
+                    </label>
+                    <label className={'ecf-pill-check' + (proctor.cameraChecks.multiFace ? ' on' : '')}>
+                      <input type="checkbox" checked={proctor.cameraChecks.multiFace} onChange={(e) => setCameraCheck('multiFace', e.target.checked)} />
+                      <span>Nhiều mặt</span>
+                    </label>
+                    <label className={'ecf-pill-check' + (proctor.cameraChecks.lookAway ? ' on' : '')}>
+                      <input type="checkbox" checked={proctor.cameraChecks.lookAway} onChange={(e) => setCameraCheck('lookAway', e.target.checked)} />
+                      <span>Nhìn ra ngoài</span>
+                    </label>
+                    <label className={'ecf-pill-check' + (proctor.cameraChecks.handRaise ? ' on' : '')}>
+                      <input type="checkbox" checked={proctor.cameraChecks.handRaise} onChange={(e) => setCameraCheck('handRaise', e.target.checked)} />
+                      <span>Cử chỉ tay</span>
+                    </label>
+                    <label className={'ecf-pill-check' + (proctor.cameraChecks.phoneLike ? ' on' : '')}>
+                      <input type="checkbox" checked={proctor.cameraChecks.phoneLike} onChange={(e) => setCameraCheck('phoneLike', e.target.checked)} />
+                      <span>Điện thoại</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* 3. BẢN ĐỒ CÂU HỎI & CHIA ĐIỂM NHANH */}
+          <section className="ecf-panel">
+            <div className="ecf-panel-head" style={{ justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="ecf-step-badge is-map">3</span>
+                <h3 className="ecf-panel-title">Bản đồ câu hỏi</h3>
+              </div>
+              <span className="ecf-total-pill">{questions.length} câu · {totalPoints}đ</span>
+            </div>
+
+            <div className="ecf-part-stats">
+              <span>P.I: <b>{typeCounts.single_choice}</b></span>
+              <span>P.II: <b>{typeCounts.true_false}</b></span>
+              <span>P.III: <b>{typeCounts.short_answer}</b></span>
+              {typeCounts.essay > 0 && <span>TL: <b>{typeCounts.essay}</b></span>}
+            </div>
+
+            <div className="ecf-qmap">
+              {questions.map((_, qi) => {
+                const issue = questionIssuesList[qi];
+                return (
+                  <button
+                    key={qi}
+                    type="button"
+                    className={'ecf-qmap-btn' + (issue ? ' warn' : ' ok')}
+                    onClick={() => scrollToQuestion(qi)}
+                    title={issue ? `Câu ${qi + 1}: ${issue}` : `Câu ${qi + 1}: Đã hoàn thiện`}
+                  >
+                    {qi + 1}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="ecf-qmap-btn add"
+                onClick={() => addQuestion('single_choice')}
+                title="Thêm câu mới"
+              >
+                +
+              </button>
+            </div>
+
+            <div className="ecf-score-actions">
+              <button type="button" className="ecf-score-btn" onClick={applyThpt2025Points} title="Trắc nghiệm & Trả lời ngắn: 0.25đ · Đúng/Sai: 1.0đ">
+                Chuẩn THPT 2025
+              </button>
+              <button type="button" className="ecf-score-btn" onClick={applyEvenTenPoints} title="Chia đều để tổng đúng bằng 10 điểm">
+                Chia đều 10đ
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        {/* ==================== CỘT PHẢI: SOẠN THẢO CÂU HỎI ==================== */}
+        <main className="ecf-main">
+          <div className="ecf-main-head">
+            <div>
+              <h3 className="ecf-main-title">
+                <IcoDoc size={18} /> Soạn thảo nội dung câu hỏi
+              </h3>
+              <p className="ecf-main-sub">
+                {invalidCount === 0
+                  ? `Tất cả ${questions.length} câu đã đủ thông tin & đáp án — sẵn sàng lưu.`
+                  : `Còn ${invalidCount}/${questions.length} câu chưa đủ nội dung hoặc đáp án đúng.`}
+              </p>
+            </div>
+            <div className="ecf-main-tools">
+              <button
+                type="button"
+                className={'ecf-tool-btn' + (showSymBar ? ' active' : '')}
+                onClick={() => setShowSymBar((v) => !v)}
+              >
+                ∑ Công thức &amp; Ký hiệu {showSymBar ? '▴' : '▾'}
+              </button>
+              <button
+                type="button"
+                className="ecf-tool-btn primary"
+                onClick={() => setShowBankPicker(true)}
+              >
+                <IcoLibrary size={14} /> Lấy câu từ Ngân hàng
+              </button>
+            </div>
+          </div>
+
+          {showSymBar && (
+            <div className="ecf-symbar">
+              <div className="ecf-symbar-note">
+                Đặt con trỏ vào ô câu hỏi / đáp án bên dưới rồi bấm ký hiệu để chèn nhanh:
+              </div>
+              {SYM_GROUPS.map((g) => (
+                <div key={g.name} className="ecf-sym-row">
+                  <small>{g.name}:</small>
+                  <div className="ecf-sym-items">
+                    {g.items.map((it) => (
+                      <button
+                        key={it.l}
+                        type="button"
+                        title={it.title || `Chèn ${it.l}`}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          handleInsertSymbol(it);
+                        }}
+                      >
+                        {it.l}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="ecf-qlist">
+            {questions.map((q, qi) => {
+              const qType = normType(q);
+              const issueText = questionIssuesList[qi];
+              const isExplainOpen = Boolean(expandedExplain[qi] || String(q.explain || '').trim());
+
+              return (
+                <article
+                  key={qi}
+                  id={`ecf-qcard-${qi}`}
+                  className={'ecf-qcard' + (issueText ? ' has-issue' : ' is-ready')}
+                >
+                  <header className="ecf-qcard-head">
+                    <span className="ecf-qbadge-num">Câu {qi + 1}</span>
+
+                    <select
+                      className="ecf-type-select"
+                      aria-label={`Loại câu hỏi ${qi + 1}`}
+                      value={qType}
+                      onChange={(e) => changeQuestionType(qi, e.target.value)}
+                    >
+                      <option value="single_choice">Phần I · Trắc nghiệm 4 lựa chọn</option>
+                      <option value="true_false">Phần II · Đúng / Sai (a, b, c, d)</option>
+                      <option value="short_answer">Phần III · Trả lời ngắn</option>
+                      <option value="essay">Tự luận / Đọc hiểu mở</option>
+                    </select>
+
+                    {q.topic && <span className="ecf-tag-meta">{q.topic}</span>}
+                    {q.level && <span className="ecf-tag-meta is-lv">{q.level}</span>}
+                    {issueText && (
+                      <span className="ecf-tag-warn" title={issueText}>
+                        <IcoWarn size={12} /> {issueText.length > 36 ? issueText.slice(0, 34) + '…' : issueText}
+                      </span>
+                    )}
+
+                    <div className="ecf-qcard-actions">
+                      <div className="ecf-pts-box" title="Điểm cho câu hỏi này">
+                        <span>Điểm</span>
+                        <input
+                          className="ecf-pts-input"
+                          type="number"
+                          min="0.05"
+                          step="0.25"
+                          value={q.points}
+                          onChange={(e) => updateQ(qi, { points: Number(e.target.value) || 0.25 })}
+                        />
+                      </div>
+
+                      <label
+                        className="ecf-qact-btn"
+                        title="Đính kèm hình ảnh minh họa cho câu hỏi này"
+                      >
+                        <IcoImage size={14} />
+                        <span>{imgBusyIdx === qi ? 'Đang nén…' : q.image ? 'Đổi ảnh' : 'Ảnh'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleAttachImage(qi, file);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        className="ecf-qact-btn"
+                        onClick={() => duplicateQuestion(qi)}
+                        title="Nhân bản câu này"
+                      >
+                        Nhân bản
+                      </button>
+
+                      {questions.length > 1 && (
+                        <button
+                          type="button"
+                          className="ecf-qact-btn danger"
+                          onClick={() => removeQuestion(qi)}
+                          title="Xóa câu"
+                          aria-label={`Xóa câu ${qi + 1}`}
+                        >
+                          <IcoX size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </header>
+
+                  {(q.instruction || q.passage) && (
+                    <div className="ecf-passage-box">
+                      {q.instruction && <div className="ecf-passage-inst">{q.instruction}</div>}
+                      {q.passage && <div className="ecf-passage-text">{q.passage}</div>}
+                    </div>
+                  )}
+
+                  <div className="ecf-qbody">
+                    <textarea
+                      className="ecf-q-textarea"
+                      placeholder={q.passage ? 'Câu hỏi điền khuyết (có thể để trống nếu chỉ chọn đáp án cho đoạn văn)...' : 'Nhập nội dung câu hỏi (hỗ trợ công thức LaTeX $...$)...'}
+                      value={q.q}
+                      onFocus={(e) => {
+                        activeInputRef.current = e.target;
+                        activeTargetRef.current = { qi, field: 'q', subIdx: -1 };
+                      }}
+                      onChange={(e) => updateQ(qi, { q: e.target.value })}
+                      rows={2}
+                    />
+
+                    {q.image && (
+                      <div className="ecf-img-preview">
+                        <img src={q.image} alt={`Hình minh họa câu ${qi + 1}`} />
+                        <button
+                          type="button"
+                          className="ecf-qact-btn danger"
+                          onClick={() => updateQ(qi, { image: undefined })}
+                          title="Gỡ ảnh minh họa"
+                        >
+                          <IcoX size={13} /> Gỡ ảnh
+                        </button>
+                      </div>
+                    )}
+
+                    {/* DẠNG 1: TRẮC NGHIỆM 4 LỰA CHỌN */}
+                    {qType === 'single_choice' && (
+                      <div className="ecf-opts-wrap">
+                        <div className="ecf-sub-label">Phương án trả lời — chạm vào chữ cái A, B, C, D để chọn đáp án đúng</div>
+                        <div className="ecf-opts-grid">
+                          {(q.options || []).map((opt, oi) => {
+                            const isCorrect = q.correct === oi;
+                            return (
+                              <div key={oi} className={'ecf-opt-row' + (isCorrect ? ' correct' : '')}>
+                                <button
+                                  type="button"
+                                  className={'ecf-opt-pick' + (isCorrect ? ' on' : '')}
+                                  onClick={() => chooseCorrect(qi, oi)}
+                                  title={`Chọn ${ANSWERS[oi]} làm đáp án đúng`}
+                                >
+                                  {ANSWERS[oi]}
+                                </button>
+                                <input
+                                  className="ecf-opt-input"
+                                  placeholder={`Nhập phương án ${ANSWERS[oi]}...`}
+                                  value={opt}
+                                  onFocus={(e) => {
+                                    activeInputRef.current = e.target;
+                                    activeTargetRef.current = { qi, field: 'opt', subIdx: oi };
+                                  }}
+                                  onChange={(e) => updateOption(qi, oi, e.target.value)}
+                                />
+                                {isCorrect && <span className="ecf-correct-tag"><IcoCheck size={12} /> Đúng</span>}
+                                {q.options.length > 2 && (
+                                  <button
+                                    type="button"
+                                    className="ecf-opt-del"
+                                    onClick={() => removeOption(qi, oi)}
+                                    title={`Xóa phương án ${ANSWERS[oi]}`}
+                                  >
+                                    <IcoX size={12} />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {q.options.length < MAX_OPTS && (
+                          <button type="button" className="ecf-inline-add" onClick={() => addOption(qi)}>
+                            <IcoPlus size={13} /> Thêm phương án
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* DẠNG 2: ĐÚNG / SAI 4 Ý */}
+                    {qType === 'true_false' && (
+                      <div className="ecf-opts-wrap">
+                        <div className="ecf-sub-label">4 mệnh đề Đúng / Sai (a, b, c, d)</div>
+                        <div className="ecf-tf-list">
+                          {(q.statements || []).map((stmt, si) => (
+                            <div key={si} className="ecf-tf-row">
+                              <span className="ecf-tf-key">{STMT_KEYS[si] || si + 1})</span>
+                              <input
+                                className="ecf-opt-input"
+                                placeholder={`Nhập nội dung mệnh đề ${STMT_KEYS[si] || si + 1})...`}
+                                value={stmt.text || ''}
+                                onFocus={(e) => {
+                                  activeInputRef.current = e.target;
+                                  activeTargetRef.current = { qi, field: 'stmt', subIdx: si };
+                                }}
+                                onChange={(e) => updateStatement(qi, si, { text: e.target.value })}
+                              />
+                              <div className="ecf-tf-toggle">
+                                <button
+                                  type="button"
+                                  className={stmt.answer === true ? 'on-true' : ''}
+                                  onClick={() => updateStatement(qi, si, { answer: true })}
+                                >
+                                  Đúng
+                                </button>
+                                <button
+                                  type="button"
+                                  className={stmt.answer === false ? 'on-false' : ''}
+                                  onClick={() => updateStatement(qi, si, { answer: false })}
+                                >
+                                  Sai
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* DẠNG 3: TRẢ LỜI NGẮN */}
+                    {qType === 'short_answer' && (
+                      <div className="ecf-opts-wrap">
+                        <label className="ecf-field" style={{ maxWidth: 360 }}>
+                          <span>Đáp số đúng (chấp nhận cả 12,5 và 12.5)</span>
+                          <input
+                            placeholder="VD: 24,5"
+                            value={q.answer ?? ''}
+                            onFocus={(e) => {
+                              activeInputRef.current = e.target;
+                              activeTargetRef.current = { qi, field: 'answer', subIdx: -1 };
+                            }}
+                            onChange={(e) => updateQ(qi, { answer: e.target.value })}
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    {/* DẠNG 4: TỰ LUẬN */}
+                    {qType === 'essay' && (
+                      <div className="ecf-opts-wrap">
+                        <label className="ecf-field">
+                          <span>Gợi ý trả lời / Biểu điểm hướng dẫn chấm (tùy chọn)</span>
+                          <textarea
+                            rows={2}
+                            placeholder="Nhập ý chính hoặc biểu điểm hướng dẫn chấm..."
+                            value={q.answer ?? ''}
+                            onFocus={(e) => {
+                              activeInputRef.current = e.target;
+                              activeTargetRef.current = { qi, field: 'answer', subIdx: -1 };
+                            }}
+                            onChange={(e) => updateQ(qi, { answer: e.target.value })}
+                          />
+                        </label>
+                      </div>
+                    )}
+
+                    {/* LỜI GIẢI CHI TIẾT (GỌN GÀNG, CHỈ MỞ KHI CẦN) */}
+                    {isExplainOpen ? (
+                      <label className="ecf-field" style={{ marginTop: 4 }}>
+                        <span>Lời giải chi tiết (hiện sau khi học sinh nộp bài)</span>
+                        <textarea
+                          placeholder="Giải thích ngắn gọn vì sao chọn đáp án đó..."
+                          value={q.explain || ''}
+                          onFocus={(e) => {
+                            activeInputRef.current = e.target;
+                            activeTargetRef.current = { qi, field: 'explain', subIdx: -1 };
+                          }}
+                          onChange={(e) => updateQ(qi, { explain: e.target.value })}
+                          rows={2}
+                        />
+                      </label>
+                    ) : (
+                      <button
+                        type="button"
+                        className="ecf-inline-add"
+                        onClick={() => setExpandedExplain((prev) => ({ ...prev, [qi]: true }))}
+                      >
+                        + Thêm lời giải / giải thích đáp án
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* THANH THÊM NHANH CÂU HỎI */}
+          <div className="ecf-addbar">
+            <span className="ecf-addbar-label">Thêm câu hỏi mới:</span>
+            <button type="button" className="ecf-add-pill" onClick={() => addQuestion('single_choice')}>
+              <IcoPlus size={14} /> Trắc nghiệm (P.I)
+            </button>
+            <button type="button" className="ecf-add-pill" onClick={() => addQuestion('true_false')}>
+              <IcoPlus size={14} /> Đúng/Sai 4 ý (P.II)
+            </button>
+            <button type="button" className="ecf-add-pill" onClick={() => addQuestion('short_answer')}>
+              <IcoPlus size={14} /> Trả lời ngắn (P.III)
+            </button>
+            <button type="button" className="ecf-add-pill" onClick={() => addQuestion('essay')}>
+              <IcoPlus size={14} /> Tự luận
+            </button>
+            <button type="button" className="ecf-add-pill is-bank" onClick={() => setShowBankPicker(true)}>
+              <IcoLibrary size={14} /> Chọn từ Ngân hàng
+            </button>
+          </div>
+        </main>
       </div>
 
       {error && (
@@ -1488,15 +1604,21 @@ const ExamCreateForm = forwardRef(function ExamCreateForm({
         </div>
       )}
 
-      {/* ===== ACTIONS ===== */}
-      <div className="cep-actions">
-        <div className="cep-actions-left">
+      {/* ===== THANH LƯU ĐỀ CỐ ĐỊNH DƯỚI ĐÁY (CÓ KHOẢNG TRỐNG TRÁNH CHATBOT AI) ===== */}
+      <div className="ecf-footer">
+        <div className="ecf-footer-left">
           <button type="button" className="vt-btn" onClick={onCancel} disabled={saving}>
             Hủy
           </button>
+          <span className="ecf-footer-meta">
+            <b>{selectedClassName}</b> · {questions.length} câu · {totalPoints} điểm
+            {invalidCount > 0 && <em className="ecf-footer-warn"> · Còn {invalidCount} câu chưa hoàn thiện</em>}
+          </span>
         </div>
-        <button type="button" className="vt-btn primary" onClick={handleSubmit} disabled={saving}>
-          {saving ? 'Đang lưu…' : (<><IcoCheck size={14} /> Lưu đề ({questions.length} câu · {totalPoints}đ)</>)}
+        <button type="button" className="vt-btn primary ecf-save-btn" onClick={handleSubmit} disabled={saving}>
+          {saving
+            ? 'Đang lưu…'
+            : (<><IcoCheck size={15} /> {classId ? 'Lưu & giao đề' : 'Lưu bản nháp'} ({questions.length} câu · {totalPoints}đ)</>)}
         </button>
       </div>
 

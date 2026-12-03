@@ -14,6 +14,7 @@ import './theme-sandra.css';
 import './fx.css';
 import './fx-fallback.css';
 import './styles/tokens.css';
+import './styles/typography.css';
 
 /* Chế độ nhẹ cho máy yếu — phải import SAU các file CSS khác để ghi đè */
 import './perf-lite.css';

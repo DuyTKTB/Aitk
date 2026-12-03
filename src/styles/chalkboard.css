@@ -97,7 +97,7 @@
 }
 
 .chalkboard-badge {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding: 0.2rem 0.6rem;
   border-radius: 9999px;
@@ -209,7 +209,7 @@
 }
 
 .lesson-tab-badge {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--cb-mut);
   margin-bottom: 0.18rem;
@@ -310,7 +310,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 0.34rem 0.7rem;
   border-radius: 9999px;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   color: rgba(242, 243, 234, 0.85);
   pointer-events: none;
   user-select: none;
@@ -440,7 +440,7 @@
   padding: 0.82rem 1rem;
   border-radius: 12px;
   border: 1px solid var(--cb-border);
-  border-left: 3.5px solid #10b981;
+  border-color: color-mix(in srgb, #10b981 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 /* Step pills quick-jump inside Diễn giải từng bước */
@@ -458,7 +458,7 @@
   border: 1px solid var(--cb-border-strong);
   background: var(--cb-surface-soft);
   color: var(--cb-mut);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.16s ease;
@@ -565,7 +565,7 @@
 }
 
 .mascot-name-tag {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: var(--cb-accent-strong);
   text-transform: uppercase;
@@ -672,7 +672,7 @@
   border-radius: 12px;
   background: var(--cb-accent-soft);
   border: 1px solid var(--cb-accent-border);
-  border-left: 3.5px solid var(--cb-accent);
+  border-color: color-mix(in srgb, var(--cb-accent) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 0.87rem;
   line-height: 1.6;
   color: var(--cb-ink-2);
@@ -724,7 +724,7 @@
 }
 
 .verify-expr-code {
-  font-size: 0.73rem;
+  font-size: 0.8125rem;
   color: var(--cb-mut);
   margin-top: 0.12rem;
 }
@@ -747,7 +747,7 @@
   background: var(--cb-emerald-soft);
   color: var(--cb-emerald-ink);
   font-weight: 700;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   border: 1px solid var(--cb-emerald-border);
   white-space: nowrap;
 }
@@ -761,7 +761,7 @@
   background: rgba(245, 158, 11, 0.14);
   color: #b45309;
   font-weight: 700;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 

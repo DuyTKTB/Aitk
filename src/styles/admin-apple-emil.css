@@ -262,7 +262,7 @@
 
 .t-root.t-shell.ad-scope .t-rail-logo-text {
   font-size: 15px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.025em !important;
   color: var(--ae-ink) !important;
 }
@@ -304,7 +304,7 @@
 }
 
 .t-root.t-shell.ad-scope .t-rail-group-label {
-  font-size: 10.5px !important;
+  font-size: 12.5px !important;
   font-weight: 700 !important;
   letter-spacing: 0.065em !important;
   text-transform: uppercase !important;
@@ -371,7 +371,7 @@
 .t-root.t-shell.ad-scope .t-rail-btn.active {
   background: var(--ae-blue-soft) !important;
   color: var(--ae-blue) !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   box-shadow: none !important;
 }
 
@@ -387,13 +387,13 @@
 }
 
 .t-root.t-shell.ad-scope .t-rail-btn.active .t-rail-btn-label {
-  font-weight: 650 !important;
+  font-weight: 600 !important;
 }
 
 .t-root.t-shell.ad-scope .t-rail-btn-badge {
   background: var(--ae-red-dot) !important;
   color: #ffffff !important;
-  font-size: 10.5px !important;
+  font-size: 12.5px !important;
   font-weight: 700 !important;
   font-variant-numeric: tabular-nums;
   min-width: 18px;
@@ -416,7 +416,7 @@
   padding: 1px 6px;
   border-radius: 6px;
   font-family: var(--ae-mono);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ae-ink-3);
   background: var(--ae-surface);
@@ -457,12 +457,12 @@
 
 .t-root.t-shell.ad-scope .t-rail-user-meta b {
   font-size: 12.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--ae-ink) !important;
 }
 
 .t-root.t-shell.ad-scope .t-rail-user-meta small {
-  font-size: 11px !important;
+  font-size: 12.5px !important;
   color: var(--ae-ink-3) !important;
 }
 
@@ -485,7 +485,7 @@
 .ad-scope .t-topbar-slim h1 {
   font-size: 19px !important;
   font-weight: 700 !important;
-  letter-spacing: -0.03em !important;
+  letter-spacing: -0.015em !important;
   line-height: 1.2 !important;
   color: var(--ae-ink) !important;
   margin: 0 !important;
@@ -567,12 +567,12 @@
 
 .ad-scope .t-top-profile-meta b {
   font-size: 12.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--ae-ink) !important;
 }
 
 .ad-scope .t-top-profile-meta small {
-  font-size: 10.5px !important;
+  font-size: 12.5px !important;
   color: var(--ae-ink-3) !important;
 }
 
@@ -632,7 +632,7 @@
 .ad-scope .ad-context-tab.is-active {
   background: var(--ae-surface) !important;
   color: var(--ae-ink) !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
 }
 
@@ -651,7 +651,7 @@
   border-radius: 999px;
   background: var(--ae-red-dot) !important;
   color: #ffffff !important;
-  font-size: 10px !important;
+  font-size: 12.5px !important;
   font-weight: 700 !important;
   font-variant-numeric: tabular-nums;
 }
@@ -665,7 +665,7 @@
   box-shadow: 0 0 0 1px var(--ae-hairline) !important;
   color: var(--ae-ink-3) !important;
   font-size: 12px !important;
-  font-weight: 550 !important;
+  font-weight: 500 !important;
   transition: background-color 150ms var(--ae-ease), color 150ms var(--ae-ease), box-shadow 150ms var(--ae-ease) !important;
 }
 
@@ -683,7 +683,7 @@
   box-shadow: 0 0 0 1px var(--ae-hairline-strong) !important;
   color: var(--ae-ink-2) !important;
   font-family: var(--ae-mono) !important;
-  font-size: 10.5px !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
 }
 
@@ -857,7 +857,7 @@
 .ad-scope .vt-stat-value {
   font-size: 32px !important;
   font-weight: 700 !important;
-  letter-spacing: -0.04em !important;
+  letter-spacing: -0.02em !important;
   font-variant-numeric: tabular-nums !important;
   line-height: 1.04 !important;
   margin: 0 !important;
@@ -872,8 +872,8 @@
   border-radius: 999px;
   background: var(--ae-green-soft);
   color: var(--ae-green) !important;
-  font-size: 11.5px !important;
-  font-weight: 650 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
   margin: 0 !important;
   font-variant-numeric: tabular-nums;
 }
@@ -951,7 +951,7 @@
 
 .ad-scope .ad-bar-val {
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   font-variant-numeric: tabular-nums !important;
   color: var(--ae-ink-2) !important;
 }
@@ -988,8 +988,8 @@
 }
 
 .ad-scope .ad-bar-lbl {
-  font-size: 11.5px !important;
-  font-weight: 550 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
   font-variant-numeric: tabular-nums !important;
   color: var(--ae-ink-3) !important;
   margin-top: 0 !important;
@@ -1026,15 +1026,15 @@
 }
 
 .ad-scope .ad-week-summary span {
-  font-size: 11.5px !important;
-  font-weight: 550 !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
   color: var(--ae-ink-3) !important;
 }
 
 .ad-scope .ad-week-summary b {
   font-size: 19px !important;
   font-weight: 700 !important;
-  letter-spacing: -0.03em !important;
+  letter-spacing: -0.015em !important;
   font-variant-numeric: tabular-nums !important;
   color: var(--ae-ink) !important;
 }
@@ -1114,7 +1114,7 @@
 
 .ad-scope .ad-health-info b {
   font-size: 13.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--ae-ink) !important;
   letter-spacing: -0.01em;
 }
@@ -1175,7 +1175,7 @@
 
 .ad-scope .vt-list-main b {
   font-size: 13.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--ae-ink) !important;
 }
 
@@ -1186,7 +1186,7 @@
 
 .ad-scope .vt-list-main code {
   font-family: var(--ae-mono);
-  font-size: 11.5px;
+  font-size: 12.5px;
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--ae-surface);
@@ -1234,7 +1234,7 @@
 
 .ad-scope .vt-rank li b {
   font-size: 13.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--ae-ink) !important;
   flex: 1;
   min-width: 0;
@@ -1247,7 +1247,7 @@
 
 .ad-scope .vt-rank-score {
   font-size: 12.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   font-variant-numeric: tabular-nums !important;
   color: var(--ae-ink) !important;
   padding: 3px 10px;
@@ -1413,8 +1413,8 @@
   padding: 0 10px !important;
   border-radius: 9999px !important;
   border: 0 !important;
-  font-size: 11.5px !important;
-  font-weight: 650 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1468,7 +1468,7 @@
   background: var(--ae-surface-inset) !important;
   backdrop-filter: saturate(180%) blur(12px);
   color: var(--ae-ink-3) !important;
-  font-size: 11px !important;
+  font-size: 12.5px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.055em !important;
@@ -1646,7 +1646,7 @@
 .ad-scope .vt-key-code {
   font-family: var(--ae-mono) !important;
   font-size: 12.5px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   background: var(--ae-surface-inset) !important;
   color: var(--ae-ink) !important;
   box-shadow: 0 0 0 1px var(--ae-hairline) !important;

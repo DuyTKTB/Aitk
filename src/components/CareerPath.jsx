@@ -1578,7 +1578,7 @@ export default function CareerPath() {
                   style={{
                     padding: '0.8rem 1rem',
                     borderRadius: 14,
-                    borderLeft: '4px solid #2563eb',
+                    border: '1px solid color-mix(in srgb, #2563eb 26%, rgba(15, 23, 42, 0.1))',
                     background: 'rgba(37, 99, 235, 0.06)',
                     fontSize: '0.83rem',
                     lineHeight: 1.55,

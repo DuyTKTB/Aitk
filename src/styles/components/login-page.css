@@ -494,7 +494,7 @@
   margin: .3rem 0 0;
   padding: .5rem .8rem;
   background: color-mix(in srgb, var(--lg-acc) 12%, transparent);
-  border-left: 3px solid var(--lg-acc);
+  border: 1px solid color-mix(in srgb, var(--lg-acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   font: 500 .75rem var(--sans);
   color: var(--lg-acc2);

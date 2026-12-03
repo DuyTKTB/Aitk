@@ -267,7 +267,7 @@
 
 .lb-card-meta {
   font-family: var(--lb-font);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ink-sub, #64748b);
   display: flex;
@@ -301,7 +301,7 @@
 .lb-table th {
   padding: 0.85rem 1rem;
   font-family: var(--lb-font);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink-sub, #64748b);
   text-transform: uppercase;
@@ -445,8 +445,8 @@
   padding-left: 8px;
   margin-left: 4px;
   border-left: 1px solid rgba(234, 88, 12, 0.25);
-  font-size: 0.72rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: #059669;
   font-variant-numeric: tabular-nums;
 }
@@ -517,7 +517,7 @@
   background: rgba(255, 255, 255, 0.9);
   color: #475569;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -622,7 +622,7 @@
   gap: 1px;
 }
 .lb-name-stack small {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--ink-sub, #64748b);
   font-weight: 500;
 }
@@ -633,8 +633,8 @@
   border-radius: 999px;
   background: rgba(0, 113, 227, 0.12);
   color: #0071e3;
-  font-size: 0.7rem;
-  font-weight: 750;
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .lb-metric-inline {

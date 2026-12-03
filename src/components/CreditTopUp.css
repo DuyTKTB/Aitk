@@ -51,7 +51,7 @@
   flex-direction: column;
   gap: 1rem;
   width: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  font-family: var(--sans);
   color: var(--ctu-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -465,7 +465,7 @@
   font-size: 1.7rem;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: baseline;
@@ -672,7 +672,7 @@
   display: inline-flex;
   align-items: center;
   gap: .2rem;
-  font-size: .72rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ctu-mut);
   font-variant-numeric: tabular-nums;
@@ -747,7 +747,7 @@
 }
 
 .ctu-receive-label {
-  font-size: .72rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ctu-mut);
   text-transform: uppercase;
@@ -1090,7 +1090,7 @@
 .ctu-success-amount {
   font-size: 2rem;
   font-weight: 600;
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   color: var(--ctu-green);
   font-variant-numeric: tabular-nums;
   margin-bottom: .35rem;
@@ -1176,7 +1176,7 @@
 }
 
 .ctu-history-date {
-  font-size: .72rem;
+  font-size: 0.8125rem;
   color: var(--ctu-mut);
   font-variant-numeric: tabular-nums;
 }
@@ -1357,7 +1357,7 @@
   overflow-y: auto;
   animation: ns9SlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   color: #1d1d1f;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1622,7 +1622,7 @@
   transform: translateX(-50%);
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   color: #ffffff;
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   padding: 3px 10px;
@@ -1669,7 +1669,7 @@
 }
 
 .ns9-cr-pkg-name {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #64748b;
   text-transform: uppercase;
@@ -1686,7 +1686,7 @@
 
 .ns9-cr-credits-val {
   font-size: 1.22rem;
-  font-weight: 900;
+  font-weight: 800;
   color: #2563eb;
   letter-spacing: -0.02em;
 }
@@ -1696,7 +1696,7 @@
 }
 
 .ns9-cr-credits-unit {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #2563eb;
 }
@@ -1706,14 +1706,14 @@
 }
 
 .ns9-cr-pkg-rate {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: #64748b;
   margin-bottom: 8px;
 }
 
 .ns9-cr-pkg-price {
   font-size: 1.05rem;
-  font-weight: 900;
+  font-weight: 800;
   color: #0f172a;
 }
 
@@ -1746,7 +1746,7 @@
 
 .ns9-cr-invoice-sub {
   margin: -6px 0 4px;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   color: #64748b;
   line-height: 1.35;
 }
@@ -1823,7 +1823,7 @@
 
 .ns9-cr-total-val {
   font-size: 1.3rem;
-  font-weight: 900;
+  font-weight: 800;
   color: #2563eb;
   letter-spacing: -0.02em;
 }
@@ -1862,7 +1862,7 @@
 .ns9-cr-caption {
   margin: 0;
   text-align: center;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: #64748b;
   line-height: 1.35;
 }
@@ -2028,7 +2028,7 @@
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
   color: #334155;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 6px;
@@ -2072,7 +2072,7 @@
 }
 
 .ns9-cr-qr-note {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: #64748b;
   text-align: center;
 }

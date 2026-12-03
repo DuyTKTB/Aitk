@@ -231,13 +231,13 @@ export default function ReportManager() {
       />
 
       {toast && (
-        <div className="vt-card" style={{ padding: '10px 16px', marginBottom: 14, borderLeft: '4px solid #16a34a', fontWeight: 700, color: '#15803d' }}>
+        <div className="vt-card" style={{ padding: '10px 16px', marginBottom: 14, border: '1px solid color-mix(in srgb, #16a34a 26%, rgba(15, 23, 42, 0.1))', fontWeight: 700, color: '#15803d' }}>
           {toast}
         </div>
       )}
 
       {error && (
-        <div className="vt-card" style={{ padding: '12px 16px', marginBottom: 14, borderLeft: '4px solid #dc2626', color: '#dc2626', fontSize: '0.88rem' }}>
+        <div className="vt-card" style={{ padding: '12px 16px', marginBottom: 14, border: '1px solid color-mix(in srgb, #dc2626 26%, rgba(15, 23, 42, 0.1))', color: '#dc2626', fontSize: '0.88rem' }}>
           <b><IconWarning size={15} /> Lưu ý đồng bộ Firestore:</b> {error}
         </div>
       )}

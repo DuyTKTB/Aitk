@@ -948,7 +948,7 @@ export default function KnowledgeBookshelfView({
               padding: 20,
               borderRadius: 16,
               background: '#F8FAFC',
-              borderLeft: `4px solid ${openBookVolume.accent}`,
+              border: `1px solid color-mix(in srgb, ${openBookVolume.accent} 26%, rgba(15, 23, 42, 0.1))`,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
@@ -1150,7 +1150,7 @@ export default function KnowledgeBookshelfView({
                   {sec.concepts && sec.concepts.length > 0 ? (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
                       {sec.concepts.map((c, cIdx) => (
-                        <div key={cIdx} style={{ padding: '16px 18px', borderRadius: 14, background: '#F8FAFC', borderLeft: `4px solid ${openBookVolume.accent}`, borderTop: '1px solid #E2E8F0', borderRight: '1px solid #E2E8F0', borderBottom: '1px solid #E2E8F0' }}>
+                        <div key={cIdx} style={{ padding: '16px 18px', borderRadius: 14, background: '#F8FAFC', border: `1px solid color-mix(in srgb, ${openBookVolume.accent} 26%, #E2E8F0)` }}>
                           <div style={{ fontSize: 15, fontWeight: 800, color: '#0F172A', marginBottom: 6 }}>{c.title}</div>
                           <div style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.72 }}>
                             <MathText text={c.desc} />

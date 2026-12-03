@@ -543,10 +543,10 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-left-width: 4px;
+  border-width: 1px;
 }
-.er-item.ok  { border-left-color: var(--post); }
-.er-item.bad { border-left-color: var(--alkali); }
+.er-item.ok  { border-color: color-mix(in srgb, var(--post) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.er-item.bad { border-color: color-mix(in srgb, var(--alkali) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
 .er-item-head {
   display: flex;
   align-items: center;
@@ -738,7 +738,7 @@
 .fl-note {
   margin: 0;
   padding: .6rem .85rem;
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   font: 400 .85rem/1.5 var(--sans);
   color: var(--ink);

@@ -24,7 +24,7 @@
   --glass-line: rgba(30, 100, 180, .14);
   --shadow-acc: rgba(47, 139, 255, .28);
   --ease: cubic-bezier(.2, .7, .2, 1);
-  --disp: 'Bricolage Grotesque', system-ui, sans-serif;
+  --disp: 'Be Vietnam Pro', system-ui, sans-serif;
   --body: 'Be Vietnam Pro', system-ui, sans-serif;
   --nav-h: 68px;
 }
@@ -266,7 +266,9 @@
   background: rgba(0, 113, 227, 0.08);
   border: 1px solid rgba(0, 113, 227, 0.25);
   text-decoration: none;
-  font: 600 .88rem inherit;
+  font-family: var(--body);
+  font-size: .9rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -321,8 +323,8 @@
   display: grid;
   place-content: center;
   text-align: center;
-  font: 800 clamp(6rem, 25vh, 14rem)/.82 var(--disp);
-  letter-spacing: -.04em;
+  font: 800 clamp(5rem, 20vh, 11rem)/.98 var(--disp);
+  letter-spacing: -.02em;
   pointer-events: none;
   user-select: none;
 }
@@ -361,8 +363,8 @@
   left: 50%;
   transform: translateX(-50%);
   color: var(--mut);
-  font: 500 .7rem var(--body);
-  letter-spacing: .3em;
+  font: 600 .78rem/1.3 var(--body);
+  letter-spacing: .24em;
   opacity: calc(1 - var(--p) * 3);
 }
 
@@ -376,8 +378,8 @@
 }
 .lp-side small {
   color: var(--mut);
-  font: 500 .7rem var(--body);
-  letter-spacing: .22em;
+  font: 600 .78rem/1.35 var(--body);
+  letter-spacing: .16em;
 }
 .lp-side-l { left: clamp(1rem, 3vw, 2.4rem); }
 .lp-side-r {
@@ -427,7 +429,7 @@
   display: flex;
   flex-direction: column;
   gap: .5rem;
-  font: 500 .72rem var(--body);
+  font: 600 .8rem/1.35 var(--body);
   color: var(--mut);
   text-align: right;
 }
@@ -445,9 +447,9 @@
 .lp-hero-title {
   display: flex;
   flex-direction: column;
-  gap: .05em;
-  font: 800 clamp(2rem, 4.4vw, 3.6rem)/1.05 var(--disp);
-  letter-spacing: -.045em;
+  gap: .08em;
+  font: 800 clamp(2.1rem, 4vw, 3.25rem)/1.22 var(--disp);
+  letter-spacing: -.02em;
   margin: 0;
 }
 .lht-line { display: block; white-space: nowrap; }
@@ -464,9 +466,11 @@
   -webkit-background-clip: text;
           background-clip: text;
   color: transparent;
+  padding-block: .08em;
+  margin-block: -.08em;
   position: relative;
 }
-.lht-line2 { display: flex; align-items: baseline; min-height: 1.05em; }
+.lht-line2 { display: flex; align-items: baseline; min-height: 1.24em; }
 .lht-caret {
   display: inline-block;
   width: 3px; height: .95em;
@@ -549,8 +553,8 @@
   border: 1px solid color-mix(in srgb, var(--acc) 30%, transparent);
 }
 .lp-faq-h2 {
-  font: 800 clamp(1.9rem, 4.6vw, 3.1rem)/1.1 var(--disp);
-  letter-spacing: -.04em;
+  font: 800 clamp(1.75rem, 3.6vw, 2.55rem)/1.22 var(--disp);
+  letter-spacing: -.02em;
   margin: 0 0 .9rem;
   color: var(--ink);
 }
@@ -903,15 +907,18 @@
   .lp-mascot-halo { inset: -20% !important; }
 
   .lp-mascot .lp-tile {
-    width: 56px !important;
-    height: 56px !important;
-    font-size: 1.15rem !important;
+    width: 58px !important;
+    height: 58px !important;
+    padding-top: 12px !important;
+    font-size: 1.08rem !important;
+    line-height: 1 !important;
     border-radius: 16px !important;
   }
   .lp-mascot .lp-tile small {
-    font-size: .68rem !important;
-    top: 6px !important;
-    left: 8px !important;
+    font-size: .65rem !important;
+    line-height: 1 !important;
+    top: 5px !important;
+    left: 7px !important;
   }
 
   /* Nhãn bên trái */
@@ -929,10 +936,11 @@
   .lp-side-r { display: none; }
 
   .lp-hero-title {
-    font-size: clamp(1.7rem, 6.5vw, 2.4rem);
-    line-height: 1.1;
+    font-size: clamp(1.75rem, 6.4vw, 2.35rem);
+    line-height: 1.24;
+    letter-spacing: -.02em;
     text-align: center;
-    margin: 0 0 .4rem;
+    margin: 0 0 .45rem;
   }
   .lht-line1 { justify-content: center; gap: .2em; }
   .lht-line2 { justify-content: center; }

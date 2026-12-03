@@ -295,7 +295,7 @@ export default function ExamPickerFromBank({
             </div>
           ) : (
             <>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.5rem', marginBottom: '.5rem', fontSize: '.82rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.5rem', marginBottom: '.5rem', fontSize: '0.88rem' }}>
                 <button type="button" className="qb-chip" onClick={pickAll} disabled={selectable.length === 0}>
                   <IcoCheck size={12} /> Chọn tất cả ({selectable.length})
                 </button>
@@ -348,7 +348,7 @@ export default function ExamPickerFromBank({
                     <div className="qb-item-body">
                       <MathTextConfigContext.Provider value={{ disableChemFormat: Boolean(effSub) && !subjectUsesMath(effSub) }}>
                         {q.passage && (
-                          <div style={{ fontSize: '.78rem', color: 'var(--mut)', marginBottom: '.25rem', whiteSpace: 'pre-line' }}>
+                          <div style={{ fontSize: '0.88rem', color: 'var(--mut)', marginBottom: '.25rem', whiteSpace: 'pre-line' }}>
                             {q.passage.length > 220 ? q.passage.slice(0, 220) + '…' : q.passage}
                           </div>
                         )}

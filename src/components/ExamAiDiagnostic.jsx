@@ -344,7 +344,7 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* Nhận xét tổng quan */}
           {aiReport.verdict && (
-            <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'rgba(47, 107, 255, 0.08)', borderLeft: '4px solid #2f6bff', fontSize: '0.88rem', lineHeight: 1.55, color: '#1e3a8a' }}>
+            <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'rgba(47, 107, 255, 0.08)', border: '1px solid color-mix(in srgb, #2f6bff 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.88rem', lineHeight: 1.55, color: '#1e3a8a' }}>
               <span style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <IcoSpark size={14} /> Nhận định từ AI:
               </span>{' '}
@@ -378,7 +378,7 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
               </b>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                 {aiReport.mistakes.map((m, mi) => (
-                  <div key={mi} style={{ padding: '0.55rem 0.8rem', borderRadius: '8px', background: '#f9fafb', borderLeft: '3px solid #f59e0b', fontSize: '0.83rem' }}>
+                  <div key={mi} style={{ padding: '0.55rem 0.8rem', borderRadius: '8px', background: '#f9fafb', border: '1px solid color-mix(in srgb, #f59e0b 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.83rem' }}>
                     <b>Câu {m.qNum ? m.qNum : mi + 1} ({m.topic}):</b> {m.trap}
                     {m.tip && <div style={{ color: '#059669', marginTop: '3px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}><IcoCheck size={13} /> Lời khuyên: {m.tip}</div>}
                   </div>

@@ -10,7 +10,7 @@
 }
 .wn-head h1 {
   font-size: clamp(1.8rem, 5vw, 2.6rem);
-  letter-spacing: -.04em;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   margin: 0 0 .3rem;
   color: var(--ink);
@@ -157,7 +157,7 @@
 }
 .wn-explain {
   padding: .8rem 1rem;
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   border-radius: 10px;
   font-size: .88rem;
@@ -212,7 +212,7 @@
 }
 .sp-head h1 {
   font-size: clamp(1.8rem, 5vw, 2.6rem);
-  letter-spacing: -.04em;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
   margin: 0 0 .3rem;
   color: var(--ink);
@@ -267,7 +267,7 @@
 }
 .sp-level-badge b {
   font: 700 1.8rem var(--sans);
-  letter-spacing: -.04em;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 .sp-level-info { flex: 1; min-width: 0; }
@@ -313,7 +313,7 @@
   display: block;
   font: 700 1.4rem var(--sans);
   color: var(--ink);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
 }
 .sp-streak-card small {
   font: 500 .72rem var(--mono);
@@ -349,7 +349,7 @@
 }
 .sp-stat b {
   font: 700 1.6rem var(--sans);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   color: var(--stat-color, var(--ink));
 }
 .sp-panel {

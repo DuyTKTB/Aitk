@@ -528,7 +528,7 @@ function ExamEditorInner({ examId, onBack, loading, onLoadingChange, onError }) 
       />
 
       {lastDeleted && (
-        <div className="vt-card soft" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.8rem', borderLeft: '4px solid var(--acc)' }}>
+        <div className="vt-card soft" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.8rem', border: '1px solid color-mix(in srgb, var(--acc) 26%, rgba(15, 23, 42, 0.1))' }}>
           <span style={{ fontSize: '.85rem' }}>
             Đã xóa câu hỏi: <b>{(lastDeleted.content || 'Câu hỏi mới').slice(0, 60)}</b>
           </span>
@@ -662,7 +662,7 @@ function ExamEditorInner({ examId, onBack, loading, onLoadingChange, onError }) 
       </div>
 
       {topicUnsupported && (
-        <div className="vt-card" style={{ borderLeft: '3px solid var(--vt-amber)', padding: '.8rem 1rem', fontSize: '.84rem' }}>
+        <div className="vt-card" style={{ border: '1px solid color-mix(in srgb, var(--vt-amber) 26%, rgba(15, 23, 42, 0.1))', padding: '.8rem 1rem', fontSize: '.84rem' }}>
           <b>Chuyên đề chưa lưu được vào database.</b> Cột <code>questions.topic_id</code> đang là số nguyên. Hãy chạy <code>supabase/migrations/003_topic_id_text.sql</code> trong Supabase SQL Editor.
         </div>
       )}
@@ -795,7 +795,7 @@ function ExamEditorInner({ examId, onBack, loading, onLoadingChange, onError }) 
                     padding: '1rem 1.1rem',
                     borderRadius: 16,
                     background: 'var(--vt-tint)',
-                    borderLeft: errs ? '4px solid var(--vt-red)' : q._dirty ? '4px solid var(--vt-amber)' : '4px solid transparent',
+                    border: errs ? '1px solid color-mix(in srgb, var(--vt-red) 35%, transparent)' : q._dirty ? '1px solid color-mix(in srgb, var(--vt-amber) 38%, transparent)' : '1px solid var(--t-border, rgba(15, 23, 42, 0.08))',
                     boxShadow: q._dirty ? '0 0 0 1px color-mix(in srgb, var(--vt-amber) 30%, transparent)' : 'none',
                   }}
                 >
@@ -839,7 +839,7 @@ function ExamEditorInner({ examId, onBack, loading, onLoadingChange, onError }) 
                     <div style={{
                       padding: '.55rem .85rem',
                       background: 'color-mix(in srgb, var(--vt-red) 12%, var(--vt-tint))',
-                      borderLeft: '3px solid var(--vt-red)',
+                      border: '1px solid color-mix(in srgb, var(--vt-red) 26%, rgba(15, 23, 42, 0.1))',
                       borderRadius: 10,
                       fontSize: '.8rem',
                       color: 'var(--vt-red)',

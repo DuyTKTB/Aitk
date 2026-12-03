@@ -93,13 +93,13 @@
 
 .ad-status-info {
   background: var(--soft);
-  border-left: 4px solid var(--mut);
+  border: 1px solid color-mix(in srgb, var(--mut) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: var(--ink);
 }
 
 .ad-status-success {
   background: color-mix(in srgb, #22c55e 12%, var(--bg));
-  border-left: 4px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: #15803d;
 }
 [data-theme='dark'] .ad-status-success {
@@ -108,7 +108,7 @@
 
 .ad-status-error {
   background: color-mix(in srgb, var(--acc) 12%, var(--bg));
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: var(--acc);
 }
 
@@ -176,12 +176,12 @@
 
 .ad-status-info {
   background: var(--soft);
-  border-left: 4px solid var(--mut);
+  border: 1px solid color-mix(in srgb, var(--mut) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ad-status-success {
   background: color-mix(in srgb, #22c55e 12%, var(--bg));
-  border-left: 4px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: #15803d;
 }
 [data-theme='dark'] .ad-status-success {
@@ -190,7 +190,7 @@
 
 .ad-status-error {
   background: color-mix(in srgb, var(--acc) 12%, var(--bg));
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: var(--acc);
 }
 
@@ -261,7 +261,7 @@
 .ad-pb-image-hint {
   padding: 1rem;
   background: color-mix(in srgb, var(--acc) 8%, var(--bg));
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 10px;
 }
 .ad-pb-image-hint p { margin: 0 0 .5rem; }
@@ -407,7 +407,7 @@
 .ad-form h2 {
   margin: 0 0 1.8rem;
   font: 700 1.4rem var(--sans);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -602,7 +602,7 @@
   padding: .8rem 1rem;
   margin: 1rem 0;
   border: 1.5px solid var(--acc);
-  border-left-width: 4px;
+  border-width: 1px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--acc) 8%, var(--bg));
   color: var(--acc);

@@ -2155,7 +2155,7 @@ function SheetEditor({ item, codes, members, counts, navInfo = null, onNavigate 
                     <span
                       key={idx}
                       className="pg-tag warn"
-                      style={{ fontSize: '0.72rem' }}
+                      style={{ fontSize: '0.88rem' }}
                     >
                       {issueLabel(iss)}
                     </span>

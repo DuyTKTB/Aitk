@@ -151,7 +151,7 @@
   align-items: center;
   gap: 5px;
   width: fit-content;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -165,7 +165,7 @@
 .sm-title {
   margin: 2px 0 0;
   font-size: 1.56rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.14;
   letter-spacing: -0.025em;
   color: #ffffff;
@@ -232,7 +232,7 @@
 }
 
 .sm-day-lbl {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #7c6960;
 }
@@ -423,7 +423,7 @@
   display: grid;
   place-items: center;
   font-size: 0.76rem;
-  font-weight: 900;
+  font-weight: 800;
   flex-shrink: 0;
 }
 
@@ -450,7 +450,7 @@
 
 .sm-ms-info small {
   display: block;
-  font-size: 0.73rem;
+  font-size: 0.8125rem;
   color: #5b6992;
   margin-top: 1px;
 }
@@ -491,7 +491,7 @@
 }
 
 .sm-remain-pill {
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #6b78a2;
   white-space: nowrap;
@@ -515,7 +515,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   color: #5b6992;
 }
 

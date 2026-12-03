@@ -8,7 +8,7 @@
   max-width: 1140px;
   margin: 8px auto 36px;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -147,7 +147,7 @@
   border-radius: 999px;
   background: #2563eb;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -275,7 +275,7 @@
   background: rgba(16, 185, 129, 0.14);
   color: #059669;
   font-weight: 800;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
@@ -352,7 +352,7 @@
 }
 
 .ns9-9s-card-eyebrow {
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -369,7 +369,7 @@
   gap: 4px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -451,8 +451,8 @@
 
 .ns9-9s-price-main strong {
   font-size: 1.65rem;
-  font-weight: 900;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
   color: #0f172a;
 }
@@ -496,7 +496,7 @@
 }
 
 .ns9-9s-opt-save-badge {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #059669;
   background: rgba(16, 185, 129, 0.14);
@@ -545,7 +545,7 @@
 }
 
 .ns9-9s-dur-btn small {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #059669;
 }
@@ -867,7 +867,7 @@
   background: #ffffff;
   color: #334155;
   font-size: 0.82rem;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   font-family: inherit;
   transition: all 0.16s ease;
@@ -959,7 +959,7 @@
 
 .ns9-myplan-key {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   padding: 1px 7px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.72);
@@ -1119,7 +1119,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #f43f5e 0%, #ec4899 50%, #f59e0b 100%);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 850;
   letter-spacing: 0.04em;
   box-shadow: 0 6px 16px rgba(236, 72, 153, 0.42);
@@ -1268,7 +1268,7 @@
 }
 
 .ns9-9s-perk-chip {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   padding: 3px 9px;
   border-radius: 999px;

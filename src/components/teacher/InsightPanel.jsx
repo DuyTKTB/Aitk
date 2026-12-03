@@ -154,7 +154,7 @@ export default function InsightPanel({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
                 <span
                   style={{
-                    fontSize: '0.72rem',
+                    fontSize: '0.88rem',
                     fontWeight: 800,
                     textTransform: 'uppercase',
                     letterSpacing: '0.08em',
@@ -213,7 +213,7 @@ export default function InsightPanel({
                 background: 'var(--t-surface-2)',
                 color: 'var(--t-ink)',
                 border: '1px solid var(--t-border)',
-                fontSize: '0.82rem',
+                fontSize: '0.88rem',
                 fontWeight: 700,
                 cursor: (loading || !insightsData?.submissionCount) ? 'not-allowed' : 'pointer',
                 transition: 'all 0.15s ease',
@@ -240,7 +240,7 @@ export default function InsightPanel({
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--t-ink)' }}>
                 Phổ điểm & Xu hướng
               </h3>
-              <small style={{ color: 'var(--t-ink-muted)', fontSize: '0.76rem' }}>
+              <small style={{ color: 'var(--t-ink-muted)', fontSize: '0.88rem' }}>
                 Phân bố điểm số theo thang điểm 10.0
               </small>
             </div>
@@ -302,7 +302,7 @@ export default function InsightPanel({
             <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--t-ink)' }}>
               Nguyên nhân gốc rễ học sinh sai
             </h3>
-            <small style={{ color: 'var(--t-ink-muted)', fontSize: '0.76rem' }}>
+            <small style={{ color: 'var(--t-ink-muted)', fontSize: '0.88rem' }}>
               Phân tích các lỗ hổng nhận thức và bẫy đề thi
             </small>
           </div>
@@ -324,8 +324,7 @@ export default function InsightPanel({
                       padding: '0.85rem 1rem',
                       borderRadius: 'var(--t-r-md)',
                       background: 'var(--t-surface-2)',
-                      border: '1px solid var(--t-border)',
-                      borderLeft: `4px solid ${isHigh ? 'var(--t-status-err)' : 'var(--t-status-warn)'}`,
+                      border: `1px solid color-mix(in srgb, ${isHigh ? 'var(--t-status-err)' : 'var(--t-status-warn)'} 26%, var(--t-border, rgba(15, 23, 42, 0.1)))`,
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
@@ -361,7 +360,7 @@ export default function InsightPanel({
             <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: 'var(--t-ink)' }}>
               Việc giáo viên nên làm cụ thể
             </h3>
-            <small style={{ color: 'var(--t-ink-muted)', fontSize: '0.76rem' }}>
+            <small style={{ color: 'var(--t-ink-muted)', fontSize: '0.88rem' }}>
               Các biện pháp sư phạm khắc phục ngay trong tuần
             </small>
           </div>
@@ -396,7 +395,7 @@ export default function InsightPanel({
                       display: 'grid',
                       placeItems: 'center',
                       fontWeight: 800,
-                      fontSize: '0.75rem',
+                      fontSize: '0.88rem',
                       flexShrink: 0,
                       marginTop: '2px',
                     }}
@@ -408,10 +407,10 @@ export default function InsightPanel({
                       {item.action}
                     </p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--t-ink-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: '0.88rem', color: 'var(--t-ink-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                         <IcoAlertCircle size={12} /> {item.target}
                       </span>
-                      <span style={{ fontSize: '0.72rem', color: 'var(--t-accent)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <span style={{ fontSize: '0.88rem', color: 'var(--t-accent)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                         <IcoClock size={12} /> {item.timeframe}
                       </span>
                     </div>
@@ -425,7 +424,7 @@ export default function InsightPanel({
         {/* Thẻ 4: Tiết Dạy Tới & Tạo Đề Ôn Ngay (Action Hub) */}
         <BentoCard tone="lime">
           <div style={{ marginBottom: '1.1rem' }}>
-            <span style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--t-accent-ink)' }}>
+            <span style={{ fontSize: '0.88rem', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--t-accent-ink)' }}>
               Kế hoạch tiết dạy tới
             </span>
             <h3 style={{ margin: '0.2rem 0 0', fontSize: '1.12rem', fontWeight: 800, color: 'var(--t-accent-ink)' }}>
@@ -438,7 +437,7 @@ export default function InsightPanel({
               <strong style={{ fontSize: '0.8rem', color: 'var(--t-accent-ink)', display: 'block', marginBottom: '0.2rem' }}>
                 Hoạt động khởi động:
               </strong>
-              <span style={{ fontSize: '0.82rem', color: 'rgba(14, 14, 16, 0.85)' }}>
+              <span style={{ fontSize: '0.88rem', color: 'rgba(14, 14, 16, 0.85)' }}>
                 {data?.nextLessonPlan?.quickActivity || 'Mini-quiz 3 câu phân loại nhanh'}
               </span>
             </div>
@@ -447,7 +446,7 @@ export default function InsightPanel({
               <strong style={{ fontSize: '0.8rem', color: 'var(--t-accent-ink)', display: 'block', marginBottom: '0.2rem' }}>
                 Dạng bài then chốt:
               </strong>
-              <span style={{ fontSize: '0.82rem', color: 'rgba(14, 14, 16, 0.85)' }}>
+              <span style={{ fontSize: '0.88rem', color: 'rgba(14, 14, 16, 0.85)' }}>
                 {data?.nextLessonPlan?.keyQuestionType || 'Dạng câu hỏi lý thuyết vận dụng'}
               </span>
             </div>
@@ -455,10 +454,10 @@ export default function InsightPanel({
 
           <div style={{ marginTop: 'auto', paddingTop: '0.85rem', borderTop: '1px solid rgba(14, 14, 16, 0.15)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem' }}>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'rgba(14, 14, 16, 0.8)' }}>
+              <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'rgba(14, 14, 16, 0.8)' }}>
                 Đề xuất: {data?.suggestedRemedialPlan?.questionCount || 10} câu ôn bù hổng
               </span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'rgba(14, 14, 16, 0.7)' }}>
+              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'rgba(14, 14, 16, 0.7)' }}>
                 {data?.suggestedRemedialPlan?.difficultyRatio || '60% NB-TH, 40% VD'}
               </span>
             </div>

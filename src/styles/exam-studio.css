@@ -2029,7 +2029,7 @@
   margin: 0 0 1.2rem !important;
   background: var(--es-surface-2) !important;
   color: var(--es-mut) !important;
-  border-left: 3px solid var(--es-cobalt) !important;
+  border: 1px solid color-mix(in srgb, var(--es-cobalt) 26%, var(--t-border, rgba(15, 23, 42, 0.1))) !important;
   border-radius: 10px !important;
 }
 .ep-studio .ep-dialog.ep-studio-dialog .ep-dialog-actions {
@@ -2334,17 +2334,17 @@
     max-width: none;
   }
   .ep-studio .ep-header-title h2 {
-    font-size: 0.86rem;
+    font-size: 0.92rem;
   }
   .ep-studio .ep-timer {
     height: 34px;
     padding: 0 0.68rem !important;
-    font-size: 0.82rem !important;
+    font-size: 0.92rem !important;
   }
   .ep-studio .ep-submit-btn {
     height: 34px;
     padding: 0 0.78rem !important;
-    font-size: 0.76rem !important;
+    font-size: 0.875rem !important;
   }
 
   /* Single column workspace; sidebar becomes smooth slide-over drawer */
@@ -2392,7 +2392,7 @@
     flex: 1 1 0;
     height: 44px;
     padding: 0 0.75rem !important;
-    font-size: 0.85rem !important;
+    font-size: 0.92rem !important;
   }
   .ep-studio .ep-nav-list {
     display: inline-flex !important;
@@ -2489,7 +2489,7 @@
     cursor: grab;
     touch-action: none;
     padding: 0.3rem 0.42rem;
-    font-size: 0.62rem;
+    font-size: 0.875rem;
   }
   .ep-studio .ep-cam-face-pill {
     display: none;

@@ -527,7 +527,7 @@
 .ec-error {
   padding: .6rem .9rem;
   background: color-mix(in srgb, var(--acc) 12%, var(--bg));
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   color: var(--acc);
   font: 600 .82rem var(--sans);
@@ -1129,7 +1129,7 @@
   padding: .4rem .8rem;
   background: color-mix(in srgb, #22c55e 15%, var(--bg));
   color: #15803d;
-  border-left: 3px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   font: 600 .8rem var(--sans);
 }
@@ -1285,7 +1285,7 @@
   padding: .6rem .9rem;
   margin: 0 0 1rem;
   background: color-mix(in srgb, var(--acc) 12%, var(--bg));
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   color: var(--acc);
   font: 600 .82rem var(--sans);
@@ -1429,7 +1429,7 @@
 .ec-proctor-note {
   margin: 0;
   padding: .5rem .8rem;
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: color-mix(in srgb, var(--acc) 8%, transparent);
   border-radius: 6px;
   font: 400 .75rem/1.5 var(--sans);
@@ -1441,7 +1441,7 @@
   padding: .6rem .9rem;
   margin: 0 0 1rem;
   background: color-mix(in srgb, var(--acc) 12%, var(--bg));
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   color: var(--acc);
   font: 600 .82rem var(--sans);

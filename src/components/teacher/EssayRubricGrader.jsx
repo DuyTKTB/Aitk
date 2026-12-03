@@ -338,7 +338,7 @@ export default function EssayRubricGrader({ onBack, say }) {
             <strong>Đề bài ({activePreset.subject}):</strong> {activePreset.problem}
           </div>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.82rem', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.88rem', fontWeight: 700 }}>
             <span>Họ tên học sinh &amp; Lớp:</span>
             <input
               type="text"
@@ -355,7 +355,7 @@ export default function EssayRubricGrader({ onBack, say }) {
             />
           </label>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.82rem', fontWeight: 700 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.88rem', fontWeight: 700 }}>
             <span>Nội dung bài giải tự luận / OCR từ ảnh chụp vở học sinh:</span>
             <textarea
               rows={7}
@@ -440,7 +440,7 @@ export default function EssayRubricGrader({ onBack, say }) {
                 <small style={{ color: 'var(--mut, #64748b)', fontSize: '0.8rem' }}>{s.desc}</small>
 
                 {/* Hiển thị chi tiết từ khóa / biểu thức đã khớp hoặc còn thiếu */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, fontSize: '0.73rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, fontSize: '0.88rem' }}>
                   {s.kwMatches?.map((kw) => (
                     <span
                       key={kw}
@@ -497,7 +497,7 @@ export default function EssayRubricGrader({ onBack, say }) {
                             ? 'rgba(47, 107, 255, 0.14)'
                             : 'transparent',
                         color: s.finalRatio === opt.ratio ? '#1d4ed8' : 'inherit',
-                        fontSize: '0.75rem',
+                        fontSize: '0.88rem',
                         fontWeight: 800,
                         cursor: 'pointer',
                       }}
@@ -516,7 +516,7 @@ export default function EssayRubricGrader({ onBack, say }) {
               padding: '0.85rem 1rem',
               borderRadius: 13,
               background: 'rgba(47, 107, 255, 0.07)',
-              borderLeft: '4px solid #2f6bff',
+              border: '1px solid color-mix(in srgb, #2f6bff 26%, rgba(15, 23, 42, 0.1))',
               display: 'flex',
               flexDirection: 'column',
               gap: 8,

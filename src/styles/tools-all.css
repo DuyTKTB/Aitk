@@ -2109,7 +2109,7 @@ section.wrap.tools-page {
 .fl-note {
   margin: 0;
   padding: .7rem .9rem;
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   font: 400 .85rem/1.5 var(--sans);
   color: var(--ink);
@@ -3799,7 +3799,7 @@ html body .compare-bar-v2 .compare-bar-hint {
 .compare-error {
   padding: 1rem 1.2rem;
   border: 1.5px solid var(--acc);
-  border-left-width: 4px;
+  border-width: 1px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--acc) 8%, var(--bg));
   color: var(--acc);

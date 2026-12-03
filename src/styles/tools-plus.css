@@ -714,7 +714,7 @@ dialog .tk-toast { position: fixed; }
   padding: .7rem .85rem;
   border-radius: 12px;
   background: var(--soft);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .hot-why b {
   display: block;
@@ -1141,7 +1141,7 @@ dialog .tk-toast { position: fixed; }
   padding: .7rem .9rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--acc) 10%, transparent);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .quickview-compare b {
   display: block;
@@ -1656,7 +1656,7 @@ dialog .tk-toast { position: fixed; }
   padding: .7rem .85rem;
   border-radius: 12px;
   background: var(--soft);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .hot-why b {
   display: block;
@@ -2077,7 +2077,7 @@ dialog .tk-toast { position: fixed; }
   padding: .7rem .9rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--acc) 10%, transparent);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .quickview-compare b {
   display: block;

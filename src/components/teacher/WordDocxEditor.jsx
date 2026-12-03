@@ -4,6 +4,7 @@
    ============================================================ */
 
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { exportToWord, exportMatrixDocx, buildExamDocBlob, exportBundleZip } from '../../lib/examExport.js';
 import { generateShuffledVersions, answerKeyRows } from '../../lib/examShuffle.js';
 import { parseExamDocxFile } from '../../lib/examDocxParser.js';
@@ -158,6 +159,24 @@ const IcoPlus = (p) => (
   <Svg {...p}>
     <line x1="12" y1="5" x2="12" y2="19" />
     <line x1="5" y1="12" x2="19" y2="12" />
+  </Svg>
+);
+const IcoSun = (p) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2" />
+    <path d="M12 20v2" />
+    <path d="m4.93 4.93 1.41 1.41" />
+    <path d="m17.66 17.66 1.41 1.41" />
+    <path d="M2 12h2" />
+    <path d="M20 12h2" />
+    <path d="m6.34 17.66-1.41 1.41" />
+    <path d="m19.07 4.93-1.41 1.41" />
+  </Svg>
+);
+const IcoMoon = (p) => (
+  <Svg {...p}>
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
   </Svg>
 );
 const IcoTrash = (p) => (
@@ -401,6 +420,51 @@ export default function WordDocxEditor({
   const [showAnswerKey, setShowAnswerKey] = useState(true);
   const [showSymbolPalette, setShowSymbolPalette] = useState(false);
   const [showMatrixModal, setShowMatrixModal] = useState(false);
+
+  // Đồng bộ giao diện Sáng / Tối (Light / Dark) với toàn bộ hệ thống ELEC AI
+  const readSyncedEditorTheme = () => {
+    try {
+      const domTheme = document.documentElement.getAttribute('data-theme');
+      if (domTheme === 'dark' || domTheme === 'light') return domTheme;
+      const rawApp = localStorage.getItem('cs-theme-v2');
+      if (rawApp) {
+        const parsed = JSON.parse(rawApp);
+        if (parsed === 'dark' || parsed === 'light') return parsed;
+      }
+      const t = localStorage.getItem('elec_teacher_theme');
+      if (t === 'dark' || t === 'light') return t;
+    } catch {}
+    return 'light';
+  };
+  const [editorTheme, setEditorTheme] = useState(readSyncedEditorTheme);
+
+  useEffect(() => {
+    const syncTheme = () => {
+      const next = readSyncedEditorTheme();
+      setEditorTheme((prev) => (prev === next ? prev : next));
+    };
+    const obs = new MutationObserver(syncTheme);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    window.addEventListener('cs-ls', syncTheme);
+    window.addEventListener('storage', syncTheme);
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('cs-ls', syncTheme);
+      window.removeEventListener('storage', syncTheme);
+    };
+  }, []);
+
+  const handleToggleEditorTheme = () => {
+    const next = editorTheme === 'dark' ? 'light' : 'dark';
+    setEditorTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('elec_teacher_theme', next);
+      localStorage.setItem('cs-theme-v2', JSON.stringify(next));
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'elec_teacher_theme' }));
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'cs-theme-v2' }));
+    } catch {}
+  };
 
   // Thống kê ma trận nhận thức GDPT 2025
   const matrixStats = useMemo(() => {
@@ -1332,7 +1396,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
     const showPass = q.passage && q.passage !== prevQ?.passage;
     if (!showInst && !showPass) return null;
     return (
-      <div style={{ margin: '6px 0 8px', padding: '8px 10px', background: '#f8fafc', borderLeft: '3px solid #2563eb', borderRadius: 4, fontSize: '12.5px', lineHeight: 1.5 }}>
+      <div style={{ margin: '6px 0 8px', padding: '8px 10px', background: '#f8fafc', border: '1px solid color-mix(in srgb, #2563eb 26%, rgba(15, 23, 42, 0.1))', borderRadius: 4, fontSize: '12.5px', lineHeight: 1.5 }}>
         {showInst && <div style={{ fontStyle: 'italic', color: '#1e40af', marginBottom: showPass ? 4 : 0 }}>{q.instruction}</div>}
         {showPass && <div style={{ whiteSpace: 'pre-wrap' }}>{q.passage}</div>}
       </div>
@@ -1341,9 +1405,9 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
 
   if (!open) return null;
 
-  return (
-    <div className="wde-overlay">
-      <div className="wde-window">
+  const editorContent = (
+    <div className={`wde-overlay ${editorTheme === 'dark' ? 'wde-is-dark' : 'wde-is-light'}`} data-wde-theme={editorTheme}>
+      <div className="wde-window" data-wde-theme={editorTheme}>
         {/* ============================================================
             1. THANH ĐIỀU KHIỂN TRUNG TÂM (UNIFIED COMMAND HEADER)
             ============================================================ */}
@@ -1467,6 +1531,15 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                 title="Tải tệp Word (.docx) về máy"
               >
                 <IcoDownload size={13} /> Tải file (.docx)
+              </button>
+              <button
+                type="button"
+                className="wde-theme-toggle-btn"
+                onClick={handleToggleEditorTheme}
+                title={editorTheme === 'dark' ? 'Chuyển sang giao diện Sáng (Light)' : 'Chuyển sang giao diện Tối (Dark)'}
+                aria-label={editorTheme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+              >
+                {editorTheme === 'dark' ? <IcoSun size={15} /> : <IcoMoon size={15} />}
               </button>
               <button
                 type="button"
@@ -2116,7 +2189,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
           >
             {/* --- HEADER QUỐC GIA / SỞ GD&ĐT --- */}
             <div className="wde-exam-header-grid">
-              <div className="wde-header-left">
+              <div className="wde-paper-header-left">
                 <input
                   type="text"
                   className="wde-header-input"
@@ -2137,7 +2210,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                 </div>
               </div>
 
-              <div className="wde-header-right">
+              <div className="wde-paper-header-right">
                 <div style={{ fontWeight: 800, textTransform: 'uppercase' }}>
                   KÌ THI ĐÁNH GIÁ NĂM HỌC {schoolYear}
                 </div>
@@ -2291,7 +2364,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                           <textarea
                             className="wde-explain-textarea"
                             value={q.explain || ''}
-                            rows={1}
+                            rows={2}
                             onChange={(e) => updateQuestion(q.id, 'explain', e.target.value)}
                             placeholder="Nhập lời giải chi tiết cho câu hỏi..."
                           />
@@ -2742,10 +2815,9 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                     Chọn lớp nhận bài kiểm tra:
                   </label>
                   <select
-                    className="wde-doc-title-input"
+                    className="wde-modal-select"
                     value={selectedClassId}
                     onChange={(e) => setSelectedClassId(e.target.value)}
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff' }}
                   >
                     {(classes && classes.some((c) => c?.id)) ? (
                       <>
@@ -2768,10 +2840,9 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                       Thời gian làm bài:
                     </label>
                     <select
-                      className="wde-doc-title-input"
+                      className="wde-modal-select"
                       value={assignDuration}
                       onChange={(e) => setAssignDuration(e.target.value)}
-                      style={{ width: '100%', padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', background: '#fff' }}
                     >
                       <option value="15">15 phút (Kiểm tra 15p)</option>
                       <option value="45">45 phút (1 tiết)</option>
@@ -3740,4 +3811,6 @@ ${questions.map((q, idx) => `Câu ${idx + 1} (${(q.level || 'th').toUpperCase()}
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(editorContent, document.body) : editorContent;
 }

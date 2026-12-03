@@ -58,7 +58,7 @@ html.dark .em-head {
   display: grid;
   place-items: center;
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 800;
   color: #0f172a;
   flex-shrink: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
@@ -69,7 +69,7 @@ html.dark .em-head-sym {
   color: #ffffff;
 }
 
-.em-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 850; letter-spacing: -.015em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
+.em-title { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.015em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
 .em-title em { font-style: normal; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: rgba(37, 99, 235, 0.1); color: #2563eb; }
 :root[data-theme="dark"] .em-title em, html.dark .em-title em { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
 
@@ -96,7 +96,7 @@ html.dark .em-head-sym {
 .em-col { min-height: 0; overflow: auto; padding: 18px 20px; scrollbar-width: thin; }
 .em-col + .em-col { border-left: 1px solid #e2e8f0; }
 :root[data-theme="dark"] .em-col + .em-col, html.dark .em-col + .em-col { border-left-color: rgba(148, 163, 184, 0.14); }
-.em-col h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 850; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+.em-col h3 { margin: 0 0 10px; font-size: 12.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
 :root[data-theme="dark"] .em-col h3, html.dark .em-col h3 { color: #94a3b8; }
 
 .em-left {
@@ -177,7 +177,7 @@ html.dark .em-head-sym {
   background: rgba(15, 23, 42, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(8px);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -193,9 +193,9 @@ html.dark .em-head-sym {
 
 .em-photo-sym {
   font-size: 46px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 0.92;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 
@@ -207,11 +207,11 @@ html.dark .em-head-sym {
 
 .em-photo-meta b {
   font-size: 17px;
-  font-weight: 850;
+  font-weight: 800;
 }
 
 .em-photo-meta span {
-  font-size: 11.5px;
+  font-size: 12.5px;
   opacity: 0.85;
 }
 
@@ -225,7 +225,7 @@ html.dark .em-head-sym {
   background: rgba(37, 99, 235, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.28);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   opacity: 0;
   transform: translateY(-3px);
@@ -239,7 +239,7 @@ html.dark .em-head-sym {
 
 .em-photo-caption {
   margin: -6px 2px 0;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--pt-sub);
   line-height: 1.38;
 }
@@ -376,8 +376,8 @@ html.dark .em-head-sym {
   background: rgba(15, 23, 42, 0.68);
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: #e0f2fe;
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
 }
 
 .a3d-ctrl-btn {
@@ -387,7 +387,7 @@ html.dark .em-head-sym {
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(15, 23, 42, 0.72);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -407,7 +407,7 @@ html.dark .em-head-sym {
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.65);
   color: #94a3b8;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -427,7 +427,7 @@ html.dark .em-head-sym {
   border: none;
   background: transparent;
   color: #cbd5e1;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -499,14 +499,14 @@ html.dark .emb-pill.is-valence {
 }
 
 .em-kpi-card span {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #64748b;
 }
 
 .em-kpi-card b {
   font-size: 15px;
-  font-weight: 850;
+  font-weight: 800;
   color: #0f172a;
   font-variant-numeric: tabular-nums;
 }
@@ -547,8 +547,8 @@ html.dark .em-lab-card {
 .em-examples-box h4,
 .em-reactions-box h4 {
   margin: 0 0 8px;
-  font-size: 11.5px;
-  font-weight: 850;
+  font-size: 12.5px;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.045em;
   color: #2563eb;
@@ -583,7 +583,7 @@ html.dark .em-reactions-box h4 {
   border-radius: 10px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid #2563eb;
+  border-color: color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
   font-weight: 700;
@@ -595,7 +595,7 @@ html.dark .em-reactions-box h4 {
 html.dark .em-rxn-item {
   background: rgba(15, 23, 42, 0.72);
   border-color: rgba(148, 163, 184, 0.16);
-  border-left-color: #60a5fa;
+  border-color: color-mix(in srgb, #60a5fa 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: #f1f5f9;
 }
 
@@ -607,7 +607,7 @@ html.dark .em-rxn-item {
 
 .em-cfg-card span {
   display: block;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--pt-sub);
 }
@@ -642,7 +642,7 @@ html.dark .em-rxn-item {
   border-radius: 999px;
   background: var(--pt-accent-soft);
   color: var(--pt-accent);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -682,7 +682,7 @@ html.dark .em-rxn-item {
   gap: 1px;
   font-style: normal;
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .em-qbox.is-single {
@@ -730,7 +730,7 @@ html.dark .em-rxn-item {
   display: flex;
   justify-content: space-between;
   margin-top: 5px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--pt-sub);
   font-weight: 600;
 }
@@ -742,7 +742,7 @@ html.dark .em-rxn-item {
   border: none;
   background: var(--pt-accent);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -890,7 +890,7 @@ html.dark .elec-pt-chat-head {
 
 .elec-pt-chat-row strong {
   font-size: 14.5px;
-  font-weight: 900;
+  font-weight: 800;
   color: #0f172a;
 }
 
@@ -904,7 +904,7 @@ html.dark .elec-pt-chat-row strong {
   border-radius: 999px;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -918,7 +918,7 @@ html.dark .elec-pt-chat-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #64748b;
 }
@@ -945,8 +945,8 @@ html.dark .elec-pt-chat-sub {
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   color: #475569;
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -1097,7 +1097,7 @@ html.dark .elec-pt-ai-bubble {
   align-items: center;
   gap: 6px;
   color: #64748b;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .elec-pt-ans-top {
@@ -1107,8 +1107,8 @@ html.dark .elec-pt-ai-bubble {
   margin-bottom: 6px;
   padding-bottom: 6px;
   border-bottom: 1px solid #f1f5f9;
-  font-size: 11px;
-  font-weight: 850;
+  font-size: 12.5px;
+  font-weight: 800;
   color: #2563eb;
 }
 
@@ -1124,8 +1124,8 @@ html.dark .elec-pt-ans-top {
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   color: #475569;
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -1209,7 +1209,7 @@ html.dark .elec-pt-quick-pill:hover {
   background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.45;
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
 }
@@ -1230,7 +1230,7 @@ html.dark .elec-pt-quick-pill:hover {
   border: 1px solid #e2e8f0;
   background: #ffffff;
   color: #334155;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1254,7 +1254,7 @@ html.dark .elec-pt-fchip {
   border: 1px solid rgba(239, 68, 68, 0.28);
   color: #dc2626;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* Thanh nhập chat cố định đáy giống ELEC AI */
@@ -1366,7 +1366,7 @@ html.dark .elec-pt-composer input {
 .em-z, .em-mass { position: absolute; top: 15px; font-variant-numeric: tabular-nums; opacity: .62; }
 .em-z { left: 18px; font-size: 16px; font-weight: 700; }
 .em-mass { right: 18px; font-size: 13px; font-weight: 600; }
-.em-sym { position: relative; z-index: 1; font-size: 92px; font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+.em-sym { position: relative; z-index: 1; font-size: 92px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
 .em-name { position: relative; z-index: 1; margin-top: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .em-en { position: relative; z-index: 1; font-size: 13px; opacity: .65; }
 .em-card.sm { aspect-ratio: auto; padding: 30px 12px 20px; border-radius: 22px; }

@@ -550,10 +550,10 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--line);
   background: var(--bg);
-  border-left-width: 4px;
+  border-width: 1px;
 }
-.er-item.ok  { border-left-color: var(--post); }
-.er-item.bad { border-left-color: var(--alkali); }
+.er-item.ok  { border-color: color-mix(in srgb, var(--post) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.er-item.bad { border-color: color-mix(in srgb, var(--alkali) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
 .er-item-head {
   display: flex;
   align-items: center;
@@ -745,7 +745,7 @@
 .fl-note {
   margin: 0;
   padding: .6rem .85rem;
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   font: 400 .85rem/1.5 var(--sans);
   color: var(--ink);
@@ -1653,7 +1653,7 @@
   margin: 0 0 1.3rem;
   padding: .7rem .9rem;
   background: var(--soft);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   font: 500 .8rem/1.5 var(--sans);
   color: var(--mut);
@@ -1750,8 +1750,8 @@
   padding: .7rem 1rem;
   background: color-mix(in srgb, #dc2626 10%, var(--bg));
   border: 1px solid color-mix(in srgb, #dc2626 35%, var(--bg));
-  border-left-width: 4px;
-  border-left-color: #dc2626;
+  border-width: 1px;
+  border-color: color-mix(in srgb, #dc2626 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 10px;
   font: 600 .85rem var(--sans);
   color: var(--ink);
@@ -2375,7 +2375,7 @@
   padding: 1rem 1.15rem;
   background: color-mix(in srgb, #22c55e 8%, transparent);
   border-radius: 12px;
-  border-left: 4px solid #16a34a;
+  border: 1px solid color-mix(in srgb, #16a34a 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 0.9rem;
   color: #166534;
   line-height: 1.6;
@@ -3897,7 +3897,7 @@
   padding: 1rem 1.25rem;
   border-radius: 14px;
   background: color-mix(in srgb, #f59e0b 8%, transparent);
-  border-left: 4px solid #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 0.85rem;
   line-height: 1.6;
   color: var(--ink, #1d1d1f);
@@ -3979,13 +3979,13 @@
 .erx-empty { text-align: center; color: var(--mut, #6b7280); font: 600 .88rem var(--sans, system-ui); padding: 1.2rem 0; }
 
 .erx-list { margin-top: .9rem; }
-.erx-item { border-left: 4px solid var(--soft, #e5e7eb); }
-.erx-item.ok { border-left-color: #22c55e; } .erx-item.no { border-left-color: #ef4444; } .erx-item.skip { border-left-color: #f59e0b; }
+.erx-item { border: 1px solid color-mix(in srgb, var(--soft, #e5e7eb) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.erx-item.ok { border-color: color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1))); } .erx-item.no { border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1))); } .erx-item.skip { border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
 .erx-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; }
 .erx-mark.ok { background: #22c55e; } .erx-mark.no { background: #ef4444; } .erx-mark.skip { background: #f59e0b; }
 .erx-right { color: #15803d; }
 .erx-explain {
-  margin-top: .7rem; padding: .7rem .9rem; border-radius: 12px; border-left: 3px solid #2563eb;
+  margin-top: .7rem; padding: .7rem .9rem; border-radius: 12px; border: 1px solid color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: #eff4ff; background: color-mix(in srgb, #2563eb 8%, transparent);
   font: 500 .86rem/1.55 var(--sans, system-ui); color: var(--ink, #111827);
 }
@@ -4016,7 +4016,7 @@
   padding: .9rem .5rem;
   border-radius: 14px;
   background: var(--soft);
-  border-left: 3px solid var(--mut);
+  border: 1px solid color-mix(in srgb, var(--mut) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .erp-stat b {
   font: 800 1.6rem var(--mono);
@@ -4029,17 +4029,17 @@
 }
 .erp-stat.ok {
   background: color-mix(in srgb, #16a34a 12%, var(--panel));
-  border-left-color: #16a34a;
+  border-color: color-mix(in srgb, #16a34a 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .erp-stat.ok b { color: #16a34a; }
 .erp-stat.no {
   background: color-mix(in srgb, #dc2626 10%, var(--panel));
-  border-left-color: #dc2626;
+  border-color: color-mix(in srgb, #dc2626 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .erp-stat.no b { color: #dc2626; }
 .erp-stat.skip {
   background: color-mix(in srgb, #f59e0b 12%, var(--panel));
-  border-left-color: #f59e0b;
+  border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .erp-stat.skip b { color: #b45309; }
 
@@ -4167,7 +4167,7 @@
   padding: .65rem .85rem;
   border-radius: 12px;
   background: color-mix(in srgb, #2563eb 8%, var(--panel));
-  border-left: 3px solid #2563eb;
+  border: 1px solid color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .erp-explain > b {
   display: block;
@@ -4478,7 +4478,7 @@
   padding: .7rem .9rem;
   border-radius: 12px;
   background: color-mix(in srgb, #dc2626 10%, var(--panel));
-  border-left: 3px solid #dc2626;
+  border: 1px solid color-mix(in srgb, #dc2626 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: #dc2626;
   font: 600 .84rem/1.4 var(--sans);
 }
@@ -4727,7 +4727,7 @@
   background: color-mix(in srgb, var(--acc) 4%, var(--panel));
 }
 .ei-q-item.off { opacity: .48; }
-.ei-q-item.needs-ans { border-left-color: #f59e0b; border-left-width: 3px; }
+.ei-q-item.needs-ans { border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1))); border-width: 1px; }
 
 .ei-q-head {
   display: flex;
@@ -5720,7 +5720,7 @@
 
 .aes-q-explain {
   background: #f8fafc;
-  border-left: 3px solid #7e22ce;
+  border: 1px solid color-mix(in srgb, #7e22ce 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 0 8px 8px 0;
   padding: 0.6rem 0.85rem;
   font-size: 0.82rem;
@@ -6411,7 +6411,7 @@
   padding: 14px 16px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--acc) 8%, transparent);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 14px;
   line-height: 1.6;
   color: var(--ink);
@@ -6426,7 +6426,7 @@
 }
 .aes-msg-trace-done {
   background: color-mix(in srgb, #22c55e 8%, transparent);
-  border-left: 3px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 .aes-trace-head {
   display: flex;
@@ -7066,7 +7066,7 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--ink) 3%, transparent);
-  border-left: 3px solid var(--t-accent-2, #38bdf8);
+  border: 1px solid color-mix(in srgb, var(--t-accent-2, #38bdf8) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink);
@@ -8007,7 +8007,7 @@
   padding: 0.85rem 1rem;
   border-radius: 12px;
   background: color-mix(in srgb, var(--acc, #6366f1) 6%, transparent);
-  border-left: 3px solid var(--acc, #6366f1);
+  border: 1px solid color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 13px;
   line-height: 1.55;
   color: var(--ink, #111);
@@ -8024,7 +8024,7 @@
 
 .aes-msg-trace-done {
   background: color-mix(in srgb, #22c55e 8%, transparent);
-  border-left: 3px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-trace-head {
@@ -8895,7 +8895,7 @@
   padding: 0.75rem 1rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--ink, #000) 3%, transparent);
-  border-left: 3px solid var(--acc, #6366f1);
+  border: 1px solid color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--ink, #111);
@@ -8914,7 +8914,7 @@
   padding: 0.75rem 1rem;
   border-radius: 10px;
   background: color-mix(in srgb, #f59e0b 8%, transparent);
-  border-left: 3px solid #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-q-pedagogy-title {
@@ -9175,14 +9175,14 @@
   background: var(--panel, #fff);
   color: var(--ink, #111);
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.2);
-  border-left: 4px solid var(--acc, #6366f1);
+  border: 1px solid color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 13px;
   line-height: 1.4;
   animation: aes-toast-in 0.3s var(--aes-ease);
 }
 
 .aes-toast.success {
-  border-left-color: #22c55e;
+  border-color: color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.success svg {
@@ -9190,7 +9190,7 @@
 }
 
 .aes-toast.error {
-  border-left-color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.error svg {
@@ -9198,7 +9198,7 @@
 }
 
 .aes-toast.warn {
-  border-left-color: #f59e0b;
+  border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.warn svg {
@@ -9206,7 +9206,7 @@
 }
 
 .aes-toast.info {
-  border-left-color: var(--acc, #6366f1);
+  border-color: color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.info svg {
@@ -9493,7 +9493,7 @@
   padding: 0.85rem 1rem;
   border-radius: 12px;
   background: color-mix(in srgb, #ef4444 8%, transparent);
-  border-left: 3px solid #ef4444;
+  border: 1px solid color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   align-self: flex-start;
   max-width: 92%;
   animation: aes-slide-in 0.3s var(--aes-ease);

@@ -169,12 +169,12 @@
 .adl .vt-hero-num {
   font-size: 2.6rem !important;
   line-height: 1.05 !important;
-  letter-spacing: -.03em !important;
+  letter-spacing: -0.015em !important;
 }
 .adl .vt-hero-num small { font-size: .85rem !important; color: var(--vt-muted, #6e6e73) !important; margin-left: 6px !important; }
-.adl .vt-hero-label { font-size: .72rem !important; letter-spacing: .08em !important; color: var(--vt-muted, #6e6e73) !important; }
+.adl .vt-hero-label { font-size: 0.8125rem !important; letter-spacing: .08em !important; color: var(--vt-muted, #6e6e73) !important; }
 .adl .vt-hero-facts { gap: 20px !important; }
-.adl .vt-hero-facts dt { font-size: .64rem !important; letter-spacing: .07em !important; color: var(--vt-muted, #86868b) !important; }
+.adl .vt-hero-facts dt { font-size: 0.78rem !important; letter-spacing: .07em !important; color: var(--vt-muted, #86868b) !important; }
 .adl .vt-hero-facts dd { font-size: 1.15rem !important; font-weight: 700 !important; margin-top: 2px !important; }
 .adl .vt-hero-btns { margin-top: 14px !important; }
 
@@ -201,7 +201,7 @@
 }
 .adl .vt-rank-n {
   width: 26px !important; height: 26px !important;
-  border-radius: 50% !important; font-size: .7rem !important;
+  border-radius: 50% !important; font-size: 0.8125rem !important;
 }
 
 /* Vòng Key PRO + cột phải: thở hơn */

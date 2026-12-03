@@ -11,13 +11,16 @@ export const STUDENT_VIP_PRICE_TEXT = '299.000đ';
 export const STUDENT_VIP_PERIOD_TEXT = '299.000đ/năm';
 
 export const FREE_TEACHER_LIMITS = Object.freeze({
-  maxClasses: 1,
+  maxClasses: 3,
   maxStudentsPerClass: 40,
   maxExams: 30,
-  maxOmrTrialSheets: 5,
-  maxBankQuestions: 50,
-  maxWordImports: 10,
-  maxManualEntries: 30,
+  maxOmrTrialSheets: 20,
+  maxBankQuestions: 100,
+  maxWordImports: 15,
+  maxManualEntries: 40,
+  maxAiExamTrials: 3,
+  maxAiBankTools: 3,
+  maxPreviewShuffles: 3,
 });
 
 export const FREE_STUDENT_LIMITS = Object.freeze({
@@ -76,13 +79,13 @@ export const SUBSCRIPTION_CATALOG = Object.freeze({
 });
 
 export const TEACHER_VIP_HIGHLIGHTS = Object.freeze([
-  'Không giới hạn số lớp học & sĩ số học sinh (Free: 1 lớp / 40 HS)',
-  'Không giới hạn nhập file Word (.docx) & tạo đề/câu hỏi thủ công (Free: dùng thử 10 lần Word · 30 lần thủ công)',
-  'Mở khóa AI Tạo Đề theo ma trận, tách đề PDF / Ảnh OCR & Nhập nhanh Excel',
+  'Không giới hạn số lớp học & sĩ số học sinh (Free: 3 lớp / 40 HS)',
+  'Không giới hạn nhập file Word (.docx) & soạn thủ công (Free: 15 Word · 40 thủ công · 100 câu ngân hàng)',
+  'Mở khóa không giới hạn AI Tạo Đề theo ma trận, tách đề PDF / Ảnh OCR & Word A4 (Free: 3 lượt AI thử)',
   'Ngân hàng câu hỏi không giới hạn kèm 4 công cụ AI (Giải, Gắn tag, Kiểm định, Sinh đề)',
-  'Chấm phiếu OMR A4 không giới hạn số tờ (Free: 5 lượt thử) & xuất bảng điểm Excel',
-  'Giám sát phòng thi trực tiếp (LIVE Proctor), Camera/Audio AI & Chế độ Siêu chặt',
-  'Phân tích học lực AI, kết nối GVBM nhiều lớp & Trợ lý AI Copilot',
+  'Chấm phiếu OMR A4 không giới hạn số tờ (Free: 20 lượt thử) & xuất bảng điểm Excel',
+  'Giám sát phòng thi trực tiếp (LIVE Proctor), Camera/Audio AI, Chế độ Siêu chặt & Trộn 4–8 mã A4',
+  'Phân tích học lực AI, kết nối GVBM nhiều lớp & Trợ lý AI Copilot không giới hạn',
 ]);
 
 export const STUDENT_VIP_HIGHLIGHTS = Object.freeze([
@@ -244,6 +247,9 @@ export function getTeacherQuotaStatus({
   omrUsed = 0,
   wordImportUsed = 0,
   manualEntryUsed = 0,
+  aiExamUsed = 0,
+  aiBankUsed = 0,
+  shufflePreviewUsed = 0,
   isTeacherVip = false,
 } = {}) {
   if (isTeacherVip) {
@@ -255,12 +261,18 @@ export function getTeacherQuotaStatus({
       canUseOmr: true,
       canImportWord: true,
       canUseManualEntry: true,
+      canUseAiExam: true,
+      canUseAiBankTool: true,
+      canUseShufflePreview: true,
       remainingOmr: Infinity,
       remainingClasses: Infinity,
       remainingExams: Infinity,
       remainingBank: Infinity,
       remainingWordImports: Infinity,
       remainingManualEntries: Infinity,
+      remainingAiExamTrials: Infinity,
+      remainingAiBankTools: Infinity,
+      remainingPreviewShuffles: Infinity,
     };
   }
   const remainingClasses = Math.max(0, FREE_TEACHER_LIMITS.maxClasses - Number(classesCount || 0));
@@ -269,6 +281,9 @@ export function getTeacherQuotaStatus({
   const remainingOmr = Math.max(0, FREE_TEACHER_LIMITS.maxOmrTrialSheets - Number(omrUsed || 0));
   const remainingWordImports = Math.max(0, FREE_TEACHER_LIMITS.maxWordImports - Number(wordImportUsed || 0));
   const remainingManualEntries = Math.max(0, FREE_TEACHER_LIMITS.maxManualEntries - Number(manualEntryUsed || 0));
+  const remainingAiExamTrials = Math.max(0, FREE_TEACHER_LIMITS.maxAiExamTrials - Number(aiExamUsed || 0));
+  const remainingAiBankTools = Math.max(0, FREE_TEACHER_LIMITS.maxAiBankTools - Number(aiBankUsed || 0));
+  const remainingPreviewShuffles = Math.max(0, FREE_TEACHER_LIMITS.maxPreviewShuffles - Number(shufflePreviewUsed || 0));
   return {
     isVip: false,
     canCreateClass: remainingClasses > 0,
@@ -277,12 +292,18 @@ export function getTeacherQuotaStatus({
     canUseOmr: remainingOmr > 0,
     canImportWord: remainingWordImports > 0,
     canUseManualEntry: remainingManualEntries > 0,
+    canUseAiExam: remainingAiExamTrials > 0,
+    canUseAiBankTool: remainingAiBankTools > 0,
+    canUseShufflePreview: remainingPreviewShuffles > 0,
     remainingOmr,
     remainingClasses,
     remainingExams,
     remainingBank,
     remainingWordImports,
     remainingManualEntries,
+    remainingAiExamTrials,
+    remainingAiBankTools,
+    remainingPreviewShuffles,
   };
 }
 
@@ -451,4 +472,77 @@ export function getManualEntryTrialRemaining(uid, isTeacherVip, floorTotal = 0) 
   if (isTeacherVip) return Infinity;
   const used = getManualEntryTrialUsed(uid, floorTotal);
   return Math.max(0, FREE_TEACHER_LIMITS.maxManualEntries - used);
+}
+
+/* ============================================================
+   AI Exam Gen (3), AI Bank Tools (3) & Shuffle Preview (3) Trials
+   ============================================================ */
+const memoryAiExamCounters = new Map();
+const memoryAiBankCounters = new Map();
+const memoryShufflePreviewCounters = new Map();
+
+function aiExamStorageKey(uid) {
+  return `elec-ai-exam-trial-count:${uid || 'guest'}`;
+}
+
+function aiBankStorageKey(uid) {
+  return `elec-ai-bank-trial-count:${uid || 'guest'}`;
+}
+
+function shufflePreviewStorageKey(uid) {
+  return `elec-shuffle-preview-trial-count:${uid || 'guest'}`;
+}
+
+export function getAiExamTrialUsed(uid, floorTotal = 0) {
+  return readPersistentCounter(memoryAiExamCounters, aiExamStorageKey(uid), floorTotal);
+}
+
+export function incrementAiExamTrialUsed(uid, delta = 1, floorTotal = 0) {
+  return incrementPersistentCounter(memoryAiExamCounters, aiExamStorageKey(uid), delta, floorTotal);
+}
+
+export function resetAiExamTrialCounterForTest(uid) {
+  resetPersistentCounter(memoryAiExamCounters, aiExamStorageKey(uid));
+}
+
+export function getAiExamTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
+  if (isTeacherVip) return Infinity;
+  const used = getAiExamTrialUsed(uid, floorTotal);
+  return Math.max(0, FREE_TEACHER_LIMITS.maxAiExamTrials - used);
+}
+
+export function getAiBankToolTrialUsed(uid, floorTotal = 0) {
+  return readPersistentCounter(memoryAiBankCounters, aiBankStorageKey(uid), floorTotal);
+}
+
+export function incrementAiBankToolTrialUsed(uid, delta = 1, floorTotal = 0) {
+  return incrementPersistentCounter(memoryAiBankCounters, aiBankStorageKey(uid), delta, floorTotal);
+}
+
+export function resetAiBankToolTrialCounterForTest(uid) {
+  resetPersistentCounter(memoryAiBankCounters, aiBankStorageKey(uid));
+}
+
+export function getAiBankToolTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
+  if (isTeacherVip) return Infinity;
+  const used = getAiBankToolTrialUsed(uid, floorTotal);
+  return Math.max(0, FREE_TEACHER_LIMITS.maxAiBankTools - used);
+}
+
+export function getShufflePreviewTrialUsed(uid, floorTotal = 0) {
+  return readPersistentCounter(memoryShufflePreviewCounters, shufflePreviewStorageKey(uid), floorTotal);
+}
+
+export function incrementShufflePreviewTrialUsed(uid, delta = 1, floorTotal = 0) {
+  return incrementPersistentCounter(memoryShufflePreviewCounters, shufflePreviewStorageKey(uid), delta, floorTotal);
+}
+
+export function resetShufflePreviewTrialCounterForTest(uid) {
+  resetPersistentCounter(memoryShufflePreviewCounters, shufflePreviewStorageKey(uid));
+}
+
+export function getShufflePreviewTrialRemaining(uid, isTeacherVip, floorTotal = 0) {
+  if (isTeacherVip) return Infinity;
+  const used = getShufflePreviewTrialUsed(uid, floorTotal);
+  return Math.max(0, FREE_TEACHER_LIMITS.maxPreviewShuffles - used);
 }

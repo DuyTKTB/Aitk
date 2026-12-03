@@ -761,7 +761,7 @@
   margin: 0 0 1.3rem;
   padding: .7rem .9rem;
   background: var(--soft);
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 8px;
   font: 500 .8rem/1.5 var(--sans);
   color: var(--mut);
@@ -783,7 +783,7 @@
   }
   .ep-header-btn { display: grid; }
   .ep-header-title h2 { font-size: .88rem; }
-  .ep-header-sub { font-size: .66rem; }
+  .ep-header-sub { font-size: 0.78rem; }
   .ep-header-center { display: none; }
   .ep-header-right { gap: .35rem; }
   .ep-timer { padding: .45rem .8rem; font-size: .85rem; }
@@ -816,13 +816,13 @@
   .ep-nav-btn { padding: .6rem 1rem; font-size: .8rem; }
   .ep-sidebar-grid { grid-template-columns: repeat(6, 1fr); }
   .ep-cam { width: 110px; }
-  .ep-cam-status { font-size: .6rem; }
+  .ep-cam-status { font-size: 0.78rem; }
 }
 
 @media (max-width: 480px) {
   .ep-sidebar-grid { grid-template-columns: repeat(5, 1fr); }
-  .ep-q-num { font-size: .66rem; }
-  .ep-flag-btn { font-size: .68rem; padding: .3rem .6rem; }
+  .ep-q-num { font-size: 0.78rem; }
+  .ep-flag-btn { font-size: 0.8125rem; padding: .3rem .6rem; }
   .ep-cam { width: 96px; }
 }
 
@@ -858,8 +858,8 @@
   padding: .7rem 1rem;
   background: color-mix(in srgb, #dc2626 10%, var(--bg));
   border: 1px solid color-mix(in srgb, #dc2626 35%, var(--bg));
-  border-left-width: 4px;
-  border-left-color: #dc2626;
+  border-width: 1px;
+  border-color: color-mix(in srgb, #dc2626 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 10px;
   font: 600 .85rem var(--sans);
   color: var(--ink);

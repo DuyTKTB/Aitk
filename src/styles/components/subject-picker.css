@@ -254,7 +254,7 @@
   padding: 0.55rem 0.85rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--acc, #2f6bff) 6%, transparent);
-  border-left: 3px solid var(--acc, #2f6bff);
+  border: 1px solid color-mix(in srgb, var(--acc, #2f6bff) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font: 500 0.76rem/1.5 var(--sans, system-ui);
   color: var(--mut, #666);
 }

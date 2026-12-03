@@ -936,7 +936,7 @@ function QuestionDetailEditor({
       {/* 2. Thanh chèn ký hiệu Toán / Hóa nhanh vào đúng vị trí con trỏ */}
       <div className="wimp-symbar">
         <div className="wimp-symbar-tabs">
-          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--wi-ink3)', marginRight: 4 }}>
+          <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--wi-ink3)', marginRight: 4 }}>
             Chèn nhanh ký hiệu:
           </span>
           {SYM_GROUPS.map((g) => (
@@ -994,7 +994,7 @@ function QuestionDetailEditor({
         />
         {(showPreview || countFormulasInText(item.q) > 0) && item.q && (
           <div className="wimp-preview-box" style={{ marginTop: 6 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--wi-ink3)', marginBottom: 3 }}>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--wi-ink3)', marginBottom: 3 }}>
               Xem trước hiển thị:
             </div>
             <MathText text={item.q} />
@@ -2538,6 +2538,13 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
           >
             <IcoEdit size={13} /> Soạn A4 giống Word {!vipUnlocked ? '(VIP)' : ''}
           </button>
+          <button
+            type="button"
+            className="wimp-btn wimp-btn-sm wimp-btn-template-top"
+            onClick={downloadWordTemplateDocx}
+          >
+            <IcoDownload size={14} /> Tải file Word mẫu
+          </button>
           <button type="button" className="wimp-btn wimp-btn-sm" onClick={() => setShowGuide(true)}>
             <IcoInfo size={13} /> Hướng dẫn định dạng
           </button>
@@ -2555,168 +2562,14 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
         </div>
       )}
 
-      {/* ===== BODY 2 CỘT ===== */}
+      {/* ===== BODY 2 CỘT LOGIC: TRÁI CẤU HÌNH ĐỀ & LỚP | PHẢI NẠP ĐỀ / CÂU HỎI ===== */}
       <div className={`wimp-body ${sidebarCollapsed ? 'is-left-collapsed' : ''}`}>
-        {/* CỘT TRÁI: NGUỒN ĐỀ + THÔNG TIN + BẢNG ĐÁP ÁN */}
         {!sidebarCollapsed && (
         <aside className="wimp-left">
-          {/* 1. Nguồn đề: File Word / Dán văn bản / JSON */}
+          {/* 1. Thông tin đề thi & Lớp áp dụng (Luôn hiện đầu tiên, không bị khuất) */}
           <div className="wimp-panel">
             <div className="wimp-panel-head">
-              <span className="wimp-panel-title">
-                <IcoUpload size={14} /> Nguồn nạp đề thi
-              </span>
-              <div style={{ display: 'flex', gap: 4 }}>
-                <button
-                  type="button"
-                  className={`wimp-btn wimp-btn-xs ${appendMode === 'replace' ? 'wimp-btn-soft' : ''}`}
-                  onClick={() => setAppendMode('replace')}
-                >
-                  Thay mới
-                </button>
-                <button
-                  type="button"
-                  className={`wimp-btn wimp-btn-xs ${appendMode === 'append' ? 'wimp-btn-soft' : ''}`}
-                  onClick={() => setAppendMode('append')}
-                >
-                  Nối thêm
-                </button>
-              </div>
-            </div>
-
-            <div className="wimp-seg">
-              {[
-                { id: 'file', label: 'File .docx/.pdf' },
-                { id: 'paste', label: 'Dán văn bản' },
-                { id: 'json', label: 'Dán JSON AI' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  className={`wimp-seg-btn ${inputMode === m.id ? 'active' : ''}`}
-                  onClick={() => setInputMode(m.id)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            {inputMode === 'file' ? (
-              <>
-                <label
-                  className={`wimp-drop ${dragOver ? 'drag' : ''}`}
-                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                  onDragLeave={() => setDragOver(false)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setDragOver(false);
-                    const files = e.dataTransfer?.files;
-                    if (files && files.length > 0) processMultipleFiles(files);
-                  }}
-                >
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    multiple
-                    accept=".docx,.doc,.pdf,.txt,.md,.json,.xml,.gift,.aiken,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp"
-                    hidden
-                    onChange={onFileChange}
-                    disabled={busy}
-                  />
-                  <div className="wimp-drop-icon">
-                    <IcoUpload size={18} />
-                  </div>
-                  <div className="wimp-drop-title">
-                    {busy ? 'Đang giải mã công thức & cấu trúc đề...' : 'Chọn hoặc kéo thả 1 hoặc nhiều file đề cùng lúc'}
-                  </div>
-                  <div className="wimp-drop-sub">
-                    Hỗ trợ ghép nhiều file .docx (OMML LaTeX), .pdf (2 cột &amp; OCR), Moodle XML / GIFT / Aiken, Excel/CSV, ảnh đề
-                  </div>
-                </label>
-
-                {fileName && (
-                  <div className="wimp-file-chip">
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {fileName}
-                      </div>
-                      <div style={{ fontSize: 11.5, color: 'var(--wi-ink2)' }}>
-                        {items.length} câu • {formulaCount} công thức • {stats.imgCount} ảnh
-                        {pdfMeta ? ` • ${pdfMeta.pages} trang${pdfMeta.usedOcr ? ' (OCR)' : ''}` : ''}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
-                      <button
-                        type="button"
-                        className="wimp-btn wimp-btn-xs wimp-btn-soft"
-                        onClick={handleAiDeepScan}
-                        disabled={busy}
-                        title={`Dùng AI Vision rà soát lại toàn bộ câu hỏi, công thức và 3 phần GDPT 2025 (${formatCredits(CREDIT_TARIFF.ERROR_ANALYSIS)} Credit)`}
-                      >
-                        Quét AI
-                      </button>
-                      <button type="button" className="wimp-btn wimp-btn-xs" onClick={() => fileRef.current?.click()}>
-                        Đổi file
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                  <button type="button" className="wimp-btn wimp-btn-sm" onClick={downloadWordTemplateDocx}>
-                    <IcoDownload size={13} /> Tải Word mẫu
-                  </button>
-                  <button type="button" className="wimp-btn wimp-btn-sm wimp-btn-soft" onClick={handleLoadSample}>
-                    <IcoBolt size={13} /> Nạp đề mẫu 2025
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <textarea
-                  className="wimp-textarea"
-                  rows={8}
-                  value={raw}
-                  onChange={(e) => handlePasteTextChange(e.target.value)}
-                  placeholder={
-                    inputMode === 'json'
-                      ? 'Dán đoạn JSON câu hỏi do AI tạo vào đây (tự sửa lỗi ngoặc/xuống dòng)...'
-                      : 'Dán toàn bộ đề từ Word/PDF (có thể gồm PHẦN I, PHẦN II Đúng/Sai a-d, PHẦN III Trả lời ngắn và Bảng đáp án)...'
-                  }
-                />
-                {raw && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                    {inputMode === 'paste' && (
-                      <button
-                        type="button"
-                        className="wimp-btn wimp-btn-xs wimp-btn-soft"
-                        onClick={handleAiDeepScan}
-                        disabled={busy}
-                      >
-                        Quét AI chuẩn xác ({formatCredits(CREDIT_TARIFF.ERROR_ANALYSIS)})
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="wimp-btn wimp-btn-xs wimp-btn-danger"
-                      onClick={() => {
-                        setRaw('');
-                        extractedTextRef.current = '';
-                        if (appendMode === 'replace') setItems([]);
-                      }}
-                    >
-                      Xóa nội dung đã dán
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* 2. Thông tin đề thi & Lớp áp dụng */}
-          <div className="wimp-panel">
-            <div className="wimp-panel-head">
-              <span className="wimp-panel-title">Thông tin đề thi &amp; Phân lớp</span>
+              <span className="wimp-panel-title">1. Thông tin đề thi &amp; Giao lớp</span>
             </div>
             <div>
               <label className="wimp-field-label">Tên đề thi</label>
@@ -2796,11 +2649,149 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
             )}
           </div>
 
+          {/* 2. Nạp thêm / Đổi nguồn (chỉ hiện ở cột trái khi đã có câu hỏi để tránh trùng lặp) */}
+          {items.length > 0 && (
+            <div className="wimp-panel">
+              <div className="wimp-panel-head">
+                <span className="wimp-panel-title">
+                  <IcoUpload size={14} /> Nạp thêm / Đổi đề
+                </span>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button
+                    type="button"
+                    className={`wimp-btn wimp-btn-xs ${appendMode === 'replace' ? 'wimp-btn-soft' : ''}`}
+                    onClick={() => setAppendMode('replace')}
+                  >
+                    Thay mới
+                  </button>
+                  <button
+                    type="button"
+                    className={`wimp-btn wimp-btn-xs ${appendMode === 'append' ? 'wimp-btn-soft' : ''}`}
+                    onClick={() => setAppendMode('append')}
+                  >
+                    Nối thêm
+                  </button>
+                </div>
+              </div>
+
+              <div className="wimp-seg">
+                {[
+                  { id: 'file', label: 'File .docx/.pdf' },
+                  { id: 'paste', label: 'Dán văn bản' },
+                  { id: 'json', label: 'Dán JSON AI' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`wimp-seg-btn ${inputMode === m.id ? 'active' : ''}`}
+                    onClick={() => setInputMode(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+
+              {inputMode === 'file' ? (
+                <>
+                  <label
+                    className={`wimp-drop ${dragOver ? 'drag' : ''}`}
+                    onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragOver(false);
+                      const files = e.dataTransfer?.files;
+                      if (files && files.length > 0) processMultipleFiles(files);
+                    }}
+                  >
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      multiple
+                      accept=".docx,.doc,.pdf,.txt,.md,.json,.xml,.gift,.aiken,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp"
+                      hidden
+                      onChange={onFileChange}
+                      disabled={busy}
+                    />
+                    <div className="wimp-drop-icon">
+                      <IcoUpload size={18} />
+                    </div>
+                    <div className="wimp-drop-title">
+                      {busy ? 'Đang giải mã công thức & cấu trúc đề...' : 'Chọn hoặc kéo thả thêm file đề'}
+                    </div>
+                  </label>
+
+                  {fileName && (
+                    <div className="wimp-file-chip">
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {fileName}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--wi-ink2)' }}>
+                          {items.length} câu • {formulaCount} công thức • {stats.imgCount} ảnh
+                          {pdfMeta ? ` • ${pdfMeta.pages} trang${pdfMeta.usedOcr ? ' (OCR)' : ''}` : ''}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          className="wimp-btn wimp-btn-xs wimp-btn-soft"
+                          onClick={handleAiDeepScan}
+                          disabled={busy}
+                          title={`Dùng AI Vision rà soát lại toàn bộ câu hỏi (${formatCredits(CREDIT_TARIFF.ERROR_ANALYSIS)} Credit)`}
+                        >
+                          Quét AI
+                        </button>
+                        <button type="button" className="wimp-btn wimp-btn-xs" onClick={() => fileRef.current?.click()}>
+                          Đổi file
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <textarea
+                    className="wimp-textarea"
+                    rows={5}
+                    value={raw}
+                    onChange={(e) => handlePasteTextChange(e.target.value)}
+                    placeholder={
+                      inputMode === 'json'
+                        ? 'Dán đoạn JSON câu hỏi do AI tạo vào đây...'
+                        : 'Dán thêm câu hỏi từ Word/PDF...'
+                    }
+                  />
+                  {raw && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      {inputMode === 'paste' && (
+                        <button type="button" className="wimp-btn wimp-btn-xs wimp-btn-soft" onClick={handleAiDeepScan} disabled={busy}>
+                          Quét AI ({formatCredits(CREDIT_TARIFF.ERROR_ANALYSIS)})
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="wimp-btn wimp-btn-xs wimp-btn-danger"
+                        onClick={() => {
+                          setRaw('');
+                          extractedTextRef.current = '';
+                          if (appendMode === 'replace') setItems([]);
+                        }}
+                      >
+                        Xóa văn bản
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* 3. Nhập nhanh Bảng đáp án đa phần */}
           <div className="wimp-panel">
             <div className="wimp-panel-head">
               <span className="wimp-panel-title">
-                <IcoBolt size={14} /> Nhập nhanh bảng đáp án (3 phần)
+                <IcoBolt size={14} /> 2. Nhập nhanh bảng đáp án (3 phần)
               </span>
             </div>
             <textarea
@@ -2834,7 +2825,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
               </button>
             </div>
             {quickKeyNote && (
-              <div style={{ fontSize: 11.5, color: quickKeyNote.startsWith('Đã gán') ? 'var(--wi-ok)' : 'var(--wi-warn)', fontWeight: 600 }}>
+              <div style={{ fontSize: 12.5, color: quickKeyNote.startsWith('Đã gán') ? 'var(--wi-ok)' : 'var(--wi-warn)', fontWeight: 600 }}>
                 {quickKeyNote}
               </div>
             )}
@@ -2842,9 +2833,9 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
         </aside>
         )}
 
-        {/* CỘT PHẢI: TOOLBAR GỌN 2 HÀNG, THẺ CÂU HỎI & TRÌNH SỬA CHI TIẾT */}
+        {/* CỘT PHẢI: STUDIO NẠP ĐỀ (KHI TRỐNG) HOẶC DANH SÁCH CÂU HỎI (KHI ĐÃ NẠP) */}
         <section className="wimp-right">
-          {/* Thanh lọc + công cụ nhanh (gọn 2 hàng, thoáng rộng) */}
+          {items.length > 0 && (
           <div className="wimp-toolbar">
             {items.length > 0 && (
               <div className="wimp-filter-row">
@@ -2985,7 +2976,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                     <span
                       key={iss.code}
                       style={{
-                        fontSize: 11,
+                        fontSize: 13.5,
                         fontWeight: 650,
                         padding: '2px 7px',
                         borderRadius: 999,
@@ -3041,10 +3032,10 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
               <div className="tps-critic-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <div>
-                    <strong style={{ fontSize: 13 }}>
+                    <strong style={{ fontSize: 14.5 }}>
                       Hội đồng AI Critic: {criticReport.overallScore}/100 điểm
                     </strong>
-                    <div style={{ fontSize: 12, color: 'var(--wi-ink2)', marginTop: 2 }}>{criticReport.summary}</div>
+                    <div style={{ fontSize: 13.5, color: 'var(--wi-ink2)', marginTop: 2 }}>{criticReport.summary}</div>
                   </div>
                   <button type="button" className="wimp-btn wimp-btn-xs" onClick={() => setCriticReport(null)}>
                     Đóng thẩm định
@@ -3062,7 +3053,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                             <span style={{ color: sc >= 16 ? '#059669' : sc >= 12 ? '#2563eb' : '#d97706' }}>{sc}/20</span>
                           </div>
                           <div className="tps-critic-track"><i style={{ width: `${(sc / 20) * 100}%` }} /></div>
-                          {c.note && <div style={{ fontSize: 11, color: 'var(--wi-ink2)' }}>{c.note}</div>}
+                          {c.note && <div style={{ fontSize: 13.5, color: 'var(--wi-ink2)' }}>{c.note}</div>}
                         </div>
                       );
                     })}
@@ -3138,7 +3129,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                     borderRadius: 11,
                     background: 'var(--wi-warn-soft)',
                     border: '1px solid color-mix(in srgb, var(--wi-warn) 28%, transparent)',
-                    fontSize: 12,
+                    fontSize: 13.5,
                   }}
                 >
                   <span style={{ color: 'var(--wi-ink2)' }}>
@@ -3153,29 +3144,201 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
               );
             })()}
           </div>
+          )}
 
-          {/* Danh sách câu hỏi */}
+          {/* Danh sách câu hỏi hoặc Hero Studio Nạp Đề */}
           <div className="wimp-list">
             {items.length === 0 ? (
-              <div className="wimp-empty">
-                <div className="wimp-brand-icon" style={{ width: 52, height: 52, borderRadius: 15 }}>
-                  <IcoDoc size={25} />
+              <div className="wimp-hero-upload">
+                {/* KHỐI HƯỚNG DẪN BẮT BUỘC TỪNG BƯỚC + NÚT TẢI FILE MẪU NỔI BẬT */}
+                <section className="wimp-guide-banner" aria-label="Quy trình nhập đề chuẩn từng bước">
+                  <div className="wimp-guide-banner-top">
+                    <div className="wimp-guide-banner-head">
+                      <span className="wimp-guide-pill">BẮT BUỘC LÀM THEO ĐỂ NHẬP CHUẨN 100%</span>
+                      <h3>Quy trình 4 bước soạn &amp; tải đề Word chuẩn GDPT 2025</h3>
+                      <p>
+                        Hãy dùng đúng file Word mẫu của hệ thống để tự động tách đủ 3 phần, giữ nguyên công thức Toán/Hóa (OMML) và nhận diện chính xác đáp án.
+                      </p>
+                    </div>
+                    <div className="wimp-guide-banner-cta">
+                      <button
+                        type="button"
+                        className="wimp-template-hero-btn"
+                        onClick={downloadWordTemplateDocx}
+                      >
+                        <span className="wimp-template-hero-ico">
+                          <IcoDownload size={20} />
+                        </span>
+                        <span className="wimp-template-hero-txt">
+                          <strong>Tải File Word Mẫu (.docx)</strong>
+                          <small>Đã định dạng sẵn 3 phần chuẩn 2025</small>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className="wimp-guide-detail-link"
+                        onClick={() => setShowGuide(true)}
+                      >
+                        <IcoInfo size={13} /> Xem quy tắc ký hiệu chi tiết
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="wimp-guide-steps">
+                    <div className="wimp-guide-step is-required">
+                      <div className="wimp-guide-step-num">1</div>
+                      <div className="wimp-guide-step-body">
+                        <strong>Tải &amp; giữ khung File mẫu</strong>
+                        <p>
+                          Bấm nút <b>Tải File Word Mẫu</b> ở trên. Giữ nguyên tiêu đề <code>PHẦN I</code>, <code>PHẦN II</code>, <code>PHẦN III</code> và đầu câu <code>Câu 1.</code>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="wimp-guide-step">
+                      <div className="wimp-guide-step-num">2</div>
+                      <div className="wimp-guide-step-body">
+                        <strong>Đánh dấu đáp án bắt buộc</strong>
+                        <p>
+                          Gạch chân / tô màu / thêm <code>*</code> trước đáp án đúng, hoặc điền <code>Đáp án: a-Đ, b-S...</code> / bảng đáp án ở cuối file.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="wimp-guide-step">
+                      <div className="wimp-guide-step-num">3</div>
+                      <div className="wimp-guide-step-body">
+                        <strong>Điền thông tin &amp; chọn lớp</strong>
+                        <p>
+                          Ở <b>cột bên trái</b>, nhập Tên đề thi, chọn Môn, Khối, Thời gian làm bài và chọn <b>Lớp muốn giao</b>.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="wimp-guide-step">
+                      <div className="wimp-guide-step-num">4</div>
+                      <div className="wimp-guide-step-body">
+                        <strong>Tải file lên &amp; giao đề</strong>
+                        <p>
+                          Kéo thả file <code>.docx</code> vào ô bên dưới, rà soát lại danh sách câu rồi bấm <b>Tạo đề cho lớp</b> ở góc dưới phải.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="wimp-guide-rules">
+                    <span className="wimp-rule-chip"><b>Phần I:</b> <code>A. B. C. D.</code> (gạch chân hoặc <code>*A.</code>)</span>
+                    <span className="wimp-rule-chip"><b>Phần II:</b> <code>a) b) c) d)</code> (<code>Đáp án: ĐSĐS</code>)</span>
+                    <span className="wimp-rule-chip"><b>Phần III:</b> <code>Đáp án: 12,5</code></span>
+                    <span className="wimp-rule-chip"><b>Công thức:</b> Word Equation (OMML) &amp; ảnh gốc</span>
+                  </div>
+                </section>
+
+                <div className="wimp-hero-tabs">
+                  {[
+                    { id: 'file', label: 'Tải File (.docx / .pdf / Ảnh)' },
+                    { id: 'paste', label: 'Dán văn bản đề thi' },
+                    { id: 'json', label: 'Dán JSON từ AI' },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`wimp-hero-tab ${inputMode === m.id ? 'active' : ''}`}
+                      onClick={() => setInputMode(m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
                 </div>
-                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Chưa có câu hỏi nào được nạp</h3>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--wi-ink2)', lineHeight: 1.55 }}>
-                  Kéo thả file Word (.docx) ở cột trái, dán đề từ clipboard hoặc thêm từng câu thủ công. Hệ thống tự động phân loại Phần I, Đúng/Sai, Trả lời ngắn và giữ nguyên công thức &amp; hình vẽ.
-                </p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 4 }}>
-                  <button type="button" className="wimp-btn wimp-btn-primary" onClick={() => fileRef.current?.click()}>
-                    <IcoUpload size={14} /> Chọn file Word (.docx)
-                  </button>
-                  <button type="button" className="wimp-btn" onClick={handleLoadSample}>
-                    <IcoBolt size={14} /> Nạp đề mẫu 2025
-                  </button>
-                  <button type="button" className="wimp-btn" onClick={() => handleAddManualQuestion('single_choice')}>
-                    <IcoPlus size={14} /> Tự tạo câu mới
-                  </button>
-                </div>
+
+                {inputMode === 'file' ? (
+                  <>
+                    <label
+                      className={`wimp-hero-drop ${dragOver ? 'drag' : ''}`}
+                      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOver(false);
+                        const files = e.dataTransfer?.files;
+                        if (files && files.length > 0) processMultipleFiles(files);
+                      }}
+                    >
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        multiple
+                        accept=".docx,.doc,.pdf,.txt,.md,.json,.xml,.gift,.aiken,.xlsx,.xls,.csv,.png,.jpg,.jpeg,.webp"
+                        hidden
+                        onChange={onFileChange}
+                        disabled={busy}
+                      />
+                      <div className="wimp-hero-drop-ico">
+                        <IcoUpload size={26} />
+                      </div>
+                      <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--wi-ink)' }}>
+                        {busy ? 'Đang giải mã công thức & tách cấu trúc đề...' : 'Bước 4: Kéo thả hoặc chọn file đề thi từ máy tính'}
+                      </h3>
+                      <p style={{ margin: 0, fontSize: 14.5, color: 'var(--wi-ink2)', maxWidth: 580, lineHeight: 1.55 }}>
+                        Hỗ trợ nạp cùng lúc nhiều file. Tự động tách <b>Phần I (Trắc nghiệm)</b>, <b>Phần II (Đúng/Sai a–d)</b>, <b>Phần III (Trả lời ngắn)</b> và giữ nguyên công thức &amp; hình ảnh.
+                      </p>
+                      <div className="wimp-hero-formats">
+                        <span>Word (.docx)</span>
+                        <span>PDF (2 cột &amp; OCR)</span>
+                        <span>Ảnh đề (.png/.jpg)</span>
+                        <span>Excel / Moodle / GIFT</span>
+                      </div>
+                      <span className="wimp-btn wimp-btn-accent" style={{ marginTop: 4, padding: '11px 24px', borderRadius: 999, fontSize: 15, fontWeight: 750 }}>
+                        <IcoUpload size={16} /> Chọn file đề thi (.docx / .pdf)
+                      </span>
+                    </label>
+
+                    <div className="wimp-hero-shortcuts">
+                      <button type="button" className="wimp-btn wimp-btn-soft" onClick={handleLoadSample}>
+                        <IcoBolt size={15} /> Nạp thử đề mẫu GDPT 2025 để xem trước
+                      </button>
+                      <button type="button" className="wimp-btn" onClick={() => handleAddManualQuestion('single_choice')}>
+                        <IcoPlus size={15} /> Tự soạn câu hỏi đầu tiên
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ display: 'grid', gap: 12 }}>
+                    <textarea
+                      className="wimp-textarea"
+                      rows={10}
+                      style={{ fontSize: 15.5, padding: 16, borderRadius: 16 }}
+                      value={raw}
+                      onChange={(e) => handlePasteTextChange(e.target.value)}
+                      placeholder={
+                        inputMode === 'json'
+                          ? 'Dán đoạn JSON câu hỏi do AI tạo vào đây (tự sửa lỗi ngoặc/xuống dòng)...'
+                          : 'Dán toàn bộ nội dung đề từ Word/PDF (có thể gồm PHẦN I, PHẦN II Đúng/Sai a-d, PHẦN III Trả lời ngắn và Bảng đáp án)...'
+                      }
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                      <span style={{ fontSize: 14, color: 'var(--wi-ink2)' }}>
+                        Hệ thống tự động bóc tách câu hỏi ngay khi bạn dán nội dung vào ô trên.
+                      </span>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        {raw && inputMode === 'paste' && (
+                          <button type="button" className="wimp-btn wimp-btn-soft" onClick={handleAiDeepScan} disabled={busy}>
+                            Quét AI chuẩn xác ({formatCredits(CREDIT_TARIFF.ERROR_ANALYSIS)})
+                          </button>
+                        )}
+                        {raw && (
+                          <button
+                            type="button"
+                            className="wimp-btn wimp-btn-danger"
+                            onClick={() => { setRaw(''); extractedTextRef.current = ''; }}
+                          >
+                            Xoá văn bản
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : filteredChecked.length === 0 ? (
               <div className="wimp-empty">
@@ -3382,7 +3545,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                       <>
                         {it.passage && (
                           <div className="wimp-passage-box">
-                            <div style={{ fontSize: 11, fontWeight: 800, marginBottom: 3, color: 'var(--wi-accent)' }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 800, marginBottom: 3, color: 'var(--wi-accent)' }}>
                               Ngữ cảnh / Đoạn đọc hiểu
                             </div>
                             <MathText text={it.passage} />
@@ -3491,7 +3654,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
 
                         {isSa && (
                           <div className="wimp-sa-box">
-                            <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--wi-ink2)' }}>
+                            <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--wi-ink2)' }}>
                               Đáp án đúng:
                             </span>
                             <input
@@ -3518,7 +3681,7 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
                                 <b>Gợi ý chấm:</b> <MathText text={it.answer} />
                               </div>
                             ) : (
-                              <div style={{ marginTop: 2, fontSize: 12, color: 'var(--wi-ink3)' }}>
+                              <div style={{ marginTop: 2, fontSize: 13.5, color: 'var(--wi-ink3)' }}>
                                 Học sinh sẽ nhập bài làm trực tiếp hoặc làm trên giấy (giáo viên tự chấm / dùng AI Rubric).
                               </div>
                             )}
@@ -3601,25 +3764,34 @@ TRẢ VỀ DUY NHẤT JSON HỢP LỆ:
       {showGuide && (
         <div className="wimp-guide-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setShowGuide(false)}>
           <div className="wimp-guide-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>Hướng dẫn soạn file Word chuẩn GDPT 2025</h3>
-              <button type="button" className="wimp-btn wimp-btn-xs" onClick={() => setShowGuide(false)}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+              <div>
+                <span className="wimp-guide-pill" style={{ marginBottom: 6 }}>QUY CHUẨN BẮT BUỘC · GDPT 2025</span>
+                <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>Hướng dẫn soạn file Word chuẩn để nhập 100% chính xác</h3>
+              </div>
+              <button type="button" className="wimp-btn wimp-btn-sm" onClick={() => setShowGuide(false)}>
                 Đóng
               </button>
             </div>
-            <div style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--wi-ink2)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div>
-                <b>1. Phần I — Trắc nghiệm nhiều lựa chọn:</b> Tiêu đề mục bắt đầu bằng <code>PHẦN I</code>. Câu hỏi bắt đầu bằng <code>Câu 1.</code>, phương án <code>A. B. C. D.</code> (hỗ trợ cả bảng 2×2). Đánh dấu đáp án đúng bằng gạch chân / tô màu chữ / bôi vàng / dấu <code>*</code> hoặc bảng đáp án cuối đề.
+            <div style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--wi-ink2)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="wimp-guide-modal-item">
+                <b>Bước 1 · Phần I — Trắc nghiệm nhiều lựa chọn:</b> Tiêu đề mục bắt đầu bằng <code>PHẦN I</code>. Câu hỏi bắt đầu bằng <code>Câu 1.</code>, phương án <code>A. B. C. D.</code> (hỗ trợ cả bảng 2×2). Đánh dấu đáp án đúng bằng gạch chân / tô màu chữ / bôi vàng / dấu <code>*</code> hoặc bảng đáp án cuối đề.
               </div>
-              <div>
-                <b>2. Phần II — Trắc nghiệm Đúng / Sai:</b> Tiêu đề <code>PHẦN II</code> hoặc <code>Câu trắc nghiệm đúng sai</code>. Các ý con dùng <code>a) b) c) d)</code>. Đáp án nhận diện qua gạch chân ý đúng, dòng <code>Đáp án: a-Đ, b-S, c-Đ, d-Đ</code> hoặc <code>ĐSĐS</code> ở bảng đáp án cuối đề.
+              <div className="wimp-guide-modal-item">
+                <b>Bước 2 · Phần II — Trắc nghiệm Đúng / Sai:</b> Tiêu đề <code>PHẦN II</code> hoặc <code>Câu trắc nghiệm đúng sai</code>. Các ý con dùng <code>a) b) c) d)</code>. Đáp án nhận diện qua gạch chân ý đúng, dòng <code>Đáp án: a-Đ, b-S, c-Đ, d-Đ</code> hoặc <code>ĐSĐS</code> ở bảng đáp án cuối đề.
               </div>
-              <div>
-                <b>3. Phần III — Trả lời ngắn:</b> Tiêu đề <code>PHẦN III</code> hoặc <code>Trả lời ngắn</code>. Đáp án đặt tại dòng <code>Đáp án: 12,5</code> hoặc trong bảng đáp án cuối file.
+              <div className="wimp-guide-modal-item">
+                <b>Bước 3 · Phần III — Trả lời ngắn:</b> Tiêu đề <code>PHẦN III</code> hoặc <code>Trả lời ngắn</code>. Đáp án đặt tại dòng <code>Đáp án: 12,5</code> hoặc trong bảng đáp án cuối file.
               </div>
-              <div>
-                <b>4. Nhãn mức độ &amp; Công thức:</b> Thêm <code>[NB]</code>, <code>[TH]</code>, <code>[VD]</code>, <code>[VDC]</code> sau chữ <code>Câu 1.</code> Công thức OMML (Insert Equation) và hình ảnh trong Word tự động được giải mã trực tiếp.
+              <div className="wimp-guide-modal-item">
+                <b>Bước 4 · Nhãn mức độ &amp; Công thức:</b> Thêm <code>[NB]</code>, <code>[TH]</code>, <code>[VD]</code>, <code>[VDC]</code> sau chữ <code>Câu 1.</code> Công thức OMML (Insert Equation) và hình ảnh trong Word tự động được giải mã trực tiếp.
               </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--wi-border)', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 13.5, color: 'var(--wi-ink2)' }}>Mẹo: Dùng thẳng file mẫu để khỏi mất công tự định dạng từ đầu.</span>
+              <button type="button" className="wimp-template-hero-btn is-compact" onClick={downloadWordTemplateDocx}>
+                <IcoDownload size={17} /> Tải File Word Mẫu Chuẩn (.docx)
+              </button>
             </div>
           </div>
         </div>

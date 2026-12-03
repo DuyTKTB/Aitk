@@ -454,7 +454,7 @@ export default function QuestionBankForm({
               padding: '.6rem .9rem',
               borderRadius: 10,
               background: 'color-mix(in srgb, #dc2626 10%, var(--panel))',
-              borderLeft: '3px solid #dc2626',
+              border: '1px solid color-mix(in srgb, #dc2626 26%, rgba(15, 23, 42, 0.1))',
               color: '#dc2626',
               font: '600 .84rem/1.4 var(--sans)',
             }}>

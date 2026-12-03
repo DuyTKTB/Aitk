@@ -13,6 +13,7 @@ import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, memo
 import { useAuth } from '../hooks/useAuth.jsx';
 import { isAdmin as checkAdmin } from '../lib/isAdmin.js';
 import { buildClassInsights } from '../lib/classInsights.js';
+import { getDefaultSchoolYear, normalizeSubjectOption } from '../lib/classRosterParser.js';
 import { listMyLinkedClasses } from '../lib/classTeachers.js';
 import { notifyClassOwner } from '../lib/notices.js';
 import {
@@ -65,9 +66,10 @@ import {
   getSessionsByTeacher,
   timeRemaining,
 } from '../lib/examSession.js';
-import ClassDetailModal from './ClassDetailModal.jsx';
+import ClassDetailModal, { formatClassBadge } from './ClassDetailModal.jsx';
 import LinkedClassesPanel from './teacher/LinkedClassesPanel.jsx';
 import ExamEditModal from './teacher/ExamEditModal.jsx';
+import OpenLiveSessionStudio from './teacher/OpenLiveSessionStudio.jsx';
 import ClassAnalytics from './teacher/ClassAnalytics.jsx';
 import LinkClassPanel from './teacher/LinkClassPanel.jsx';
 import ErrorBoundary from './ErrorBoundary.jsx';
@@ -89,6 +91,7 @@ const ExamImporter = lazy(() => import('./teacher/ExamImporter.jsx'));
 const WordDocxEditor = lazy(() => import('./teacher/WordDocxEditor.jsx'));
 const ClassroomToolkitModal = lazy(() => import('./teacher/ClassroomToolkitModal.jsx'));
 const CreateClassModal = lazy(() => import('./teacher/CreateClassModal.jsx'));
+const HomeroomWorkspace = lazy(() => import('./teacher/HomeroomWorkspace.jsx'));
 import TeacherFloatingChat from './teacher/TeacherFloatingChat.jsx';
 import { ElecFlaskBrandSvg, ElecMascot } from './teacher/ElecBrandMark.jsx';
 import TeacherVipLock from './teacher/TeacherVipLock.jsx';
@@ -250,6 +253,13 @@ const IcoPlus = (p) => (
   <Svg {...p} sw={2.2}>
     <line x1="12" y1="5" x2="12" y2="19" />
     <line x1="5" y1="12" x2="19" y2="12" />
+  </Svg>
+);
+
+const IcoArrowLeft = (p) => (
+  <Svg {...p} sw={2}>
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="12 19 5 12 12 5" />
   </Svg>
 );
 
@@ -757,6 +767,14 @@ function FloeAvatarStack({ count = 35, names = [] }) {
   );
 }
 
+function formatHardestQuestionItem(q = {}, idx = 0) {
+  const rawTitle = q.text || q.questionText || q.topic || `Câu hỏi #${idx + 1}`;
+  const correctPct = q.rate ?? q.pctCorrect ?? 0;
+  const okCount = q.ok ?? q.correctCount ?? 0;
+  const totalCount = q.rated ?? q.totalAttempts ?? 0;
+  return { rawTitle, correctPct, okCount, totalCount };
+}
+
 function getSubjectGradClass(subject) {
   const s = String(subject || '').toLowerCase();
   if (s.includes('hóa') || s.includes('chem')) return 'grad-chem';
@@ -859,12 +877,12 @@ function FloeWorkflowCard({
         <div className="t-workflow-footer" onClick={(e) => e.stopPropagation()}>
           <FloeAvatarStack count={memberCount} names={cls?.members?.map((m) => m.name || m.studentName || '')} />
 
-          <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+          <div className="t-workflow-footer-actions" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
             {liveSession ? (
               <button
                 type="button"
                 className="vt-btn sm primary"
-                style={{ background: '#059669', borderColor: '#059669', fontSize: '0.74rem', padding: '0.3rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                style={{ background: '#059669', borderColor: '#059669', fontSize: '0.84rem', padding: '0.3rem 0.7rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                 onClick={() => onViewLive(liveSession.id)}
               >
                 <IcoVideo size={13} /> Giám sát ({liveCount})
@@ -873,7 +891,7 @@ function FloeWorkflowCard({
               <button
                 type="button"
                 className="vt-btn sm primary"
-                style={{ fontSize: '0.74rem', padding: '0.3rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                style={{ fontSize: '0.84rem', padding: '0.3rem 0.7rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
                 onClick={() => onStart(exam)}
                 disabled={starting}
               >
@@ -883,7 +901,7 @@ function FloeWorkflowCard({
             <button
               type="button"
               className="vt-btn sm"
-              style={{ fontSize: '0.74rem', padding: '0.3rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              style={{ fontSize: '0.84rem', padding: '0.3rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               onClick={() => onDetail(exam)}
             >
               <IcoEye size={13} /> Chi tiết
@@ -989,8 +1007,10 @@ export default function TeacherDashboard({ onExit } = {}) {
   const [now, setNow] = useState(Date.now());
 
   const [showCreateClass, setShowCreateClass] = useState(false);
+  const [createClassDefaultRole, setCreateClassDefaultRole] = useState('homeroom');
+  const [homeroomClassId, setHomeroomClassId] = useState('');
   const [newClassName, setNewClassName] = useState('');
-  const [newClassSubject, setNewClassSubject] = useState('Hóa học');
+  const [newClassSubject, setNewClassSubject] = useState('');
   const [newClassGrade, setNewClassGrade] = useState('12');
   const [aiPreset, setAiPreset] = useState(null);
   const [copyExamTarget, setCopyExamTarget] = useState(null);
@@ -1013,6 +1033,7 @@ export default function TeacherDashboard({ onExit } = {}) {
   const [viewingSessionId, setViewingSessionId] = useState(null);
   const [previewExam, setPreviewExam] = useState(null);
   const [detailExamModal, setDetailExamModal] = useState(null);
+  const [atRiskModalOpen, setAtRiskModalOpen] = useState(false);
   const openNewExamRef = useRef(null);
 
   const [confirmState, setConfirmState] = useState(null);
@@ -1061,6 +1082,7 @@ export default function TeacherDashboard({ onExit } = {}) {
 
   /* ❗ MỚI: sửa đề đã tạo (thông tin + câu hỏi + camera/chống gian lận) */
   const [editingExam, setEditingExam] = useState(null);
+  const [openSessionStudio, setOpenSessionStudio] = useState(null);
 
   const [allowances, setAllowances] = useState({});
   const [retryNotes, setRetryNotes] = useState({});
@@ -1087,21 +1109,19 @@ export default function TeacherDashboard({ onExit } = {}) {
     return false;
   }, [isTeacherVip, openTeacherUpgrade, say]);
 
-  const openCreateClassGuarded = useCallback(() => {
+  const openCreateClassGuarded = useCallback((defaultRole = 'homeroom') => {
+    const roleVal = typeof defaultRole === 'string' && defaultRole === 'subject' ? 'subject' : 'homeroom';
     if (!isTeacherVip && classes.length >= FREE_TEACHER_LIMITS.maxClasses) {
       guardTeacherVip(`Tài khoản Giáo viên Free tạo tối đa ${FREE_TEACHER_LIMITS.maxClasses} lớp học. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để tạo không giới hạn lớp học.`);
       return;
     }
+    setCreateClassDefaultRole(roleVal);
     setShowCreateClass(true);
   }, [isTeacherVip, classes.length, guardTeacherVip]);
 
   const toggleAiChatGuarded = useCallback(() => {
-    if (!isTeacherVip) {
-      guardTeacherVip(`Trợ lý AI Copilot Giáo viên thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`);
-      return;
-    }
     setAiChatOpen((v) => !v);
-  }, [isTeacherVip, guardTeacherVip]);
+  }, []);
 
   useEffect(() => {
     if (pro.loading || !user?.uid || !classes.length) return;
@@ -1138,6 +1158,7 @@ export default function TeacherDashboard({ onExit } = {}) {
         if (shareClass) { setShareClass(null); return; }
         if (bellOpen) { setBellOpen(false); return; }
         if (detailExamModal) { setDetailExamModal(null); return; }
+        if (openSessionStudio) { setOpenSessionStudio(null); return; }
         if (selectedExam) { setSelectedExam(null); return; }
         if (editingExam) { setEditingExam(null); return; }
         if (previewExam) { setPreviewExam(null); return; }
@@ -1166,7 +1187,7 @@ export default function TeacherDashboard({ onExit } = {}) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     cmdOpen, confirmState, scheduleExamModal, showCreateClass, showClassPicker,
-    shareClass, bellOpen, detailExamModal, selectedExam,
+    shareClass, bellOpen, detailExamModal, openSessionStudio, selectedExam,
     editingExam, previewExam, selectedClass, section,
     aiChatOpen, copyExamTarget, openCreateClassGuarded,
   ]);
@@ -1615,14 +1636,19 @@ export default function TeacherDashboard({ onExit } = {}) {
 
   const handleCreateClass = async (payload = null) => {
     const clsName = String(payload?.name ?? newClassName ?? '').trim();
-    const clsSubject = payload?.subject || newClassSubject;
-    const clsGrade = payload?.grade || newClassGrade;
-    const clsYear = payload?.schoolYear || '';
+    const clsSubject = normalizeSubjectOption(
+      payload?.subject || newClassSubject || primarySubject || 'Hóa học',
+      'Hóa học'
+    );
+    const clsGrade = payload?.grade || newClassGrade || '10';
+    const clsYear = payload?.schoolYear || getDefaultSchoolYear();
+    const clsDescription = String(payload?.description || '').trim();
+    const requireApproval = payload?.requireApproval !== false;
     const initialMembers = Array.isArray(payload?.initialMembers) ? payload.initialMembers : [];
-    if (!clsName) return;
+    if (!clsName) return null;
     if (!isTeacherVip && classes.length >= FREE_TEACHER_LIMITS.maxClasses) {
       guardTeacherVip(`Tài khoản Giáo viên Free tạo tối đa ${FREE_TEACHER_LIMITS.maxClasses} lớp học. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để tạo không giới hạn.`);
-      return;
+      return null;
     }
     try {
       const createdCls = await createClass({
@@ -1630,24 +1656,34 @@ export default function TeacherDashboard({ onExit } = {}) {
         subject: clsSubject,
         grade: clsGrade,
         schoolYear: clsYear,
+        description: clsDescription,
         initialMembers,
         teacherId: user.uid,
         teacherName: user.displayName || user.email,
-        requireApproval: true,
+        requireApproval,
         maxStudents: isTeacherVip ? null : FREE_TEACHER_LIMITS.maxStudentsPerClass,
+        classRole: payload?.classRole === 'subject' ? 'subject' : 'homeroom',
       });
       if (createdCls?.id) {
-        setClasses((prev) => [createdCls, ...prev]);
+        setClasses((prev) => [createdCls, ...prev.filter((c) => c.id !== createdCls.id)]);
       }
       setNewClassName('');
       if (clsSubject) setNewClassSubject(clsSubject);
       if (clsGrade) setNewClassGrade(String(clsGrade));
-      setShowCreateClass(false);
       const countNote = createdCls?.members?.length ? ` · ${createdCls.members.length} học sinh` : '';
-      say(`Đã tạo lớp ${clsName} (${clsSubject} · Khối ${clsGrade}${clsYear ? ` · ${clsYear}` : ''}${countNote})`, 'success');
+      if (createdCls?._localOnly) {
+        say(
+          `Đã lưu tạm lớp ${clsName} trên thiết bị (chưa đồng bộ đám mây — học sinh chưa thể dùng mã lớp ngay).`,
+          'warning'
+        );
+      } else {
+        say(`Đã tạo lớp ${clsName} (${clsSubject} · Khối ${clsGrade}${clsYear ? ` · ${clsYear}` : ''}${countNote})`, 'success');
+      }
       refresh().catch(() => {});
+      return createdCls;
     } catch (e) {
       say('Lỗi: ' + e.message, 'error');
+      return false;
     }
   };
 
@@ -1756,35 +1792,12 @@ export default function TeacherDashboard({ onExit } = {}) {
     }
   };
 
-  const handleStartSession = useCallback(async (exam) => {
+  const handleStartSession = useCallback((exam = null) => {
     if (!guardTeacherVip(`Mở phòng thi Giám sát trực tiếp (LIVE Proctor) thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) {
       return;
     }
-    setStartingId(exam.id);
-    try {
-      const targetClassId = exam.classId || classes[0]?.id || linkedClasses[0]?.id || '';
-      if (!targetClassId) {
-        throw new Error('Đề thi chưa được gán vào lớp học nào. Hãy chọn hoặc tạo lớp trước.');
-      }
-      const session = await createExamSession({
-        examId: exam.id,
-        examToken: exam.token,
-        classId: targetClassId,
-        teacherId: user.uid,
-        teacherName: user.displayName || user.email,
-        title: exam.title,
-        duration: exam.duration,
-      });
-      // Cập nhật state phòng thi ngay lập tức trong thời gian thực
-      setSessions((prev) => [session, ...prev.filter((s) => s.id !== session.id)]);
-      say('Đã mở phòng thi trực tiếp!', 'success');
-      goSection('sessions');
-    } catch (e) {
-      say('Không mở được phòng thi: ' + (e?.message || e), 'error');
-    } finally {
-      setStartingId(null);
-    }
-  }, [user, classes, linkedClasses, say, guardTeacherVip]);
+    setOpenSessionStudio({ initialExam: exam || null });
+  }, [guardTeacherVip]);
 
   const handleEndSession = useCallback((session) => {
     setConfirmState({
@@ -2024,7 +2037,14 @@ export default function TeacherDashboard({ onExit } = {}) {
       guardTeacherVip(r.error);
       return;
     }
-    say(r.ok ? 'Đã duyệt vào lớp' : r.error, r.ok ? 'success' : 'error');
+    say(
+      r.ok
+        ? (r.mergedRoster
+          ? `Đã duyệt và tự ghép SBD ${r.sbd || ''} từ danh sách Excel`
+          : 'Đã duyệt vào lớp')
+        : r.error,
+      r.ok ? 'success' : 'error'
+    );
     if (r.ok) { await reloadClass(cls.id); await refresh(); }
   };
 
@@ -2049,7 +2069,12 @@ export default function TeacherDashboard({ onExit } = {}) {
       await refresh();
       return;
     }
-    say(r.ok ? `Đã duyệt ${r.count || 0} yêu cầu` : r.error, r.ok ? 'success' : 'error');
+    say(
+      r.ok
+        ? `Đã duyệt ${r.count || 0} yêu cầu${r.mergedCount ? ` (tự ghép SBD cho ${r.mergedCount} HS)` : ''}`
+        : r.error,
+      r.ok ? 'success' : 'error'
+    );
     if (r.ok) { await reloadClass(cls.id); await refresh(); }
   };
 
@@ -2471,88 +2496,82 @@ export default function TeacherDashboard({ onExit } = {}) {
   }
 
   /* ============================================================
-     NAV ITEMS — 5 TRUNG TÂM NGHIỆP VỤ SƯ PHẠM TINH GỌN
+     NAV ITEMS — SIDEBAR GỌN NHẸ, ĐỦ CHỨC NĂNG
      ============================================================ */
   const navItems = [
-    /* 1. Tổng quan */
     {
       key: 'overview',
-      shortLabel: 'Tổng quan',
-      label: 'Tổng quan',
+      shortLabel: 'Trang chủ',
+      label: 'Trang chủ',
       Icon: IcoGrid,
-      group: 'Lớp học & Giảng dạy',
+      group: 'Giảng dạy',
     },
-
-    /* 2. Quản lý Lớp học (Chủ nhiệm & Bộ môn) */
     {
       key: 'classes',
       matchKeys: ['classes', 'link'],
       shortLabel: 'Lớp học',
-      label: 'Quản lý Lớp học',
+      label: 'Lớp học',
       Icon: IcoUsers,
       badge: totalPendingMembers > 0 ? totalPendingMembers : null,
       count: (classes.length + linkedClasses.length) || null,
       live: totalPendingMembers > 0,
-      group: 'Lớp học & Giảng dạy',
+      group: 'Giảng dạy',
     },
-
-    /* 3. Biên soạn & Kho đề (AI Tạo đề, Kho đề, Ngân hàng, Đảo đề) */
+    {
+      key: 'homeroom',
+      shortLabel: 'Chủ nhiệm',
+      label: 'Chủ nhiệm',
+      Icon: IcoSchool,
+      count: classes.filter((c) => c.classRole !== 'subject').length || null,
+      group: 'Giảng dạy',
+    },
+    {
+      key: 'toolkit',
+      shortLabel: 'Công cụ',
+      label: 'Công cụ lớp',
+      Icon: IcoSparkles,
+      group: 'Giảng dạy',
+      onClick: () => setToolkitOpen(true),
+    },
     {
       key: 'exams',
       matchKeys: ['exams', 'create', 'bank', 'simulator'],
-      shortLabel: 'Kho đề',
-      label: 'Biên soạn & Kho đề',
+      shortLabel: 'Đề thi',
+      label: 'Đề thi',
       Icon: IcoBook,
       count: exams.length || null,
-      group: 'Biên soạn & Khảo thí',
+      group: 'Khảo thí',
     },
-
-    /* 4. Khảo thí & Chấm thi (Phòng thi LIVE, Chấm A4, Xin thi lại) */
     {
       key: 'sessions',
       matchKeys: ['sessions', 'paper', 'retry'],
-      shortLabel: 'Khảo thí',
-      label: 'Khảo thí & Chấm thi',
+      shortLabel: 'Phòng thi',
+      label: 'Phòng thi',
       Icon: IcoVideo,
       badge: (liveSessions.length + totalPendingRetry) || null,
       live: liveSessions.length > 0,
-      group: 'Biên soạn & Khảo thí',
+      group: 'Khảo thí',
     },
-
-    /* 5. Số liệu & Phổ điểm (Phổ điểm 4 mức độ Bộ GD&ĐT) */
     {
       key: 'analytics',
-      shortLabel: 'Số liệu',
-      label: 'Số liệu & Phổ điểm',
+      shortLabel: 'Thống kê',
+      label: 'Thống kê',
       Icon: IcoChart,
-      group: 'Báo cáo & Hồ sơ',
+      group: 'Khảo thí',
     },
-
-    /* 5b. Công cụ Dạy học Trên lớp (Gọi tên, Sơ đồ phòng thi, Chia nhóm, Đồng hồ) */
-    {
-      key: 'toolkit',
-      shortLabel: 'Công cụ lớp',
-      label: 'Công cụ dạy học',
-      Icon: IcoSparkles,
-      group: 'Lớp học & Giảng dạy',
-      onClick: () => setToolkitOpen(true),
-    },
-
-    /* 6. Hồ sơ giáo viên */
     {
       key: 'profile',
       shortLabel: 'Hồ sơ',
-      label: 'Hồ sơ giáo viên',
+      label: 'Hồ sơ',
       Icon: IcoUser,
-      group: 'Báo cáo & Hồ sơ',
+      group: 'Tài khoản',
     },
-
     ...(showAdminLink ? [{
       key: 'admin',
       shortLabel: 'Quản trị',
-      label: 'Quản trị hệ thống',
+      label: 'Quản trị',
       Icon: IcoMonitor,
-      group: 'Báo cáo & Hồ sơ',
+      group: 'Tài khoản',
       onClick: () => { window.location.hash = 'admin'; },
     }] : []),
   ];
@@ -2591,56 +2610,62 @@ export default function TeacherDashboard({ onExit } = {}) {
 
   const topProps = {
     overview: {
-      title: 'Lớp học & Giảng dạy',
-      subtitle: 'Trung tâm điều hành khảo thí & quản lý học sinh',
+      title: 'Trang chủ giáo viên',
+      subtitle: 'Tạo đề, quản lý lớp & theo dõi điểm số nhanh gọn',
     },
     analytics: {
-      title: 'Số liệu & Phân tích lớp học',
-      subtitle: 'Biểu đồ xu hướng, so sánh hai lớp, lọc theo ngày và theo dõi học sinh cần kèm',
+      title: 'Thống kê & Phổ điểm',
+      subtitle: 'Xu hướng điểm số, phân bố 4 mức độ & học sinh cần hỗ trợ',
     },
     link: {
-      title: 'Trung tâm Liên kết lớp & Giao đề chéo',
-      subtitle: 'Nhập key liên kết từ giáo viên chủ nhiệm hoặc giao đề nhanh vào lớp khác',
+      title: 'Lớp dạy bộ môn',
+      subtitle: 'Nhập key từ GVCN hoặc giao đề đa lớp theo khối',
     },
     classes: {
-      title: 'Lớp học & Lớp liên kết',
-      subtitle: `${classes.length} lớp chủ nhiệm · ${linkedClasses.length} lớp liên kết · ${classes.reduce((a, c) => a + (c.members?.length || 0), 0)} học sinh`,
+      title: 'Lớp học của tôi',
+      subtitle: `${classes.length} lớp chủ nhiệm · ${linkedClasses.length} lớp bộ môn · ${classes.reduce((a, c) => a + (c.members?.length || 0), 0)} học sinh`,
       onSearch: setSearch,
-      placeholder: 'Tìm lớp hoặc mã lớp (phím /)...',
+      placeholder: 'Tìm tên lớp hoặc mã lớp...',
+    },
+    homeroom: {
+      title: 'Sổ Chủ nhiệm (GVCN)',
+      subtitle: 'Điểm danh, nề nếp, thu chi, trực nhật, phong trào & đánh giá TT22',
     },
     exams: {
-      tabs: examTabs, active: subTab, onTab: setSubTab,
-      onSearch: setSearch, placeholder: 'Tìm đề thi (phím /)...',
+      title: 'Đề thi & Kho đề',
+      subtitle: `${exams.length} đề thi · ${countBy('ready')} đã giao`,
+      onSearch: setSearch, placeholder: 'Tìm đề thi...',
     },
     sessions: {
-      tabs: sessionTabs, active: subTab, onTab: setSubTab,
-      onSearch: setSearch, placeholder: 'Tìm phiên thi (phím /)...',
+      title: 'Phòng thi & Chấm A4',
+      subtitle: `${sessions.length} phiên thi${liveSessions.length > 0 ? ` · ${liveSessions.length} đang LIVE` : ''}`,
+      onSearch: setSearch, placeholder: 'Tìm phiên thi...',
     },
     create: {
       title: 'AutoExam AI Studio',
-      subtitle: 'Trợ lý AI tạo đề đa môn & Lập ma trận chuẩn Bộ GD&ĐT 2025',
+      subtitle: 'Tạo đề AI, nhập file Word hoặc soạn thủ công chuẩn GDPT 2025',
     },
     simulator: {
-      title: 'Bộ Xem Trước, Mô Phỏng & Đảo Đề',
-      subtitle: 'Quy trình 4 bước: Chọn đề gốc → Cấu hình đảo → Xem trước & Thi thử → Xuất & Giao đề',
+      title: 'Mô phỏng & Đảo đề',
+      subtitle: 'Trộn nhiều mã đề và xem trước trước khi giao lớp',
     },
     bank: {
       title: 'Ngân hàng câu hỏi',
-      subtitle: 'Cây thư mục chuyên đề, tìm kiếm toàn văn tiếng Việt, phát hiện trùng & AI hỗ trợ',
+      subtitle: 'Lưu trữ, phân loại và tái sử dụng câu hỏi theo chuyên đề',
     },
     paper: {
       title: 'Chấm phiếu trắc nghiệm A4',
-      subtitle: 'Nhận dạng phiếu tự động bằng Camera hoặc ảnh chụp, cảnh báo ô nghi ngờ',
+      subtitle: 'Quét phiếu tự động bằng Camera hoặc ảnh chụp OMR',
     },
     retry: {
-      title: 'Yêu cầu xin thi lại',
+      title: 'Xin thi lại',
       subtitle: `${totalPendingRetry} yêu cầu đang chờ duyệt`,
       onSearch: setSearch,
       placeholder: 'Tìm học sinh hoặc lý do...',
     },
     profile: {
-      title: 'Hồ sơ giáo viên bộ môn',
-      subtitle: 'Thông tin giảng dạy, bảng điều khiển theo môn, thành tựu & cài đặt cá nhân',
+      title: 'Hồ sơ giáo viên',
+      subtitle: 'Thông tin giảng dạy, thành tựu & cài đặt tài khoản',
     },
   }[section] || {};
 
@@ -2734,11 +2759,7 @@ export default function TeacherDashboard({ onExit } = {}) {
 
   /* Header thanh điều hướng nhóm con: Biên soạn & Kho đề */
   const renderExamHubNav = () => (
-    <div className="t-hub-subnav-bar">
-      <div className="t-hub-subnav-info">
-        <h2 className="t-hub-subnav-title">Biên soạn &amp; Kho đề</h2>
-        <span className="t-hub-subnav-desc">Tạo đề AI chuẩn GDPT 2025, Ngân hàng câu hỏi ma trận &amp; Quản lý đề thi</span>
-      </div>
+    <div className="t-hub-subnav-bar t-subnav-compact">
       <div className="t-hub-subnav-pills" role="tablist" aria-label="Nhóm biên soạn &amp; kho đề">
         <button
           type="button"
@@ -2747,7 +2768,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'create' ? 'active' : ''}`}
           onClick={() => goSection('create')}
         >
-          AI Tạo đề &amp; Word
+          Tạo đề AI &amp; Word
         </button>
         <button
           type="button"
@@ -2756,7 +2777,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'exams' ? 'active' : ''}`}
           onClick={() => goSection('exams')}
         >
-          Kho đề thi ({exams.length})
+          Kho đề ({exams.length})
         </button>
         <button
           type="button"
@@ -2765,7 +2786,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'bank' ? 'active' : ''}`}
           onClick={() => goSection('bank')}
         >
-          Ngân hàng câu hỏi
+          Ngân hàng câu
         </button>
         <button
           type="button"
@@ -2774,28 +2795,24 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'simulator' ? 'active' : ''}`}
           onClick={() => goSection('simulator')}
         >
-          Mô phỏng &amp; Đảo đề
-        </button>
-        <button
-          type="button"
-          className="t-hub-subnav-pill t-hub-help-pill"
-          onClick={() => setActiveTutorialVideo(section === 'create' ? OFFICIAL_TUTORIAL_VIDEOS[1] : OFFICIAL_TUTORIAL_VIDEOS[0])}
-          title="Xem video hướng dẫn thực tế (1 phút)"
-        >
-          <IcoPlayCircle size={14} />
-          <span>{section === 'create' ? 'Video AI Tạo đề (1p)' : 'Video Trộn đề Word (1p)'}</span>
+          Đảo đề A4
         </button>
       </div>
+      <button
+        type="button"
+        className="t-hub-subnav-pill t-hub-help-pill"
+        onClick={() => setActiveTutorialVideo(section === 'create' ? OFFICIAL_TUTORIAL_VIDEOS[1] : OFFICIAL_TUTORIAL_VIDEOS[0])}
+        title="Xem video hướng dẫn thực tế (1 phút)"
+      >
+        <IcoPlayCircle size={14} />
+        <span>{section === 'create' ? 'Video tạo đề (1p)' : 'Video trộn đề (1p)'}</span>
+      </button>
     </div>
   );
 
   /* Header thanh điều hướng nhóm con: Khảo thí & Chấm thi */
   const renderAssessmentHubNav = () => (
-    <div className="t-hub-subnav-bar">
-      <div className="t-hub-subnav-info">
-        <h2 className="t-hub-subnav-title">Khảo thí &amp; Chấm thi</h2>
-        <span className="t-hub-subnav-desc">Phòng thi trực tuyến, Chấm phiếu trắc nghiệm A4 &amp; Duyệt xin thi lại</span>
-      </div>
+    <div className="t-hub-subnav-bar t-subnav-compact">
       <div className="t-hub-subnav-pills" role="tablist" aria-label="Nhóm khảo thí &amp; chấm thi">
         <button
           type="button"
@@ -2804,7 +2821,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'sessions' ? 'active' : ''}`}
           onClick={() => goSection('sessions')}
         >
-          Phòng thi trực tuyến {liveSessions.length > 0 && <span className="t-pill-badge-live">{liveSessions.length}</span>}
+          Phòng thi {liveSessions.length > 0 && <span className="t-pill-badge-live">{liveSessions.length}</span>}
         </button>
         <button
           type="button"
@@ -2813,7 +2830,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'paper' ? 'active' : ''}`}
           onClick={() => goSection('paper')}
         >
-          Chấm phiếu trắc nghiệm A4
+          Chấm phiếu A4
         </button>
         <button
           type="button"
@@ -2822,7 +2839,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           className={`t-hub-subnav-pill ${section === 'retry' ? 'active' : ''}`}
           onClick={() => goSection('retry')}
         >
-          Duyệt xin thi lại {totalPendingRetry > 0 && <span className="t-pill-badge-warn">{totalPendingRetry}</span>}
+          Xin thi lại {totalPendingRetry > 0 && <span className="t-pill-badge-warn">{totalPendingRetry}</span>}
         </button>
       </div>
     </div>
@@ -2835,8 +2852,15 @@ export default function TeacherDashboard({ onExit } = {}) {
         <LinkedClassesPanel
           user={user}
           reloadToken={linkedReloadTick}
+          selfSubjectClasses={classes.filter((c) => c.classRole === 'subject')}
+          allExams={exams}
           onSay={say}
           onFocusKeyInput={focusGvbmKeyInput}
+          onCreateSubjectClass={() => openCreateClassGuarded('subject')}
+          onOpenSelfClass={(cls) => {
+            setSelectedClass(cls);
+            setDetailTab('overview');
+          }}
           onLinkedChange={async () => {
             await refresh();
           }}
@@ -2890,31 +2914,31 @@ export default function TeacherDashboard({ onExit } = {}) {
       onOpenAiCopilot={toggleAiChatGuarded}
       user={user}
       roleLabel={isTeacherVip
-        ? (linkedClasses.length > 0 ? `VIP · ${classes.length} CN · ${linkedClasses.length} BM` : `VIP · ${classes.length} lớp`)
-        : `Free · ${classes.length}/${FREE_TEACHER_LIMITS.maxClasses} lớp · Word ${getWordImportTrialRemaining(user?.uid, false)}/10 · Thủ công ${getManualEntryTrialRemaining(user?.uid, false)}/30`}
+        ? (linkedClasses.length > 0 ? `GV VIP · ${classes.length} CN · ${linkedClasses.length} BM` : `GV VIP · ${classes.length} lớp`)
+        : `GV Free · ${classes.length}/${FREE_TEACHER_LIMITS.maxClasses} lớp`}
       quickAction={isTeacherVip
-        ? { label: 'Tạo đề AI', mobileLabel: 'Tạo đề', onClick: openNewExam }
-        : { label: `Nâng cấp VIP (${TEACHER_VIP_PRICE_TEXT})`, mobileLabel: 'VIP 999k', isUpgrade: true, onClick: () => openTeacherUpgrade() }}
+        ? { label: 'Tạo đề AI', mobileLabel: 'Tạo đề', onClick: () => openNewExam({ initialTab: 'ai' }) }
+        : { label: `Nâng cấp VIP (${TEACHER_VIP_PRICE_TEXT})`, mobileLabel: 'VIP', isUpgrade: true, onClick: () => openTeacherUpgrade() }}
       onOpenProfile={() => goSection('profile')}
       extraNav={(
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <button
             type="button"
             className="t-rail-btn"
             onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_VIDEOS[1] || OFFICIAL_TUTORIAL_VIDEOS[0])}
-            title="Xem Video Hướng dẫn (1 phút) từ kênh @ELECAI-idvn"
+            title="Xem Video hướng dẫn nhanh (1 phút)"
           >
-            <span className="t-rail-btn-icon"><IcoPlayCircle size={18} /></span>
-            <span className="t-rail-btn-label">Video hướng dẫn</span>
+            <span className="t-rail-btn-icon"><IcoPlayCircle size={17} /></span>
+            <span className="t-rail-btn-label">Hướng dẫn</span>
           </button>
           <button
             type="button"
             className="t-rail-btn"
             onClick={() => window.open(OFFICIAL_TEACHER_ZALO_GROUP_URL, '_blank', 'noopener,noreferrer')}
-            title="Tham gia Nhóm Zalo Hỗ trợ Giáo viên ELEC AI"
+            title="Nhóm Zalo hỗ trợ giáo viên ELEC AI"
           >
-            <span className="t-rail-btn-icon"><IcoMessageCircle size={18} /></span>
-            <span className="t-rail-btn-label">Nhóm Zalo GV</span>
+            <span className="t-rail-btn-icon"><IcoMessageCircle size={17} /></span>
+            <span className="t-rail-btn-label">Zalo GV</span>
           </button>
         </div>
       )}
@@ -2927,7 +2951,7 @@ export default function TeacherDashboard({ onExit } = {}) {
       <Topbar
         {...topProps}
         onOpenAiCopilot={toggleAiChatGuarded}
-        search={section !== 'create' && section !== 'simulator' && section !== 'bank' && section !== 'profile' && section !== 'analytics' && section !== 'link' ? search : undefined}
+        search={section !== 'create' && section !== 'simulator' && section !== 'bank' && section !== 'profile' && section !== 'analytics' && section !== 'link' && section !== 'homeroom' ? search : undefined}
         bell={section !== 'create' && section !== 'bank' ? {
           on: liveSessions.length > 0 || totalPendingRetry > 0 || totalPendingMembers > 0 || unreadNotices > 0,
           onClick: goBell,
@@ -2940,935 +2964,398 @@ export default function TeacherDashboard({ onExit } = {}) {
       />
 
       {/* ============================================================
-          TỔNG QUAN — MODERN SAAS WORKSPACE (TASKLIFY / DODO / QUEST)
+          TRANG CHỦ — GIAO DIỆN GỌN ĐẸP CÓ ẢNH MINH HỌA & NÚT RÕ RÀNG
          ============================================================ */}
-      {section === 'overview' && (
-        <div className="t-workspace-container">
-          {/* ASYMMETRIC BENTO COMMAND GRID (REF 1 + REF 2 + REF 3) */}
-          <div className="t-cmd-grid">
-            <div className="t-cmd-left">
-              {/* HERO GREETING & THỜI GIAN THỐNG KÊ */}
-              <div className="t-hero-welcome">
-                <div className="t-hero-welcome-left">
-                  <div className="t-hero-badge">
-                    <AcademicCrestSvg size={14} /> Không gian Sư phạm GDPT 2025
-                  </div>
-                  <h1 className="t-hero-title">
-                    {(() => {
-                      const rawName = (user?.displayName || user?.email?.split('@')[0] || 'Giáo viên').trim();
-                      const hasPrefix = /^(thầy|cô|gv|giáo viên)\b/i.test(rawName);
-                      return `Chào mừng trở lại, ${hasPrefix ? '' : 'Thầy/Cô '}${rawName}`;
-                    })()}
-                  </h1>
-                  <div className="t-hero-role-chips">
-                    <span className="t-role-pill gvcn">
-                      <IcoSchool size={13} /> Chủ nhiệm: <b>{classes.length} lớp</b> ({classes.reduce((sum, c) => sum + (c.members?.length || 0), 0)} HS)
-                    </span>
-                    <span className="t-role-pill gvbm">
-                      <IcoBook size={13} /> Bộ môn: <b>{linkedClasses.length} lớp</b> {primarySubject ? `· ${primarySubject}` : ''}
-                    </span>
-                  </div>
-                </div>
+      {section === 'overview' && (() => {
+        const rawName = (user?.displayName || user?.email?.split('@')[0] || 'Giáo viên').trim();
+        const hasPrefix = /^(thầy|cô|gv|giáo viên)\b/i.test(rawName);
+        const greetingName = `${hasPrefix ? '' : 'Thầy/Cô '}${rawName}`;
+        const combinedClasses = [...classes, ...linkedClasses];
+        const ownedStudentsCount = classes.reduce((sum, c) => sum + (c.members?.length || 0), 0);
+        const recentClasses = combinedClasses
+          .filter((c) => !q || String(c.name || '').toLowerCase().includes(q) || String(c.key || '').toLowerCase().includes(q))
+          .slice(0, 4);
 
-                <div className="t-hero-welcome-right">
-                  <div className="t-hero-right-stack">
-                    <div className="t-range-pills" role="group" aria-label="Khoảng thời gian thống kê">
-                      {[
-                        { k: '7', label: '7 ngày' },
-                        { k: '30', label: '30 ngày' },
-                        { k: '90', label: '90 ngày' },
-                        { k: 'all', label: 'Cả năm' },
-                      ].map((opt) => (
-                        <button
-                          key={opt.k}
-                          type="button"
-                          className={`t-range-pill ${range === opt.k ? 'active' : ''}`}
-                          onClick={() => setRange(opt.k)}
-                        >
-                          <IcoCalendar size={13} /> {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="t-hero-mascot-wrap" aria-hidden="true">
-                      <ElecMascot mood="hello" size={60} className="t-hero-mascot" alt="Nhân vật ELEC AI chào mừng" />
-                    </div>
-                  </div>
+        return (
+          <div className="tc-home-stage">
+            <div className="tc-home">
+              {/* 1. LỜI CHÀO GỌN */}
+              <div className="tc-header">
+                <div>
+                  <h1 className="tc-greeting">Chào {greetingName}</h1>
+                  <p className="tc-sub">
+                    {classes.length} lớp chủ nhiệm · {linkedClasses.length} lớp bộ môn · {ownedStudentsCount} HS chính thức
+                  </p>
                 </div>
+                {(liveSessions.length > 0 || totalPendingRetry > 0 || totalPendingMembers > 0) && (
+                  <div className="tc-header-meta" aria-label="Việc cần xử lý">
+                    {liveSessions.length > 0 && (
+                      <button type="button" className="tc-urgent-pill" onClick={() => goSection('sessions')}>
+                        <span className="tc-urgent-tag">LIVE</span>
+                        <span>{liveSessions.length} phòng thi</span>
+                      </button>
+                    )}
+                    {totalPendingRetry > 0 && (
+                      <button type="button" className="tc-urgent-pill" onClick={() => goSection('retry')}>
+                        <span className="tc-urgent-tag">{totalPendingRetry}</span>
+                        <span>Xin thi lại</span>
+                      </button>
+                    )}
+                    {totalPendingMembers > 0 && (
+                      <button type="button" className="tc-urgent-pill" onClick={() => goSection('classes')}>
+                        <span className="tc-urgent-tag">{totalPendingMembers}</span>
+                        <span>HS chờ duyệt</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
-              {/* 2x2 PRIORITY BENTO QUADRANT + CENTRAL ELEC BRAND SEAL (REF 3) */}
-              <div className="t-quad-card">
-                <div className="t-quad-head">
-                  <h2>Chỉ số Sư phạm Trọng tâm</h2>
-                  <span className="t-badge-count">{range === 'all' ? 'Cả năm' : `${range} ngày qua`}</span>
-                </div>
-                <div className="t-quad-grid">
-                  <button type="button" className="t-quad-tile tone-blue" onClick={() => goSection('classes')}>
-                    <div className="t-quad-tile-top">
-                      <span className="t-quad-tile-label">Học sinh &amp; Lớp học</span>
-                      <span className="t-quad-arrow" aria-hidden="true">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M7 7h10v10" /></svg>
-                      </span>
-                    </div>
-                    <div>
-                      <div className="t-quad-val">{classes.reduce((sum, c) => sum + (c.members?.length || 0), 0)} em</div>
-                      <div className="t-quad-sub">{classes.length} chủ nhiệm · {linkedClasses.length} bộ môn</div>
-                    </div>
-                  </button>
-
-                  <button type="button" className="t-quad-tile tone-violet" onClick={() => goSection('exams')}>
-                    <div className="t-quad-tile-top">
-                      <span className="t-quad-tile-label">Kho đề GDPT 2025</span>
-                      <span className="t-quad-arrow" aria-hidden="true">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M7 7h10v10" /></svg>
-                      </span>
-                    </div>
-                    <div>
-                      <div className="t-quad-val">{exams.length} đề</div>
-                      <div className="t-quad-sub">{countBy('ready')} đề đã phát hành</div>
-                    </div>
-                  </button>
-
-                  <button type="button" className="t-quad-tile tone-emerald" onClick={() => goSection('analytics')}>
-                    <div className="t-quad-tile-top">
-                      <span className="t-quad-tile-label">Điểm TB &amp; Đạt chuẩn</span>
-                      <span className="t-quad-arrow" aria-hidden="true">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M7 7h10v10" /></svg>
-                      </span>
-                    </div>
-                    <div>
-                      <div className="t-quad-val">{subsInRange.length ? `${avgScore10} / 10` : '—'}</div>
-                      <div className="t-quad-sub">{passRate}% đạt chuẩn (≥ 5.0)</div>
-                    </div>
-                  </button>
-
+              {/* 2. 4 THẺ CHÍNH (2:1:1:1 GỌN SẠCH, 2 TÔNG MÀU APPLE) + 6 NÚT PHỤ */}
+              <section aria-label="Chức năng chính">
+                <div className="tc-hero-grid">
                   <button
                     type="button"
-                    className={`t-quad-tile ${atRiskStudents.length > 0 ? 'tone-amber' : ''}`}
-                    onClick={() => goSection('analytics')}
-                  >
-                    <div className="t-quad-tile-top">
-                      <span className="t-quad-tile-label">Học sinh cần phụ đạo</span>
-                      <span className="t-quad-arrow" aria-hidden="true">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M7 7h10v10" /></svg>
-                      </span>
-                    </div>
-                    <div>
-                      <div className="t-quad-val" style={{ color: atRiskStudents.length > 0 ? 'var(--t-bad)' : undefined }}>
-                        {atRiskStudents.length} em
-                      </div>
-                      <div className="t-quad-sub">
-                        {atRiskStudents.length > 0 ? 'Dưới 5.0 · Bấm xem hồ sơ kèm' : 'Tất cả đạt chuẩn an toàn'}
-                      </div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* CỘT PHẢI: VIỆC CẦN LÀM HÔM NAY + LỊCH KHẢO THÍ TUẦN (REF 2 & REF 3) */}
-            <div className="t-cmd-right">
-              <div className="t-checklist-card">
-                <div className="t-checklist-head">
-                  <h3>Việc cần xử lý hôm nay</h3>
-                  <button
-                    type="button"
-                    className="t-split-more-btn"
-                    onClick={toggleAiChatGuarded}
-                  >
-                    <ElecFlaskBrandSvg size={13} variant="gradient" /> Hỏi Agent {!isTeacherVip ? '(VIP)' : ''}
-                  </button>
-                </div>
-
-                <div className="t-task-list">
-                  {liveSessions.length > 0 && (
-                    <button type="button" className="t-task-row highlight" onClick={() => goSection('sessions')}>
-                      <span className="t-task-icon"><IcoVideo size={17} /></span>
-                      <span className="t-task-body">
-                        <strong>{liveSessions.length} Phòng thi trực tuyến đang mở</strong>
-                        <small>{liveSessions[0]?.title || 'Phiên thi đang diễn ra'} · Giám sát ngay</small>
-                      </span>
-                      <span className="t-task-pill">LIVE</span>
-                    </button>
-                  )}
-
-                  {totalPendingRetry > 0 && (
-                    <button
-                      type="button"
-                      className={`t-task-row ${liveSessions.length === 0 ? 'highlight' : ''}`}
-                      onClick={() => goSection('retry')}
-                    >
-                      <span className="t-task-icon"><IcoClock size={17} /></span>
-                      <span className="t-task-body">
-                        <strong>{totalPendingRetry} Đơn xin thi lại chờ duyệt</strong>
-                        <small>Học sinh báo sự cố mạng / nộp nhầm bài</small>
-                      </span>
-                      <span className="t-task-pill">Duyệt</span>
-                    </button>
-                  )}
-
-                  {totalPendingMembers > 0 && (
-                    <button
-                      type="button"
-                      className={`t-task-row ${liveSessions.length === 0 && totalPendingRetry === 0 ? 'highlight' : ''}`}
-                      onClick={() => goSection('classes')}
-                    >
-                      <span className="t-task-icon"><IcoUsers size={17} /></span>
-                      <span className="t-task-body">
-                        <strong>{totalPendingMembers} Học sinh chờ duyệt vào lớp</strong>
-                        <small>Phê duyệt thành viên mới để nhận đề thi</small>
-                      </span>
-                      <span className="t-task-pill">{totalPendingMembers} chờ</span>
-                    </button>
-                  )}
-
-                  {atRiskStudents.length > 0 && (
-                    <button
-                      type="button"
-                      className={`t-task-row ${liveSessions.length === 0 && totalPendingRetry === 0 && totalPendingMembers === 0 ? 'highlight' : ''}`}
-                      onClick={() => openNewExam({
-                        classId: classes[0]?.id || '',
-                        subject: primarySubject || 'Hóa học',
-                        title: `Đề ôn tập củng cố (${atRiskStudents.length} HS < 5.0)`,
-                        topics: (classInsights?.hardest || []).map((q) => q.topic).filter(Boolean).slice(0, 3),
-                        count: 10,
-                        gradeType: 'tx',
-                        hint: `Đề phụ đạo tự động cho ${atRiskStudents.length} học sinh dưới 5.0 điểm.`,
-                        remedialStudents: atRiskStudents.map((s) => s.studentName),
-                      })}
-                    >
-                      <span className="t-task-icon"><ElecFlaskBrandSvg size={17} variant="gradient" /></span>
-                      <span className="t-task-body">
-                        <strong>Tạo đề ôn AI cho {atRiskStudents.length} HS &lt; 5.0</strong>
-                        <small>1 chạm sinh đề củng cố kiến thức hổng</small>
-                      </span>
-                      <span className="t-task-pill">AI 10 câu</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    className={`t-task-row ${liveSessions.length === 0 && totalPendingRetry === 0 && totalPendingMembers === 0 && atRiskStudents.length === 0 ? 'highlight' : ''}`}
-                    onClick={openNewExam}
-                  >
-                    <span className="t-task-icon"><IcoPlus size={17} /></span>
-                    <span className="t-task-body">
-                      <strong>Soạn đề 3 phần GDPT 2025 cùng AI</strong>
-                      <small>Phần I · Đúng/Sai · Trả lời ngắn chuẩn Thông tư</small>
-                    </span>
-                    <span className="t-task-pill">Mở Studio</span>
-                  </button>
-
-                  <button type="button" className="t-task-row" onClick={() => { goSection('classes'); setClassSectionTab('linked'); }}>
-                    <span className="t-task-icon"><IcoBook size={17} /></span>
-                    <span className="t-task-body">
-                      <strong>Giao đề lớp Bộ môn &amp; Xuất vnEdu</strong>
-                      <small>{linkedClasses.length} lớp đã liên kết · Xuất Excel 1 chạm</small>
-                    </span>
-                    <span className="t-task-pill">{linkedClasses.length} lớp</span>
-                  </button>
-                </div>
-              </div>
-
-              <TeacherAgendaStrip
-                liveCount={liveSessions.length}
-                classesCount={classes.length + linkedClasses.length}
-                atRiskCount={atRiskStudents.length}
-                onGo={goSection}
-              />
-
-              {/* BẢNG PHÍM TẮT THAO TÁC NHANH (BỔ SUNG KHOẢNG TRỐNG BENTO PHẢI) */}
-              <div className="t-action-dock-card">
-                <div className="t-action-dock-head">
-                  <h3>Thao tác nhanh &amp; Công cụ</h3>
-                  <span className="t-badge-count">8 phím tắt</span>
-                </div>
-                <div className="t-action-dock-grid">
-                  <button
-                    type="button"
-                    className="t-action-dock-tile is-primary"
+                    className="tc-hero-card is-accent"
                     onClick={() => openNewExam({ initialTab: 'ai' })}
                   >
-                    <span className="t-action-dock-ico"><ElecFlaskBrandSvg size={16} variant="gradient" /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Tạo đề bằng AI</strong>
-                      <small>AI Studio 3 phần</small>
+                    <span className="tc-hero-icon" aria-hidden="true">
+                      <IcoBook size={22} />
                     </span>
+                    <div className="tc-hero-copy">
+                      <strong>Tạo đề</strong>
+                      <small>AI, Word &amp; Ngân hàng đề</small>
+                    </div>
                   </button>
 
                   <button
                     type="button"
-                    className="t-action-dock-tile tone-slate"
-                    onClick={() => openNewExam({ initialTab: 'manual' })}
+                    className="tc-hero-card"
+                    onClick={() => openCreateClassGuarded('homeroom')}
                   >
-                    <span className="t-action-dock-ico"><IcoPlus size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Tạo đề mới (N)</strong>
-                      <small>{isTeacherVip ? 'Soạn đề thủ công' : `Thử ${getManualEntryTrialRemaining(user?.uid, false)}/30 lần thủ công`}</small>
+                    <span className="tc-hero-icon" aria-hidden="true">
+                      <IcoUsers size={22} />
                     </span>
+                    <div className="tc-hero-copy">
+                      <strong>Tạo lớp</strong>
+                      <small>Quản lý lớp học</small>
+                    </div>
                   </button>
 
                   <button
                     type="button"
-                    className="t-action-dock-tile tone-blue"
-                    onClick={() => openNewExam({ initialTab: 'file' })}
+                    className="tc-hero-card"
+                    onClick={() => goSection(exams.length > 0 ? 'sessions' : 'exams')}
                   >
-                    <span className="t-action-dock-ico"><IcoFileDoc size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Nhập từ Word</strong>
-                      <small>{isTeacherVip ? 'File .docx có sẵn' : `Thử ${getWordImportTrialRemaining(user?.uid, false)}/10 lần (.docx)`}</small>
+                    <span className="tc-hero-icon" aria-hidden="true">
+                      <IcoVideo size={22} />
                     </span>
+                    <div className="tc-hero-copy">
+                      <strong>Phòng thi</strong>
+                      <small>{liveSessions.length > 0 ? `${liveSessions.length} đang LIVE` : 'Thi trực tuyến'}</small>
+                    </div>
                   </button>
 
                   <button
                     type="button"
-                    className="t-action-dock-tile tone-indigo"
-                    onClick={() => goSection('exams')}
-                  >
-                    <span className="t-action-dock-ico"><IcoMonitor size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Mở phòng thi</strong>
-                      <small>Chọn đề phát LIVE</small>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className={`t-action-dock-tile ${liveSessions.length > 0 ? 'tone-emerald is-live' : 'tone-emerald'}`}
-                    onClick={() => goSection('sessions')}
-                  >
-                    <span className="t-action-dock-ico"><IcoVideo size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Phòng thi trực tuyến</strong>
-                      <small>{liveSessions.length > 0 ? `${liveSessions.length} phòng đang mở` : 'Giám sát phòng thi'}</small>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="t-action-dock-tile tone-amber"
+                    className="tc-hero-card"
                     onClick={() => goSection('paper')}
                   >
-                    <span className="t-action-dock-ico"><IcoCamera size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Chấm phiếu A4</strong>
-                      <small>Quét OMR tự động</small>
+                    <span className="tc-hero-icon" aria-hidden="true">
+                      <IcoCamera size={22} />
                     </span>
+                    <div className="tc-hero-copy">
+                      <strong>Chấm A4</strong>
+                      <small>Quét phiếu OMR</small>
+                    </div>
                   </button>
+                </div>
 
+                <div className="tc-more-tools" aria-label="Công cụ nhanh">
+                  <button type="button" className="tc-tool-pill" onClick={() => openNewExam({ initialTab: 'file' })}>
+                    <IcoFileDoc size={14} /> Nhập Word
+                  </button>
+                  <button type="button" className="tc-tool-pill" onClick={() => openNewExam({ initialTab: 'manual' })}>
+                    <IcoPlus size={14} /> Soạn thủ công
+                  </button>
+                  <button type="button" className="tc-tool-pill" onClick={() => goSection('homeroom')}>
+                    <IcoSchool size={14} /> Sổ chủ nhiệm
+                  </button>
+                  <button type="button" className="tc-tool-pill" onClick={() => setToolkitOpen(true)}>
+                    <IcoSparkles size={14} /> Công cụ lớp học
+                  </button>
                   <button
                     type="button"
-                    className="t-action-dock-tile tone-violet"
-                    onClick={() => setToolkitOpen(true)}
+                    className="tc-tool-pill"
+                    onClick={() => { goSection('classes'); setClassSectionTab('linked'); }}
                   >
-                    <span className="t-action-dock-ico"><IcoSparkles size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Công cụ lớp học</strong>
-                      <small>Vòng quay · Sơ đồ · Độ ồn</small>
-                    </span>
+                    <IcoKey size={14} /> Lớp bộ môn
                   </button>
-
-                  <button
-                    type="button"
-                    className="t-action-dock-tile tone-violet"
-                    onClick={() => { goSection('classes'); openCreateClassGuarded(); }}
-                  >
-                    <span className="t-action-dock-ico"><IcoSchool size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Tạo lớp mới</strong>
-                      <small>Mở lớp chủ nhiệm</small>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="t-action-dock-tile tone-teal"
-                    onClick={() => goSection('analytics')}
-                  >
-                    <span className="t-action-dock-ico"><IcoChart size={15} /></span>
-                    <span className="t-action-dock-copy">
-                      <strong>Số liệu &amp; Excel</strong>
-                      <small>Phổ điểm · vnEdu</small>
-                    </span>
+                  <button type="button" className="tc-tool-pill" onClick={toggleAiChatGuarded}>
+                    <IcoMessageCircle size={14} /> Trợ lý AI
                   </button>
                 </div>
-              </div>
-            </div>
-          </div>
+              </section>
 
-          {/* KHỐI VIDEO HƯỚNG DẪN 1 PHÚT (@ELECAI-idvn) & CỘNG ĐỒNG GIÁO VIÊN VỚI LINH VẬT ELEC AI */}
-          <section className="t-tutorial-hub" aria-label="Video hướng dẫn và cộng đồng giáo viên">
-            <div className="t-tutorial-head">
-              <div className="t-tutorial-brand-side">
-                <div className="t-tutorial-mascot-stage" aria-hidden="true">
-                  <div className="t-tutorial-mascot-trio">
-                    <ElecMascot mood="cool" size={50} className="t-mascot-side is-left" alt="" />
-                    <ElecMascot mood="happy" size={64} className="t-mascot-center" alt="" />
-                    <ElecMascot mood="love" size={50} className="t-mascot-side is-right" alt="" />
-                  </div>
-                  <span className="t-tutorial-mascot-pill">Biệt đội ELEC AI · Hỗ trợ 24/7</span>
-                </div>
-
-                <div className="t-tutorial-head-copy">
-                  <div className="t-tutorial-eyebrow">
-                    <ElecFlaskBrandSvg size={15} variant="gradient" />
-                    <span>HỌC NHANH 60 GIÂY · KÊNH @ELECAI-IDVN</span>
-                    <span className="t-tutorial-live-pill">
-                      <span className="t-tutorial-live-dot" aria-hidden="true" />
-                      <span>2 Video Thực Chiến</span>
-                    </span>
-                  </div>
-                  <h3>Trung tâm Video Hướng dẫn (1 Phút) &amp; Cộng đồng Giáo viên</h3>
-                  <p>
-                    Xem trực tiếp thao tác Trộn đề Word chuẩn 3 phần xuất ZIP A4 &amp; AI Tạo đề phụ đạo học sinh dưới 5.0,
-                    hoặc vào nhóm Zalo để được đội ngũ hỗ trợ 1-1.
-                  </p>
-                </div>
-              </div>
-
-              <div className="t-tutorial-links">
-                <a
-                  href={OFFICIAL_TEACHER_ZALO_GROUP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="t-tutorial-ext zalo"
-                >
-                  <ElecMascot mood="love" size={26} className="t-tutorial-ext-mascot" alt="" />
-                  <IcoMessageCircle size={15} />
-                  <span>Nhóm Zalo Hỗ trợ Giáo viên</span>
-                </a>
-                <a
-                  href={OFFICIAL_YOUTUBE_CHANNEL_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="t-tutorial-ext yt"
-                >
-                  <ElecMascot mood="happy" size={26} className="t-tutorial-ext-mascot" alt="" />
-                  <IcoPlayCircle size={15} />
-                  <span>Kênh YouTube @ELECAI-idvn</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="t-tutorial-grid">
-              {OFFICIAL_TUTORIAL_VIDEOS.map((vid, idx) => (
-                <button
-                  key={vid.videoId}
-                  type="button"
-                  className="t-tutorial-card"
-                  onClick={() => setActiveTutorialVideo(vid)}
-                >
-                  <div className="t-tutorial-thumb">
-                    <img src={vid.thumbnail} alt={vid.shortTitle} loading="lazy" />
-                    <span className="t-tutorial-hd-pill">Full HD</span>
-                    <span className="t-tutorial-play" aria-hidden="true">
-                      <IcoPlayCircle size={22} />
-                    </span>
-                    <span className="t-tutorial-dur">{vid.duration}</span>
-                  </div>
-                  <div className="t-tutorial-copy">
-                    <div className="t-tutorial-meta-row">
-                      <span className="t-tutorial-tag">{vid.tag}</span>
-                      <span className="t-tutorial-step-pill">
-                        {idx === 0 ? 'Word → Đảo 4 mã → ZIP A4' : 'Ma trận AI → 3 phần → Phụ đạo'}
-                      </span>
-                    </div>
-                    <strong>{vid.shortTitle}</strong>
-                    <small>{vid.desc}</small>
-                    <div className="t-tutorial-card-foot">
-                      <span className="t-tutorial-watch-cta">
-                        <IcoPlayCircle size={14} />
-                        <span>Bấm xem hướng dẫn ngay</span>
-                      </span>
-                      <div className="t-tutorial-card-mascot" aria-hidden="true">
-                        <ElecMascot
-                          mood={idx === 0 ? 'cool' : 'heart-eyes'}
-                          size={44}
-                          alt="Linh vật hướng dẫn ELEC"
-                        />
-                      </div>
-                    </div>
-                  </div>
+              {/* 3. SỐ LIỆU: 1 THANH TRẮNG 4 CỘT CÂN ĐỐI */}
+              <div className="tc-kpi-bar" role="region" aria-label="Số liệu tổng quan">
+                <button type="button" className="tc-kpi-col" onClick={() => goSection('classes')}>
+                  <span className="tc-kpi-label">Lớp học</span>
+                  <span className="tc-kpi-val">{combinedClasses.length}</span>
+                  <span className="tc-kpi-sub">{classes.length} CN · {linkedClasses.length} BM</span>
                 </button>
-              ))}
-            </div>
-          </section>
-
-          {/* KHỐI FOLDERS: LỚP HỌC PHỤ TRÁCH (THIẾT KẾ DẠNG FOLDER CARD NHƯ FLOE) */}
-          <div className="t-folders-section">
-            <div className="t-folders-header">
-              <div className="t-folders-title-wrap">
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <IcoSchool size={22} style={{ color: 'var(--t-accent)' }} />
-                  <h2 className="t-folders-title" style={{ margin: 0 }}>Lớp học của tôi</h2>
-                </span>
-                <span className="t-badge-count">{classes.length + linkedClasses.length}</span>
-              </div>
-              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="vt-btn sm"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                  onClick={() => { goSection('classes'); setClassSectionTab('linked'); }}
-                >
-                  <IcoKey size={14} />
-                  <span>Nhận lớp bộ môn</span>
+                <button type="button" className="tc-kpi-col" onClick={() => goSection('classes')}>
+                  <span className="tc-kpi-label">Học sinh</span>
+                  <span className="tc-kpi-val">{ownedStudentsCount}</span>
+                  <span className="tc-kpi-sub">{subsInRange.length} bài đã nộp</span>
                 </button>
-                <button
-                  type="button"
-                  className="vt-btn sm primary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                  onClick={() => { goSection('classes'); openCreateClassGuarded(); }}
-                >
-                  <IcoPlus size={14} />
-                  <span>Tạo lớp mới</span>
+                <button type="button" className="tc-kpi-col" onClick={() => goSection('analytics')}>
+                  <span className="tc-kpi-label">Điểm TB</span>
+                  <span className="tc-kpi-val">{subsInRange.length ? avgScore10 : '—'}</span>
+                  <span className="tc-kpi-sub">Đạt chuẩn: {passRate}%</span>
                 </button>
-              </div>
-            </div>
-
-            {classes.length === 0 && linkedClasses.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '2.5rem', background: 'var(--t-surface-1)', borderRadius: 20, border: '1px solid var(--t-border)' }}>
-                <p style={{ margin: '0 0 1rem', color: 'var(--t-ink-muted)' }}>Chưa có lớp học nào. Bắt đầu tạo lớp học đầu tiên ngay:</p>
-                <button type="button" className="vt-btn primary" onClick={() => { goSection('classes'); openCreateClassGuarded(); }}>
-                  <IcoPlus size={15} /> Tạo lớp chủ nhiệm
-                </button>
-              </div>
-            ) : (
-              <div className="t-folders-grid">
-                {classes.map((c, idx) => {
-                  const tints = ['tint-lavender', 'tint-sky', 'tint-peach', 'tint-mint'];
-                  const tint = tints[idx % tints.length];
-                  const classExams = exams.filter((e) => e.classId === c.id);
-                  const members = c.members || [];
-                  const membersCount = members.length;
-                  const readyRatio = exams.length > 0 ? Math.min(100, Math.max(12, Math.round((classExams.length / Math.max(1, exams.length)) * 100))) : 25;
-                  return (
-                    <div
-                      key={c.id}
-                      className={`t-folder-card ${tint}`}
-                      onClick={() => { setSelectedClass(c); setDetailTab('overview'); goSection('classes'); }}
-                    >
-                      <SubjectWatermarkSvg index={idx} className="t-folder-watermark" />
-                      <div className="t-folder-top">
-                        <span className="t-role-badge homeroom">
-                          <IcoSchool size={12} /> Chủ nhiệm
-                        </span>
-                        <span
-                          className="t-folder-code"
-                          onClick={(e) => { e.stopPropagation(); copyText(c.key, c.id, 'Đã sao chép mã lớp'); }}
-                          title="Bấm để sao chép mã lớp"
-                        >
-                          Mã: <code style={{ fontWeight: 700 }}>{c.key}</code>
-                        </span>
-                      </div>
-
-                      <div className="t-folder-body">
-                        <h3 className="t-folder-name">{c.name}</h3>
-                        <span className="t-folder-meta">
-                          <IcoBook size={12} /> {c.subject || 'Đa môn'} {c.grade ? `· Khối ${c.grade}` : ''} · <b>{classExams.length}</b> đề
-                        </span>
-                        <div className="t-folder-progress-wrap">
-                          <div className="t-folder-progress-track">
-                            <div className="t-folder-progress-fill" style={{ width: `${readyRatio}%` }} />
-                          </div>
-                          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--t-ink-2)' }}>{membersCount} HS</span>
-                        </div>
-                      </div>
-
-                      <div className="t-folder-foot" onClick={(e) => e.stopPropagation()}>
-                        <FloeAvatarStack count={membersCount} names={members.map((m) => m.name || m.studentName || '')} />
-                        <div className="t-folder-foot-actions">
-                          <button
-                            type="button"
-                            className="vt-btn sm"
-                            onClick={() => {
-                              setExtCreate(false);
-                              setExtClass(null);
-                              setSelectedClass(c);
-                              goSection('create');
-                            }}
-                          >
-                            <IcoSparkles size={12} /> Giao đề
-                          </button>
-                          <button
-                            type="button"
-                            className="t-folder-arrow-btn"
-                            aria-label={`Mở lớp ${c.name}`}
-                            onClick={() => { setSelectedClass(c); setDetailTab('overview'); setClassSectionTab('my'); goSection('classes'); }}
-                          >
-                            <IcoArrowRight size={15} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {linkedClasses.map((c, idx) => {
-                  const tints = ['tint-sky', 'tint-mint', 'tint-lavender', 'tint-peach'];
-                  const tint = tints[(idx + 2) % tints.length];
-                  const classExams = exams.filter((e) => e.classId === c.id);
-                  const members = c.members || [];
-                  const linkedCount = members.length;
-                  return (
-                    <div
-                      key={c.id}
-                      className={`t-folder-card ${tint}`}
-                      onClick={() => { setSelectedClass(c); setDetailTab('overview'); setClassSectionTab('linked'); goSection('classes'); }}
-                    >
-                      <SubjectWatermarkSvg index={idx + 2} className="t-folder-watermark" />
-                      <div className="t-folder-top">
-                        <span className="t-role-badge subject">
-                          <IcoBook size={12} /> Bộ môn: {c.subject || primarySubject}
-                        </span>
-                        <span className="t-folder-code">CN: {c.ownerName || c.teacherName || 'Đồng nghiệp'}</span>
-                      </div>
-
-                      <div className="t-folder-body">
-                        <h3 className="t-folder-name">{c.name}</h3>
-                        <span className="t-folder-meta">
-                          <IcoGradCap size={12} /> Môn {c.subject || primarySubject} · <b>{classExams.length}</b> đề đã giao
-                        </span>
-                      </div>
-
-                      <div className="t-folder-foot" onClick={(e) => e.stopPropagation()}>
-                        <FloeAvatarStack count={linkedCount} names={members.map((m) => m.name || m.studentName || '')} />
-                        <div className="t-folder-foot-actions">
-                          <button
-                            type="button"
-                            className="vt-btn sm"
-                            onClick={() => {
-                              setSelectedClass(null);
-                              setExtClass(c);
-                              setExtCreate(true);
-                              goSection('create');
-                            }}
-                          >
-                            <IcoSparkles size={12} /> Giao đề
-                          </button>
-                          <button
-                            type="button"
-                            className="t-folder-arrow-btn"
-                            aria-label={`Mở lớp ${c.name}`}
-                            onClick={() => { setSelectedClass(c); setDetailTab('overview'); setClassSectionTab('linked'); goSection('classes'); }}
-                          >
-                            <IcoArrowRight size={15} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* KHỐI WORKFLOWS: ĐỀ THI NỔI BẬT & PHIÊN KHẢO THÍ (PHONG CÁCH FLOE WORKFLOWS 7) */}
-          <div className="t-workflows-section">
-            <div className="t-workflows-header">
-              <div className="t-folders-title-wrap">
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <IcoBook size={22} style={{ color: 'var(--t-accent)' }} />
-                  <h2 className="t-folders-title" style={{ margin: 0 }}>Đề thi nổi bật &amp; Khảo thí</h2>
-                </span>
-                <span className="t-badge-count">{exams.length}</span>
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  className="vt-btn sm"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                  onClick={() => goSection('exams')}
-                >
-                  <IcoBook size={14} />
-                  <span>Xem kho đề ({exams.length})</span>
-                  <IcoChevronRight size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="vt-btn sm primary"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                  onClick={openNewExam}
-                >
-                  <IcoPlus size={14} />
-                  <span>Soạn đề mới (N)</span>
-                </button>
-              </div>
-            </div>
-
-            {exams.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '2.5rem', background: 'var(--t-surface-1)', borderRadius: 20, border: '1px solid var(--t-border)' }}>
-                <p style={{ margin: '0 0 1rem', color: 'var(--t-ink-muted)' }}>Chưa có đề thi nào trong kho. Hãy bắt đầu tạo đề kiểm tra đầu tiên:</p>
-                <button type="button" className="vt-btn primary" onClick={openNewExam}>
-                  <IcoPlus size={15} /> Tạo đề thi AI chuẩn GDPT 2025
-                </button>
-              </div>
-            ) : (
-              <div className="t-workflows-grid">
-                {exams.slice(0, 6).map((ex) => {
-                  const live = liveSessions.find((s) => s.examId === ex.id);
-                  const cls = classById[ex.classId];
-                  const subs = submissionsMap[ex.id] || [];
-                  return (
-                    <FloeWorkflowCard
-                      key={ex.id}
-                      exam={ex}
-                      liveSession={live}
-                      cls={cls}
-                      submissions={subs}
-                      onStart={handleStartSession}
-                      onViewLive={(sid) => {
-                        if (!guardTeacherVip(`Giám sát phòng thi trực tiếp (LIVE Proctor) thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
-                        setViewingSessionId(sid);
-                      }}
-                      onDetail={(e) => setDetailExamModal(e)}
-                      starting={startingId === ex.id}
-                    />
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* 2 CỘT CÂN ĐỐI: PHỔ ĐIỂM BỘ GD&ĐT & TOP CÂU HỎI SAI */}
-          <div className="t-split-grid">
-            {/* CỘT 1: PHỔ ĐIỂM */}
-            <div className="t-split-card">
-              <div className="t-split-card-head">
-                <div>
-                  <h3 className="t-split-card-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <IcoChart size={17} style={{ color: 'var(--t-accent)' }} />
-                    Phổ điểm học lực chuẩn Bộ GD&amp;ĐT
-                  </h3>
-                  <p className="t-split-card-sub">
-                    Thang điểm 10 · {subsInRange.length} bài nộp ({range === 'all' ? 'toàn bộ thời gian' : `${range} ngày qua`})
-                  </p>
-                </div>
-                <button type="button" className="t-split-more-btn" onClick={() => goSection('analytics')}>
-                  <span>Chi tiết</span>
-                  <IcoChevronRight size={13} />
+                <button type="button" className="tc-kpi-col" onClick={() => setAtRiskModalOpen(true)}>
+                  <span className="tc-kpi-label">Cần hỗ trợ</span>
+                  <span className="tc-kpi-val is-accent">{atRiskStudents.length}</span>
+                  <span className="tc-kpi-sub is-link">Xem danh sách →</span>
                 </button>
               </div>
 
-              <div className="t-donut-layout">
-                <DonutDistributionSvg dist={scoreDistOverview} total={subsInRange.length} />
-
-                <div className="ta-score-distribution">
-                  <div className="ta-score-bar-track">
-                    {scoreDistOverview.pcts.gioi > 0 && (
-                      <div className="ta-score-seg gioi" style={{ width: `${scoreDistOverview.pcts.gioi}%` }} title={`Giỏi: ${scoreDistOverview.gioi} HS (${scoreDistOverview.pcts.gioi}%)`} />
-                    )}
-                    {scoreDistOverview.pcts.kha > 0 && (
-                      <div className="ta-score-seg kha" style={{ width: `${scoreDistOverview.pcts.kha}%` }} title={`Khá: ${scoreDistOverview.kha} HS (${scoreDistOverview.pcts.kha}%)`} />
-                    )}
-                    {scoreDistOverview.pcts.tb > 0 && (
-                      <div className="ta-score-seg tb" style={{ width: `${scoreDistOverview.pcts.tb}%` }} title={`Trung bình: ${scoreDistOverview.tb} HS (${scoreDistOverview.pcts.tb}%)`} />
-                    )}
-                    {scoreDistOverview.pcts.yeu > 0 && (
-                      <div className="ta-score-seg yeu" style={{ width: `${scoreDistOverview.pcts.yeu}%` }} title={`Yếu: ${scoreDistOverview.yeu} HS (${scoreDistOverview.pcts.yeu}%)`} />
-                    )}
-                  </div>
-
-                  <div className="ta-score-cards">
-                    <div className="ta-score-card" onClick={() => goSection('analytics')}>
-                      <div className="ta-score-card-top">
-                        <span className="ta-score-dot gioi" />
-                        <span>Giỏi (8 - 10)</span>
-                      </div>
-                      <span className="ta-score-card-val">{scoreDistOverview.gioi} <small style={{ fontSize: '0.72rem' }}>em</small></span>
-                      <span className="ta-score-card-pct">{scoreDistOverview.pcts.gioi}%</span>
-                    </div>
-
-                    <div className="ta-score-card" onClick={() => goSection('analytics')}>
-                      <div className="ta-score-card-top">
-                        <span className="ta-score-dot kha" />
-                        <span>Khá (6.5 - 7.9)</span>
-                      </div>
-                      <span className="ta-score-card-val">{scoreDistOverview.kha} <small style={{ fontSize: '0.72rem' }}>em</small></span>
-                      <span className="ta-score-card-pct">{scoreDistOverview.pcts.kha}%</span>
-                    </div>
-
-                    <div className="ta-score-card" onClick={() => goSection('analytics')}>
-                      <div className="ta-score-card-top">
-                        <span className="ta-score-dot tb" />
-                        <span>TB (5 - 6.4)</span>
-                      </div>
-                      <span className="ta-score-card-val">{scoreDistOverview.tb} <small style={{ fontSize: '0.72rem' }}>em</small></span>
-                      <span className="ta-score-card-pct">{scoreDistOverview.pcts.tb}%</span>
-                    </div>
-
-                    <div className="ta-score-card" onClick={() => goSection('analytics')}>
-                      <div className="ta-score-card-top">
-                        <span className="ta-score-dot yeu" />
-                        <span>Yếu (&lt; 5.0)</span>
-                      </div>
-                      <span className="ta-score-card-val" style={{ color: scoreDistOverview.yeu > 0 ? 'var(--t-bad)' : undefined }}>
-                        {scoreDistOverview.yeu} <small style={{ fontSize: '0.72rem' }}>em</small>
-                      </span>
-                      <span className="ta-score-card-pct">{scoreDistOverview.pcts.yeu}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* CỘT 2: TOP CÂU HỎI SAI */}
-            <div className="t-split-card">
-              <div className="t-split-card-head">
-                <div>
-                  <h3 className="t-split-card-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <IcoAlert size={17} style={{ color: 'var(--t-bad)' }} />
-                    Câu hỏi học sinh sai nhiều nhất
-                  </h3>
-                  <p className="t-split-card-sub">
-                    Lỗ hổng kiến thức cần chữa bài trên lớp
-                  </p>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  {(classInsights?.hardest?.length || 0) > 0 && (
-                    <button
-                      type="button"
-                      className="t-split-more-btn"
-                      style={{
-                        background: 'var(--t-indigo-soft, rgba(79,70,229,.12))',
-                        color: 'var(--t-indigo, #4f46e5)',
-                        borderColor: 'rgba(79,70,229,.28)',
-                        fontWeight: 700,
-                      }}
-                      title="Mở AI Studio tạo đề phụ đạo nhắm đúng các câu hay sai nhất"
-                      onClick={() => openNewExam({
-                        classId: classes[0]?.id || linkedClasses[0]?.id || '',
-                        subject: primarySubject || 'Hóa học',
-                        title: 'Ôn tập sửa lỗi hay sai nhiều',
-                        topics: (classInsights?.hardest || []).map((q) => q.topic).filter(Boolean).slice(0, 3),
-                        count: 10,
-                        gradeType: 'tx',
-                        hint: 'Tập trung khắc phục các câu hỏi có tỉ lệ sai cao nhất trong lớp.',
-                      })}
-                    >
-                      <ElecFlaskBrandSvg size={13} variant="duo" />
-                      <span>Tạo đề ôn AI</span>
+              {/* 4. LỚP GẦN ĐÂY (4 THẺ GỌN CÂN XỨNG) */}
+              <section className="tc-classes-section">
+                <div className="tc-section-label">
+                  <h2>Lớp gần đây</h2>
+                  <div className="tc-section-links">
+                    <button type="button" className="tc-view-all-link" onClick={() => goSection('exams')}>
+                      Kho đề ({exams.length}) →
                     </button>
-                  )}
-                  <button type="button" className="t-split-more-btn" onClick={() => goSection('analytics')}>
-                    <span>Xem tất cả</span>
-                    <IcoChevronRight size={13} />
-                  </button>
+                    <button type="button" className="tc-view-all-link" onClick={() => goSection('classes')}>
+                      Tất cả lớp ({combinedClasses.length}) →
+                    </button>
+                  </div>
                 </div>
-              </div>
+                {recentClasses.length === 0 ? (
+                  <div className="t-split-card" style={{ textAlign: 'center', padding: '1.25rem' }}>
+                    <p style={{ margin: '0 0 10px', fontSize: '15px', color: 'var(--t-ink-muted)' }}>Chưa có lớp học nào.</p>
+                    <button type="button" className="tc-btn primary" onClick={() => openCreateClassGuarded('homeroom')}>
+                      <IcoPlus size={15} /> Tạo lớp đầu tiên
+                    </button>
+                  </div>
+                ) : (
+                  <div className="tc-recent-classes-grid">
+                    {recentClasses.map((c) => {
+                      const isLinkedCls = Boolean(c._linked) || c.classRole === 'subject';
+                      const members = c.members || [];
+                      const classExams = exams.filter((e) => e.classId === c.id);
 
-              {(!classInsights?.hardest || classInsights.hardest.length === 0) ? (
-                <div style={{ textAlign: 'center', padding: '2rem 1rem', color: 'var(--t-ink-muted)', fontSize: '0.84rem' }}>
-                  Chưa có câu hỏi nào bị sai nhiều. Lớp làm bài rất tốt!
-                </div>
-              ) : (
-                <div className="t-hardest-list">
-                  {classInsights.hardest.slice(0, 3).map((q, idx) => {
-                    const rawTitle = q.text || q.questionText || q.topic || `Câu hỏi #${idx + 1}`;
-                    const cleanTitle = rawTitle.replace(/^(ĐỀ[-_\s]KIỂM[-_\s]TRA[^\n]+?)(Câu\s*\d+|Bài\s*\d+|$)/i, '$2').trim() || rawTitle;
-                    const correctPct = q.rate ?? q.pctCorrect ?? 0;
-                    const wrongPct = Math.max(0, Math.min(100, 100 - correctPct));
-                    const okCount = q.ok ?? q.correctCount ?? 0;
-                    const totalCount = q.rated ?? q.totalAttempts ?? 0;
-                    return (
-                      <div key={idx} className="t-hardest-item">
-                        <div style={{ flexShrink: 0, color: 'var(--t-ink)' }}>
-                          <MiniRingSvg pct={wrongPct} color="#ef4444" size={40} />
-                        </div>
-                        <div className="t-hardest-info">
-                          <div className="t-hardest-title" title={rawTitle}>
-                            {cleanTitle}
+                      return (
+                        <article
+                          key={c.id}
+                          className="tc-class-card"
+                          onClick={() => {
+                            setSelectedClass(c);
+                            setDetailTab('overview');
+                            setClassSectionTab(c._linked ? 'linked' : 'my');
+                            goSection('classes');
+                          }}
+                        >
+                          <span className={`tc-class-stripe ${isLinkedCls ? 'is-muted' : ''}`} aria-hidden="true" />
+                          <h3 className="tc-class-name" title={c.name}>{c.name}</h3>
+                          <p className="tc-class-meta">
+                            {c.subject || primarySubject} · {members.length} HS · {classExams.length} đề
+                          </p>
+
+                          <div className="tc-class-actions" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              className="tc-class-btn-primary"
+                              onClick={() => {
+                                if (members.length === 0) {
+                                  setSelectedClass(c);
+                                  setDetailTab('members');
+                                  setClassSectionTab(c._linked ? 'linked' : 'my');
+                                  goSection('classes');
+                                  return;
+                                }
+                                if (c._linked) {
+                                  setSelectedClass(null);
+                                  setExtClass(c);
+                                  setExtCreate(true);
+                                } else {
+                                  setExtCreate(false);
+                                  setExtClass(null);
+                                  setSelectedClass(c);
+                                }
+                                goSection('create');
+                              }}
+                            >
+                              {members.length === 0 ? 'Thêm HS' : 'Giao đề'}
+                            </button>
+                            {!c._linked && !isLinkedCls && (
+                              <button
+                                type="button"
+                                className="tc-class-btn-secondary"
+                                onClick={() => { setHomeroomClassId(c.id); goSection('homeroom'); }}
+                              >
+                                Sổ GVCN
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="tc-class-btn-arrow"
+                              aria-label={`Xem chi tiết lớp ${c.name}`}
+                              onClick={() => {
+                                setSelectedClass(c);
+                                setDetailTab('overview');
+                                setClassSectionTab(c._linked ? 'linked' : 'my');
+                                goSection('classes');
+                              }}
+                            >
+                              <IcoArrowRight size={15} />
+                            </button>
                           </div>
-                          <div className="t-hardest-sub">
-                            {q.examTitle ? `${q.examTitle.slice(0, 28)}... · ` : ''}
-                            {totalCount > 0 ? `${okCount}/${totalCount} em đúng` : `${wrongPct}% tỷ lệ sai`}
-                          </div>
-                        </div>
-                        <span className="t-hardest-stat">{wrongPct}% sai</span>
-                      </div>
-                    );
-                  })}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              {/* 5. BENTO DƯỚI GỌN SẠCH: ĐỀ THI GẦN ĐÂY & PHỔ ĐIỂM */}
+              <section className="tc-bottom-bento" aria-label="Hoạt động gần đây và phổ điểm">
+                <div className="tc-bento-panel">
+                  <div className="tc-bento-head">
+                    <h3>Đề thi gần đây</h3>
+                    <button type="button" className="tc-view-all-link" onClick={() => goSection('exams')}>
+                      Kho đề ({exams.length}) →
+                    </button>
+                  </div>
+
+                  {recentExams.length === 0 ? (
+                    <div className="tc-bento-empty">
+                      <p>Chưa có đề thi nào được tạo.</p>
+                      <button type="button" className="tc-btn primary" onClick={() => openNewExam({ initialTab: 'ai' })}>
+                        <IcoPlus size={14} /> Tạo đề AI đầu tiên
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="tc-recent-exams-list">
+                      {recentExams.slice(0, 3).map((ex) => {
+                        const subs = submissionsMap[ex.id] || [];
+                        const qCount = Array.isArray(ex.questions)
+                          ? ex.questions.length
+                          : Number(ex.questionCount || ex.questionsCount || 0);
+                        const clsObj = ex.classId ? classById[ex.classId] : null;
+                        const examAvg = subs.length ? (avgOf(subs.map(pctOf)) / 10).toFixed(1) : null;
+                        return (
+                          <button
+                            key={ex.id}
+                            type="button"
+                            className="tc-recent-exam-row"
+                            onClick={() => setDetailExamModal(ex)}
+                          >
+                            <div className="tc-recent-exam-main">
+                              <strong>{ex.title || 'Đề kiểm tra'}</strong>
+                              <small>
+                                {detectExamSubject(ex)} · {qCount} câu
+                                {clsObj?.name ? ` · ${formatClassBadge(clsObj.name)}` : ''}
+                              </small>
+                            </div>
+                            <div className="tc-recent-exam-right">
+                              <span className={`tc-exam-stat-pill ${subs.length > 0 ? 'has-data' : ''}`}>
+                                {subs.length > 0 ? `${subs.length} bài · TB ${examAvg}` : 'Chưa nộp'}
+                              </span>
+                              <IcoChevronRight size={15} />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
+
+                <div className="tc-bento-panel">
+                  <div className="tc-bento-head">
+                    <h3>Phổ điểm lớp học</h3>
+                    <button type="button" className="tc-view-all-link" onClick={() => goSection('analytics')}>
+                      Thống kê →
+                    </button>
+                  </div>
+
+                  <div className="tc-dist-card">
+                    <div className="tc-dist-top">
+                      <span>{subsInRange.length} bài nộp · Xếp hạng {classHealthGrade.grade}</span>
+                      <strong>Đạt chuẩn {passRate}%</strong>
+                    </div>
+                    <div className="tc-dist-bar" role="img" aria-label="Biểu đồ phổ điểm học sinh">
+                      <span style={{ width: `${scoreDistOverview.pcts.gioi}%` }} className="seg-gioi" title={`Giỏi: ${scoreDistOverview.gioi}`} />
+                      <span style={{ width: `${scoreDistOverview.pcts.kha}%` }} className="seg-kha" title={`Khá: ${scoreDistOverview.kha}`} />
+                      <span style={{ width: `${scoreDistOverview.pcts.tb}%` }} className="seg-tb" title={`Trung bình: ${scoreDistOverview.tb}`} />
+                      <span style={{ width: `${scoreDistOverview.pcts.yeu}%` }} className="seg-yeu" title={`Dưới 5.0: ${scoreDistOverview.yeu}`} />
+                    </div>
+                    <div className="tc-dist-legend">
+                      <span><i className="dot seg-gioi" /> Giỏi ({scoreDistOverview.gioi})</span>
+                      <span><i className="dot seg-kha" /> Khá ({scoreDistOverview.kha})</span>
+                      <span><i className="dot seg-tb" /> TB ({scoreDistOverview.tb})</span>
+                      <span><i className="dot seg-yeu" /> &lt;5.0 ({scoreDistOverview.yeu})</span>
+                    </div>
+                  </div>
+
+                  <div className="tc-bento-footer-links">
+                    <button type="button" className="tc-footer-link-btn" onClick={() => setAtRiskModalOpen(true)}>
+                      <span>{atRiskStudents.length} HS dưới 5.0</span>
+                      <IcoArrowRight size={14} />
+                    </button>
+                    <button type="button" className="tc-footer-link-btn" onClick={() => exportAllCsv()}>
+                      <span>Xuất bảng điểm Excel</span>
+                      <IcoDownload size={14} />
+                    </button>
+                  </div>
+                </div>
+              </section>
             </div>
           </div>
-
-          {/* TRỢ LÝ PHÂN TÍCH AI (COLLAPSIBLE TỰ NHIÊN) */}
-          <details
-            style={{
-              background: 'var(--t-surface-1)',
-              border: '1px solid var(--t-border)',
-              borderRadius: 18,
-              padding: '0.85rem 1.15rem',
-            }}
-          >
-            <summary
-              style={{
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '0.92rem',
-                color: 'var(--t-ink)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                listStyle: 'none',
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <IcoSparkles size={16} style={{ color: 'var(--t-accent)' }} />
-                Trợ lý Phân tích AI &amp; Gợi ý khắc phục lỗ hổng kiến thức ({classes[0]?.name || 'Toàn bộ lớp'})
-              </span>
-              <span style={{ fontSize: '0.78rem', color: 'var(--t-accent)', fontWeight: 600 }}>
-                Mở rộng / Thu gọn ▾
-              </span>
-            </summary>
-            <div style={{ marginTop: '0.85rem' }}>
-              {isTeacherVip ? (
-                <ErrorBoundary>
-                  <Suspense fallback={<InsightSkeleton />}>
-                    <InsightPanel
-                      insightsData={classInsights}
-                      className={classes[0]?.name || 'Toàn bộ lớp học'}
-                      subject={primarySubject}
-                      onOpenAiStudio={(preset) => openNewExam(preset)}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              ) : (
-                <TeacherVipLock
-                  compact
-                  title="Phân tích AI tổng quan & Gợi ý chuyên đề"
-                  description="Nâng cấp Giáo viên VIP để mở khóa trợ lý AI chẩn đoán điểm yếu lớp học và xuất báo cáo chuyên sâu."
-                  onUpgrade={openTeacherUpgrade}
-                />
-              )}
-            </div>
-          </details>
-        </div>
-      )}
+        );
+      })()}
 
 
       {section === 'analytics' && (
-        isTeacherVip ? (
-          <ClassAnalytics
-            classes={linkedClasses.length ? [...classes, ...linkedClasses] : classes}
-            exams={exams}
-            submissionsMap={submissionsMap}
-            loading={loading}
-            onCreateRemedialExam={(preset) => openNewExam(preset)}
-          />
-        ) : (
-          <TeacherVipLock
-            title="Phân tích chuyên sâu & Báo cáo AI thuộc gói Giáo viên VIP"
-            description="Xem biểu đồ phổ điểm toàn khóa, phát hiện chuyên đề yếu theo từng lớp, cảnh báo học sinh có nguy cơ tụt điểm và tự động đề xuất đề ôn tập bù."
-            onUpgrade={openTeacherUpgrade}
-          />
-        )
+        <ClassAnalytics
+          classes={linkedClasses.length ? [...classes, ...linkedClasses] : classes}
+          exams={exams}
+          submissionsMap={submissionsMap}
+          loading={loading}
+          isTeacherVip={isTeacherVip}
+          onRequestUpgrade={openTeacherUpgrade}
+          onCreateRemedialExam={(preset) => openNewExam(preset)}
+        />
+      )}
+
+      {section === 'homeroom' && (
+        <ErrorBoundary>
+          <Suspense fallback={<div className="vt-loading"><div className="page-loader-spinner" /><p>Đang tải Sổ Chủ nhiệm...</p></div>}>
+            <HomeroomWorkspace
+              classes={classes}
+              initialClassId={homeroomClassId}
+              exams={exams}
+              submissionsMap={submissionsMap}
+              user={user}
+              onToast={say}
+              onCreateHomeroomClass={() => openCreateClassGuarded('homeroom')}
+              onOpenClassModal={(cls, initialTab = 'overview') => {
+                setSelectedClass(cls);
+                setDetailTab(initialTab);
+              }}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {section === 'classes' && (() => {
-        const filteredClasses = classes
+        const homeroomOwnedClasses = classes.filter((c) => c.classRole !== 'subject');
+        const selfSubjectOwnedClasses = classes.filter((c) => c.classRole === 'subject');
+        const totalSubjectClassesCount = linkedClasses.length + selfSubjectOwnedClasses.length;
+        const filteredClasses = homeroomOwnedClasses
           .filter((c) => {
             if (q && !c.name?.toLowerCase().includes(q) && !c.key?.toLowerCase().includes(q)) return false;
             if (classFilter === 'pending') return (c.pendingMembers?.length || 0) > 0;
@@ -3887,45 +3374,7 @@ export default function TeacherDashboard({ onExit } = {}) {
 
         return (
           <>
-            {/* PHÂN ĐỊNH VAI TRÒ CHỦ NHIỆM vs BỘ MÔN */}
-            <div className="t-role-guide-banner">
-              <button
-                type="button"
-                className={`t-role-guide-item${classSectionTab === 'my' ? ' is-active' : ''}`}
-                onClick={() => setClassSectionTab('my')}
-                aria-pressed={classSectionTab === 'my'}
-              >
-                <div className="t-role-guide-ico gvcn">
-                  <IcoSchool size={18} />
-                </div>
-                <div>
-                  <strong>
-                    Giáo viên Chủ nhiệm (GVCN)
-                    {classSectionTab === 'my' && <span className="t-role-guide-badge">Đang mở</span>}
-                  </strong>
-                  <p>Quản lý danh sách học sinh gốc, duyệt tham gia, tạo mã mời đồng nghiệp dạy bộ môn và xem phổ điểm toàn diện.</p>
-                </div>
-              </button>
-              <button
-                type="button"
-                className={`t-role-guide-item is-gvbm${classSectionTab === 'linked' ? ' is-active' : ''}`}
-                onClick={() => setClassSectionTab('linked')}
-                aria-pressed={classSectionTab === 'linked'}
-              >
-                <div className="t-role-guide-ico gvbm">
-                  <IcoBook size={18} />
-                </div>
-                <div>
-                  <strong>
-                    Giáo viên Bộ môn (GVBM)
-                    {classSectionTab === 'linked' && <span className="t-role-guide-badge">Đang mở</span>}
-                  </strong>
-                  <p>Nhận lớp qua key liên kết của GVCN, giao đề kiểm tra riêng theo phân môn và theo dõi điểm bộ môn phụ trách.</p>
-                </div>
-              </button>
-            </div>
-
-            {/* TOOLBAR CHUYỂN ĐỔI VAI TRÒ CHỦ NHIỆM - BỘ MÔN */}
+            {/* TOOLBAR CHUYỂN ĐỔI LỚP CHỦ NHIỆM - BỘ MÔN TINH GỌN (BỎ BANNER LẶP) */}
             <div className="t-classes-toolbar">
               <div className="t-classes-tabs" role="tablist">
                 <button
@@ -3935,7 +3384,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                   className={`t-classes-tab ${classSectionTab === 'my' ? 'active' : ''}`}
                   onClick={() => setClassSectionTab('my')}
                 >
-                  <IcoSchool size={14} /> Lớp chủ nhiệm ({classes.length})
+                  <IcoSchool size={14} /> Lớp chủ nhiệm ({homeroomOwnedClasses.length})
                 </button>
                 <button
                   type="button"
@@ -3944,39 +3393,41 @@ export default function TeacherDashboard({ onExit } = {}) {
                   className={`t-classes-tab ${classSectionTab === 'linked' ? 'active' : ''}`}
                   onClick={() => setClassSectionTab('linked')}
                 >
-                  <IcoBook size={14} /> Lớp dạy bộ môn ({linkedClasses.length}) {!isTeacherVip ? '· VIP' : ''}
+                  <IcoBook size={14} /> Lớp dạy bộ môn ({totalSubjectClassesCount})
                 </button>
               </div>
 
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 {classSectionTab === 'my' ? (
-                  <button type="button" className="vt-btn sm primary" onClick={openCreateClassGuarded}>
+                  <button type="button" className="vt-btn sm primary" onClick={() => openCreateClassGuarded('homeroom')}>
                     <IcoPlus size={14} /> Tạo lớp mới {!isTeacherVip ? `(${classes.length}/${FREE_TEACHER_LIMITS.maxClasses})` : '(N)'}
                   </button>
-                ) : isTeacherVip ? (
-                  <button
-                    type="button"
-                    className="vt-btn sm primary"
-                    onClick={focusGvbmKeyInput}
-                  >
-                    <IcoKey size={14} /> Nhập key nhận lớp
-                  </button>
-                ) : null}
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="vt-btn sm"
+                      onClick={() => openCreateClassGuarded('subject')}
+                    >
+                      <IcoPlus size={14} /> Tạo lớp bộ môn
+                    </button>
+                    <button
+                      type="button"
+                      className="vt-btn sm primary"
+                      onClick={focusGvbmKeyInput}
+                    >
+                      <IcoKey size={14} /> Nhập key nhận lớp
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
             {classSectionTab === 'linked' ? (
-              isTeacherVip ? (
-                renderUnifiedLinkedClassesHub()
-              ) : (
-                <TeacherVipLock
-                  title="Lớp dạy Bộ môn (GVBM) & Liên kết đa lớp thuộc Giáo viên VIP"
-                  description="Nhận key lớp từ Giáo viên chủ nhiệm để dạy bộ môn trên nhiều lớp khác nhau, giao đề riêng theo môn và tổng hợp bảng điểm bộ môn."
-                  onUpgrade={openTeacherUpgrade}
-                />
-              )
+              renderUnifiedLinkedClassesHub()
             ) : (
               <>
+                {(classes.length >= 2 || totalPendingMembers > 0 || Boolean(q)) && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     {[
@@ -4006,7 +3457,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                         border: '1px solid var(--soft)',
                         background: 'var(--panel)',
                         color: 'var(--ink)',
-                        fontSize: '0.78rem',
+                        fontSize: '0.88rem',
                         fontWeight: 600,
                       }}
                     >
@@ -4025,7 +3476,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                           borderRadius: 8,
                           border: 'none',
                           cursor: 'pointer',
-                          fontSize: '0.76rem',
+                          fontSize: '0.88rem',
                           fontWeight: 700,
                           background: classViewMode === 'grid' ? 'var(--acc)' : 'transparent',
                           color: classViewMode === 'grid' ? 'var(--acc-text, #fff)' : 'var(--ink)',
@@ -4042,7 +3493,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                           borderRadius: 8,
                           border: 'none',
                           cursor: 'pointer',
-                          fontSize: '0.76rem',
+                          fontSize: '0.88rem',
                           fontWeight: 700,
                           background: classViewMode === 'list' ? 'var(--acc)' : 'transparent',
                           color: classViewMode === 'list' ? 'var(--acc-text, #fff)' : 'var(--ink)',
@@ -4053,6 +3504,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                     </div>
                   </div>
                 </div>
+                )}
 
                 <div className={classViewMode === 'list' ? 'vt-stackcards' : 't-folders-grid'}>
                   <button
@@ -4096,7 +3548,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                               <IcoSchool size={12} /> Chủ nhiệm
                             </span>
                             {pendingCount > 0 && (
-                              <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#b45309', background: '#fef3c7', padding: '0.15rem 0.5rem', borderRadius: 999 }}>
+                              <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#b45309', background: '#fef3c7', padding: '0.15rem 0.5rem', borderRadius: 999 }}>
                                 {pendingCount} chờ duyệt
                               </span>
                             )}
@@ -4123,10 +3575,25 @@ export default function TeacherDashboard({ onExit } = {}) {
                           </div>
                         </div>
 
-                        <h3 className="t-folder-name" style={{ fontSize: '1.2rem' }}>{cls.name}</h3>
-                        <span style={{ fontSize: '0.78rem', color: 'var(--t-ink-muted)' }}>
-                          {cls.subject || 'Đa môn'} {cls.grade ? `· Khối ${cls.grade}` : ''} · <b>{classExams.length}</b> đề thi
+                        <h3 className="t-folder-name" style={{ fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          <span>{cls.name}</span>
+                          {(cls._localOnly || /^local-/.test(String(cls.id || ''))) && (
+                            <span
+                              title="Lớp đang lưu tạm trên thiết bị, chưa đồng bộ Firestore"
+                              style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.12rem 0.45rem', borderRadius: 999, background: 'rgba(245, 158, 11, 0.18)', color: '#b45309' }}
+                            >
+                              Lưu tạm
+                            </span>
+                          )}
+                        </h3>
+                        <span style={{ fontSize: '0.88rem', color: 'var(--t-ink-muted)' }}>
+                          {cls.subject || 'Đa môn'}{cls.grade ? ` · Khối ${cls.grade}` : ''}{cls.schoolYear ? ` · ${cls.schoolYear}` : ''} · <b>{classExams.length}</b> đề thi
                         </span>
+                        {cls.description && (
+                          <span style={{ fontSize: '0.82rem', color: 'var(--t-ink-faint, var(--t-ink-muted))' }}>
+                            {cls.description}
+                          </span>
+                        )}
 
                         {pendingCount > 0 && (
                           <div
@@ -4140,7 +3607,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                               background: 'rgba(245, 158, 11, 0.13)',
                               border: '1px solid rgba(245, 158, 11, 0.34)',
                               color: 'var(--t-warn, #d97706)',
-                              fontSize: '0.76rem',
+                              fontSize: '0.88rem',
                               fontWeight: 700,
                             }}
                             onClick={(e) => e.stopPropagation()}
@@ -4160,7 +3627,7 @@ export default function TeacherDashboard({ onExit } = {}) {
 
                         {cls.announcement?.text && (
                           <div style={{
-                            fontSize: '0.76rem',
+                            fontSize: '0.88rem',
                             color: 'var(--ink)',
                             background: 'rgba(255, 255, 255, 0.7)',
                             padding: '0.35rem 0.6rem',
@@ -4179,13 +3646,22 @@ export default function TeacherDashboard({ onExit } = {}) {
 
                         <div className="t-folder-foot" onClick={(e) => e.stopPropagation()}>
                           <FloeAvatarStack count={members.length} names={members.map((m) => m.name || m.studentName || '')} />
-                          <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                          <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="vt-btn sm"
+                              onClick={() => { setHomeroomClassId(cls.id); goSection('homeroom'); }}
+                              title="Mở Sổ Chủ nhiệm: Điểm danh, Nề nếp, Quỹ lớp, Lao động, Phong trào, Hạnh kiểm"
+                              style={{ padding: '0.25rem 0.6rem', fontSize: '0.84rem' }}
+                            >
+                              Sổ GVCN
+                            </button>
                             <button
                               type="button"
                               className="vt-btn sm"
                               onClick={() => { setDetailTab('teachers'); setSelectedClass(cls); }}
                               title="Mời GV Bộ môn"
-                              style={{ padding: '0.25rem 0.6rem', fontSize: '0.72rem' }}
+                              style={{ padding: '0.25rem 0.6rem', fontSize: '0.84rem' }}
                             >
                               GV Bộ môn
                             </button>
@@ -4193,7 +3669,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                               type="button"
                               className="vt-btn sm primary"
                               onClick={() => { setSelectedClass(cls); openNewExam({ classId: cls.id }); }}
-                              style={{ padding: '0.25rem 0.65rem', fontSize: '0.72rem' }}
+                              style={{ padding: '0.25rem 0.65rem', fontSize: '0.84rem' }}
                             >
                               Giao đề →
                             </button>
@@ -4285,7 +3761,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                 <span><IcoBook size={30} /></span>
                 <h3>Chưa có đề nào trong kho</h3>
                 <p>
-                  Tạo đề bằng AI hoặc nhập đề từ file Word{!isTeacherVip ? ` (Còn ${wordLeft}/10 lượt Word · ${manualLeft}/30 lượt nhập thủ công · tối đa ${FREE_TEACHER_LIMITS.maxExams} đề Free)` : ' để giao bài cho học sinh.'}
+                  Tạo đề bằng AI hoặc nhập đề từ file Word{!isTeacherVip ? ` (Còn ${wordLeft}/${FREE_TEACHER_LIMITS.maxWordImports} lượt Word · ${manualLeft}/${FREE_TEACHER_LIMITS.maxManualEntries} lượt thủ công · tối đa ${FREE_TEACHER_LIMITS.maxExams} đề Free)` : ' để giao bài cho học sinh.'}
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', justifyContent: 'center', marginTop: '0.35rem' }}>
                   <button type="button" className="vt-btn primary" onClick={openNewExam}>+ Tạo đề đầu tiên cùng AI</button>
@@ -4301,55 +3777,64 @@ export default function TeacherDashboard({ onExit } = {}) {
         return (
           <>
             {renderExamHubNav()}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '.65rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <select
-                  aria-label="Sắp xếp đề thi"
-                  value={examSort}
-                  onChange={(e) => setExamSort(e.target.value)}
-                  style={{
-                    padding: '0.4rem 0.7rem',
-                    borderRadius: 10,
-                    border: '1px solid var(--soft)',
-                    background: 'var(--panel)',
-                    color: 'var(--ink)',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  <option value="newest">Sắp xếp: Mới tạo gần đây</option>
-                  <option value="title">Sắp xếp: Tên đề A → Z</option>
-                  <option value="subs">Sắp xếp: Nhiều bài nộp nhất</option>
-                </select>
+            <div className="t-assess-toolbar t-exam-filter-toolbar">
+              <div className="t-assess-toolbar-left">
+                <div className="t-assess-seg" role="tablist" aria-label="Lọc trạng thái đề thi">
+                  {examTabs.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={subTab === t.key}
+                      className={subTab === t.key ? 'is-on' : ''}
+                      onClick={() => setSubTab(t.key)}
+                    >
+                      <span>{t.label}</span>
+                      {(t.count > 0 || t.key === 'all') && (
+                        <span className="t-seg-count">{t.count}</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
                 {roomStudents > 0 && (
-                  <span style={{ padding: '0.32rem 0.75rem', borderRadius: 999, background: 'rgba(16,185,129,0.14)', color: '#059669', fontSize: '0.76rem', fontWeight: 800 }}>
-                    ● {roomStudents} học sinh đang làm bài trực tiếp
+                  <span style={{ padding: '0.32rem 0.75rem', borderRadius: 999, background: 'rgba(0,102,204,0.1)', color: '#0066cc', fontSize: '13px', fontWeight: 700 }}>
+                    ● {roomStudents} HS đang thi
                   </span>
                 )}
               </div>
 
-              <div style={{ display: 'inline-flex', background: 'var(--vt-tint)', borderRadius: 999, padding: '.25rem', gap: '.25rem' }}>
-                <button
-                  type="button"
-                  onClick={() => setExamGroupMode('class')}
-                  style={{ padding: '.35rem .8rem', borderRadius: 999, border: 'none', cursor: 'pointer', font: '700 .76rem var(--t-font-sans)', background: examGroupMode === 'class' ? 'var(--acc)' : 'transparent', color: examGroupMode === 'class' ? 'var(--acc-text, #fff)' : 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}
+              <div className="t-assess-toolbar-right">
+                <select
+                  aria-label="Sắp xếp đề thi"
+                  className="t-assess-select"
+                  value={examSort}
+                  onChange={(e) => setExamSort(e.target.value)}
                 >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z" /></svg>
-                  Nhóm theo lớp
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setExamGroupMode('flat')}
-                  style={{ padding: '.35rem .8rem', borderRadius: 999, border: 'none', cursor: 'pointer', font: '700 .76rem var(--t-font-sans)', background: examGroupMode === 'flat' ? 'var(--acc)' : 'transparent', color: examGroupMode === 'flat' ? 'var(--acc-text, #fff)' : 'var(--ink)', display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-                  Danh sách
-                </button>
+                  <option value="newest">Mới tạo gần đây</option>
+                  <option value="title">Tên đề A → Z</option>
+                  <option value="subs">Nhiều bài nộp nhất</option>
+                </select>
+                <div className="t-assess-seg" role="group" aria-label="Chế độ xem kho đề">
+                  <button
+                    type="button"
+                    className={examGroupMode === 'class' ? 'is-on' : ''}
+                    onClick={() => setExamGroupMode('class')}
+                  >
+                    Theo lớp
+                  </button>
+                  <button
+                    type="button"
+                    className={examGroupMode === 'flat' ? 'is-on' : ''}
+                    onClick={() => setExamGroupMode('flat')}
+                  >
+                    Danh sách
+                  </button>
+                </div>
               </div>
             </div>
             {availableSubjects.length > 1 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '1rem', alignItems: 'center' }}>
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--mut)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--mut)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Môn:
                 </span>
                 <button
@@ -4363,7 +3848,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                     background: !subjectFilter ? 'var(--acc)' : 'var(--panel)',
                     color: !subjectFilter ? 'var(--acc-text, #fff)' : 'var(--ink)',
                     cursor: 'pointer',
-                    fontSize: '0.78rem',
+                    fontSize: '0.88rem',
                     fontWeight: 600,
                   }}
                 >
@@ -4385,7 +3870,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                         background: active ? 'var(--acc)' : 'var(--panel)',
                         color: active ? 'var(--acc-text, #fff)' : 'var(--ink)',
                         cursor: 'pointer',
-                        fontSize: '0.78rem',
+                        fontSize: '0.88rem',
                         fontWeight: 600,
                       }}
                     >
@@ -4473,18 +3958,6 @@ export default function TeacherDashboard({ onExit } = {}) {
           PHÒNG THI — THEO DÕI TRỰC TIẾP SỐ HỌC SINH ĐANG LÀM
          ============================================================ */}
       {section === 'sessions' && (() => {
-        if (!isTeacherVip) {
-          return (
-            <>
-              {renderAssessmentHubNav()}
-              <TeacherVipLock
-                title="Phòng thi Giám sát Trực tiếp (LIVE Proctor AI) thuộc Giáo viên VIP"
-                description="Mở phiên thi trực tiếp theo thời gian thực, giám sát camera & mic học sinh, phát hiện rời tab, khóa 1 thiết bị và gửi cảnh báo tức thời."
-                onUpgrade={openTeacherUpgrade}
-              />
-            </>
-          );
-        }
         const list = sessions
           .filter((s) => (subTab === 'all' || s.status === subTab) && (!q || s.title?.toLowerCase().includes(q)))
           .sort((a, b) => {
@@ -4527,7 +4000,9 @@ export default function TeacherDashboard({ onExit } = {}) {
                   </div>
                   <h2 className="t-exam-cmd-title">Phòng thi trực tuyến &amp; Giám sát AI</h2>
                   <p className="t-exam-cmd-sub">
-                    Theo dõi tiến độ làm bài theo thời gian thực, phát hiện rời tab và can thiệp kịp thời.
+                    {isTeacherVip
+                      ? 'Theo dõi tiến độ làm bài theo thời gian thực, phát hiện rời tab và can thiệp kịp thời.'
+                      : 'Chế độ Cơ bản (Free): theo dõi tiến độ làm bài & nộp bài. Nâng cấp VIP để bật Camera AI, Micro & Khóa Siêu chặt.'}
                   </p>
                 </div>
               </div>
@@ -4564,7 +4039,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                   <button
                     type="button"
                     className={`vt-btn sm ${liveSessions.length === 0 ? 'primary t-cmd-cta' : ''}`}
-                    onClick={() => goSection('exams')}
+                    onClick={() => handleStartSession(null)}
                   >
                     <IcoPlus size={14} /> Mở phòng thi mới
                   </button>
@@ -4767,58 +4242,52 @@ export default function TeacherDashboard({ onExit } = {}) {
       {section === 'simulator' && (
         <>
           {renderExamHubNav()}
-          {isTeacherVip ? (
-            <ErrorBoundary>
-              <Suspense fallback={<div className="vt-loading"><div className="page-loader-spinner" /><p>Đang tải bộ mô phỏng...</p></div>}>
-                <TeacherSimulatorHub
-                  teacherExams={exams}
-                  classes={allTeacherClasses}
-                  initialImportedExam={simulatorInitialExam}
-                  onImportPreset={async (presetData) => {
-                    try {
-                      const targetClassId = presetData?.classId !== undefined
-                        ? presetData.classId
-                        : (classes[0]?.id || linkedClasses[0]?.id || '');
-                      const isDraft = Boolean(presetData?.isDraft || !targetClassId);
-                      const created = await createExam({
-                        teacherId: user.uid,
-                        teacherName: user.displayName || user.email,
-                        classId: isDraft ? '' : targetClassId,
-                        isDraft,
-                        title: presetData?.title || 'Đề kiểm tra từ Word',
-                        description: presetData?.description || 'Nhập từ bộ Trộn Đề Thi',
-                        duration: Number(presetData?.duration) || 45,
-                        questions: presetData?.questions || [],
-                        subject: presetData?.subject || 'Hóa học',
-                        grade: presetData?.grade || '12',
-                        shuffle: true,
-                        showAnswerAfter: true,
-                        source: presetData?.sourceFile ? 'word-importer' : 'word-mixer',
-                      });
-                      const targetCls = handleExamPersisted(created, { navigateToExams: false });
-                      say(
-                        targetCls
-                          ? `Đã lưu đề “${created.title}” vào lớp ${targetCls.name}!`
-                          : `Đã lưu bản nháp “${created.title}” vào Kho đề thi!`,
-                        'success'
-                      );
-                      return created;
-                    } catch (err) {
-                      say('Không lưu được đề: ' + (err?.message || err), 'error');
-                      throw err;
-                    }
-                  }}
-                  onAssignShuffled={persistAssignedShuffledExam}
-                />
-              </Suspense>
-            </ErrorBoundary>
-          ) : (
-            <TeacherVipLock
-              title="Trình Trộn Đề & Mô phỏng A4 thuộc gói Giáo viên VIP"
-              description="Trộn nhiều mã đề chuẩn hóa, xem bản in song song A4, xuất file Word/PDF nhiều mã và giao trực tiếp cho từng lớp."
-              onUpgrade={openTeacherUpgrade}
-            />
-          )}
+          <ErrorBoundary>
+            <Suspense fallback={<div className="vt-loading"><div className="page-loader-spinner" /><p>Đang tải bộ mô phỏng...</p></div>}>
+              <TeacherSimulatorHub
+                teacherExams={exams}
+                classes={allTeacherClasses}
+                initialImportedExam={simulatorInitialExam}
+                isTeacherVip={isTeacherVip}
+                onRequestUpgrade={openTeacherUpgrade}
+                onImportPreset={async (presetData) => {
+                  try {
+                    const targetClassId = presetData?.classId !== undefined
+                      ? presetData.classId
+                      : (classes[0]?.id || linkedClasses[0]?.id || '');
+                    const isDraft = Boolean(presetData?.isDraft || !targetClassId);
+                    const created = await createExam({
+                      teacherId: user.uid,
+                      teacherName: user.displayName || user.email,
+                      classId: isDraft ? '' : targetClassId,
+                      isDraft,
+                      title: presetData?.title || 'Đề kiểm tra từ Word',
+                      description: presetData?.description || 'Nhập từ bộ Trộn Đề Thi',
+                      duration: Number(presetData?.duration) || 45,
+                      questions: presetData?.questions || [],
+                      subject: presetData?.subject || 'Hóa học',
+                      grade: presetData?.grade || '12',
+                      shuffle: true,
+                      showAnswerAfter: true,
+                      source: presetData?.sourceFile ? 'word-importer' : 'word-mixer',
+                    });
+                    const targetCls = handleExamPersisted(created, { navigateToExams: false });
+                    say(
+                      targetCls
+                        ? `Đã lưu đề “${created.title}” vào lớp ${targetCls.name}!`
+                        : `Đã lưu bản nháp “${created.title}” vào Kho đề thi!`,
+                      'success'
+                    );
+                    return created;
+                  } catch (err) {
+                    say('Không lưu được đề: ' + (err?.message || err), 'error');
+                    throw err;
+                  }
+                }}
+                onAssignShuffled={persistAssignedShuffledExam}
+              />
+            </Suspense>
+          </ErrorBoundary>
         </>
       )}
 
@@ -5160,64 +4629,146 @@ export default function TeacherDashboard({ onExit } = {}) {
           TẠO ĐỀ (AUTOEXAM AI STUDIO)
          ============================================================ */}
       {section === 'create' && (
-        <>
-          {renderExamHubNav()}
-          <ErrorBoundary>
-            <Suspense fallback={<div className="vt-loading"><div className="page-loader-spinner" /><p>Đang tải AI Studio...</p></div>}>
-              {extCreate && extClass && (
-                <div style={{
-                  display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem',
-                  flexWrap: 'wrap', margin: '0 0 0.6rem', padding: '0.5rem 0.75rem', borderRadius: 12,
-                  border: '1px solid rgba(37, 99, 235, 0.35)', background: 'rgba(37, 99, 235, 0.08)',
-                  fontSize: '0.82rem', color: 'var(--ink)',
-                }}>
-                  <span>
-                    Đang giao đề cho lớp <b>{extClass.name || extClass.id}</b>
-                    {extClass.teacherName ? <> · GV chủ nhiệm: <b>{extClass.teacherName}</b></> : null}
-                  </span>
-                  <button
-                    type="button"
-                    className="vt-btn sm"
-                    onClick={() => { setExtCreate(false); setExtClass(null); goSection('overview'); }}
-                  >
-                    Huỷ
-                  </button>
+        <div
+          className="t-shell"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 99980,
+            background: 'var(--t-bg)',
+            display: 'flex',
+            flexDirection: 'column',
+            fontFamily: 'var(--t-font-sans, inherit)',
+          }}
+        >
+          {/* Header cố định toàn màn hình cho Tạo & Giao đề */}
+          <header style={{
+            background: 'var(--t-surface-0)',
+            borderBottom: '1px solid var(--t-border)',
+            padding: '12px clamp(16px, 3vw, 32px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            flexWrap: 'wrap',
+            flexShrink: 0,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedClass(null);
+                  setExtClass(null);
+                  setExtCreate(false);
+                  setAiPreset(null);
+                  goSection('exams');
+                }}
+                title="Quay lại kho đề"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  border: '1px solid var(--t-border-strong)',
+                  background: 'var(--t-surface-0)',
+                  color: 'var(--t-ink)',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <h2 style={{ margin: 0, fontSize: 'clamp(1.15rem, 1.6vw, 1.38rem)', fontWeight: 800, color: 'var(--t-ink)' }}>
+                    Studio Tạo &amp; Giao Đề Thi
+                  </h2>
+                  {(extCreate && extClass) ? (
+                    <span style={{ padding: '3px 12px', borderRadius: 999, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', fontSize: 13, fontWeight: 700 }}>
+                      Giao cho lớp {extClass.name || extClass.id}
+                    </span>
+                  ) : selectedClass ? (
+                    <span style={{ padding: '3px 12px', borderRadius: 999, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', fontSize: 13, fontWeight: 700 }}>
+                      Lớp {selectedClass.name}
+                    </span>
+                  ) : null}
                 </div>
-              )}
-              <CreateExamPage
-                /* Giáo viên bộ môn / chủ nhiệm: hỗ trợ cả lớp chủ nhiệm và lớp đã liên kết */
-                classInfo={extCreate && extClass ? extClass : (selectedClass || classes[0] || linkedClasses[0])}
-                classes={extCreate && extClass ? [extClass] : (linkedClasses.length ? [...classes, ...linkedClasses] : classes)}
-                existingExamCount={exams.length}
-                isTeacherVip={isTeacherVip}
-                onRequestUpgrade={openTeacherUpgrade}
-                classInsights={classInsights}
-                initialPreset={aiPreset}
-                grades={[]}
-                subjects={[]}
-                onDone={async (createdExam) => {
-                  const wasExt = Boolean(extCreate && extClass);
-                  const prevExtClass = extClass;
+                <div style={{ fontSize: 13.5, color: 'var(--t-ink-muted)', marginTop: 2 }}>
+                  Tạo đề bằng AI, nhập file Word chuẩn GDPT 2025, soạn thủ công và giao ngay cho lớp
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="vt-btn sm"
+                style={{ minHeight: 38, borderRadius: 999, fontSize: 14 }}
+                onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_VIDEOS[1])}
+              >
+                <IcoPlay size={14} /> Video tạo đề (1p)
+              </button>
+              <button
+                type="button"
+                className="vt-btn sm"
+                style={{ minHeight: 38, borderRadius: 999, fontSize: 14 }}
+                onClick={() => {
                   setSelectedClass(null);
                   setExtClass(null);
                   setExtCreate(false);
-                  setAiPreset(null);
-                  const targetCls = handleExamPersisted(createdExam, { navigateToExams: true });
-                  if (wasExt && prevExtClass) {
-                    say(`Đã giao đề cho lớp ${targetCls?.name || prevExtClass.name || ''}`.trim(), 'success');
-                  }
+                  goSection('exams');
                 }}
-                onCancel={() => {
-                  setSelectedClass(null);
-                  setExtClass(null);
-                  setExtCreate(false);
-                  setAiPreset(null);
-                  goSection('overview');
-                }}
-              />
-            </Suspense>
-          </ErrorBoundary>
-        </>
+              >
+                Kho đề ({exams.length})
+              </button>
+            </div>
+          </header>
+
+          {/* Body rộng 100% */}
+          <div style={{ flex: 1, overflowY: 'auto', padding: '14px clamp(16px, 2.5vw, 28px) 16px' }}>
+            <ErrorBoundary>
+              <Suspense fallback={<div className="vt-loading"><div className="page-loader-spinner" /><p>Đang tải AI Studio...</p></div>}>
+                <CreateExamPage
+                  classInfo={extCreate && extClass ? extClass : (selectedClass || classes[0] || linkedClasses[0])}
+                  classes={extCreate && extClass
+                    ? [extClass, ...allTeacherClasses.filter((c) => c.id !== extClass.id)]
+                    : (linkedClasses.length ? [...classes, ...linkedClasses] : classes)}
+                  existingExamCount={exams.length}
+                  isTeacherVip={isTeacherVip}
+                  onRequestUpgrade={openTeacherUpgrade}
+                  classInsights={classInsights}
+                  initialPreset={aiPreset}
+                  grades={[]}
+                  subjects={[]}
+                  onDone={async (createdExam) => {
+                    const wasExt = Boolean(extCreate && extClass);
+                    const prevExtClass = extClass;
+                    setSelectedClass(null);
+                    setExtClass(null);
+                    setExtCreate(false);
+                    setAiPreset(null);
+                    const targetCls = handleExamPersisted(createdExam, { navigateToExams: true });
+                    refresh().catch(() => {});
+                    if (wasExt && prevExtClass) {
+                      say(`Đã giao đề cho lớp ${targetCls?.name || prevExtClass.name || ''}`.trim(), 'success');
+                    }
+                  }}
+                  onCancel={() => {
+                    setSelectedClass(null);
+                    setExtClass(null);
+                    setExtCreate(false);
+                    setAiPreset(null);
+                    goSection('exams');
+                  }}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        </div>
       )}
 
       {/* ============ MODAL CHI TIẾT ĐỀ THI ("ẤN VÀO LÀ HIỆN RA") ============ */}
@@ -5239,232 +4790,378 @@ export default function TeacherDashboard({ onExit } = {}) {
           : 0;
 
         return (
-          <Modal
-            title={`Chi tiết đề thi: ${ex.title}`}
-            size="lg"
-            onClose={() => setDetailExamModal(null)}
-            foot={
-              <>
+          <div
+            className="t-shell"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 99990,
+              background: 'var(--t-bg)',
+              display: 'flex',
+              flexDirection: 'column',
+              fontFamily: 'var(--t-font-sans, inherit)',
+            }}
+          >
+            {/* Header cố định */}
+            <header style={{
+              background: 'var(--t-surface-0)',
+              borderBottom: '1px solid var(--t-border)',
+              padding: '14px clamp(18px, 3vw, 36px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+              flexWrap: 'wrap',
+              flexShrink: 0,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: '1 1 320px' }}>
                 <button
                   type="button"
-                  className="vt-btn"
                   onClick={() => setDetailExamModal(null)}
+                  title="Quay lại danh sách đề"
+                  style={{
+                    width: 42,
+                    height: 42,
+                    borderRadius: 999,
+                    border: '1px solid var(--t-border-strong)',
+                    background: 'var(--t-surface-0)',
+                    color: 'var(--t-ink)',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
                 >
-                  Đóng
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                  </svg>
                 </button>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <h2 style={{
+                      margin: 0,
+                      fontSize: 'clamp(1.15rem, 1.7vw, 1.45rem)',
+                      fontWeight: 800,
+                      color: 'var(--t-ink)',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      maxWidth: '100%',
+                    }}>
+                      {ex.title}
+                    </h2>
+                    {canEditExamVis ? (
+                      <button
+                        type="button"
+                        className="vt-chip"
+                        style={{ cursor: 'pointer', padding: '4px 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                        onClick={() => toggleVisibility(ex)}
+                        title="Bấm để chuyển đổi giữa Riêng tư và Công khai"
+                      >
+                        {isPublic ? <><IcoGlobe size={13} /> Công khai</> : <><IcoLock size={13} /> Riêng tư</>}
+                      </button>
+                    ) : (
+                      <span className="vt-chip" style={{ padding: '4px 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        {isPublic ? <><IcoGlobe size={13} /> Công khai</> : <><IcoLock size={13} /> Riêng tư</>}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 14, color: 'var(--t-ink-muted)', marginTop: 3, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <span>Lớp: <b style={{ color: 'var(--t-ink)' }}>{cls?.name || '—'}</b></span>
+                    <span>· Môn: <b style={{ color: 'var(--t-ink)' }}>{subject}</b></span>
+                    <span>· <b>{(ex.questions || []).length}</b> câu</span>
+                    <span>· <b>{ex.duration}</b> phút</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {liveSession ? (
                   <button
                     type="button"
                     className="vt-btn primary"
+                    style={{ minHeight: 44, padding: '0 22px', borderRadius: 999, fontSize: 15, fontWeight: 700 }}
                     onClick={() => {
                       if (!guardTeacherVip(`Giám sát phòng LIVE thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
                       setDetailExamModal(null);
                       setViewingSessionId(liveSession.id);
                     }}
                   >
-                    <IcoVideo size={14} /> Giám sát phòng LIVE ({liveDoingCount})
+                    <IcoVideo size={16} /> Giám sát phòng LIVE ({liveDoingCount})
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="vt-btn primary"
+                    style={{ minHeight: 44, padding: '0 22px', borderRadius: 999, fontSize: 15, fontWeight: 700 }}
                     onClick={() => { setDetailExamModal(null); handleStartSession(ex); }}
                     disabled={startingId === ex.id}
                   >
-                    <IcoPlay size={14} /> Mở phòng thi ngay
+                    <IcoPlay size={16} /> Mở phòng thi ngay
                   </button>
                 )}
-              </>
-            }
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-              {/* 2 thẻ lớn: Link & Cấu hình + Tình hình nộp bài */}
-              <div className="vt-edm-grid">
-                <div className="vt-edm-card">
-                  <h4 className="vt-edm-card-title">
-                    <IcoBook size={14} /> Link làm bài &amp; Thông tin đề
-                  </h4>
-                  <div className="vt-edm-link-row">
-                    <input
-                      type="text"
-                      readOnly
-                      value={link}
-                      className="vt-edm-link-input"
-                      title={link}
-                    />
-                    <button
-                      type="button"
-                      className="vt-btn sm primary"
-                      onClick={() => copyText(link, ex.id, 'Đã sao chép liên kết đề!')}
-                    >
-                      {copiedKey === ex.id ? <><IcoCheckCircle size={14} /> Đã chép</> : <><IcoCopy size={14} /> Chép link</>}
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--mut)' }}>
-                    <span>Lớp: <b style={{ color: 'var(--ink)' }}>{cls?.name || '—'}</b></span>
-                    <span>•</span>
-                    <span>Môn: <b style={{ color: 'var(--ink)' }}>{subject}</b></span>
-                    <span>•</span>
-                    <span>{(ex.questions || []).length} câu</span>
-                    <span>•</span>
-                    <span>{ex.duration} phút</span>
-                    <span>•</span>
-                    {canEditExamVis ? (
-                      <button
-                        type="button"
-                        className="vt-chip"
-                        style={{ cursor: 'pointer', padding: '0.15rem 0.5rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-                        onClick={() => toggleVisibility(ex)}
-                        title="Bấm để chuyển đổi giữa Riêng tư và Công khai"
-                      >
-                        {isPublic ? <><IcoGlobe size={12} /> Công khai</> : <><IcoLock size={12} /> Riêng tư</>}
-                      </button>
-                    ) : (
-                      <span
-                        className="vt-chip"
-                        style={{ padding: '0.15rem 0.5rem', display: 'inline-flex', alignItems: 'center', gap: 4, opacity: 0.85 }}
-                        title="Chỉ giáo viên tạo đề mới có quyền đổi chế độ hiển thị"
-                      >
-                        {isPublic ? <><IcoGlobe size={12} /> Công khai</> : <><IcoLock size={12} /> Riêng tư</>}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="vt-edm-card">
-                  <h4 className="vt-edm-card-title">
-                    <IcoChart size={14} /> Tình hình nộp bài
-                  </h4>
-                  <div className="vt-edm-stats-row">
-                    <Donut value={memberCount ? subs.length : 0} max={memberCount || 1} size={64} stroke={7}>
-                      <strong className="sm">{subs.length}</strong>
-                    </Donut>
-                    <div className="vt-edm-stats-stat">
-                      <b>{subs.length} <small style={{ fontSize: '0.8rem', fontWeight: 600 }}>/{memberCount || '?'} HS</small></b>
-                      <small>đã nộp bài</small>
-                    </div>
-                    <div className="vt-edm-stats-stat">
-                      <b>{avg == null ? '—' : `${avg}%`}</b>
-                      <small>điểm TB</small>
-                    </div>
-                    <div className="vt-edm-stats-stat">
-                      <b>{best == null ? '—' : `${best}%`}</b>
-                      <small>cao nhất</small>
-                    </div>
-                  </div>
-                </div>
               </div>
+            </header>
 
-              {/* Lưới công cụ thao tác */}
-              <div>
-                <h4 style={{ margin: '0 0 0.65rem', fontSize: '0.84rem', fontWeight: 800, color: 'var(--mut)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Công cụ &amp; Thao tác
-                </h4>
-                <div className="vt-edm-tools-grid">
-                  <button
-                    type="button"
-                    className="vt-edm-tool-btn"
-                    onClick={() => {
-                      if (!guardTeacherVip(`Mô phỏng thi, Trộn nhiều mã đề & Xuất in A4 thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
-                      setDetailExamModal(null);
-                      setPreviewExam(ex);
-                    }}
-                    title="Mô phỏng thi, in đề A4 và đảo mã đề"
-                  >
-                    <IcoEye size={15} /> Xem trước &amp; In A4 {!isTeacherVip ? '(VIP)' : ''}
-                  </button>
-                  <button
-                    type="button"
-                    className="vt-edm-tool-btn"
-                    onClick={() => {
-                      if (!guardTeacherVip(`Trình soạn thảo Word Office 365 thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
-                      setDetailExamModal(null);
-                      setWordEditorExam(ex);
-                      setWordEditorOpen(true);
-                    }}
-                    title="Mở trong trình soạn thảo Word Office 365 (Casual Docs)"
-                  >
-                    <IcoFileDoc size={15} /> Mở trong Word Office 365 {!isTeacherVip ? '(VIP)' : ''}
-                  </button>
-                  {(!ex.teacherId || ex.teacherId === user?.uid) && (
-                    <>
+            {/* Nội dung rộng rãi */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '24px clamp(18px, 3.5vw, 44px) 48px' }}>
+              <div style={{ maxWidth: 1360, margin: '0 auto', display: 'grid', gap: 22 }}>
+                {/* 2 thẻ tổng quan: Link làm bài + Tình hình nộp bài */}
+                <div style={{ display: 'grid', gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))' }}>
+                  <div style={{
+                    background: 'var(--t-surface-0)',
+                    border: '1px solid var(--t-border)',
+                    borderRadius: 22,
+                    padding: '22px 24px',
+                    boxShadow: 'var(--t-shadow-card)',
+                    display: 'grid',
+                    gap: 14,
+                  }}>
+                    <h4 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: 'var(--t-ink)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <IcoBook size={18} /> Link làm bài cho học sinh
+                    </h4>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <input
+                        type="text"
+                        readOnly
+                        value={link}
+                        title={link}
+                        style={{
+                          flex: '1 1 220px',
+                          minHeight: 44,
+                          padding: '10px 14px',
+                          borderRadius: 14,
+                          border: '1px solid var(--t-border-strong)',
+                          background: 'var(--t-surface-2)',
+                          color: 'var(--t-ink)',
+                          fontSize: 14.5,
+                          fontWeight: 500,
+                        }}
+                      />
                       <button
                         type="button"
-                        className="vt-edm-tool-btn"
-                        onClick={() => { setDetailExamModal(null); setEditingExam(ex); }}
-                        title="Chỉnh sửa nội dung câu hỏi, đáp án, cấu hình thi"
+                        className="vt-btn primary"
+                        style={{ minHeight: 44, padding: '0 18px', borderRadius: 14, fontSize: 14.5, fontWeight: 700 }}
+                        onClick={() => copyText(link, ex.id, 'Đã sao chép liên kết đề!')}
                       >
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
-                        Chỉnh sửa đề
+                        {copiedKey === ex.id ? <><IcoCheckCircle size={16} /> Đã chép</> : <><IcoCopy size={16} /> Chép link</>}
                       </button>
-                      <button
-                        type="button"
-                        className="vt-edm-tool-btn"
-                        onClick={() => { setDetailExamModal(null); openScheduleModal(ex); }}
-                        title="Đặt lịch giờ mở đề và đóng đề tự động"
-                      >
-                        <IcoCalendar size={15} /> Đặt lịch mở/đóng
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="vt-edm-tool-btn"
-                    onClick={() => { setDetailExamModal(null); handleDuplicateExam(ex); }}
-                    title="Nhân bản đề thi này thành bản sao mới"
-                  >
-                    <IcoCopy size={15} /> Nhân bản đề
-                  </button>
-                  {(classes.length + linkedClasses.length) > 1 && (
+                    </div>
+                  </div>
+
+                  <div style={{
+                    background: 'var(--t-surface-0)',
+                    border: '1px solid var(--t-border)',
+                    borderRadius: 22,
+                    padding: '22px 24px',
+                    boxShadow: 'var(--t-shadow-card)',
+                    display: 'grid',
+                    gap: 14,
+                  }}>
+                    <h4 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: 'var(--t-ink)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <IcoChart size={18} /> Tình hình nộp bài
+                    </h4>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
+                      <Donut value={memberCount ? subs.length : 0} max={memberCount || 1} size={74} stroke={8}>
+                        <strong style={{ fontSize: 17 }}>{subs.length}</strong>
+                      </Donut>
+                      <div style={{ display: 'grid', gap: 2 }}>
+                        <b style={{ fontSize: 22, fontWeight: 800, color: 'var(--t-ink)' }}>
+                          {subs.length} <small style={{ fontSize: 15, fontWeight: 600, color: 'var(--t-ink-muted)' }}>/ {memberCount || '?'} HS</small>
+                        </b>
+                        <small style={{ fontSize: 14, color: 'var(--t-ink-muted)' }}>Đã nộp bài</small>
+                      </div>
+                      <div style={{ display: 'grid', gap: 2 }}>
+                        <b style={{ fontSize: 22, fontWeight: 800, color: 'var(--t-accent)' }}>{avg == null ? '—' : `${avg}%`}</b>
+                        <small style={{ fontSize: 14, color: 'var(--t-ink-muted)' }}>Điểm TB</small>
+                      </div>
+                      <div style={{ display: 'grid', gap: 2 }}>
+                        <b style={{ fontSize: 22, fontWeight: 800, color: 'var(--t-status-ok)' }}>{best == null ? '—' : `${best}%`}</b>
+                        <small style={{ fontSize: 14, color: 'var(--t-ink-muted)' }}>Cao nhất</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Công cụ & Thao tác — Lưới thẻ rộng rãi, chữ to 1 dòng không gãy cụt */}
+                <section style={{
+                  background: 'var(--t-surface-0)',
+                  border: '1px solid var(--t-border)',
+                  borderRadius: 22,
+                  padding: '22px 24px',
+                  boxShadow: 'var(--t-shadow-card)',
+                }}>
+                  <h4 style={{ margin: '0 0 16px', fontSize: 17, fontWeight: 800, color: 'var(--t-ink)' }}>
+                    Công cụ &amp; Thao tác đề thi
+                  </h4>
+                  <div style={{
+                    display: 'grid',
+                    gap: 14,
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                  }}>
                     <button
                       type="button"
                       className="vt-edm-tool-btn"
-                      onClick={() => {
-                        const allTargets = [...classes, ...linkedClasses];
-                        const defaultCls = allTargets.find((c) => c.id !== ex.classId) || allTargets[0];
-                        setCopyTargetClassId(defaultCls?.id || '');
-                        setCopyExamTarget(ex);
-                        setDetailExamModal(null);
-                      }}
-                      title="Giao đề thi này sang một lớp khác"
+                      style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                      onClick={() => { setDetailExamModal(null); setPreviewExam(ex); }}
                     >
-                      <IcoSend size={15} /> Giao lớp khác
+                      <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <IcoEye size={20} />
+                      </span>
+                      <span>
+                        <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Xem trước &amp; In A4</b>
+                        <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Mô phỏng thi, in đề &amp; đảo mã đề</small>
+                      </span>
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="vt-edm-tool-btn"
-                    onClick={() => { setDetailExamModal(null); setSelectedExam(ex); }}
-                    title="Bảng điểm chi tiết & phân tích phổ điểm từng học sinh"
-                  >
-                    <IcoChart size={15} /> Thống kê chi tiết
-                  </button>
-                  <button
-                    type="button"
-                    className="vt-edm-tool-btn"
-                    onClick={() => {
-                      if (!guardTeacherVip(`Xuất bảng điểm Excel (.xlsx) thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
-                      if (subs.length) exportExamCsv(ex, subs);
-                      else say('Chưa có bài nộp để xuất Excel', 'error');
-                    }}
-                    title="Xuất bảng điểm ra file Excel (.xlsx)"
-                  >
-                    <IcoDownload size={15} /> Xuất Excel (.xlsx)
-                  </button>
-                  {(!ex.teacherId || ex.teacherId === user?.uid) && (
+
                     <button
                       type="button"
-                      className="vt-edm-tool-btn danger"
-                      onClick={() => { setDetailExamModal(null); handleDeleteExam(ex); }}
-                      title="Xóa vĩnh viễn đề thi này"
+                      className="vt-edm-tool-btn"
+                      style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                      onClick={() => {
+                        if (!guardTeacherVip(`Trình soạn thảo Word Office 365 thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
+                        setDetailExamModal(null);
+                        setWordEditorExam(ex);
+                        setWordEditorOpen(true);
+                      }}
                     >
-                      <IcoTrash size={15} /> Xóa đề thi
+                      <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <IcoFileDoc size={20} />
+                      </span>
+                      <span>
+                        <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Word Office 365 {!isTeacherVip ? '(VIP)' : ''}</b>
+                        <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Mở trong trình soạn thảo Word</small>
+                      </span>
                     </button>
-                  )}
-                </div>
+
+                    {(!ex.teacherId || ex.teacherId === user?.uid) && (
+                      <>
+                        <button
+                          type="button"
+                          className="vt-edm-tool-btn"
+                          style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                          onClick={() => { setDetailExamModal(null); setEditingExam(ex); }}
+                        >
+                          <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+                          </span>
+                          <span>
+                            <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Chỉnh sửa đề</b>
+                            <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Sửa câu hỏi, đáp án &amp; bảo mật</small>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="vt-edm-tool-btn"
+                          style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                          onClick={() => { setDetailExamModal(null); openScheduleModal(ex); }}
+                        >
+                          <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <IcoCalendar size={20} />
+                          </span>
+                          <span>
+                            <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Đặt lịch mở / đóng</b>
+                            <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Hẹn giờ mở và đóng đề tự động</small>
+                          </span>
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      className="vt-edm-tool-btn"
+                      style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                      onClick={() => { setDetailExamModal(null); handleDuplicateExam(ex); }}
+                    >
+                      <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-surface-2)', color: 'var(--t-ink-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <IcoCopy size={20} />
+                      </span>
+                      <span>
+                        <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Nhân bản đề</b>
+                        <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Tạo bản sao mới từ đề này</small>
+                      </span>
+                    </button>
+
+                    {(classes.length + linkedClasses.length) > 1 && (
+                      <button
+                        type="button"
+                        className="vt-edm-tool-btn"
+                        style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                        onClick={() => {
+                          const allTargets = [...classes, ...linkedClasses];
+                          const defaultCls = allTargets.find((c) => c.id !== ex.classId) || allTargets[0];
+                          setCopyTargetClassId(defaultCls?.id || '');
+                          setCopyExamTarget(ex);
+                          setDetailExamModal(null);
+                        }}
+                      >
+                        <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-surface-2)', color: 'var(--t-ink-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <IcoSend size={20} />
+                        </span>
+                        <span>
+                          <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Giao lớp khác</b>
+                          <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Phân phối đề sang lớp khác</small>
+                        </span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      className="vt-edm-tool-btn"
+                      style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                      onClick={() => { setDetailExamModal(null); setSelectedExam(ex); }}
+                    >
+                      <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-status-ok-subtle)', color: 'var(--t-status-ok)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <IcoChart size={20} />
+                      </span>
+                      <span>
+                        <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Thống kê chi tiết</b>
+                        <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Phổ điểm &amp; bài làm học sinh</small>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="vt-edm-tool-btn"
+                      style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                      onClick={() => {
+                        if (!guardTeacherVip(`Xuất bảng điểm Excel (.xlsx) thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
+                        if (subs.length) exportExamCsv(ex, subs);
+                        else say('Chưa có bài nộp để xuất Excel', 'error');
+                      }}
+                    >
+                      <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-status-ok-subtle)', color: 'var(--t-status-ok)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <IcoDownload size={20} />
+                      </span>
+                      <span>
+                        <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Xuất Excel (.xlsx)</b>
+                        <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Tải bảng điểm chi tiết về máy</small>
+                      </span>
+                    </button>
+
+                    {(!ex.teacherId || ex.teacherId === user?.uid) && (
+                      <button
+                        type="button"
+                        className="vt-edm-tool-btn danger"
+                        style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
+                        onClick={() => { setDetailExamModal(null); handleDeleteExam(ex); }}
+                      >
+                        <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-status-err-subtle)', color: 'var(--t-status-err)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <IcoTrash size={20} />
+                        </span>
+                        <span>
+                          <b style={{ display: 'block', fontSize: 15.5, fontWeight: 750 }}>Xoá đề thi</b>
+                          <small style={{ fontSize: 13, color: 'var(--t-ink-muted)', fontWeight: 500 }}>Xoá vĩnh viễn đề này</small>
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </section>
               </div>
             </div>
-          </Modal>
+          </div>
         );
       })()}
 
@@ -5472,7 +5169,7 @@ export default function TeacherDashboard({ onExit } = {}) {
       {scheduleExamModal && (
         <Modal
           title={`Đặt lịch mở/đóng đề: ${scheduleExamModal.title}`}
-          size="sm"
+          size="md"
           onClose={() => setScheduleExamModal(null)}
           foot={
             <>
@@ -5545,7 +5242,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                 background: 'rgba(255,255,255,0.18)',
                 color: '#fff',
                 fontWeight: 800,
-                fontSize: '0.76rem',
+                fontSize: '0.88rem',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
               }}
@@ -5562,11 +5259,20 @@ export default function TeacherDashboard({ onExit } = {}) {
           <CreateClassModal
             defaultSubject={newClassSubject || primarySubject || 'Hóa học'}
             defaultGrade={newClassGrade || '10'}
-            defaultSchoolYear="2026 - 2027"
+            defaultSchoolYear={getDefaultSchoolYear()}
+            defaultClassRole={createClassDefaultRole}
             maxStudents={isTeacherVip ? null : FREE_TEACHER_LIMITS.maxStudentsPerClass}
+            existingClasses={classes}
+            canCreateMore={isTeacherVip || classes.length < FREE_TEACHER_LIMITS.maxClasses}
             onClose={() => setShowCreateClass(false)}
             onSubmit={handleCreateClass}
             onToast={say}
+            onOpenQr={(cls) => setShareClass(cls)}
+            onOpenClass={(cls) => {
+              setSelectedClass(cls);
+              setDetailTab('overview');
+            }}
+            onRequestUpgrade={openTeacherUpgrade}
           />
         </Suspense>
       )}
@@ -5575,7 +5281,7 @@ export default function TeacherDashboard({ onExit } = {}) {
       {copyExamTarget && (
         <Modal
           title={`Giao đề sang lớp khác: ${copyExamTarget.title}`}
-          size="sm"
+          size="md"
           onClose={() => setCopyExamTarget(null)}
           foot={
             <>
@@ -5661,7 +5367,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           {noticesErr && <p className="st-error">{noticesErr}</p>}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.55rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--mut)' }}>
+            <span style={{ fontSize: '0.88rem', color: 'var(--mut)' }}>
               {unreadNotices} chưa đọc · {notices.length} thông báo
             </span>
             {unreadNotices > 0 && (
@@ -5783,23 +5489,117 @@ export default function TeacherDashboard({ onExit } = {}) {
           onRegenKey={handleRegenKey}
           onDeleteClass={handleDeleteClass}
           onShareKey={(cls) => setShareClass(cls)}
+          onOpenHomeroom={(cls) => {
+            setHomeroomClassId(cls?.id || '');
+            goSection('homeroom');
+          }}
           onApproveRetry={handleApproveRetry}
           onDenyRetry={handleDenyRetry}
           onToggleAllowance={handleToggleAllowance}
+          onCreateExamForClass={(cls) => {
+            openNewExam({ classId: cls?.id || selectedClass?.id });
+          }}
+          onStartExamSession={(ex) => {
+            handleStartSession(ex);
+          }}
+          onEditExam={(ex) => {
+            setEditingExam(ex);
+          }}
+          onExamDetail={(ex) => {
+            setDetailExamModal(ex);
+          }}
         />
       )}
 
-      {/* ============ THỐNG KÊ ============ */}
+      {/* ============ THỐNG KÊ (STUDIO TOÀN MÀN HÌNH) ============ */}
       {selectedExam && (
-        <Modal title={`Thống kê: ${selectedExam.title}`} size="lg" onClose={() => setSelectedExam(null)}>
-          <ExamStats
-            exam={selectedExam}
-            subs={submissionsMap[selectedExam.id] || []}
-            onExport={(freshSubs) => {
-              if (!guardTeacherVip(`Xuất Excel kết quả đề thi thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
-              exportExamCsv(selectedExam, freshSubs || submissionsMap[selectedExam.id] || []);
-            }}
-          />
+        <ExamStats
+          exam={selectedExam}
+          subs={submissionsMap[selectedExam.id] || []}
+          onClose={() => setSelectedExam(null)}
+          onExport={(freshSubs) => {
+            if (!guardTeacherVip(`Xuất Excel kết quả đề thi thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
+            exportExamCsv(selectedExam, freshSubs || submissionsMap[selectedExam.id] || []);
+          }}
+        />
+      )}
+
+      {atRiskModalOpen && (
+        <Modal
+          title={`Học sinh cần hỗ trợ (${atRiskStudents.length})`}
+          size="md"
+          onClose={() => setAtRiskModalOpen(false)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {atRiskStudents.length === 0 ? (
+              <p style={{ margin: 0, fontSize: '15px', color: 'var(--t-ink-muted)' }}>
+                Không có học sinh nào dưới 5.0 điểm.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 360, overflowY: 'auto' }}>
+                {atRiskStudents.map((st, idx) => (
+                  <div
+                    key={st.studentId || st.studentName || idx}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                      padding: '10px 14px',
+                      borderRadius: 12,
+                      border: '1px solid var(--t-border)',
+                      background: 'var(--t-surface-2)',
+                    }}
+                  >
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '15px', color: 'var(--t-ink)' }}>
+                        {st.studentName || 'Học sinh'}
+                      </strong>
+                      <span style={{ fontSize: '15px', color: 'var(--t-ink-muted)' }}>
+                        Điểm dưới chuẩn (&lt; 5.0)
+                      </span>
+                    </div>
+                    <strong style={{ fontSize: '18px', color: '#dc2626' }}>
+                      {((st.pct ?? st.avgPct ?? 0) / 10).toFixed(1)} / 10
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+              <button
+                type="button"
+                className="vt-btn"
+                onClick={() => {
+                  setAtRiskModalOpen(false);
+                  goSection('analytics');
+                }}
+              >
+                Xem Thống kê
+              </button>
+              {atRiskStudents.length > 0 && (
+                <button
+                  type="button"
+                  className="vt-btn primary"
+                  onClick={() => {
+                    setAtRiskModalOpen(false);
+                    openNewExam({
+                      classId: classes[0]?.id || '',
+                      subject: primarySubject || 'Hóa học',
+                      title: `Đề ôn tập củng cố (${atRiskStudents.length} HS < 5.0)`,
+                      topics: (classInsights?.hardest || []).map((t) => t.topic).filter(Boolean).slice(0, 3),
+                      count: 10,
+                      gradeType: 'tx',
+                      remedialStudents: atRiskStudents.map((s) => s.studentName),
+                    });
+                  }}
+                >
+                  Tạo đề ôn AI
+                </button>
+              )}
+            </div>
+          </div>
         </Modal>
       )}
 
@@ -5815,7 +5615,7 @@ export default function TeacherDashboard({ onExit } = {}) {
               />
             </div>
             <div className="ap-qr-code-pill">{shareClass.key}</div>
-            <p className="vt-muted" style={{ margin: 0, fontSize: '0.82rem' }}>
+            <p className="vt-muted" style={{ margin: 0, fontSize: '0.88rem' }}>
               Học sinh quét mã QR hoặc nhập mã lớp để tham gia lớp học.
             </p>
             <div className="ap-class-tools" style={{ justifyContent: 'center', width: '100%' }}>
@@ -5854,19 +5654,42 @@ export default function TeacherDashboard({ onExit } = {}) {
         }}
       />
 
-      {/* ============ MODAL XEM TRƯỚC — FIX #1 (CHỈ GIÁO VIÊN VIP) ============ */}
-      {previewExam && isTeacherVip && (
+      {/* ============ MODAL XEM TRƯỚC & MÔ PHỎNG A4 ============ */}
+      {previewExam && (
         <ErrorBoundary>
           <Suspense fallback={null}>
             <ExamPreviewSimulator
               exam={normalizeExamForPreview(previewExam)}
               questions={normalizeExamForPreview(previewExam)?.questions || []}
               classes={allTeacherClasses}
+              isTeacherVip={isTeacherVip}
+              onRequestUpgrade={openTeacherUpgrade}
               onAssignShuffled={persistAssignedShuffledExam}
               onClose={() => setPreviewExam(null)}
             />
           </Suspense>
         </ErrorBoundary>
+      )}
+
+      {/* ❗ MỚI: Studio Thiết lập & Mở Phòng Thi Trực Tuyến */}
+      {openSessionStudio && (
+        <OpenLiveSessionStudio
+          exams={exams}
+          classes={[...classes, ...(linkedClasses || []).filter((lc) => !classes.some((mc) => mc.id === lc.id))]}
+          sessions={sessions}
+          user={user}
+          initialExam={openSessionStudio.initialExam}
+          onClose={() => setOpenSessionStudio(null)}
+          onCreated={({ session, autoEnterMonitor }) => {
+            setSessions((prev) => [session, ...prev.filter((s) => s.id !== session.id)]);
+            setOpenSessionStudio(null);
+            say('Đã mở phòng thi trực tuyến!', 'success');
+            goSection('sessions');
+            if (autoEnterMonitor && session?.id) {
+              setViewingSessionId(session.id);
+            }
+          }}
+        />
       )}
 
       {/* ❗ MỚI: modal sửa đề (thông tin + câu hỏi + camera/chống gian lận) */}
@@ -6001,7 +5824,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                   type="button"
                   className="vt-btn sm"
                   onClick={() => setCmdOpen(false)}
-                  style={{ padding: '0.25rem 0.6rem', fontSize: '0.72rem' }}
+                  style={{ padding: '0.25rem 0.6rem', fontSize: '0.88rem' }}
                 >
                   Esc
                 </button>
@@ -6033,11 +5856,11 @@ export default function TeacherDashboard({ onExit } = {}) {
                             <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--t-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {item.title}
                             </div>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--t-ink-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '0.88rem', color: 'var(--t-ink-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {item.sub}
                             </div>
                           </div>
-                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--t-accent)', flexShrink: 0 }}>
+                          <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--t-accent)', flexShrink: 0 }}>
                             Mở ↵
                           </span>
                         </button>
@@ -6248,29 +6071,39 @@ export default function TeacherDashboard({ onExit } = {}) {
         }}
         onOpenImporter={() => {
           if (!isTeacherVip && getWordImportTrialRemaining(user?.uid, false) <= 0) {
-            guardTeacherVip(`Bạn đã dùng hết 10/10 lượt dùng thử nhập file Word. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để nhập không giới hạn.`);
+            guardTeacherVip(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxWordImports}/${FREE_TEACHER_LIMITS.maxWordImports} lượt dùng thử nhập file Word. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để nhập không giới hạn.`);
             return;
           }
           setImporterModalOpen(true);
         }}
-        onCreateClass={async ({ name, subject, grade }) => {
+        onCreateClass={async ({ name, subject, grade, schoolYear }) => {
           if (!isTeacherVip && classes.length >= FREE_TEACHER_LIMITS.maxClasses) {
             guardTeacherVip(`Tài khoản Giáo viên Free tạo tối đa ${FREE_TEACHER_LIMITS.maxClasses} lớp học.`);
             return null;
           }
           try {
+            const resolvedSubject = normalizeSubjectOption(
+              subject || newClassSubject || primarySubject || 'Hóa học',
+              'Hóa học'
+            );
             const createdCls = await createClass({
               name: (name || 'Lớp mới').trim(),
-              subject: subject || newClassSubject || primarySubject || 'Toán học',
+              subject: resolvedSubject,
               grade: String(grade || newClassGrade || '12'),
+              schoolYear: schoolYear || getDefaultSchoolYear(),
               teacherId: user.uid,
               teacherName: user.displayName || user.email,
               requireApproval: true,
               maxStudents: isTeacherVip ? null : FREE_TEACHER_LIMITS.maxStudentsPerClass,
             });
             if (createdCls?.id) {
-              setClasses((prev) => [createdCls, ...prev]);
-              say(`Đã tạo thành công lớp ${createdCls.name}!`, 'success');
+              setClasses((prev) => [createdCls, ...prev.filter((c) => c.id !== createdCls.id)]);
+              say(
+                createdCls._localOnly
+                  ? `Đã lưu tạm lớp ${createdCls.name} trên máy (chưa đồng bộ đám mây).`
+                  : `Đã tạo thành công lớp ${createdCls.name}!`,
+                createdCls._localOnly ? 'warning' : 'success'
+              );
               refresh().catch(() => {});
             }
             return createdCls;
@@ -6281,11 +6114,10 @@ export default function TeacherDashboard({ onExit } = {}) {
         }}
         onNavigate={(sec) => goSection(sec)}
         onSay={say}
-        isOpen={isTeacherVip && aiChatOpen}
-        onToggleOpen={(next) => {
-          if (next && !guardTeacherVip(`Trợ lý AI Copilot Giáo viên thuộc gói Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm).`)) return;
-          setAiChatOpen(Boolean(next));
-        }}
+        isTeacherVip={isTeacherVip}
+        onRequestUpgrade={openTeacherUpgrade}
+        isOpen={aiChatOpen}
+        onToggleOpen={(next) => setAiChatOpen(Boolean(next))}
       />
 
       {vipModalOpen && (
@@ -6301,9 +6133,9 @@ export default function TeacherDashboard({ onExit } = {}) {
                 style={{
                   padding: '0.7rem 0.95rem',
                   borderRadius: 12,
-                  background: 'rgba(245, 158, 11, 0.14)',
-                  border: '1px solid rgba(245, 158, 11, 0.35)',
-                  color: 'var(--t-warn, #d97706)',
+                  background: '#F5F5F7',
+                  border: '1px solid #E5E5EA',
+                  color: '#0066CC',
                   fontSize: '0.84rem',
                   fontWeight: 600,
                 }}
@@ -6430,10 +6262,15 @@ export default function TeacherDashboard({ onExit } = {}) {
 /* ============================================================
    THỐNG KÊ ĐỀ + XEM BÀI LÀM CHI TIẾT TỪNG HỌC SINH
    ============================================================ */
-function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
+function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport, onClose }) {
   const [exam, setExam] = useState(rawExam);
   const [subs, setSubs] = useState(initialSubs || []);
   const [loading, setLoading] = useState(!initialSubs || initialSubs.length === 0);
+  const [statsTab, setStatsTab] = useState('overview'); // 'overview' | 'ranking' | 'questions' | 'flagged'
+  const [studentSearch, setStudentSearch] = useState('');
+  const [studentFilter, setStudentFilter] = useState('all'); // 'all' | 'high' | 'mid' | 'low' | 'flagged'
+  const [studentSort, setStudentSort] = useState('score_desc'); // 'score_desc' | 'score_asc' | 'viol_desc'
+  const [qSortMode, setQSortMode] = useState('hardest'); // 'hardest' | 'order'
   const [inspectSub, setInspectSub] = useState(null);
   const [essayDraftScores, setEssayDraftScores] = useState({});
   const [essayNote, setEssayNote] = useState('');
@@ -6494,33 +6331,21 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
     }
   };
 
-  if (loading && (!subs || subs.length === 0)) {
-    return (
-      <div style={{ padding: '2rem', textAlign: 'center' }}>
-        <p className="vt-muted">Đang tải danh sách bài nộp...</p>
-      </div>
-    );
-  }
+  const pcts = useMemo(() => subs.map(pctOf), [subs]);
+  const avg = subs.length ? Math.round(avgOf(pcts)) : 0;
+  const maxPct = subs.length ? Math.round(Math.max(...pcts)) : 0;
+  const minPct = subs.length ? Math.round(Math.min(...pcts)) : 0;
+  const passCount = useMemo(() => pcts.filter((p) => p >= 50).length, [pcts]);
+  const passRate = subs.length ? Math.round((passCount / subs.length) * 100) : 0;
 
-  if (!subs || subs.length === 0) {
-    return (
-      <div style={{ padding: '2rem 1rem', textAlign: 'center' }}>
-        <p className="vt-muted" style={{ marginBottom: '1rem' }}>Chưa có bài nộp nào cho đề này.</p>
-        <button type="button" className="vt-btn sm" onClick={reloadSubmissions}>
-          <IcoRefresh size={13} /> Tải lại dữ liệu
-        </button>
-      </div>
-    );
-  }
-
-  const sorted = [...subs].sort((a, b) => b.score - a.score);
-  const pcts = subs.map(pctOf);
-  const avg = Math.round(avgOf(pcts));
-  const bins = [0, 0, 0, 0, 0];
-  pcts.forEach((p) => { bins[Math.min(4, Math.floor(p / 20))] += 1; });
+  const bins = useMemo(() => {
+    const b = [0, 0, 0, 0, 0];
+    pcts.forEach((p) => { b[Math.min(4, Math.floor(p / 20))] += 1; });
+    return b;
+  }, [pcts]);
   const maxBin = Math.max(...bins, 1);
 
-  const perQ = (exam.questions || []).map((qq, i) => {
+  const perQ = useMemo(() => (exam?.questions || []).map((qq, i) => {
     const qType = qq.type || 'single_choice';
     const rated = subs.filter((s) => {
       const d = s.detail?.[i];
@@ -6528,8 +6353,8 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
       if (qType === 'essay') return Boolean(d.manualGraded || d.isCorrect || Number(d.earned) > 0);
       return true;
     });
-    const labelText = qq.q || (qq.passage ? qq.passage.slice(0, 90) : `Câu ${i + 1}`);
-    if (!rated.length) return { i, text: labelText, type: qType, rate: null };
+    const labelText = qq.q || (qq.passage ? qq.passage.slice(0, 120) : `Câu ${i + 1}`);
+    if (!rated.length) return { i, text: labelText, type: qType, rate: null, ratedCount: 0 };
     const maxPts = Number(qq.points) > 0 ? Number(qq.points) : 1;
     let totalRatio = 0;
     rated.forEach((s) => {
@@ -6541,13 +6366,49 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
         totalRatio += d.isCorrect ? 1 : 0;
       }
     });
-    return { i, text: labelText, type: qType, rate: Math.round((totalRatio / rated.length) * 100) };
-  }).filter((x) => x.rate != null);
-  const hardest = [...perQ].sort((a, b) => a.rate - b.rate).slice(0, 5);
+    return { i, text: labelText, type: qType, rate: Math.round((totalRatio / rated.length) * 100), ratedCount: rated.length };
+  }).filter((x) => x.rate != null), [exam?.questions, subs]);
 
-  const flagged = subs.filter((s) => (s.violationCount || 0) > 0 || s.autoSubmitted);
+  const hardest = useMemo(() => [...perQ].sort((a, b) => a.rate - b.rate).slice(0, 6), [perQ]);
+  const sortedPerQ = useMemo(
+    () => (qSortMode === 'hardest' ? [...perQ].sort((a, b) => a.rate - b.rate) : perQ),
+    [perQ, qSortMode],
+  );
 
-  if (inspectSub) {
+  const flagged = useMemo(
+    () => subs.filter((s) => (s.violationCount || 0) > 0 || s.autoSubmitted),
+    [subs],
+  );
+
+  const filteredSubs = useMemo(() => {
+    const kw = studentSearch.trim().toLowerCase();
+    const list = subs.filter((s) => {
+      const p = pctOf(s);
+      if (studentFilter === 'high' && p < 80) return false;
+      if (studentFilter === 'mid' && (p < 50 || p >= 80)) return false;
+      if (studentFilter === 'low' && p >= 50) return false;
+      if (studentFilter === 'flagged' && !((s.violationCount || 0) > 0 || s.autoSubmitted)) return false;
+      if (kw && !String(s.studentName || '').toLowerCase().includes(kw)) return false;
+      return true;
+    });
+    return [...list].sort((a, b) => {
+      if (studentSort === 'score_asc') return (a.score || 0) - (b.score || 0);
+      if (studentSort === 'viol_desc') return (b.violationCount || 0) - (a.violationCount || 0) || (b.score || 0) - (a.score || 0);
+      return (b.score || 0) - (a.score || 0);
+    });
+  }, [subs, studentSearch, studentFilter, studentSort]);
+
+  const cardStyle = {
+    background: 'var(--t-surface-0)',
+    border: '1px solid var(--t-border)',
+    borderRadius: 22,
+    padding: '22px 24px',
+    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.035), 0 10px 26px -14px rgba(15, 23, 42, 0.06)',
+  };
+
+  const inspectIdx = inspectSub ? filteredSubs.findIndex((s) => s.id === inspectSub.id) : -1;
+
+  const renderInspectBody = () => {
     const questions = exam.questions || [];
     const detail = inspectSub.detail || [];
     const hasEssayQ = questions.some((q) => (q?.type || 'single_choice') === 'essay');
@@ -6579,24 +6440,42 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
         setSavingEssay(false);
       }
     };
+
     return (
-      <div className="vt-stats">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', paddingBottom: '0.6rem', borderBottom: '1px solid var(--soft)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <MemoAvatar name={inspectSub.studentName} size={40} />
+      <div style={{ maxWidth: 1120, margin: '0 auto', display: 'grid', gap: 18 }}>
+        <div style={{ ...cardStyle, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <MemoAvatar name={inspectSub.studentName} size={48} />
             <div>
-              <h4 style={{ margin: 0, fontSize: '1rem' }}>Bài làm của {inspectSub.studentName}</h4>
-              <small style={{ color: 'var(--mut)' }}>
-                Điểm: <b>{inspectSub.score}/{inspectSub.totalPoints}</b> ({Math.round(pctOf(inspectSub))}%) · Đúng {inspectSub.correctCount}/{inspectSub.totalQuestions} câu · {inspectSub.violationCount || 0} vi phạm
-              </small>
+              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--t-ink)' }}>
+                Bài làm của {inspectSub.studentName}
+              </h3>
+              <div style={{ fontSize: 14.5, color: 'var(--t-ink-muted)', marginTop: 3, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <span>Điểm: <b style={{ color: 'var(--t-ink)' }}>{inspectSub.score}/{inspectSub.totalPoints}</b> ({Math.round(pctOf(inspectSub))}%)</span>
+                <span>· Đúng <b>{inspectSub.correctCount}/{inspectSub.totalQuestions}</b> câu</span>
+                <span>· <b style={{ color: (inspectSub.violationCount || 0) > 0 ? 'var(--t-status-err)' : 'var(--t-ink)' }}>{inspectSub.violationCount || 0} vi phạm</b></span>
+              </div>
             </div>
           </div>
-          <button type="button" className="vt-btn sm" onClick={() => setInspectSub(null)}>
-            ← Quay lại bảng thống kê
-          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {inspectIdx > 0 && (
+              <button type="button" className="vt-btn sm" style={{ minHeight: 38, borderRadius: 999 }} onClick={() => setInspectSub(filteredSubs[inspectIdx - 1])}>
+                ← HS trước
+              </button>
+            )}
+            {inspectIdx >= 0 && inspectIdx < filteredSubs.length - 1 && (
+              <button type="button" className="vt-btn sm" style={{ minHeight: 38, borderRadius: 999 }} onClick={() => setInspectSub(filteredSubs[inspectIdx + 1])}>
+                HS tiếp theo →
+              </button>
+            )}
+            <button type="button" className="vt-btn sm primary" style={{ minHeight: 38, borderRadius: 999 }} onClick={() => setInspectSub(null)}>
+              Quay lại danh sách
+            </button>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', maxHeight: '58vh', overflowY: 'auto', paddingRight: '0.25rem' }}>
+        <div style={{ display: 'grid', gap: 14 }}>
           {questions.map((q, idx) => {
             const d = detail[idx] || {};
             const isOk = !!d.isCorrect;
@@ -6606,42 +6485,54 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
               <div
                 key={idx}
                 style={{
-                  padding: '0.75rem 0.9rem',
-                  borderRadius: 12,
-                  border: `1px solid ${isPendingEssay ? 'rgba(217,119,6,0.35)' : isOk ? 'rgba(16,185,129,0.35)' : 'rgba(239,68,68,0.35)'}`,
-                  background: isPendingEssay ? 'rgba(217,119,6,0.06)' : isOk ? 'rgba(16,185,129,0.06)' : 'rgba(239,68,68,0.06)',
+                  ...cardStyle,
+                  padding: '18px 22px',
+                  border: `1.5px solid ${isPendingEssay ? 'rgba(217,119,6,0.4)' : isOk ? 'rgba(21,128,61,0.35)' : 'rgba(220,38,38,0.35)'}`,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem', fontSize: '0.78rem', fontWeight: 700 }}>
-                  <span>
-                    Câu {idx + 1} ({type === 'true_false' ? 'Đúng/Sai 4 ý' : type === 'short_answer' ? 'Trả lời ngắn' : type === 'essay' ? 'Tự luận' : 'Trắc nghiệm'})
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+                  <span style={{ fontSize: 15.5, fontWeight: 800, color: 'var(--t-ink)' }}>
+                    Câu {idx + 1} · <span style={{ fontWeight: 600, color: 'var(--t-ink-muted)' }}>{type === 'true_false' ? 'Đúng/Sai 4 ý' : type === 'short_answer' ? 'Trả lời ngắn' : type === 'essay' ? 'Tự luận' : 'Trắc nghiệm'}</span>
                   </span>
-                  <span className="t-grade-status-pill" style={{ color: isPendingEssay ? '#d97706' : isOk ? '#10b981' : '#ef4444' }}>
+                  <span style={{
+                    padding: '4px 12px',
+                    borderRadius: 999,
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    background: isPendingEssay ? 'var(--t-status-warn-subtle)' : isOk ? 'var(--t-status-ok-subtle)' : 'var(--t-status-err-subtle)',
+                    color: isPendingEssay ? 'var(--t-status-warn)' : isOk ? 'var(--t-status-ok)' : 'var(--t-status-err)',
+                  }}>
                     {isOk ? <IcoCheckSvg size={14} /> : isPendingEssay ? null : <IcoCrossSvg size={14} />}
                     <span>
                       {isPendingEssay ? 'Chờ chấm tay' : isOk ? 'Chính xác' : 'Sai / Chưa trọn vẹn'} ({d.earned ?? (isOk ? (q.points || 1) : 0)}/{q.points || 1} đ)
                     </span>
                   </span>
                 </div>
+
                 {(q.instruction || q.passage) && (
-                  <div style={{ margin: '0 0 0.45rem', padding: '0.45rem 0.6rem', borderRadius: 8, background: 'rgba(148,163,184,0.1)', fontSize: '0.78rem', whiteSpace: 'pre-wrap' }}>
-                    {q.instruction && <div style={{ fontStyle: 'italic', marginBottom: q.passage ? '0.25rem' : 0, color: 'var(--mut)' }}>{q.instruction}</div>}
+                  <div style={{ margin: '0 0 10px', padding: '12px 14px', borderRadius: 12, background: 'var(--t-surface-2)', border: '1px solid var(--t-border)', fontSize: 15, whiteSpace: 'pre-wrap' }}>
+                    {q.instruction && <div style={{ fontStyle: 'italic', marginBottom: q.passage ? 6 : 0, color: 'var(--t-ink-muted)' }}>{q.instruction}</div>}
                     {q.passage}
                   </div>
                 )}
-                <p style={{ margin: '0 0 0.45rem', fontSize: '0.86rem', fontWeight: 600 }}>{q.q}</p>
+
+                <p style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 650, lineHeight: 1.55, color: 'var(--t-ink)' }}>{q.q}</p>
+
                 {type === 'essay' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.8rem', color: 'var(--mut)' }}>
-                    <div style={{ padding: '0.45rem 0.6rem', borderRadius: 8, background: 'rgba(15,23,42,0.06)', whiteSpace: 'pre-wrap' }}>
+                  <div style={{ display: 'grid', gap: 10, fontSize: 15 }}>
+                    <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--t-surface-2)', border: '1px solid var(--t-border)', whiteSpace: 'pre-wrap' }}>
                       <b>HS trả lời:</b> {String(d.picked || '').trim() || 'Bỏ trống'}
                     </div>
                     {q.answer && (
-                      <div style={{ color: '#047857', whiteSpace: 'pre-wrap' }}>
+                      <div style={{ padding: '10px 14px', borderRadius: 12, background: 'var(--t-status-ok-subtle)', color: 'var(--t-status-ok)', whiteSpace: 'pre-wrap' }}>
                         <b>Gợi ý chấm:</b> {q.answer}
                       </div>
                     )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <label htmlFor={`essay-score-${idx}`} style={{ fontWeight: 700, color: 'var(--ink)' }}>Chấm điểm câu {idx + 1}:</label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <label htmlFor={`essay-score-${idx}`} style={{ fontWeight: 700, color: 'var(--t-ink)' }}>Chấm điểm câu {idx + 1}:</label>
                       <input
                         id={`essay-score-${idx}`}
                         type="number"
@@ -6651,35 +6542,38 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
                         value={essayDraftScores[idx] ?? ''}
                         placeholder={String(d.earned ?? 0)}
                         onChange={(e) => setEssayDraftScores((prev) => ({ ...prev, [idx]: e.target.value }))}
-                        style={{ width: 84, padding: '0.25rem 0.45rem', borderRadius: 8, border: '1px solid var(--soft)', background: 'var(--panel)', color: 'var(--ink)' }}
+                        style={{ width: 92, padding: '6px 10px', borderRadius: 10, border: '1px solid var(--t-border-strong)', background: 'var(--t-surface-0)', color: 'var(--t-ink)', fontWeight: 700 }}
                       />
                       <span>/ {q.points || 1} đ</span>
                     </div>
                   </div>
                 )}
+
                 {type === 'single_choice' && (
-                  <div style={{ fontSize: '0.8rem', color: 'var(--mut)', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                    <span>HS chọn: <b style={{ color: isOk ? '#10b981' : '#ef4444' }}>{d.picked != null && d.picked >= 0 ? `${String.fromCharCode(65 + Number(d.picked))}. ${q.options?.[d.picked] || ''}` : 'Bỏ trống'}</b></span>
-                    <span>Đáp án đúng: <b style={{ color: '#10b981' }}>{typeof q.correct === 'number' && q.correct >= 0 ? `${String.fromCharCode(65 + q.correct)}. ${q.options?.[q.correct] || ''}` : '—'}</b></span>
+                  <div style={{ fontSize: 15, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+                    <span>HS chọn: <b style={{ color: isOk ? 'var(--t-status-ok)' : 'var(--t-status-err)' }}>{d.picked != null && d.picked >= 0 ? `${String.fromCharCode(65 + Number(d.picked))}. ${q.options?.[d.picked] || ''}` : 'Bỏ trống'}</b></span>
+                    <span>Đáp án đúng: <b style={{ color: 'var(--t-status-ok)' }}>{typeof q.correct === 'number' && q.correct >= 0 ? `${String.fromCharCode(65 + q.correct)}. ${q.options?.[q.correct] || ''}` : '—'}</b></span>
                   </div>
                 )}
+
                 {type === 'short_answer' && (
-                  <div style={{ fontSize: '0.8rem', color: 'var(--mut)', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                    <span>HS điền: <b style={{ color: isOk ? '#10b981' : '#ef4444' }}>{d.answerText || d.picked || 'Bỏ trống'}</b></span>
-                    <span>Đáp án chuẩn: <b style={{ color: '#10b981' }}>{q.answer}</b></span>
+                  <div style={{ fontSize: 15, display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+                    <span>HS điền: <b style={{ color: isOk ? 'var(--t-status-ok)' : 'var(--t-status-err)' }}>{d.answerText || d.picked || 'Bỏ trống'}</b></span>
+                    <span>Đáp án chuẩn: <b style={{ color: 'var(--t-status-ok)' }}>{q.answer}</b></span>
                   </div>
                 )}
+
                 {type === 'true_false' && Array.isArray(q.statements) && (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.35rem', fontSize: '0.78rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10, fontSize: 14.5 }}>
                     {q.statements.map((st, si) => {
                       const pickedVal = d.picked?.[st.key] ?? d.picked?.[si];
                       const expectedVal = st.answer !== undefined ? st.answer : st.correct;
                       const match = pickedVal === expectedVal;
                       return (
-                        <div key={st.key || si} style={{ padding: '0.3rem 0.5rem', borderRadius: 8, background: 'rgba(15,23,42,0.2)' }}>
+                        <div key={st.key || si} style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--t-surface-2)', border: '1px solid var(--t-border)' }}>
                           <b>{st.key || String.fromCharCode(97 + si)})</b> {st.text}{' '}
-                          <span style={{ color: match ? '#10b981' : '#ef4444', fontWeight: 700 }}>
-                            [HS: {pickedVal === true ? 'Đ' : pickedVal === false ? 'S' : '—'} | Chuẩn: {expectedVal ? 'Đ' : 'S'}]
+                          <span style={{ color: match ? 'var(--t-status-ok)' : 'var(--t-status-err)', fontWeight: 700, display: 'inline-block', marginLeft: 4 }}>
+                            [HS: {pickedVal === true ? 'Đ' : pickedVal === false ? 'S' : '—'} · Chuẩn: {expectedVal ? 'Đ' : 'S'}]
                           </span>
                         </div>
                       );
@@ -6690,99 +6584,438 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport }) {
             );
           })}
         </div>
+
         {hasEssayQ && (
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap', paddingTop: '0.5rem', borderTop: '1px solid var(--soft)' }}>
+          <div style={{ ...cardStyle, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', position: 'sticky', bottom: 0 }}>
             <input
               type="text"
               value={essayNote}
               onChange={(e) => setEssayNote(e.target.value)}
               placeholder="Nhận xét bài làm tự luận (tùy chọn)..."
-              style={{ flex: 1, minWidth: 180, padding: '0.4rem 0.65rem', borderRadius: 8, border: '1px solid var(--soft)', background: 'var(--panel)', color: 'var(--ink)' }}
+              style={{ flex: '1 1 260px', minHeight: 42, padding: '8px 14px', borderRadius: 12, border: '1px solid var(--t-border-strong)', background: 'var(--t-surface-0)', color: 'var(--t-ink)', fontSize: 15 }}
             />
-            <button type="button" className="vt-btn sm primary" onClick={handleSaveEssayGrades} disabled={savingEssay}>
+            <button type="button" className="vt-btn primary" style={{ minHeight: 42, borderRadius: 999 }} onClick={handleSaveEssayGrades} disabled={savingEssay}>
               {savingEssay ? 'Đang lưu...' : 'Lưu điểm tự luận'}
             </button>
-            {essayMsg && <small style={{ color: essayMsg.includes('Lỗi') ? '#ef4444' : '#10b981', fontWeight: 600 }}>{essayMsg}</small>}
+            {essayMsg && <span style={{ color: essayMsg.includes('Lỗi') ? 'var(--t-status-err)' : 'var(--t-status-ok)', fontWeight: 700, fontSize: 14 }}>{essayMsg}</span>}
           </div>
         )}
       </div>
     );
-  }
+  };
+
+  const TABS = [
+    { id: 'overview', label: 'Tổng quan & Phổ điểm' },
+    { id: 'ranking', label: `Bảng điểm (${subs.length})` },
+    { id: 'questions', label: `Phân tích câu (${perQ.length})` },
+    { id: 'flagged', label: `Cần xem lại (${flagged.length})` },
+  ];
 
   return (
-    <div className="vt-stats">
-      <div className="vt-stat-tiles">
-        <div><b>{subs.length}</b><span>bài nộp</span></div>
-        <div><b>{avg}%</b><span>điểm TB</span></div>
-        <div><b>{Math.round(Math.max(...pcts))}%</b><span>cao nhất</span></div>
-        <div><b>{Math.round(Math.min(...pcts))}%</b><span>thấp nhất</span></div>
-      </div>
-
-      <section>
-        <h4>Phổ điểm</h4>
-        <div className="vt-hist">
-          {bins.map((n, i) => (
-            <div key={i} className="vt-hist-col">
-              <span className="vt-hist-n">{n}</span>
-              <i style={{ height: `${Math.max(6, (n / maxBin) * 100)}%` }} />
-              <small>{i * 20}-{i === 4 ? 100 : i * 20 + 19}%</small>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {hardest.length > 0 && (
-        <section>
-          <h4>Câu sai nhiều nhất</h4>
-          <ul className="vt-hard">
-            {hardest.map((h) => (
-              <li key={h.i}>
-                <span className="vt-hard-n">Câu {h.i + 1}</span>
-                <p title={h.text}>{h.text}</p>
-                <div className="vt-bar">
-                  <i style={{ width: `${h.rate}%` }} className={h.rate < 40 ? 'low' : ''} />
-                </div>
-                <b>{h.rate}% đúng</b>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {flagged.length > 0 && (
-        <section>
-          <h4><IcoAlert size={14} /> Cần xem lại ({flagged.length}) — Bấm vào HS để xem bài làm</h4>
-          <ul className="vt-flag">
-            {flagged.map((s) => (
-              <li key={s.id} onClick={() => setInspectSub(s)} style={{ cursor: 'pointer' }} title="Bấm để xem chi tiết từng câu của học sinh này">
-                <MemoAvatar name={s.studentName} size={30} />
-                <b>{s.studentName}</b>
-                <span>{s.violationCount || 0} vi phạm{s.autoSubmitted ? ' · tự động nộp' : ''} · Xem bài →</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section>
-        <header className="vt-card-head">
-          <h4>Bảng xếp hạng (Bấm vào học sinh để xem bài làm chi tiết)</h4>
-          <button type="button" className="vt-btn sm" onClick={() => onExport?.(subs)}>
-            <IcoDownload size={13} /> Xuất Excel (.xlsx)
+    <div
+      className="t-shell"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 99995,
+        background: 'var(--t-bg)',
+        display: 'flex',
+        flexDirection: 'column',
+        fontFamily: 'var(--t-font-sans, inherit)',
+      }}
+    >
+      {/* Header Studio cố định */}
+      <header style={{
+        background: 'var(--t-surface-0)',
+        borderBottom: '1px solid var(--t-border)',
+        padding: '12px clamp(16px, 3vw, 32px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 16,
+        flexWrap: 'wrap',
+        flexShrink: 0,
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: '1 1 280px' }}>
+          <button
+            type="button"
+            onClick={() => (inspectSub ? setInspectSub(null) : onClose?.())}
+            title={inspectSub ? 'Quay lại thống kê' : 'Đóng trang thống kê'}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 999,
+              border: '1px solid var(--t-border-strong)',
+              background: 'var(--t-surface-0)',
+              color: 'var(--t-ink)',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
           </button>
-        </header>
-        <ol className="vt-rank">
-          {sorted.map((s, i) => (
-            <li key={s.id} onClick={() => setInspectSub(s)} style={{ cursor: 'pointer' }} title="Bấm để xem bài làm chi tiết từng câu">
-              <span className={'vt-rank-n r' + (i < 3 ? i + 1 : 0)}>{i + 1}</span>
-              <MemoAvatar name={s.studentName} size={32} />
-              <b>{s.studentName}</b>
-              <small>{s.correctCount}/{s.totalQuestions} đúng · Xem bài →</small>
-              <span className="vt-rank-score">{s.score}/{s.totalPoints}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h2 style={{
+              margin: 0,
+              fontSize: 'clamp(1.1rem, 1.6vw, 1.38rem)',
+              fontWeight: 800,
+              color: 'var(--t-ink)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}>
+              Thống kê: {exam?.title}
+            </h2>
+            <div style={{ fontSize: 13.5, color: 'var(--t-ink-muted)', marginTop: 2 }}>
+              <b>{subs.length}</b> bài nộp · <b>{(exam?.questions || []).length}</b> câu · <b>{exam?.duration || 0}</b> phút
+            </div>
+          </div>
+        </div>
+
+        {!inspectSub && subs.length > 0 && (
+          <nav style={{
+            display: 'inline-flex',
+            gap: 4,
+            padding: 4,
+            borderRadius: 999,
+            background: 'var(--t-surface-2)',
+            border: '1px solid var(--t-border)',
+            flexWrap: 'wrap',
+          }}>
+            {TABS.map((t) => {
+              const active = statsTab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setStatsTab(t.id)}
+                  style={{
+                    minHeight: 36,
+                    padding: '5px 16px',
+                    borderRadius: 999,
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: 14,
+                    fontWeight: active ? 750 : 600,
+                    background: active ? 'var(--t-surface-0)' : 'transparent',
+                    color: active ? 'var(--t-ink)' : 'var(--t-ink-muted)',
+                    boxShadow: active ? '0 2px 8px rgba(15, 23, 42, 0.08)' : 'none',
+                  }}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            className="vt-btn sm"
+            style={{ minHeight: 40, padding: '0 14px', borderRadius: 999, fontSize: 14 }}
+            onClick={reloadSubmissions}
+          >
+            <IcoRefresh size={15} /> Tải lại
+          </button>
+          {subs.length > 0 && (
+            <button
+              type="button"
+              className="vt-btn primary"
+              style={{ minHeight: 40, padding: '0 18px', borderRadius: 999, fontSize: 14.5, fontWeight: 700 }}
+              onClick={() => onExport?.(subs)}
+            >
+              <IcoDownload size={16} /> Xuất Excel (.xlsx)
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Body toàn màn hình */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '24px clamp(16px, 3.5vw, 44px) 48px' }}>
+        {loading && subs.length === 0 ? (
+          <div style={{ ...cardStyle, maxWidth: 560, margin: '48px auto', textAlign: 'center', padding: 40 }}>
+            <p style={{ margin: 0, fontSize: 16, color: 'var(--t-ink-muted)' }}>Đang tải danh sách bài nộp...</p>
+          </div>
+        ) : subs.length === 0 ? (
+          <div style={{ ...cardStyle, maxWidth: 560, margin: '48px auto', textAlign: 'center', padding: 40 }}>
+            <p style={{ margin: '0 0 16px', fontSize: 16, color: 'var(--t-ink-muted)' }}>Chưa có bài nộp nào cho đề thi này.</p>
+            <button type="button" className="vt-btn primary" style={{ borderRadius: 999 }} onClick={reloadSubmissions}>
+              <IcoRefresh size={15} /> Tải lại dữ liệu
+            </button>
+          </div>
+        ) : inspectSub ? (
+          renderInspectBody()
+        ) : (
+          <div style={{ maxWidth: 1380, margin: '0 auto', display: 'grid', gap: 22 }}>
+            {/* 5 KPI Cards lớn */}
+            <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
+              {[
+                { label: 'Tổng bài nộp', val: subs.length, color: 'var(--t-ink)' },
+                { label: 'Điểm trung bình', val: `${avg}%`, color: 'var(--t-accent)' },
+                { label: 'Tỷ lệ đạt (≥ 50%)', val: `${passRate}%`, color: 'var(--t-status-ok)' },
+                { label: 'Điểm cao nhất', val: `${maxPct}%`, color: 'var(--t-status-ok)' },
+                { label: 'Điểm thấp nhất', val: `${minPct}%`, color: minPct < 50 ? 'var(--t-status-err)' : 'var(--t-ink)' },
+              ].map((k) => (
+                <div key={k.label} style={{ ...cardStyle, padding: '18px 20px' }}>
+                  <div style={{ fontSize: 14, fontWeight: 650, color: 'var(--t-ink-muted)' }}>{k.label}</div>
+                  <div style={{ fontSize: 30, fontWeight: 800, color: k.color, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{k.val}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* ===== TAB 1: TỔNG QUAN & PHỔ ĐIỂM ===== */}
+            {statsTab === 'overview' && (
+              <div style={{ display: 'grid', gap: 22, gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', alignItems: 'start' }}>
+                <section style={cardStyle}>
+                  <h3 style={{ margin: '0 0 18px', fontSize: 18, fontWeight: 800, color: 'var(--t-ink)' }}>Phổ điểm bài làm</h3>
+                  <div className="vt-hist" style={{ minHeight: 220, gap: 16 }}>
+                    {bins.map((n, i) => (
+                      <div key={i} className="vt-hist-col">
+                        <span className="vt-hist-n" style={{ fontSize: 15, fontWeight: 800 }}>{n}</span>
+                        <i style={{ height: `${Math.max(8, (n / maxBin) * 100)}%`, borderRadius: 12 }} />
+                        <small style={{ fontSize: 13.5, fontWeight: 600 }}>{i * 20}–{i === 4 ? 100 : i * 20 + 19}%</small>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section style={cardStyle}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--t-ink)' }}>Câu sai nhiều nhất</h3>
+                    {perQ.length > 0 && (
+                      <button type="button" onClick={() => setStatsTab('questions')} style={{ border: 'none', background: 'none', color: 'var(--t-accent)', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+                        Xem cả {perQ.length} câu →
+                      </button>
+                    )}
+                  </div>
+                  {hardest.length === 0 ? (
+                    <p style={{ margin: 0, color: 'var(--t-ink-muted)', fontSize: 15 }}>Chưa có dữ liệu từng câu hỏi.</p>
+                  ) : (
+                    <div style={{ display: 'grid', gap: 12 }}>
+                      {hardest.map((h) => (
+                        <div key={h.i} style={{ padding: '12px 14px', borderRadius: 14, background: 'var(--t-surface-2)', border: '1px solid var(--t-border)', display: 'grid', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                            <span style={{ padding: '3px 10px', borderRadius: 999, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', fontWeight: 800, fontSize: 13 }}>
+                              Câu {h.i + 1}
+                            </span>
+                            <b style={{ fontSize: 14.5, color: h.rate < 50 ? 'var(--t-status-err)' : 'var(--t-ink)' }}>
+                              {h.rate}% đúng
+                            </b>
+                          </div>
+                          <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--t-ink)', lineHeight: 1.45 }}>{h.text}</div>
+                          <div style={{ height: 8, borderRadius: 999, background: 'var(--t-surface-3)', overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${h.rate}%`, borderRadius: 999, background: h.rate < 40 ? '#ef4444' : h.rate < 70 ? '#f59e0b' : '#10b981' }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* ===== TAB 2: BẢNG ĐIỂM HỌC SINH ===== */}
+            {statsTab === 'ranking' && (
+              <section style={cardStyle}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', flex: '1 1 320px' }}>
+                    <input
+                      type="text"
+                      value={studentSearch}
+                      onChange={(e) => setStudentSearch(e.target.value)}
+                      placeholder="Tìm tên học sinh..."
+                      style={{ flex: '1 1 200px', maxWidth: 320, minHeight: 42, padding: '8px 14px', borderRadius: 14, border: '1px solid var(--t-border-strong)', background: 'var(--t-surface-0)', color: 'var(--t-ink)', fontSize: 15 }}
+                    />
+                    <select
+                      value={studentFilter}
+                      onChange={(e) => setStudentFilter(e.target.value)}
+                      style={{ minHeight: 42, padding: '8px 14px', borderRadius: 14, border: '1px solid var(--t-border-strong)', background: 'var(--t-surface-0)', color: 'var(--t-ink)', fontSize: 14.5, fontWeight: 600 }}
+                    >
+                      <option value="all">Tất cả ({subs.length})</option>
+                      <option value="high">Giỏi (≥ 80%)</option>
+                      <option value="mid">Đạt (50% – 79%)</option>
+                      <option value="low">Cần kèm (&lt; 50%)</option>
+                      <option value="flagged">Có vi phạm ({flagged.length})</option>
+                    </select>
+                    <select
+                      value={studentSort}
+                      onChange={(e) => setStudentSort(e.target.value)}
+                      style={{ minHeight: 42, padding: '8px 14px', borderRadius: 14, border: '1px solid var(--t-border-strong)', background: 'var(--t-surface-0)', color: 'var(--t-ink)', fontSize: 14.5, fontWeight: 600 }}
+                    >
+                      <option value="score_desc">Điểm cao → thấp</option>
+                      <option value="score_asc">Điểm thấp → cao</option>
+                      <option value="viol_desc">Vi phạm nhiều nhất</option>
+                    </select>
+                  </div>
+                  <span style={{ fontSize: 14, color: 'var(--t-ink-muted)', fontWeight: 600 }}>
+                    Hiển thị {filteredSubs.length} / {subs.length} học sinh
+                  </span>
+                </div>
+
+                <div style={{ overflowX: 'auto', borderRadius: 16, border: '1px solid var(--t-border)' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15.5 }}>
+                    <thead>
+                      <tr style={{ background: 'var(--t-surface-2)', textAlign: 'left' }}>
+                        <th style={{ padding: '13px 16px', width: 64 }}>Hạng</th>
+                        <th style={{ padding: '13px 16px' }}>Học sinh</th>
+                        <th style={{ padding: '13px 16px' }}>Số câu đúng</th>
+                        <th style={{ padding: '13px 16px' }}>Điểm số</th>
+                        <th style={{ padding: '13px 16px' }}>Tỷ lệ</th>
+                        <th style={{ padding: '13px 16px' }}>Giám sát</th>
+                        <th style={{ padding: '13px 16px', textAlign: 'right' }}>Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredSubs.map((s, i) => {
+                        const pct = Math.round(pctOf(s));
+                        const hasViol = (s.violationCount || 0) > 0 || s.autoSubmitted;
+                        return (
+                          <tr
+                            key={s.id}
+                            onClick={() => setInspectSub(s)}
+                            style={{ borderTop: '1px solid var(--t-border)', cursor: 'pointer' }}
+                          >
+                            <td style={{ padding: '14px 16px', fontWeight: 800, color: i < 3 ? 'var(--t-accent)' : 'var(--t-ink-muted)' }}>#{i + 1}</td>
+                            <td style={{ padding: '14px 16px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <MemoAvatar name={s.studentName} size={36} />
+                                <b style={{ fontSize: 15.5, color: 'var(--t-ink)' }}>{s.studentName}</b>
+                              </div>
+                            </td>
+                            <td style={{ padding: '14px 16px', fontWeight: 600 }}>{s.correctCount}/{s.totalQuestions} câu</td>
+                            <td style={{ padding: '14px 16px', fontWeight: 800, fontSize: 16.5, fontVariantNumeric: 'tabular-nums' }}>{s.score}/{s.totalPoints}</td>
+                            <td style={{ padding: '14px 16px' }}>
+                              <span style={{
+                                padding: '4px 12px',
+                                borderRadius: 999,
+                                fontSize: 13.5,
+                                fontWeight: 700,
+                                background: pct >= 80 ? 'var(--t-status-ok-subtle)' : pct >= 50 ? 'var(--t-accent-subtle)' : 'var(--t-status-err-subtle)',
+                                color: pct >= 80 ? 'var(--t-status-ok)' : pct >= 50 ? 'var(--t-accent)' : 'var(--t-status-err)',
+                              }}>
+                                {pct}%
+                              </span>
+                            </td>
+                            <td style={{ padding: '14px 16px' }}>
+                              {hasViol ? (
+                                <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, background: 'var(--t-status-err-subtle)', color: 'var(--t-status-err)' }}>
+                                  {s.violationCount || 0} vi phạm{s.autoSubmitted ? ' · tự nộp' : ''}
+                                </span>
+                              ) : (
+                                <span style={{ fontSize: 13.5, color: 'var(--t-status-ok)', fontWeight: 600 }}>Bình thường</span>
+                              )}
+                            </td>
+                            <td style={{ padding: '14px 16px', textAlign: 'right' }}>
+                              <button type="button" className="vt-btn sm" style={{ borderRadius: 999 }}>Xem bài →</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+
+            {/* ===== TAB 3: PHÂN TÍCH TỪNG CÂU ===== */}
+            {statsTab === 'questions' && (
+              <section style={cardStyle}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--t-ink)' }}>Phân tích tỷ lệ làm đúng tất cả câu hỏi ({perQ.length})</h3>
+                  <div style={{ display: 'inline-flex', gap: 6 }}>
+                    <button
+                      type="button"
+                      className={'vt-btn sm' + (qSortMode === 'hardest' ? ' primary' : '')}
+                      style={{ borderRadius: 999 }}
+                      onClick={() => setQSortMode('hardest')}
+                    >
+                      Sai nhiều nhất trước
+                    </button>
+                    <button
+                      type="button"
+                      className={'vt-btn sm' + (qSortMode === 'order' ? ' primary' : '')}
+                      style={{ borderRadius: 999 }}
+                      onClick={() => setQSortMode('order')}
+                    >
+                      Theo thứ tự Câu 1 → N
+                    </button>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {sortedPerQ.map((h) => (
+                    <div key={h.i} style={{ padding: '14px 18px', borderRadius: 16, background: 'var(--t-surface-2)', border: '1px solid var(--t-border)', display: 'grid', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                        <span style={{ padding: '4px 12px', borderRadius: 999, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', fontWeight: 800, fontSize: 13.5 }}>
+                          Câu {h.i + 1}
+                        </span>
+                        <b style={{ fontSize: 15, color: h.rate < 40 ? 'var(--t-status-err)' : h.rate < 70 ? 'var(--t-status-warn)' : 'var(--t-status-ok)' }}>
+                          {h.rate}% đúng ({h.ratedCount} lượt chấm)
+                        </b>
+                      </div>
+                      <div style={{ fontSize: 15.5, fontWeight: 600, color: 'var(--t-ink)', lineHeight: 1.5 }}>{h.text}</div>
+                      <div style={{ height: 9, borderRadius: 999, background: 'var(--t-surface-3)', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${h.rate}%`, borderRadius: 999, background: h.rate < 40 ? '#ef4444' : h.rate < 70 ? '#f59e0b' : '#10b981' }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ===== TAB 4: CẦN XEM LẠI (VI PHẠM) ===== */}
+            {statsTab === 'flagged' && (
+              <section style={cardStyle}>
+                <h3 style={{ margin: '0 0 16px', fontSize: 18, fontWeight: 800, color: 'var(--t-ink)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <IcoAlert size={18} /> Học sinh cần xem lại ({flagged.length})
+                </h3>
+                {flagged.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 15.5, color: 'var(--t-status-ok)', fontWeight: 600 }}>
+                    Không có học sinh nào bị ghi nhận vi phạm trong bài thi này.
+                  </p>
+                ) : (
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    {flagged.map((s) => (
+                      <div
+                        key={s.id}
+                        onClick={() => setInspectSub(s)}
+                        style={{
+                          padding: '14px 18px',
+                          borderRadius: 16,
+                          background: 'var(--t-status-err-subtle)',
+                          border: '1px solid color-mix(in srgb, var(--t-status-err) 30%, transparent)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                          flexWrap: 'wrap',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          <MemoAvatar name={s.studentName} size={40} />
+                          <div>
+                            <b style={{ fontSize: 16, color: 'var(--t-ink)', display: 'block' }}>{s.studentName}</b>
+                            <small style={{ fontSize: 14, color: 'var(--t-ink-2)' }}>Điểm: <b>{s.score}/{s.totalPoints}</b> ({Math.round(pctOf(s))}%)</small>
+                          </div>
+                        </div>
+                        <span style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--t-status-err)' }}>
+                          {s.violationCount || 0} vi phạm{s.autoSubmitted ? ' · tự động nộp' : ''} · Xem bài →
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

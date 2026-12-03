@@ -168,7 +168,7 @@
 .nb-guide-title {
   margin: 0 0 .6rem;
   font: 600 clamp(1.35rem, 3vw, 1.65rem)/1.25 var(--sans);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 

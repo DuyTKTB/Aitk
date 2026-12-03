@@ -70,7 +70,7 @@
 .fc-star { flex-shrink: 0; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; font-size: 1.15rem; color: var(--mut); transition: background .15s, color .15s, transform .2s var(--ease); }
 .fc-star:hover { background: var(--soft); color: var(--ink); }
 .fc-star[aria-pressed='true'] { color: #f5a300; transform: scale(1.1); }
-.fc-formula { margin: 0; padding: .55rem .8rem; border-left: 3px solid var(--acc); border-radius: 0 var(--fc-r-sm) var(--fc-r-sm) 0; background: var(--soft); font: 500 .82rem/1.55 var(--mono); overflow-x: auto; }
+.fc-formula { margin: 0; padding: .55rem .8rem; border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); border-radius: 0 var(--fc-r-sm) var(--fc-r-sm) 0; background: var(--soft); font: 500 .82rem/1.55 var(--mono); overflow-x: auto; }
 .fc-body { display: flex; flex-direction: column; gap: .8rem; }
 
 /* ---- Ô nhập ---- */

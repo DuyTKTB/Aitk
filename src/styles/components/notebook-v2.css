@@ -564,7 +564,7 @@
   border: 1px solid var(--nb-glass-border);
   border-radius: 18px;
   box-shadow: var(--nb-inset), var(--nb-shadow-1);
-  border-left: 3px solid var(--nb-diff, var(--acc));
+  border-color: color-mix(in srgb, var(--nb-diff, var(--acc)) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   transition: all .25s cubic-bezier(.32, .72, 0, 1);
   overflow: hidden;
 }

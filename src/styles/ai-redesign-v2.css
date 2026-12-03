@@ -276,7 +276,7 @@ body.on-ai-page .ds-page .ds-live-bg {
 
 .ai2-brand-name {
   font-size: 1.02rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
   color: #1f1f1f;
   white-space: nowrap;
@@ -361,7 +361,7 @@ body.on-ai-page .ds-page .ds-live-bg {
 
 .ai2-pop-head {
   padding: 6px 11px 4px;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -397,9 +397,9 @@ body.on-ai-page .ds-page .ds-live-bg {
 }
 
 .ai2-pop-item-txt b { font-size: 0.82rem; font-weight: 700; }
-.ai2-pop-item-txt small { font-size: 0.71rem; color: #5f6368; line-height: 1.3; }
+.ai2-pop-item-txt small { font-size: 0.8125rem; color: #5f6368; line-height: 1.3; }
 .ai2-pop-sep { height: 1px; background: rgba(15, 23, 42, 0.08); margin: 4px 8px; }
-.ai2-pop-foot { padding: 6px 12px 4px; font-size: 0.72rem; color: #5f6368; margin: 0; }
+.ai2-pop-foot { padding: 6px 12px 4px; font-size: 0.8125rem; color: #5f6368; margin: 0; }
 
 .ai2-vip-pill {
   display: inline-flex;
@@ -411,7 +411,7 @@ body.on-ai-page .ds-page .ds-live-bg {
   background: #f0f4f9;
   border: 1px solid rgba(245, 158, 11, 0.32) !important;
   color: #b45309 !important;
-  font-size: 0.73rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -517,7 +517,7 @@ body.on-ai-page .ds-page .ds-live-bg {
   margin: 0 !important;
   font-size: clamp(1.9rem, 3.2vw, 2.55rem) !important;
   font-weight: 700 !important;
-  letter-spacing: -0.03em !important;
+  letter-spacing: -0.015em !important;
   line-height: 1.18 !important;
   color: #1f1f1f !important;
 }
@@ -669,7 +669,7 @@ body.on-ai-page .ds-page .ds-header-inner {
   color: #444746;
   font-family: inherit;
   font-size: 0.8rem;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
@@ -779,7 +779,7 @@ body.on-ai-page .ds-page .ds-header-inner {
   background: #e8f0fe;
   color: #1967d2;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1001,7 +1001,7 @@ body.on-ai-page .ds-page .ds-header-inner {
   color: #1f1f1f;
   font-family: inherit;
   font-size: 0.77rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
 }
@@ -1098,8 +1098,8 @@ body.on-ai-page .ds-page .ds-header-inner {
   border-radius: 9px;
   background: #0f172a;
   color: #f8fafc;
-  font-size: 0.72rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
   pointer-events: none;
 }
@@ -1168,8 +1168,8 @@ body.on-ai-page .ds-page .ds-header-inner {
     border-radius: 10px;
     background: #1f2937;
     color: #f8fafc;
-    font-size: 0.74rem;
-    font-weight: 650;
+    font-size: 0.8125rem;
+    font-weight: 600;
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
     z-index: 400;
     pointer-events: none;
@@ -1331,7 +1331,7 @@ body.on-ai-page .ds-page.elec-studio.lens-sinh {
 .gm-sb-title,
 .ai2-brand-name {
   font-size: 0.95rem !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.025em !important;
   color: var(--elec-ink) !important;
 }
@@ -1353,7 +1353,7 @@ body.on-ai-page .ds-page.elec-studio .gm-new-pill {
   border: 1px solid rgba(59, 130, 246, 0.22) !important;
   box-shadow: 0 4px 14px -4px rgba(37, 99, 235, 0.14) !important;
   font-size: 0.83rem !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   gap: 9px !important;
   transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
@@ -1389,7 +1389,7 @@ body.on-ai-page .ds-page.elec-studio.is-sidebar-collapsed .gm-new-pill {
 .elec-sb-kbd {
   margin-left: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.64rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--elec-accent);
   opacity: 0.78;
@@ -1409,7 +1409,7 @@ body.on-ai-page .ds-page.elec-studio .gm-nav-pill {
   border-radius: 999px !important;
   padding: 0 13px !important;
   font-size: 0.83rem !important;
-  font-weight: 550 !important;
+  font-weight: 500 !important;
   color: var(--elec-muted) !important;
 }
 
@@ -1461,12 +1461,12 @@ body.on-ai-page .ds-page.elec-studio .ds-user-btn.open {
 
 body.on-ai-page .ds-page.elec-studio .ds-user-info b {
   font-size: 0.83rem !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--elec-ink) !important;
 }
 
 body.on-ai-page .ds-page.elec-studio .ds-user-tier-name {
-  font-size: 0.71rem !important;
+  font-size: 0.8125rem !important;
   font-weight: 500 !important;
   color: var(--elec-muted) !important;
 }
@@ -1492,7 +1492,7 @@ body.on-ai-page .ds-page.elec-studio .ai2-mode-trigger {
   border: 1px solid rgba(37, 99, 235, 0.1) !important;
   color: var(--elec-ink) !important;
   font-size: 0.82rem !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
 }
 
 body.on-ai-page .ds-page.elec-studio .ai2-mode-trigger:hover,
@@ -1530,7 +1530,7 @@ body.on-ai-page .ds-page.elec-studio .ai2-status-dot {
   color: var(--elec-ink);
   font-family: inherit;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -1550,7 +1550,7 @@ body.on-ai-page .ds-page.elec-studio .ai2-status-dot {
 }
 
 .elec-plan-tier {
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--elec-accent);
@@ -1561,7 +1561,7 @@ body.on-ai-page .ds-page.elec-studio .ai2-status-dot {
 .elec-plan-credits {
   font-variant-numeric: tabular-nums;
   color: var(--elec-muted);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 body.on-ai-page .ds-page.elec-studio .ai2-icon-btn {
@@ -1640,7 +1640,7 @@ body.on-ai-page .ds-page.elec-studio .ai2-icon-btn:hover {
   border-radius: 999px;
   background: rgba(37, 99, 235, 0.065);
   border: 1px solid rgba(37, 99, 235, 0.12);
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--elec-accent);
@@ -1993,7 +1993,7 @@ body.on-ai-page .ds-page.elec-studio .gm-send-btn:not(:disabled):hover {
 
 .elec-prompt-title {
   font-size: 0.82rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--elec-ink);
   white-space: nowrap;
@@ -2002,7 +2002,7 @@ body.on-ai-page .ds-page.elec-studio .gm-send-btn:not(:disabled):hover {
 }
 
 .elec-prompt-sub {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 450;
   line-height: 1.3;
   color: var(--elec-muted);
@@ -2028,7 +2028,7 @@ body.on-ai-page .ds-page.elec-studio .gm-send-btn:not(:disabled):hover {
 
 .elec-disclaimer {
   margin-top: 12px !important;
-  font-size: 0.71rem !important;
+  font-size: 0.8125rem !important;
   color: var(--elec-muted) !important;
   opacity: 0.75;
 }
@@ -2073,7 +2073,7 @@ body.on-ai-page .ds-page.elec-studio .ds-msg-user-text {
 body.on-ai-page .ds-page.elec-studio .gm-think-box {
   border-radius: 18px !important;
   border: 1px solid rgba(99, 102, 241, 0.2) !important;
-  border-left: 3px solid #6366f1 !important;
+  border-color: color-mix(in srgb, #6366f1 26%, var(--t-border, rgba(15, 23, 42, 0.1))) !important;
   background: rgba(99, 102, 241, 0.05) !important;
   padding: 10px 14px !important;
   margin-bottom: 12px !important;
@@ -2131,7 +2131,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 
   body.on-ai-page .ds-page.elec-studio .ds-stage-split.has-canvas .gm-tool-pill {
     padding: 0 8px !important;
-    font-size: 0.72rem !important;
+    font-size: 0.8125rem !important;
   }
 
   /* Thu gọn chữ ở nút phụ (Chụp đề, Chấm nháp) thành icon gọn khi split-screen đang mở */
@@ -2300,7 +2300,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
     height: 30px !important;
     padding: 0 9px !important;
     gap: 0 !important;
-    font-size: 0.72rem !important;
+    font-size: 0.8125rem !important;
   }
 
   body.on-ai-page .ds-page.elec-studio .elec-plan-tier {
@@ -2392,7 +2392,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   body.on-ai-page .ds-page.elec-studio .gm-deepthink-pill {
     height: 30px !important;
     padding: 0 9px !important;
-    font-size: 0.72rem !important;
+    font-size: 0.8125rem !important;
     flex-shrink: 0 !important;
   }
 
@@ -2436,7 +2436,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
     flex: 1;
     padding: 0 6px;
     height: 29px;
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
     text-align: center;
   }
 
@@ -2461,7 +2461,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   }
 
   .elec-disclaimer {
-    font-size: 0.68rem !important;
+    font-size: 0.8125rem !important;
     line-height: 1.4;
     padding: 0 6px;
   }
@@ -2497,8 +2497,8 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   background: transparent;
   color: #f8fafc;
   font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
@@ -2525,7 +2525,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 }
 
 .elec-method-lbl {
-  font-size: 0.73rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--elec-muted, #64748b);
   margin-right: 2px;
@@ -2541,8 +2541,8 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   background: rgba(37, 99, 235, 0.065);
   color: #1d4ed8;
   font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -2602,7 +2602,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 }
 
 .elec-soc-badge {
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #2563eb;
@@ -2611,7 +2611,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 [data-theme='dark'] .elec-soc-badge { color: #38bdf8; }
 
 .elec-soc-ok {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   color: #059669;
   padding: 2px 9px;
@@ -2623,7 +2623,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 
 .elec-soc-q {
   font-size: 0.9rem;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.48;
   color: var(--elec-ink, #0f172a);
 }
@@ -2698,7 +2698,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   flex-shrink: 0;
 }
@@ -2779,7 +2779,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   color: #2563eb;
   font-family: inherit;
   font-size: 0.76rem;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -2827,7 +2827,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   border: 1px solid rgba(37, 99, 235, 0.18);
   color: #0f172a;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 [data-theme='dark'] .elec-doc-pill,
@@ -2838,7 +2838,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 }
 
 .elec-doc-ext {
-  font-size: 0.63rem;
+  font-size: 0.78rem;
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 999px;
@@ -2857,7 +2857,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
 .elec-doc-pill small,
 .elec-msg-doc-pill small {
   color: var(--elec-muted, #64748b);
-  font-weight: 550;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -2880,7 +2880,7 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   background: transparent;
   color: #ef4444;
   font-family: inherit;
-  font-size: 0.73rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2899,8 +2899,8 @@ body.on-ai-page .ds-page.elec-studio .gm-think-box {
   background: #ffffff;
   color: #1d4ed8;
   font-family: inherit;
-  font-size: 0.72rem;
-  font-weight: 650;
+  font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -3066,7 +3066,7 @@ body.on-ai-page .ds-page.elec-studio .ds-table tbody tr:last-child td {
 }
 
 body.on-ai-page .ds-page.elec-studio .ds-table tbody td:first-child {
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   width: 1% !important;
   white-space: nowrap !important;
   color: #1e293b !important;
@@ -3114,7 +3114,7 @@ body.on-ai-page .ds-page.elec-studio .ds-step-badge-pill {
   border-radius: 999px !important;
   background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
   color: #ffffff !important;
-  font-size: 0.74rem !important;
+  font-size: 0.8125rem !important;
   font-weight: 800 !important;
   box-shadow: none !important;
   flex-shrink: 0 !important;
@@ -3178,7 +3178,7 @@ body.on-ai-page .ds-page.elec-studio .ds-math-block {
   background: rgba(37, 99, 235, 0.1);
   border: 1px solid rgba(37, 99, 235, 0.22);
   color: #1d4ed8;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   vertical-align: 1px;
   white-space: nowrap;
@@ -3267,7 +3267,7 @@ body.on-ai-page .ds-page.elec-studio .cg-nav-item.primary.gm-new-pill {
   border: 1px solid rgba(255, 255, 255, 0.22) !important;
   border-radius: 14px !important;
   box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease !important;
 }
 
@@ -3293,7 +3293,7 @@ body.on-ai-page .ds-page.elec-studio .ds-delete-all {
   background: transparent !important;
   color: #94a3b8 !important;
   font-size: 0.78rem !important;
-  font-weight: 550 !important;
+  font-weight: 500 !important;
   padding: 7px 10px !important;
   border-radius: 10px !important;
   box-shadow: none !important;
@@ -3384,7 +3384,7 @@ body.on-ai-page .ds-page.elec-studio .ds-msg-model .ds-msg-actions .ds-action-ic
   background: transparent !important;
   color: #64748b !important;
   font-size: 0.78rem !important;
-  font-weight: 560 !important;
+  font-weight: 500 !important;
   box-shadow: none !important;
   transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease !important;
 }

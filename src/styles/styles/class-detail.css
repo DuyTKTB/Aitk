@@ -605,7 +605,7 @@
 }
 .cd-alert.danger {
   background: color-mix(in srgb, #ef4444 10%, transparent);
-  border-left: 3px solid #ef4444;
+  border: 1px solid color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: #dc2626;
 }
 .cd-alert b { font-weight: 800; }
@@ -774,11 +774,11 @@
   padding: .7rem .9rem;
   border-radius: 12px;
   background: var(--vt-tint);
-  border-left: 3px solid var(--mut);
+  border: 1px solid color-mix(in srgb, var(--mut) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
-.cd-detail-item.ok { border-left-color: #16a34a; }
-.cd-detail-item.bad { border-left-color: #ef4444; }
-.cd-detail-item.skip { border-left-color: #f59e0b; }
+.cd-detail-item.ok { border-color: color-mix(in srgb, #16a34a 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.cd-detail-item.bad { border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.cd-detail-item.skip { border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
 .cd-detail-head {
   display: flex;
   align-items: center;

@@ -199,7 +199,7 @@
 
 .ai-strat-score-label {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: #64748b;
   text-transform: uppercase;
   font-weight: 600;
@@ -358,7 +358,7 @@
 }
 
 .ai-strat-subj-role {
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
@@ -448,7 +448,7 @@
 }
 
 .ai-strat-phase-badge {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 6px;
@@ -499,7 +499,7 @@
 }
 
 .ai-strat-topic-gain {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #059669;
   background: #ecfdf5;
@@ -764,12 +764,12 @@
 
 .ai-strat-port-score-circle strong {
   font-size: 1.3rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
 }
 
 .ai-strat-port-score-circle small {
-  font-size: 0.65rem;
+  font-size: 0.78rem;
   opacity: 0.85;
 }
 
@@ -953,7 +953,7 @@
   border-radius: 999px;
   background: rgba(37, 99, 235, 0.08);
   color: #2563eb;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 

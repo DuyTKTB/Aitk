@@ -152,7 +152,7 @@
 }
 
 .ch-side-clock { display: flex; align-items: baseline; justify-content: center; gap: .35rem; }
-.ch-side-clock b { font: 600 1.35rem var(--sans); letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch-side-clock b { font: 600 1.35rem var(--sans); letter-spacing: -0.015em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ch-side-clock small { font: 500 .72rem var(--sans); color: var(--mut); font-variant-numeric: tabular-nums; }
 .ch-side-foot-lbl { margin: .25rem 0 0; font: 400 .72rem var(--sans); color: var(--mut); text-transform: capitalize; }
 .ch-side.collapsed .ch-side-foot { display: none; }
@@ -175,7 +175,7 @@
   display: flex; align-items: center; gap: .6rem;
   margin: 0 0 .3rem;
   font: 600 clamp(1.35rem, 2.8vw, 1.85rem)/1.2 var(--sans);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
@@ -417,7 +417,7 @@
 
 .ch-focus-time b {
   font: 600 clamp(2.75rem, 8vw, 4rem)/1 var(--sans);
-  letter-spacing: -.06em;
+  letter-spacing: -0.02em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   display: block;
@@ -733,7 +733,7 @@
   display: grid;
   place-items: center;
   font: 600 1.35rem/1 var(--sans);
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -786,7 +786,7 @@
 }
 
 .ch-alarm-hero-time { display: flex; align-items: baseline; gap: .35rem; }
-.ch-alarm-hero-time b { font: 600 clamp(3rem, 8vw, 4.5rem)/1 var(--sans); letter-spacing: -.05em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch-alarm-hero-time b { font: 600 clamp(3rem, 8vw, 4.5rem)/1 var(--sans); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ch-alarm-hero-time small { font: 500 .95rem var(--sans); color: var(--mut); font-variant-numeric: tabular-nums; }
 .ch-alarm-hero-date { font: 500 .88rem var(--sans); color: var(--mut); text-transform: capitalize; }
 
@@ -823,7 +823,7 @@
 .ch-alarm-item.on { border-color: color-mix(in srgb, var(--tab-color, var(--acc)) 40%, var(--ch-glass-border)); }
 
 .ch-alarm-item-info { flex: 1; display: flex; flex-direction: column; gap: .2rem; }
-.ch-alarm-item-time { font: 600 1.5rem var(--sans); color: var(--ink); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ch-alarm-item-time { font: 600 1.5rem var(--sans); color: var(--ink); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 .ch-alarm-item-meta { display: flex; flex-direction: column; gap: .1rem; }
 .ch-alarm-item-meta span { font: 500 .82rem var(--sans); color: var(--ink); }
 .ch-alarm-item-meta small { font: 400 .72rem var(--sans); color: var(--mut); }
@@ -923,7 +923,7 @@
 
 .ch-stopwatch-display b {
   font: 600 clamp(2.25rem, 7vw, 3.75rem)/1 var(--sans);
-  letter-spacing: -.05em;
+  letter-spacing: -0.02em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   min-width: 2ch;
@@ -1048,7 +1048,7 @@
 }
 
 .ch-world-hero-loc svg { color: var(--tab-color, var(--acc)); }
-.ch-world-hero-time b { font: 600 clamp(2.5rem, 7vw, 4rem)/1 var(--sans); letter-spacing: -.05em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch-world-hero-time b { font: 600 clamp(2.5rem, 7vw, 4rem)/1 var(--sans); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ch-world-hero-date { font: 500 .85rem var(--sans); color: var(--mut); text-transform: capitalize; }
 
 .ch-world-search {
@@ -1112,7 +1112,7 @@
   text-transform: uppercase;
 }
 
-.ch-world-time { font: 600 2rem/1 var(--sans); letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch-world-time { font: 600 2rem/1 var(--sans); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ch-world-day { font: 400 .75rem var(--sans); color: var(--mut); text-transform: capitalize; }
 .ch-world-bar { margin-top: .35rem; height: 3px; background: var(--ch-glass-strong); border-radius: 999px; overflow: hidden; }
 .ch-world-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4d86ff, #8b5cf6); border-radius: 999px; transition: width .6s; }
@@ -1227,7 +1227,7 @@
   text-align: center;
 }
 
-.ch-breath-circle b { font: 600 3rem/1 var(--sans); letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.ch-breath-circle b { font: 600 3rem/1 var(--sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .ch-breath-circle small { font: 500 .85rem var(--sans); color: var(--mut); letter-spacing: .1em; text-transform: uppercase; margin-top: .35rem; }
 
 .ch-breath-controls { display: flex; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
@@ -1303,7 +1303,7 @@
   border-radius: 10px;
 }
 
-.ch-event-num b { font: 600 1.35rem/1 var(--sans); letter-spacing: -.04em; color: var(--event-color, var(--ink)); font-variant-numeric: tabular-nums; }
+.ch-event-num b { font: 600 1.35rem/1 var(--sans); letter-spacing: -0.02em; color: var(--event-color, var(--ink)); font-variant-numeric: tabular-nums; }
 .ch-event-num small { font: 500 .62rem var(--sans); color: var(--mut); letter-spacing: .05em; text-transform: uppercase; }
 .ch-event-past { margin-top: .75rem; padding: .75rem; text-align: center; font: 600 .85rem var(--sans); color: #22c55e; background: color-mix(in srgb, #22c55e 12%, transparent); border-radius: 10px; }
 
@@ -1397,7 +1397,7 @@
   box-shadow: 0 4px 14px -2px rgba(0, 0, 0, .15);
 }
 
-.ch-stat-big b { font: 600 1.75rem/1 var(--sans); letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ch-stat-big b { font: 600 1.75rem/1 var(--sans); letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ch-stat-big small { font: 500 .78rem var(--sans); color: var(--mut); letter-spacing: .05em; text-transform: uppercase; }
 
 .ch-chart-30 {
@@ -1545,14 +1545,14 @@
     gap: .25rem;
     padding: .55rem .75rem;
     border-radius: 12px;
-    font-size: .7rem;
+    font-size: 0.8125rem;
     white-space: nowrap;
     width: auto;
     flex-shrink: 0;
   }
 
   .ch-side-item.on::before { left: 50%; top: auto; bottom: -2px; transform: translateX(-50%); width: 18px; height: 3px; }
-  .ch-side-item-txt { font-size: .68rem; font-weight: 500; }
+  .ch-side-item-txt { font-size: 0.8125rem; font-weight: 500; }
 
   .ch-main { padding: 1.25rem 1rem 3rem; }
   .ch-main-head { margin-bottom: 1rem; }

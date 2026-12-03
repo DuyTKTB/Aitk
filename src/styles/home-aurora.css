@@ -123,7 +123,7 @@
 .db-bento-wrap .bento-hero-title h1 {
   font-size: clamp(2rem, 3.6vw, 2.9rem);
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   line-height: 1.04;
   color: var(--ink);
 }
@@ -163,7 +163,7 @@
   padding: 0.4rem 0.8rem 0.4rem 0.5rem;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
   background: rgba(255, 255, 255, 0.72);
@@ -253,18 +253,18 @@
 .db-bento-wrap .bento-feature-go { top: auto; bottom: 1.1rem; right: 1.1rem; }
 
 /* ---- 8. Hàng truy cập nhanh ---- */
-.db-bento-wrap .bento-qbtn { height: 48px; border-radius: 999px; font-weight: 650; background: rgba(255, 255, 255, 0.66); }
+.db-bento-wrap .bento-qbtn { height: 48px; border-radius: 999px; font-weight: 600; background: rgba(255, 255, 255, 0.66); }
 [data-theme='dark'] .db-bento-wrap .bento-qbtn { background: rgba(30, 38, 84, 0.6); }
 
 /* ---- 9. Lịch + Tập trung ---- */
-.db-bento-wrap .bento-sch-text h3 { font-weight: 800; letter-spacing: -0.03em; }
+.db-bento-wrap .bento-sch-text h3 { font-weight: 800; letter-spacing: -0.015em; }
 .db-bento-wrap .bento-sch-list li { border-radius: 18px; background: rgba(255, 255, 255, 0.66); }
 [data-theme='dark'] .db-bento-wrap .bento-sch-list li { background: rgba(40, 50, 110, 0.5); }
 .db-bento-wrap .bento-sch-list li.live { background: rgba(var(--t), 0.18); }
 .db-bento-wrap .bento-sch-ring { filter: drop-shadow(0 6px 12px rgba(48, 209, 88, 0.3)); }
 .db-bento-wrap .bento-focus-time { width: 92px; height: 92px; border-radius: 30px; transform: rotate(-4deg); }
 .db-bento-wrap .bento-focus-time b { font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.18); }
-.db-bento-wrap .bento-focus-body h3 { font-weight: 750; }
+.db-bento-wrap .bento-focus-body h3 { font-weight: 700; }
 
 /* ---- 10. Số liệu: ô pastel ---- */
 .db-bento-wrap .bento-stat-box {
@@ -275,7 +275,7 @@
     var(--glass);
 }
 .db-bento-wrap .bento-stat-box::after { width: 110px; height: 110px; right: -30px; top: -30px; }
-.db-bento-wrap .bento-stat-val { font-weight: 800; letter-spacing: -0.04em; }
+.db-bento-wrap .bento-stat-val { font-weight: 800; letter-spacing: -0.02em; }
 .db-bento-wrap .bento-stat-val svg { filter: drop-shadow(0 4px 8px rgba(var(--t), 0.4)); }
 
 /* ---- 11. Lộ trình, nguyên tố, học tiếp, phòng thi, game ---- */
@@ -294,7 +294,7 @@
   transform: rotate(-4deg);
 }
 .db-bento-wrap .bento-el-symbol-box b { font-weight: 800; }
-.db-bento-wrap .bento-el-details h3 { font-weight: 800; letter-spacing: -0.03em; }
+.db-bento-wrap .bento-el-details h3 { font-weight: 800; letter-spacing: -0.015em; }
 
 .db-bento-wrap .bento-recent-list a { border-radius: 20px; background: rgba(255, 255, 255, 0.66); border: 1px solid rgba(255, 255, 255, 0.9); }
 [data-theme='dark'] .db-bento-wrap .bento-recent-list a { background: rgba(40, 50, 110, 0.5); border-color: rgba(255, 255, 255, 0.08); }

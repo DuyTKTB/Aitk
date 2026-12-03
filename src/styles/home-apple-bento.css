@@ -106,7 +106,7 @@
   align-items: center;
   gap: 0.6rem;
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
@@ -172,8 +172,8 @@
 .bento-hero-title h1 {
   margin: 0;
   font-size: clamp(1.9rem, 3.4vw, 2.7rem);
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   line-height: 1.08;
   color: var(--ink);
 }
@@ -247,7 +247,7 @@
   color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -315,8 +315,8 @@
     radial-gradient(closest-side, var(--surface) 80%, transparent 82%),
     conic-gradient(#30d158 100%, #30d158 0);
 }
-.bento-ring b { font-size: 2.1rem; font-weight: 750; line-height: 1; letter-spacing: -0.04em; color: var(--ink); }
-.bento-ring small { margin-top: 3px; font-size: 0.72rem; color: var(--mut); }
+.bento-ring b { font-size: 2.1rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; color: var(--ink); }
+.bento-ring small { margin-top: 3px; font-size: 0.8125rem; color: var(--mut); }
 .bento-ring-text { display: flex; flex-direction: column; gap: 0.25rem; align-items: flex-start; min-width: 0; }
 .bento-ring-text b { font-size: var(--fs-lg, 1.1rem); font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
 .bento-ring-text span { font-size: var(--fs-sm); line-height: 1.4; color: var(--mut); }
@@ -339,7 +339,7 @@
 }
 .bento-week-dot-item.active .bento-dot-circle { background: rgb(var(--t)); }
 .bento-week-dot-item.today .bento-dot-circle { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px rgba(var(--t), 0.5); }
-.bento-week-dot-item small { font-size: 0.7rem; font-weight: 500; color: var(--mut); }
+.bento-week-dot-item small { font-size: 0.8125rem; font-weight: 500; color: var(--mut); }
 
 /* ============================================================
    3. TÍNH NĂNG CHÍNH + HÀNG TRUY CẬP NHANH
@@ -423,7 +423,7 @@
   color: var(--ink);
   font-family: inherit;
   font-size: var(--fs-sm);
-  font-weight: 550;
+  font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
@@ -499,7 +499,7 @@
 }
 .bento-sch-list li i { width: 4px; height: 20px; flex-shrink: 0; border-radius: 4px; background: rgb(var(--t)); }
 .bento-sch-list li time { flex-shrink: 0; width: 2.9rem; color: var(--mut); font-size: var(--fs-xs); }
-.bento-sch-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; color: var(--ink); }
+.bento-sch-list li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--ink); }
 .bento-sch-list li.live { background: rgba(var(--t), 0.16); }
 .bento-sch-list li.done span { text-decoration: line-through; color: var(--mut); }
 
@@ -546,8 +546,8 @@
   background: linear-gradient(180deg, color-mix(in srgb, rgb(var(--t)) 72%, #fff), rgb(var(--t)));
   box-shadow: 0 12px 26px rgba(var(--t), 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
-.bento-focus-time b { font-size: 2.2rem; font-weight: 750; line-height: 1; letter-spacing: -0.04em; }
-.bento-focus-time small { margin-top: 2px; font-size: 0.72rem; font-weight: 600; opacity: 0.9; }
+.bento-focus-time b { font-size: 2.2rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.bento-focus-time small { margin-top: 2px; font-size: 0.8125rem; font-weight: 600; opacity: 0.9; }
 .bento-focus-body h3 { margin: 0 0 0.3rem; font-size: var(--fs-md); font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
 .bento-focus-body p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--mut); }
 .bento-focus-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -589,7 +589,7 @@
   gap: 0.4rem;
   margin: 0.35rem 0 0.15rem;
   font-size: 2.2rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.1;
   color: var(--ink);
@@ -625,7 +625,7 @@
   cursor: pointer;
   transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
 }
-.bento-segmented-btn.active { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.14); }
+.bento-segmented-btn.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 5px rgba(0, 0, 0, 0.14); }
 .bento-road-goal { margin: 0 0 1rem; font-size: var(--fs-sm); line-height: 1.55; color: var(--mut); }
 .bento-topic-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .bento-topic-btn {
@@ -653,7 +653,7 @@
   border-radius: 50%;
   background: rgba(var(--t), 0.18);
   color: rgb(var(--t));
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -675,9 +675,9 @@
   border: 1px solid var(--glass-border);
   box-shadow: var(--sh-1);
 }
-.bento-el-symbol-box small { align-self: flex-start; margin: 0 0 -2px 12px; font-size: 0.7rem; font-weight: 600; color: var(--mut); }
-.bento-el-symbol-box b { font-size: 2.2rem; font-weight: 750; line-height: 1.05; letter-spacing: -0.03em; color: rgb(var(--t)); }
-.bento-el-symbol-box span { font-size: 0.68rem; color: var(--mut); }
+.bento-el-symbol-box small { align-self: flex-start; margin: 0 0 -2px 12px; font-size: 0.8125rem; font-weight: 600; color: var(--mut); }
+.bento-el-symbol-box b { font-size: 2.2rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.015em; color: rgb(var(--t)); }
+.bento-el-symbol-box span { font-size: 0.8125rem; color: var(--mut); }
 .bento-el-details h3 { margin: 0 0 0.3rem; font-size: 1.2rem; font-weight: 720; letter-spacing: -0.02em; color: var(--ink); }
 .bento-el-details p { margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--mut); }
 
@@ -700,7 +700,7 @@
   transition: background var(--dur-1) var(--ease);
 }
 .bento-recent-list a:hover { background: var(--surface); }
-.bento-recent-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.bento-recent-list span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .bento-recent-list time { flex-shrink: 0; font-size: var(--fs-xs); color: var(--mut); }
 
 .bento-classroom { grid-column: span 5; }
@@ -734,7 +734,7 @@
   background: var(--acc);
   color: #fff;
   font-size: var(--fs-sm);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: transform var(--dur-1) var(--ease), opacity var(--dur-1);
 }
@@ -745,7 +745,7 @@
   margin-top: auto;
   color: var(--acc);
   font-size: var(--fs-sm);
-  font-weight: 550;
+  font-weight: 500;
   text-decoration: none;
 }
 .bento-text-link:hover { text-decoration: underline; }
@@ -926,7 +926,7 @@
 
 .road-next-tag {
   grid-area: tag;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -953,7 +953,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--mut);
 }
 
@@ -1001,7 +1001,7 @@
   border-radius: 50%;
   background: rgba(var(--t), 0.18);
   color: rgb(var(--t));
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -1014,7 +1014,7 @@
 
 .road-row-badge {
   flex: 0 0 auto;
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: rgb(var(--t));
@@ -1041,7 +1041,7 @@
   stroke-linecap: round;
   transition: stroke-dashoffset 0.4s ease;
 }
-.road-ring-t { font-size: 8.5px; font-weight: 700; fill: var(--ink); }
+.road-ring-t { font-size: 12px; font-weight: 700; fill: var(--ink); }
 
 /* ---------- Bottom sheet 3 hành động ---------- */
 .road-sheet-backdrop {
@@ -1137,7 +1137,7 @@
 @media (max-width: 640px) {
   .bento-roadmap { max-width: 100%; overflow-x: clip; }
   .bento-segmented-btn { padding-inline: 0.35rem; font-size: 0.78rem; }
-  .road-next-tag { font-size: 0.6rem; letter-spacing: 0.02em; }
+  .road-next-tag { font-size: 0.78rem; letter-spacing: 0.02em; }
   .road-row { min-height: 48px; }
   .road-row-name {
     font-size: 0.86rem;
@@ -1323,7 +1323,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   padding-top: 4px;
 }
 .ns9-sc-cta svg {
@@ -1376,7 +1376,7 @@
   gap: 4px;
 }
 .ns9-matrix-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1492,7 +1492,7 @@
   display: block;
 }
 .ns9-col-tag {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 4px 10px;
   border-radius: 999px;
@@ -1518,7 +1518,7 @@
 .ns9-col-head h3 {
   margin: 0;
   font-size: 14.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -1578,7 +1578,7 @@
 }
 .ns9-matrix-info b {
   font-size: 13.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
@@ -1650,7 +1650,7 @@
   gap: 12px;
 }
 .ns9-disc-badge {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1708,7 +1708,7 @@
   position: absolute;
   top: 6px;
   left: 8px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--acc);
 }
@@ -1717,10 +1717,10 @@
   font-weight: 850;
   line-height: 1;
   color: var(--ink);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
 }
 .ns9-element-tile span {
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--mut);
   margin-top: 2px;
@@ -1757,7 +1757,7 @@
 }
 .ns9-element-specs dd {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
   font-family: var(--mono);
 }
@@ -1771,7 +1771,7 @@
   line-height: 1.55;
   color: var(--ink);
   background: rgba(255, 149, 0, 0.09);
-  border-left: 3.5px solid #ff9500;
+  border: 1px solid color-mix(in srgb, #ff9500 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   padding: 10px 14px;
   border-radius: 0 12px 12px 0;
 }
@@ -1785,7 +1785,7 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--acc);
   text-decoration: none;
   align-self: flex-start;
@@ -1848,7 +1848,7 @@
 }
 .ns9-quiz-speech-bubble {
   font-size: 13.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
   line-height: 1.4;
 }
@@ -1867,7 +1867,7 @@
 .ns9-quiz-qtext {
   margin: 0;
   font-size: 15px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink);
   line-height: 1.5;
   letter-spacing: -0.01em;
@@ -1936,7 +1936,7 @@
   display: grid;
   place-items: center;
   background: var(--surface-2);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 800;
   border: 1px solid var(--line-soft);
 }
@@ -1973,7 +1973,7 @@
   background: var(--acc);
   color: #fff;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--acc) 32%, transparent);
   transition: all 0.18s ease;
@@ -2110,7 +2110,7 @@
   background: var(--acc);
   color: #fff;
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -2191,7 +2191,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.12);
   color: #059669;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   margin-left: 6px;
 }
@@ -2267,7 +2267,7 @@
   background: #2563eb;
   color: #fff;
   font-size: 12.5px;
-  font-weight: 750;
+  font-weight: 700;
   border: 0;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -2420,16 +2420,16 @@
 .ns9-uh-greeting {
   margin: 0;
   font-size: 1.88rem;
-  font-weight: 900;
+  font-weight: 800;
   color: var(--ink);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.2;
 }
 .ns9-uh-greeting b {
-  font-weight: 900;
+  font-weight: 800;
   color: #2563eb;
 }
 [data-theme='dark'] .ns9-uh-greeting b {
@@ -2472,7 +2472,7 @@
   border: 1px solid var(--line-soft, rgba(226, 232, 240, 0.85));
   color: var(--ink);
   font-size: 14.5px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
   max-width: 100%;
@@ -2660,7 +2660,7 @@
   flex: 1;
   min-width: 0;
   font-size: 0.98rem;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--ink, #0f172a);
   white-space: nowrap;
   overflow: hidden;
@@ -2890,7 +2890,7 @@
   border: 1px solid var(--line-soft, rgba(226, 232, 240, 0.8));
   color: var(--ink);
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.2s;
@@ -2993,7 +2993,7 @@
   border: 1px solid rgba(255, 255, 255, 0.24);
   color: #ffffff;
   font-size: 12.2px;
-  font-weight: 750;
+  font-weight: 700;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
@@ -3087,7 +3087,7 @@
   border-radius: 999px;
   background: rgba(37, 99, 235, 0.1);
   color: #2563eb;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -3100,7 +3100,7 @@
 }
 
 .ns9-uh-unsel-tag {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--mut);
   white-space: nowrap;
@@ -3227,7 +3227,7 @@
   box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.1);
   padding: 4px 10px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #2563eb;
   white-space: nowrap;
@@ -3353,7 +3353,7 @@
   border: 1px solid rgba(255, 255, 255, 0.32);
   color: #fff;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -3626,7 +3626,7 @@
   }
 
   .ns9-uh-ai-live {
-    font-size: 10.5px !important;
+    font-size: 12.5px !important;
     padding: 3px 8px !important;
     gap: 4px !important;
     flex-shrink: 0 !important;
@@ -3653,7 +3653,7 @@
   }
 
   .ns9-uh-pill-tag {
-    font-size: 10.5px !important;
+    font-size: 12.5px !important;
     padding: 2px 6.5px !important;
     flex-shrink: 0 !important;
   }
@@ -3669,7 +3669,7 @@
   }
 
   .ns9-uh-pill-major {
-    font-size: 11.5px !important;
+    font-size: 12.5px !important;
     flex: 0 1 95px !important;
     min-width: 0 !important;
     max-width: 95px !important;
@@ -3708,7 +3708,7 @@
   }
 
   .ns9-uh-recent-title {
-    font-size: 0.74rem !important;
+    font-size: 0.8125rem !important;
     letter-spacing: 0.02em !important;
     white-space: nowrap !important;
     overflow: hidden !important;
@@ -3731,7 +3731,7 @@
   }
 
   .ns9-uh-recent-tag {
-    font-size: 0.68rem !important;
+    font-size: 0.8125rem !important;
     padding: 2px 5.5px !important;
   }
 
@@ -3740,7 +3740,7 @@
   }
 
   .ns9-uh-recent-time {
-    font-size: 0.68rem !important;
+    font-size: 0.8125rem !important;
   }
 
   /* Linh vật Elec ở Hero: Thu gọn vừa vặn 100% trong khung, không bao giờ bị cắt một nửa */
@@ -3817,13 +3817,13 @@
   }
 
   .ns9-uh-cb-school {
-    font-size: 11.5px !important;
+    font-size: 12.5px !important;
     padding: 4px 10px !important;
     max-width: calc(100% - 110px) !important;
   }
 
   .ns9-uh-cb-score {
-    font-size: 11px !important;
+    font-size: 12.5px !important;
     padding: 4px 9px !important;
   }
 
@@ -3833,7 +3833,7 @@
   }
 
   .ns9-uh-cf-pill {
-    font-size: 11px !important;
+    font-size: 12.5px !important;
     padding: 4.5px 10px !important;
     gap: 5px !important;
   }

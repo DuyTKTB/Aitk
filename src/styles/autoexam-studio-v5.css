@@ -612,7 +612,7 @@
   padding: 0.85rem 1rem;
   border-radius: 12px;
   background: color-mix(in srgb, var(--acc, #6366f1) 6%, transparent);
-  border-left: 3px solid var(--acc, #6366f1);
+  border: 1px solid color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 13px;
   line-height: 1.55;
   color: var(--ink, #111);
@@ -629,7 +629,7 @@
 
 .aes-msg-trace-done {
   background: color-mix(in srgb, #22c55e 8%, transparent);
-  border-left: 3px solid #22c55e;
+  border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-trace-head {
@@ -1500,7 +1500,7 @@
   padding: 0.75rem 1rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--ink, #000) 3%, transparent);
-  border-left: 3px solid var(--acc, #6366f1);
+  border: 1px solid color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--ink, #111);
@@ -1519,7 +1519,7 @@
   padding: 0.75rem 1rem;
   border-radius: 10px;
   background: color-mix(in srgb, #f59e0b 8%, transparent);
-  border-left: 3px solid #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-q-pedagogy-title {
@@ -1780,14 +1780,14 @@
   background: var(--panel, #fff);
   color: var(--ink, #111);
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.2);
-  border-left: 4px solid var(--acc, #6366f1);
+  border: 1px solid color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 13px;
   line-height: 1.4;
   animation: aes-toast-in 0.3s var(--aes-ease);
 }
 
 .aes-toast.success {
-  border-left-color: #22c55e;
+  border-color: color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.success svg {
@@ -1795,7 +1795,7 @@
 }
 
 .aes-toast.error {
-  border-left-color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.error svg {
@@ -1803,7 +1803,7 @@
 }
 
 .aes-toast.warn {
-  border-left-color: #f59e0b;
+  border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.warn svg {
@@ -1811,7 +1811,7 @@
 }
 
 .aes-toast.info {
-  border-left-color: var(--acc, #6366f1);
+  border-color: color-mix(in srgb, var(--acc, #6366f1) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .aes-toast.info svg {
@@ -2098,7 +2098,7 @@
   padding: 0.85rem 1rem;
   border-radius: 12px;
   background: color-mix(in srgb, #ef4444 8%, transparent);
-  border-left: 3px solid #ef4444;
+  border: 1px solid color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   align-self: flex-start;
   max-width: 92%;
   animation: aes-slide-in 0.3s var(--aes-ease);

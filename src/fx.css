@@ -116,7 +116,7 @@
   display: inline-flex;
   align-items: center;
   font: 700 clamp(2.4rem, 6.2vw, 5.4rem)/1.12 var(--sans);
-  letter-spacing: -.04em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .fx-marq span::after {

@@ -386,7 +386,7 @@ html { scroll-behavior: smooth; }
 .er-hero::before { content: ''; position: absolute; width: 360px; height: 360px; top: -180px; left: 50%; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--grade-color) 35%, transparent), transparent 70%); pointer-events: none; }
 .er-label { position: relative; padding: .3rem .9rem; border-radius: var(--rx-pill); background: color-mix(in srgb, var(--ink) 8%, transparent); font: 700 .72rem var(--sans); letter-spacing: .1em; }
 .er-score { position: relative; display: flex; align-items: baseline; gap: .5rem; }
-.er-score b { font: 800 clamp(3.6rem, 16vw, 6.2rem)/1 var(--sans); letter-spacing: -.05em; color: var(--grade-color); animation: rx-pop .7s var(--rx-ease) .1s both; }
+.er-score b { font: 800 clamp(3.6rem, 16vw, 6.2rem)/1 var(--sans); letter-spacing: -0.02em; color: var(--grade-color); animation: rx-pop .7s var(--rx-ease) .1s both; }
 .er-score span { font: 600 1.4rem var(--sans); color: var(--mut); }
 .er-grade { position: relative; padding: .45rem 1.4rem; border-radius: var(--rx-pill); color: #fff; font: 700 .95rem var(--sans); box-shadow: 0 10px 24px -8px var(--grade-color); }
 .er-sub { position: relative; margin: 0; color: var(--mut); font-weight: 500; }

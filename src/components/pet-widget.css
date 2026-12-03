@@ -514,7 +514,7 @@
 
 .ns9-sc-days {
   font-size: 34px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -728,7 +728,7 @@
   place-items: center;
   flex-shrink: 0;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .ns9-su-info {
@@ -1743,7 +1743,7 @@
 
 .ns9-msg-text .ds-callout-box {
   background: rgba(37, 99, 235, 0.06);
-  border-left: 3px solid #2563eb;
+  border: 1px solid color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   border-radius: 0 8px 8px 0;
   padding: 6px 10px;
   margin: 6px 0;
@@ -3078,8 +3078,8 @@
 
 .ns9-sc-days {
   font-size: 36px;
-  font-weight: 900;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   color: #ffffff;
   text-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
 }
@@ -3212,16 +3212,16 @@
   border-radius: 13px;
   background: #f8fafc;
   border: 1px solid rgba(226, 232, 240, 0.85);
-  border-left: 3px solid #2563eb;
+  border-color: color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
 }
 
 .ns9-sa-item.ns9-sa-rank-orange {
-  border-left-color: #f97316;
+  border-color: color-mix(in srgb, #f97316 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ns9-sa-item.ns9-sa-rank-red {
-  border-left-color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ns9-sa-item:hover {
@@ -3235,15 +3235,15 @@
 }
 
 [data-theme="dark"] .ns9-sa-item.ns9-sa-rank-blue {
-  border-left-color: #60a5fa;
+  border-color: color-mix(in srgb, #60a5fa 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 [data-theme="dark"] .ns9-sa-item.ns9-sa-rank-orange {
-  border-left-color: #fb923c;
+  border-color: color-mix(in srgb, #fb923c 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 [data-theme="dark"] .ns9-sa-item.ns9-sa-rank-red {
-  border-left-color: #f87171;
+  border-color: color-mix(in srgb, #f87171 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 [data-theme="dark"] .ns9-sa-item:hover {
@@ -3344,7 +3344,7 @@
 
 .ns9-su-rank-num {
   font-size: 12.5px;
-  font-weight: 900;
+  font-weight: 800;
   color: #2563eb;
 }
 
@@ -4073,7 +4073,7 @@
   gap: 14px !important;
   max-width: 1260px;
   margin: 0 auto;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Be Vietnam Pro', 'Inter', sans-serif !important;
+  font-family: var(--sans) !important;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -4126,7 +4126,7 @@
 /* ── CỘT 1: THỐNG KÊ HỌC TẬP (APPLE HEALTH WIDGETS) ── */
 .ns9-pcol-head-title {
   font-size: 13.5px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.02em !important;
   text-transform: none !important;
   color: #1d1d1f !important;
@@ -4166,7 +4166,7 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.045) !important;
   padding: 9px 11px !important;
   color: #1d1d1f !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), background 0.16s ease, box-shadow 0.16s ease !important;
 }
 
@@ -4205,7 +4205,7 @@
 
 .ns9-sc-days {
   font-variant-numeric: tabular-nums !important;
-  letter-spacing: -0.04em !important;
+  letter-spacing: -0.02em !important;
 }
 
 .ns9-sc-footer-note {
@@ -4287,7 +4287,7 @@
   border-radius: 13px !important;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
   color: #1d1d1f !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
 }
 
 [data-theme="dark"] .ns9-plan-target-select-btn {
@@ -4319,7 +4319,7 @@
 .ns9-hp-badge {
   background: rgba(0, 113, 227, 0.11) !important;
   color: #0071e3 !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   letter-spacing: 0.05em !important;
 }
 
@@ -4330,7 +4330,7 @@
 
 .ns9-hp-title {
   color: #1d1d1f !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.02em !important;
 }
 
@@ -4352,7 +4352,7 @@
   border: 0 !important;
   border-radius: 9999px !important;
   padding: 7px 15px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 12px -3px rgba(0, 113, 227, 0.45) !important;
   transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), background 0.15s ease !important;
 }
@@ -4487,7 +4487,7 @@
   border-radius: 10px !important;
   background: #0071e3 !important;
   color: #ffffff !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   padding: 7px 14px !important;
   box-shadow: none !important;
 }
@@ -4523,7 +4523,7 @@
   color: #515154 !important;
   padding: 5px 12px !important;
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   box-shadow: none !important;
 }
 
@@ -4583,7 +4583,7 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
   padding: 6px 13px !important;
   font-size: 13px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: #1d1d1f !important;
 }
 
@@ -4670,7 +4670,7 @@
   background: transparent !important;
   padding: 0 !important;
   color: #0071e3 !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   font-size: 11px !important;
 }
 
@@ -4681,8 +4681,8 @@
 .ns9-chat-hero-greeting {
   margin: 4px 0 0;
   font-size: 17px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: #1d1d1f;
   line-height: 1.2;
 }
@@ -4733,7 +4733,7 @@
   box-shadow: none !important;
   color: #1d1d1f !important;
   font-size: 13px !important;
-  font-weight: 550 !important;
+  font-weight: 500 !important;
   text-align: left;
   cursor: pointer;
   transition: background-color 0.14s ease, color 0.14s ease !important;
@@ -4815,7 +4815,7 @@
   color: #ffffff !important;
   border: 0 !important;
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   padding: 6px 12px !important;
 }
 
@@ -4966,7 +4966,7 @@
   gap: 9px;
   font-family: 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;

@@ -1,0 +1,235 @@
+/* =========================================================================
+   typography.css — HỆ THỐNG FONT CHỮ & CỠ CHỮ CHUẨN TIẾNG VIỆT (ELEC AI)
+   -------------------------------------------------------------------------
+   Mục tiêu:
+   1. Thống nhất 1 hệ font duy nhất: Be Vietnam Pro (UI/Tiêu đề) + JetBrains Mono (Mã/Công thức).
+   2. Bảo vệ tuyệt đối công thức toán KaTeX (.katex, .katex *) khỏi bị ghi đè font.
+   3. Cân đối tỷ lệ cỡ chữ giữa tiêu đề (H1–H4), nội dung chính, nút bấm & nhãn phụ:
+      không quá to (tràn khung), không quá bé (khó đọc), không méo/lệch dấu tiếng Việt.
+   4. Chặn faux-bold / faux-italic gây nhòe chữ (font-synthesis: none).
+   ========================================================================= */
+
+:root {
+  --sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --serif: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --type-display: clamp(2rem, 3.8vw, 3.1rem);     /* 32px – 49.6px: Hero Landing */
+  --type-h1: clamp(1.6rem, 2.6vw, 2.15rem);       /* 25.6px – 34.4px: Tiêu đề trang */
+  --type-h2: clamp(1.3rem, 2vw, 1.7rem);          /* 20.8px – 27.2px: Tiêu đề mục */
+  --type-h3: clamp(1.06rem, 1.35vw, 1.24rem);     /* 17px – 19.8px: Tiêu đề thẻ */
+  --type-h4: clamp(0.96rem, 1.1vw, 1.06rem);      /* 15.4px – 17px: Tiêu đề nhỏ */
+  --type-body: 0.96875rem;                         /* 15.5px: Văn bản chuẩn rõ nét */
+  --type-sub: 0.875rem;                            /* 14px: Mô tả phụ */
+  --type-caption: 0.8125rem;                       /* 13px: Nhãn / badge / chú thích */
+}
+
+html {
+  font-size: 16px;
+  font-family: var(--sans);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+
+body {
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
+/* Giữ nguyên font toán học chuẩn của KaTeX — tuyệt đối không bị đè bởi font giao diện */
+.katex {
+  font: normal 1.08em KaTeX_Main, 'Times New Roman', serif !important;
+  line-height: 1.25 !important;
+  letter-spacing: normal !important;
+}
+.katex * {
+  letter-spacing: normal;
+}
+.katex-display {
+  margin: 0.9em 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.15em;
+}
+
+/* Mã nguồn, phím tắt và công thức dạng monospace */
+code, pre, kbd, samp {
+  font-family: var(--mono);
+}
+
+/* Tiêu đề chuẩn tiếng Việt: thoáng dấu (Ệ, Ổ, Ự, Ắ), không dính chữ, không mất dấu */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--sans);
+  text-wrap: balance;
+}
+
+h1 {
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+h3 {
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+h4, h5, h6 {
+  line-height: 1.38;
+  letter-spacing: -0.005em;
+}
+
+p, li {
+  line-height: 1.6;
+}
+
+/* Cân đối các trang công cụ / lộ trình / phòng thi / AI Chat / SEO footer */
+.seo-route-footer h2,
+.seo-pillar-wrap h2 {
+  font-size: var(--type-h2);
+  line-height: 1.28;
+  letter-spacing: -0.015em;
+}
+
+.seo-route-footer h3,
+.seo-pillar-wrap h3 {
+  font-size: var(--type-h3);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+/* Thanh sidebar trang Công cụ (Tools): căn trái thẳng hàng icon + chữ rõ nét */
+.tools-page .tn-side-label {
+  font-size: 0.78rem !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.35 !important;
+}
+
+.tools-page .tn-side-head small {
+  font-size: 0.78rem !important;
+  line-height: 1.3 !important;
+}
+
+.tools-page .tn-side-item,
+.tools-page .tn-side-btn,
+.tools-page .tn-side a {
+  text-align: left !important;
+  font-size: 0.88rem !important;
+  line-height: 1.38 !important;
+}
+
+.tools-page .tn-side-item i,
+.tools-page .tn-side-btn i {
+  font-size: 0.78rem !important;
+}
+
+.tools-page .tn-card h3 {
+  font-size: 0.98rem !important;
+  line-height: 1.4 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.tools-page .tn-badge,
+.tools-page .tn-meta span {
+  font-size: 0.75rem !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.tools-page .tn-foot {
+  font-size: 0.84rem !important;
+  line-height: 1.45 !important;
+}
+
+.tools-page .tn-foot small {
+  font-size: 0.76rem !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* Phòng thi ảo: tăng độ rõ nét tiêu đề thẻ, nhãn phụ và chỉ số */
+.ns9-vex-title {
+  font-size: 0.98rem !important;
+  line-height: 1.4 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.ns9-vex-banner h1,
+.ns9-vex-banner h2 {
+  line-height: 1.26 !important;
+  letter-spacing: -0.02em !important;
+}
+
+.ns9-vex-section-head h3 {
+  font-size: 1.18rem !important;
+  line-height: 1.34 !important;
+  letter-spacing: -0.015em !important;
+}
+
+/* Lộ trình học: tiêu đề chương & thẻ bài học dễ đọc, không bó sát */
+.rm-pro-stage-title {
+  font-size: 1.08rem !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.rm-pro-nc-title {
+  font-size: 0.96rem !important;
+  line-height: 1.38 !important;
+  letter-spacing: -0.008em !important;
+}
+
+/* Trợ lý AI Chat: tiêu đề hero thoáng dấu, chữ gợi ý rõ nét */
+.ds-empty-title,
+.gm-hero-title {
+  line-height: 1.26 !important;
+  letter-spacing: -0.02em !important;
+  padding-block: 0.06em;
+}
+
+.ds-empty-title em,
+.gm-hero-title em,
+.elec-hero-keep {
+  letter-spacing: -0.015em !important;
+}
+
+.elec-sb-new-btn {
+  white-space: nowrap;
+}
+
+.elec-sb-kbd {
+  font-size: 11px !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ds-msg-content,
+.ds-prose,
+.ai-answer {
+  font-size: 0.96875rem;
+  line-height: 1.68;
+}
+
+/* Mobile: giữ input >= 16px chống iOS Safari tự phóng to làm méo bố cục */
+@media (max-width: 768px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+
+  .ds-empty-title,
+  .gm-hero-title {
+    font-size: clamp(1.5rem, 6.2vw, 1.95rem) !important;
+    line-height: 1.28 !important;
+  }
+}

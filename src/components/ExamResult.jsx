@@ -547,7 +547,7 @@ export default function ExamResult({ exam, result, showAnswer, onExit, onRetrySu
                   </div>
 
                   {(q.instruction || q.passage) && (
-                    <div style={{ margin: '0.45rem 0', padding: '0.6rem 0.75rem', borderRadius: 10, background: 'rgba(148, 163, 184, 0.08)', borderLeft: '3px solid var(--acc, #2563eb)', fontSize: '0.88rem', lineHeight: 1.55 }}>
+                    <div style={{ margin: '0.45rem 0', padding: '0.6rem 0.75rem', borderRadius: 10, background: 'rgba(148, 163, 184, 0.08)', border: '1px solid color-mix(in srgb, var(--acc, #2563eb) 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.88rem', lineHeight: 1.55 }}>
                       {q.instruction && <div style={{ fontStyle: 'italic', color: 'var(--mut)', marginBottom: q.passage ? '0.3rem' : 0 }}>{q.instruction}</div>}
                       {q.passage && <MathText as="div">{q.passage}</MathText>}
                     </div>

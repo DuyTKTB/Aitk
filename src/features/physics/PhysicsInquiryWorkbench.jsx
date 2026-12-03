@@ -995,7 +995,7 @@ export default function PhysicsInquiryWorkbench({ simId = 'projectile', onAskAI 
                       padding: '7px 10px',
                       borderRadius: 9,
                       background: 'rgba(47, 107, 255, 0.08)',
-                      borderLeft: '3px solid #2f6bff',
+                      border: '1px solid color-mix(in srgb, #2f6bff 26%, rgba(15, 23, 42, 0.1))',
                       fontSize: '11.6px',
                       lineHeight: 1.45,
                     }}

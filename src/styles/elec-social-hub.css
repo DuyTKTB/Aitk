@@ -40,7 +40,7 @@
   box-shadow:
     0 34px 96px -14px rgba(8, 15, 36, 0.44),
     0 0 0 1px rgba(15, 23, 42, 0.08);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Be Vietnam Pro', 'Inter', sans-serif;
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   animation: ecPopIn 0.22s cubic-bezier(0.23, 1, 0.32, 1);
   transition: width 0.24s cubic-bezier(0.23, 1, 0.32, 1), height 0.24s cubic-bezier(0.23, 1, 0.32, 1);
@@ -146,8 +146,8 @@
   color: var(--esh-ink, #0a0a0a);
   border: 1px solid rgba(15, 23, 42, 0.09);
   box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.15);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 1.24;
   display: inline-flex;
   align-items: center;
@@ -275,7 +275,7 @@
 }
 
 .emn-name {
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--esh-ink-2);
   max-width: 82px;
@@ -298,8 +298,8 @@
 }
 
 .emn-empty-hint img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
-.emn-empty-hint b { display: block; font-size: 11.5px; font-weight: 750; color: var(--th-ink); }
-.emn-empty-hint span { display: block; font-size: 10.5px; line-height: 1.35; color: var(--th-ink-2); }
+.emn-empty-hint b { display: block; font-size: 12.5px; font-weight: 700; color: var(--th-ink); }
+.emn-empty-hint span { display: block; font-size: 12.5px; line-height: 1.35; color: var(--th-ink-2); }
 
 .emn-popover {
   margin-top: 8px;
@@ -317,8 +317,8 @@
 .emn-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .emn-pop-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .emn-pop-title > img { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
-.emn-pop-title strong { display: block; font-size: 12.5px; font-weight: 750; color: var(--th-ink); }
-.emn-pop-title span { display: block; font-size: 10.5px; color: var(--th-ink-2); }
+.emn-pop-title strong { display: block; font-size: 12.5px; font-weight: 700; color: var(--th-ink); }
+.emn-pop-title span { display: block; font-size: 12.5px; color: var(--th-ink-2); }
 
 .emn-pop-x {
   width: 26px;
@@ -354,8 +354,8 @@
   border: 1px solid var(--th-border);
   background: var(--th-bg);
   color: var(--th-ink-2);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -365,7 +365,7 @@
 .emn-mascot-chip.is-active { border-color: var(--th-blue); background: var(--th-blue-soft); color: var(--th-blue); }
 
 .emn-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.emn-char-count { font-size: 11px; font-weight: 650; color: var(--th-ink-3); font-variant-numeric: tabular-nums; }
+.emn-char-count { font-size: 12.5px; font-weight: 600; color: var(--th-ink-3); font-variant-numeric: tabular-nums; }
 .emn-pop-acts { display: inline-flex; align-items: center; gap: 6px; }
 
 .emn-btn-ghost {
@@ -375,7 +375,7 @@
   border: 1px solid var(--th-border);
   background: var(--th-bg);
   color: #ef4444;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -387,7 +387,7 @@
   border: 0;
   background: var(--th-ink);
   color: var(--th-bg);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -401,7 +401,7 @@
   border: 1px solid var(--th-border);
   background: var(--th-bg);
   color: var(--th-ink);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -472,7 +472,7 @@
 .th-brand-name {
   font-size: 16px;
   font-weight: 850;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   color: var(--th-ink);
   white-space: nowrap;
 }
@@ -505,7 +505,7 @@
   background: transparent;
   color: var(--th-ink-2);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -523,7 +523,7 @@
 .th-tab:hover { color: var(--th-ink); }
 .th-tab.is-active {
   color: var(--th-ink);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .th-tab.is-active::after {
@@ -542,7 +542,7 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.16);
   color: #059669;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
 }
 
@@ -657,7 +657,7 @@
   background: var(--th-bg);
   color: var(--th-ink-2);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -735,7 +735,7 @@
 
 .th-composer-author b {
   font-size: 14.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--th-ink);
 }
 
@@ -748,8 +748,8 @@
   border-radius: 999px;
   background: rgba(16, 185, 129, 0.12);
   color: #059669;
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.01em;
 }
 
@@ -773,8 +773,8 @@
   border: 1px solid var(--th-border);
   background: var(--th-surface);
   color: var(--th-ink-2);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.14s ease;
   white-space: nowrap;
@@ -786,7 +786,7 @@
 }
 
 .th-cat-opt.is-active {
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .th-ta-wrap {
@@ -837,7 +837,7 @@
   position: absolute;
   left: 14px;
   bottom: 12px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.65);
@@ -911,7 +911,7 @@
   border: 1px solid var(--th-border);
   background: var(--th-bg);
   color: var(--th-ink-2);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -946,7 +946,7 @@
   background: transparent;
   color: var(--th-ink-2);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1067,7 +1067,7 @@
   border: 0;
   background: transparent;
   color: var(--th-ink-2);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1093,7 +1093,7 @@
   background: var(--th-bg);
   color: var(--th-ink-2);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.14s ease;
@@ -1130,7 +1130,7 @@
 
 .th-trend-label {
   flex: 0 0 auto;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1146,7 +1146,7 @@
   border: 1px solid transparent;
   background: var(--th-blue-soft);
   color: var(--th-blue);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1158,7 +1158,7 @@
 
 .th-trend-pill em {
   font-style: normal;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   padding: 0 5px;
   height: 15px;
@@ -1227,7 +1227,7 @@
   border-radius: 999px;
   background: var(--th-surface);
   border: 1px solid var(--th-border);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--th-ink-2);
 }
@@ -1260,8 +1260,8 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -1318,8 +1318,8 @@
   border-radius: 999px;
   background: var(--th-blue-soft);
   color: var(--th-blue);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .th-mood-chip img { width: 15px; height: 15px; object-fit: contain; }
@@ -1364,8 +1364,8 @@
   border: 1px solid var(--th-border);
   background: transparent;
   color: var(--th-ink-2);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1392,7 +1392,7 @@
   padding: 0;
   color: var(--th-blue);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1425,7 +1425,7 @@
   position: absolute;
   left: 14px;
   bottom: 9px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.56);
@@ -1474,7 +1474,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--th-blue);
@@ -1521,7 +1521,7 @@
   background: transparent;
   color: var(--th-ink-2);
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
@@ -1644,8 +1644,8 @@
   border-radius: 999px;
   background: #059669;
   color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
 }
 
 .th-reply-meta .th-best-badge span {
@@ -1662,7 +1662,7 @@
   border: 1px solid var(--th-border);
   background: var(--th-bg);
   color: var(--th-ink-2);
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1673,7 +1673,7 @@
 }
 
 .th-reply-meta b { font-size: 13px; font-weight: 700; color: var(--th-ink); }
-.th-reply-meta span { font-size: 11.5px; color: var(--th-ink-3); }
+.th-reply-meta span { font-size: 12.5px; color: var(--th-ink-3); }
 .th-reply-content p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--th-ink); }
 
 .th-reply-form {
@@ -1730,7 +1730,7 @@
 }
 
 .th-study-box-head img { width: 58px; height: 58px; object-fit: contain; flex-shrink: 0; }
-.th-study-pill-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; color: var(--th-blue); }
+.th-study-pill-kicker { font-size: 12.5px; font-weight: 800; letter-spacing: 0.06em; color: var(--th-blue); }
 .esh-split-frame .th-study-box-head h3 { margin: 3px 0 2px !important; font-size: 16px !important; font-weight: 800; color: var(--th-ink); }
 .th-study-box-head p { margin: 0; font-size: 12.5px; color: var(--th-ink-2); }
 
@@ -1806,7 +1806,7 @@
 .th-section-label {
   padding: 12px 22px 6px;
   font-size: 12.5px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--th-ink-2);
 }
 
@@ -1891,7 +1891,7 @@
 
 .th-crumb-name {
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--th-ink-2);
   white-space: nowrap;
   overflow: hidden;
@@ -1925,7 +1925,7 @@
   justify-content: center;
   gap: 8px;
   padding: 18px 16px 22px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--th-ink-3);
 }
@@ -1942,7 +1942,7 @@
   background: var(--th-ink);
   color: var(--th-bg);
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
   z-index: 40;
 }
@@ -2214,7 +2214,7 @@
 }
 
 .elec-mention-copy small {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--th-ink-2, #64748b);
   white-space: nowrap;
   overflow: hidden;

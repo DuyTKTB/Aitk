@@ -36,7 +36,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #f43f5e 0%, #ef4444 100%);
   color: #ffffff;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   display: inline-flex;
@@ -211,7 +211,7 @@
 }
 
 .enotif-head-sub {
-  font-size: 11px;
+  font-size: 12.5px;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -231,7 +231,7 @@
   background: rgba(244, 63, 94, 0.11);
   border: 1px solid rgba(244, 63, 94, 0.2);
   color: #e11d48;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
@@ -257,8 +257,8 @@
   background: rgba(16, 185, 129, 0.12);
   border: 1px solid rgba(16, 185, 129, 0.2);
   color: #059669;
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -282,7 +282,7 @@
   border: 1px solid rgba(47, 107, 255, 0.18);
   background: rgba(47, 107, 255, 0.07);
   color: #1d4ed8;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   padding: 5px 9px;
@@ -455,13 +455,13 @@
 
 .enotif-push-copy b {
   font-size: 12.2px;
-  font-weight: 750;
+  font-weight: 700;
   color: inherit;
   line-height: 1.25;
 }
 
 .enotif-push-copy span {
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.32;
   color: #475569;
 }
@@ -478,8 +478,8 @@
   border: 0;
   background: linear-gradient(135deg, #2563eb 0%, #2f6bff 100%);
   color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 5px 14px -4px rgba(47, 107, 255, 0.55);
@@ -504,8 +504,8 @@
   border: 1px solid rgba(16, 185, 129, 0.26);
   background: rgba(255, 255, 255, 0.8);
   color: #047857;
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 4.5px;
@@ -588,7 +588,7 @@
   border: 0;
   background: transparent;
   color: #5b6880;
-  font-size: 11.4px;
+  font-size: 12.5px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -633,7 +633,7 @@
   border-radius: 999px;
   background: rgba(47, 107, 255, 0.12);
   color: #1d4ed8;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   line-height: 1;
   display: inline-flex;
@@ -693,7 +693,7 @@
   align-items: center;
   gap: 6px;
   padding: 0 4px;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -718,7 +718,7 @@
   border-radius: 999px;
   background: rgba(47, 107, 255, 0.12);
   color: #1d4ed8;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0;
 }
@@ -935,7 +935,7 @@
   align-items: center;
   padding: 2px 6.5px;
   border-radius: 6px;
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.25;
@@ -955,7 +955,7 @@
 [data-theme="dark"] .enotif-tag.is-violet { background: rgba(167, 139, 250, 0.18); color: #ddd6fe; }
 
 .enotif-time {
-  font-size: 10.8px;
+  font-size: 12.5px;
   font-weight: 500;
   color: #94a3b8;
   white-space: nowrap;
@@ -984,7 +984,7 @@
 }
 
 .enotif-item.is-read .enotif-title {
-  font-weight: 650;
+  font-weight: 600;
   color: #334155;
 }
 
@@ -1117,7 +1117,7 @@
 
 .enotif-empty b {
   font-size: 13.8px;
-  font-weight: 750;
+  font-weight: 700;
   color: #0f172a;
 }
 
@@ -1137,7 +1137,7 @@
   border: 1px solid rgba(47, 107, 255, 0.22);
   background: rgba(47, 107, 255, 0.08);
   color: #1d4ed8;
-  font-size: 11.8px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   transition: background 0.14s ease;
@@ -1181,7 +1181,7 @@
   border-radius: 999px;
   color: #1d4ed8;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
   box-shadow: 0 2px 8px -4px rgba(47, 107, 255, 0.25);
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
@@ -1214,7 +1214,7 @@
 }
 
 .enotif-copy {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #94a3b8;
@@ -1394,7 +1394,7 @@
 }
 
 .epush-banner-kicker span {
-  font-size: 9.8px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.045em;
   padding: 2px 6.5px;
@@ -1409,7 +1409,7 @@
 }
 
 .epush-banner-kicker small {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: #94a3b8;
 }
 
@@ -1470,8 +1470,8 @@
   border-radius: 999px;
   background: rgba(47, 107, 255, 0.1);
   color: #1d4ed8;
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
   transition: background 0.14s ease;
 }

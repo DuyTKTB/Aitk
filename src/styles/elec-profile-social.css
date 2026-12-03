@@ -63,7 +63,7 @@
   flex-direction: column;
   overflow: hidden;
   position: relative;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Be Vietnam Pro', 'Inter', sans-serif;
+  font-family: var(--sans);
   -webkit-font-smoothing: antialiased;
   animation: tpPopIn 0.22s cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -166,8 +166,8 @@
   background: rgba(8, 16, 36, 0.26);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.05em;
   color: rgba(255, 255, 255, 0.94);
 }
@@ -193,8 +193,8 @@
   background: rgba(8, 16, 36, 0.28);
   backdrop-filter: blur(8px);
   color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -286,8 +286,8 @@
   background: var(--tp-surface);
   border: 1px solid var(--tp-border);
   color: var(--tp-ink-2);
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 
@@ -330,7 +330,7 @@
   background: var(--tp-surface);
   border: 1px solid var(--tp-border);
   color: var(--tp-ink-2);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -562,7 +562,7 @@
 }
 
 .tp-focus-cta {
-  font-weight: 750;
+  font-weight: 700;
   font-size: 12px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -616,7 +616,7 @@
   background: var(--tp-bg);
   color: var(--tp-ink);
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -710,7 +710,7 @@
 .fbp-modal.tp-shell h4 {
   margin: 0 !important;
   font-size: 15px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   color: var(--tp-ink) !important;
   text-transform: none !important;
   letter-spacing: -0.01em !important;
@@ -725,7 +725,7 @@
 
 .tp-kicker {
   display: inline-block;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--tp-blue);
@@ -751,7 +751,7 @@
 
 .fbp-modal.tp-shell .tp-field label {
   font-size: 12px !important;
-  font-weight: 650 !important;
+  font-weight: 600 !important;
   color: var(--tp-ink-2) !important;
   margin: 0 !important;
   text-transform: none !important;
@@ -815,8 +815,8 @@
   transition: border-color 0.14s ease, background 0.14s ease;
 }
 
-.tp-min-btn b { font-size: 13px; font-weight: 750; }
-.tp-min-btn span { font-size: 11px; color: var(--tp-ink-3); }
+.tp-min-btn b { font-size: 13px; font-weight: 700; }
+.tp-min-btn span { font-size: 12.5px; color: var(--tp-ink-3); }
 
 .tp-min-btn.is-active {
   border-color: var(--tp-blue);
@@ -839,7 +839,7 @@
   border: 1px solid var(--tp-border);
   background: var(--tp-bg);
   color: var(--tp-ink-2);
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -907,7 +907,7 @@
   background: transparent;
   color: var(--tp-ink-2);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -932,7 +932,7 @@
   background: transparent;
   color: var(--tp-ink-3);
   font-size: 13.5px;
-  font-weight: 650;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -944,7 +944,7 @@
 .tp-tab:hover { color: var(--tp-ink); }
 .tp-tab.is-active {
   color: var(--tp-ink);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .tp-tab.is-active::after {
@@ -960,7 +960,7 @@
 
 .tp-tab-count {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
@@ -1108,7 +1108,7 @@
   border: 1px solid var(--tp-border);
   background: var(--tp-bg);
   color: var(--tp-ink-2);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1239,7 +1239,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  font-weight: 750;
+  font-weight: 700;
   font-size: 12.5px;
   cursor: pointer;
   text-decoration: underline;
@@ -1271,7 +1271,7 @@
   gap: 6px;
   margin: 0 0 8px 52px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--tp-ink-3);
 }
 
@@ -1321,8 +1321,8 @@
   border-radius: 999px;
   background: var(--tp-blue-soft);
   color: var(--tp-blue);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
 .tp-mood-pill img { width: 15px; height: 15px; object-fit: contain; }
@@ -1408,8 +1408,8 @@
   position: absolute;
   left: 14px;
   bottom: 10px;
-  font-size: 10px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 700;
   letter-spacing: 0.06em;
   color: rgba(255, 255, 255, 0.72);
 }
@@ -1454,7 +1454,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--tp-blue);
   letter-spacing: 0.03em;
@@ -1462,7 +1462,7 @@
 
 .tp-study-copy strong {
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 700;
   color: var(--tp-ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1649,7 +1649,7 @@
 .tp-section-kicker {
   padding: 14px 22px 6px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--tp-ink-3);
@@ -1808,7 +1808,7 @@
 }
 
 .tp-kpi small {
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--tp-ink-2);
 }
@@ -1834,7 +1834,7 @@
   background: transparent;
   color: var(--tp-blue);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1856,7 +1856,7 @@
 
 .tp-info-row b {
   color: var(--tp-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .tp-badges-grid {
@@ -1891,7 +1891,7 @@
 
 .tp-badge-card span {
   display: block;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--tp-ink-3);
 }
 
@@ -1946,7 +1946,7 @@
   background: #0a0a0a;
   color: #ffffff;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 600;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
   z-index: 50;
   white-space: nowrap;

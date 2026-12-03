@@ -125,7 +125,7 @@ const SECTIONS = [
       <ul style={{ paddingLeft: '1.2rem', lineHeight: 1.8, margin: 0 }}>
         <li><b>Danh sách hợp nhất:</b> tự động gộp tài khoản từ cả Supabase <code>profiles</code> và Firestore <code>users</code> để không sót người dùng đăng nhập Google/Firebase.</li>
         <li><b>Đổi vai trò đồng bộ 2 chiều:</b> khi đổi vai trò (Học sinh / Giáo viên / Quản trị), hệ thống đồng bộ đồng thời sang Supabase và Firestore <code>/users/&#123;uid&#125;</code>.</li>
-        <li><b>Reset dùng thử Giáo viên Free:</b> mở chi tiết bất kỳ tài khoản nào trong mục <i>Người dùng</i> → bấm <i>Reset dùng thử GV</i> để khôi phục 10 lần nhập Word, 30 lần nhập thủ công và 5 phiếu OMR.</li>
+        <li><b>Reset dùng thử Giáo viên Free:</b> mở chi tiết bất kỳ tài khoản nào trong mục <i>Người dùng</i> → bấm <i>Reset dùng thử GV</i> để khôi phục 15 lần nhập Word, 40 lần nhập thủ công, 20 phiếu OMR và các lượt dùng thử AI.</li>
         <li><b>Hoạt động & Cài đặt:</b> xem nhật ký làm bài, kiểm tra bảng giá VIP/PRO (299k/999k), bật/tắt tính năng và sao lưu/khôi phục dữ liệu.</li>
       </ul>
     ),

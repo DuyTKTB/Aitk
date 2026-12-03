@@ -77,7 +77,7 @@
 }
 
 .osv-badge {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -329,7 +329,7 @@
 
 .osv-summary-item span {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--osv-mut);
   font-weight: 600;
 }

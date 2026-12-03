@@ -231,17 +231,33 @@ export function listenSessionStudents(sessionId, cb) {
   let students = [];
   let media = new Map();
   let ready = false;
+  let hasEmitted = false;
+  let timerId = null;
 
   // Gộp ảnh (doc media) vào từng học sinh → giao diện vẫn đọc st.thumbnail / st.burst như cũ.
   // Dữ liệu cũ (ảnh còn nằm trong doc students) vẫn hiển thị vì chỉ ghi đè khi media có.
-  const emit = () => {
+  // Throttle 400ms sau lần đầu để khi 500+ HS cùng gửi ảnh không làm đơ trình duyệt giáo viên.
+  const flush = () => {
+    timerId = null;
     if (!ready) return;
+    hasEmitted = true;
     const list = students.map((st) => {
       const m = media.get(st.id);
       return m ? { ...st, ...m } : st;
     });
     list.sort((a, b) => (a.joinedAtMs || 0) - (b.joinedAtMs || 0));
     cb(list);
+  };
+
+  const emit = () => {
+    if (!ready) return;
+    if (!hasEmitted) {
+      flush();
+      return;
+    }
+    if (!timerId) {
+      timerId = setTimeout(flush, 400);
+    }
   };
 
   const unsubStudents = onSnapshot(
@@ -264,7 +280,11 @@ export function listenSessionStudents(sessionId, cb) {
     },
     (err) => console.warn('[examSession] listen media error:', err.message)
   );
-  return () => { unsubStudents(); unsubMedia(); };
+  return () => {
+    if (timerId) clearTimeout(timerId);
+    unsubStudents();
+    unsubMedia();
+  };
 }
 
 export function listenLiveSessionForClass(classId, cb) {

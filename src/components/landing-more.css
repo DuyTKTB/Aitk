@@ -113,7 +113,7 @@
 .lm-live-bar { display: flex; align-items: center; gap: .4rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line); background: var(--soft); }
 .lm-live-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
 .lm-live-bar span { margin-left: .5rem; font: 600 .86rem var(--body); }
-.lm-live-bar em { margin-left: auto; font-style: normal; font-size: .74rem; color: hsl(150 65% 46%); }
+.lm-live-bar em { margin-left: auto; font-style: normal; font-size: 0.8125rem; color: hsl(150 65% 46%); }
 .lm-live-bar em::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: .35rem; border-radius: 50%; background: currentColor; animation: lm-pulse 1.6s ease-in-out infinite; }
 @keyframes lm-pulse { 50% { opacity: .3; } }
 .lm-live-sum { padding: .9rem 1rem .4rem; color: var(--mut); font-size: .84rem; }
@@ -125,7 +125,7 @@
 .lm-bar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
 .lm-bar i { display: block; height: 100%; border-radius: 6px; background: var(--acc); transform-origin: left; transform: scaleX(0); transition: transform 1.1s var(--ease) var(--d); }
 .lm-live.in .lm-bar i { transform: scaleX(var(--w)); }
-.lm-chip { font-style: normal; padding: .2rem .65rem; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap; }
+.lm-chip { font-style: normal; padding: .2rem .65rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 .lm-chip.ok { color: hsl(150 62% 40%); background: hsl(150 65% 46% / .15); }
 .lm-chip.go { color: var(--acc-soft); background: color-mix(in srgb, var(--acc) 16%, transparent); }
 .lm-chip.warn { color: hsl(32 90% 46%); background: hsl(38 92% 52% / .18); }

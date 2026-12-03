@@ -466,7 +466,7 @@ export default function TeacherPedagogyWorkbench({ onClose }) {
           background: 'rgba(47, 107, 255, 0.03)',
           color: 'inherit',
           fontFamily: 'var(--mono, monospace)',
-          fontSize: '0.82rem',
+          fontSize: '0.88rem',
           lineHeight: 1.58,
           resize: 'vertical',
         }}

@@ -10,7 +10,7 @@
      • Giữ nguyên: lưu lịch sử chat + ma trận + câu hỏi vào localStorage,
        logo AIMark động, resizer, AI actions.
    ============================================================ */
-import React, { useState, useRef, useEffect, useMemo, Fragment } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback, Fragment } from 'react';
 import MathText, { MathTextConfigContext } from '../MathText.jsx';
 import { getSubject, getSubjectExamProfile, subjectUsesMath } from '../../lib/subjects.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
@@ -509,9 +509,27 @@ export default function AutoExamStudio({
 
   const [selectedClassId, setSelectedClassId] = useState(initialClass?.id || classes[0]?.id || '');
   const [selectedSubject, setSelectedSubject] = useState(() => {
-    const s = initialClass?.subject || classes[0]?.subject;
+    const uidKey = user?.uid || 'guest';
+    let lastSubject = '';
+    let profileSubject = '';
+    try {
+      lastSubject = localStorage.getItem(`aes_last_subject:${uidKey}`) || '';
+      const rawProf = localStorage.getItem(`cs-teacher-profile-v1:${uidKey}`);
+      if (rawProf) profileSubject = JSON.parse(rawProf)?.mainSubject || '';
+    } catch { /* ignore */ }
+    const s = initialClass?.subject || initialPreset?.subject || lastSubject || profileSubject || classes[0]?.subject;
     return s ? normalizeStudioSubject(s) : 'Hóa học';
   });
+  const applySelectedSubject = (rawSubj, withSound = false) => {
+    const nextSubj = normalizeStudioSubject(rawSubj);
+    setSelectedSubject(nextSubj);
+    const p = getSubjectExamProfile(nextSubj);
+    setSelectedFormat(suggestFormat(p.standardCounts?.total || 28, nextSubj));
+    try {
+      localStorage.setItem(`aes_last_subject:${user?.uid || 'guest'}`, nextSubj);
+    } catch { /* ignore */ }
+    if (withSound) sound.ding();
+  };
   const [topic, setTopic] = useState('');
   const [inputMessage, setInputMessage] = useState('');
   const [activeHubTab] = useState('exam');
@@ -634,6 +652,20 @@ export default function AutoExamStudio({
   const [slots, setSlots] = useState({ grade: null, count: null, duration: null });
   const notesRef = useRef('');
 
+  // Account uid & Multi-session Chat History + Agent Sidebar (giống ELEC AI Chat)
+  const uid = user?.uid || '';
+  const studioSyncedRef = useRef(false);
+  const sessionsStorageKey = uid ? `cs-aes:${uid}:sessions_v1` : 'aes_sessions_v1';
+  const [sessions, setSessions] = useState([]);
+  const [activeSessionId, setActiveSessionId] = useState(
+    () => `aes_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+  );
+  const [sidebarOpen, setSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1080 : true));
+  const [historyQuery, setHistoryQuery] = useState('');
+  const [renamingSessionId, setRenamingSessionId] = useState(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [openTraceMap, setOpenTraceMap] = useState({});
+
   const showWorkspace = Boolean(matrixData || questions.length > 0 || analyzing || generating || chatMessages.length > 0 || step > 0);
 
   // Lọc insight bài nộp của lớp — chỉ nhận đúng môn hiện tại để tránh lẫn lộn môn học
@@ -740,9 +772,12 @@ export default function AutoExamStudio({
     return null;
   }, [matrixData, questions]);
 
-  // Auto scroll
+  // Auto scroll CHỈ bên trong .aes-left-feed (tránh scrollIntoView kéo giật cả trang làm cắt đầu panel)
   useEffect(() => {
-    feedEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const feed = feedEndRef.current?.closest('.aes-left-feed');
+    if (feed) {
+      feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+    }
   }, [chatMessages, step, analyzing, generating]);
 
   const splitCleanupRef = useRef(null);
@@ -770,7 +805,7 @@ export default function AutoExamStudio({
 
   // Focus input on load
   useEffect(() => {
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   /* Tự động điền gợi ý tạo đề ôn bù hổng từ InsightPanel nếu có initialPreset hoặc remedial preset */
@@ -797,14 +832,11 @@ export default function AutoExamStudio({
     setTopic(topicsStr);
     setSelectedCount(cnt);
     setInputMessage(promptStr);
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
     showToast(`Đã nạp đề ôn bù điểm yếu: "${topicsStr}"`, 'info');
   }, [initialPreset]);
 
   /* ============ LƯU / LOAD LỊCH SỬ CHAT + ĐỒNG BỘ FIRESTORE THEO TÀI KHOẢN ============ */
-  const uid = user?.uid || '';
-  const studioSyncedRef = useRef(false);
-
   useEffect(() => {
     let cancelled = false;
     studioSyncedRef.current = false;
@@ -930,6 +962,228 @@ export default function AutoExamStudio({
     }, 900);
     return () => clearTimeout(timer);
   }, [chatMessages, matrixData, questions, topic, selectedSubject, step, slots, uid]);
+
+  /* ============ QUẢN LÝ LỊCH SỬ ĐA PHIÊN (GIỐNG CHAT AI ELEC) ============ */
+  const persistSessionsList = useCallback((list) => {
+    const trimmed = list.slice(0, 40);
+    try {
+      localStorage.setItem(sessionsStorageKey, JSON.stringify(trimmed));
+    } catch {
+      try {
+        const compact = trimmed.map((s, idx) => (
+          idx === 0
+            ? s
+            : {
+                ...s,
+                questions: (s.questions || []).map((q) => (q?.image ? { ...q, image: undefined } : q)),
+              }
+        ));
+        localStorage.setItem(sessionsStorageKey, JSON.stringify(compact.slice(0, 25)));
+      } catch { /* ignore quota */ }
+    }
+  }, [sessionsStorageKey]);
+
+  // Nạp danh sách phiên đã lưu khi đổi uid
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(sessionsStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        setSessions(parsed);
+      } else {
+        setSessions([]);
+      }
+    } catch {
+      setSessions([]);
+    }
+  }, [sessionsStorageKey]);
+
+  const deriveSessionTitle = useCallback(() => {
+    const mt = String(matrixData?.title || '').trim();
+    if (mt) return mt.slice(0, 72);
+    const tp = String(topic || '').trim();
+    if (tp) return tp.slice(0, 72);
+    const firstUser = chatMessages.find((m) => m.role === 'user' && String(m.text || '').trim());
+    if (firstUser) return String(firstUser.text).trim().replace(/\s+/g, ' ').slice(0, 72);
+    return `Soạn đề ${selectedSubject} Lớp ${selectedGrade}`;
+  }, [matrixData?.title, topic, chatMessages, selectedSubject, selectedGrade]);
+
+  // Tự động đồng bộ phiên đang làm vào danh sách lịch sử
+  useEffect(() => {
+    if (chatMessages.length === 0 && !matrixData && questions.length === 0) return undefined;
+    const t = setTimeout(() => {
+      const now = Date.now();
+      const autoTitle = deriveSessionTitle();
+      setSessions((prev) => {
+        const existing = prev.find((s) => s.id === activeSessionId);
+        const nextItem = {
+          id: activeSessionId,
+          title: existing?.customTitle ? existing.title : autoTitle,
+          customTitle: Boolean(existing?.customTitle),
+          pinned: Boolean(existing?.pinned),
+          updatedAt: now,
+          createdAt: existing?.createdAt || now,
+          subject: selectedSubject,
+          grade: selectedGrade,
+          studioMode,
+          step,
+          topic,
+          slots,
+          chatMessages: chatMessages.slice(-50),
+          matrixData: matrixData || null,
+          questions: questions || [],
+          questionCount: questions?.length || 0,
+        };
+        const rest = prev.filter((s) => s.id !== activeSessionId);
+        const nextList = [nextItem, ...rest].sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+        persistSessionsList(nextList);
+        return nextList;
+      });
+    }, 550);
+    return () => clearTimeout(t);
+  }, [activeSessionId, chatMessages, matrixData, questions, topic, selectedSubject, selectedGrade, studioMode, step, slots, deriveSessionTitle, persistSessionsList]);
+
+  const handleNewSession = () => {
+    if (isBusy) {
+      handleCancelProcess();
+    }
+    const nextId = `aes_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    setActiveSessionId(nextId);
+    setChatMessages([]);
+    setMatrixData(null);
+    setQuestions([]);
+    setTopic('');
+    setStep(0);
+    setSlots({ grade: null, count: null, duration: null });
+    setAttachedFiles([]);
+    setInputMessage('');
+    setWorkspaceTab('matrix');
+    notesRef.current = '';
+    try {
+      ['chat_history', 'matrix', 'questions', 'topic', 'step', 'slots'].forEach((k) => {
+        localStorage.removeItem(`aes_${k}`);
+        if (uid) localStorage.removeItem(`cs-aes:${uid}:${k}`);
+      });
+    } catch { /* ignore */ }
+    if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+      setSidebarOpen(false);
+    }
+    setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 60);
+  };
+
+  const handleSelectSession = (sess) => {
+    if (!sess) return;
+    if (isBusy) {
+      handleCancelProcess();
+    }
+    setActiveSessionId(sess.id);
+    setChatMessages(Array.isArray(sess.chatMessages) ? sess.chatMessages : []);
+    setMatrixData(sess.matrixData || null);
+    setQuestions(Array.isArray(sess.questions) ? sess.questions : []);
+    setTopic(sess.topic || '');
+    if (sess.subject && THPT_SUBJECTS.includes(sess.subject)) setSelectedSubject(sess.subject);
+    if (sess.grade && THPT_GRADES.includes(String(sess.grade))) setSelectedGrade(String(sess.grade));
+    setStudioMode(sess.studioMode || 'auto');
+    setStep(Number(sess.step) || 0);
+    setSlots(sess.slots || { grade: null, count: null, duration: null });
+    setWorkspaceTab(sess.questions?.length ? 'questions' : 'matrix');
+    setAttachedFiles([]);
+    if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const handleTogglePinSession = (id, e) => {
+    e?.stopPropagation?.();
+    setSessions((prev) => {
+      const next = prev
+        .map((s) => (s.id === id ? { ...s, pinned: !s.pinned } : s))
+        .sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+      persistSessionsList(next);
+      return next;
+    });
+  };
+
+  const handleStartRenameSession = (sess, e) => {
+    e?.stopPropagation?.();
+    setRenamingSessionId(sess.id);
+    setRenameDraft(sess.title || '');
+  };
+
+  const handleCommitRenameSession = () => {
+    const id = renamingSessionId;
+    const clean = renameDraft.trim();
+    setRenamingSessionId(null);
+    if (!id || !clean) return;
+    setSessions((prev) => {
+      const next = prev.map((s) => (s.id === id ? { ...s, title: clean, customTitle: true } : s));
+      persistSessionsList(next);
+      return next;
+    });
+  };
+
+  const handleDeleteSession = (id, e) => {
+    e?.stopPropagation?.();
+    setSessions((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      persistSessionsList(next);
+      return next;
+    });
+    if (id === activeSessionId) {
+      handleNewSession();
+    }
+    showToast('Đã xóa phiên trò chuyện', 'info');
+  };
+
+  const handleDeleteAllSessions = () => {
+    if (!sessions.length) return;
+    if (!window.confirm(`Xóa toàn bộ ${sessions.length} phiên lịch sử soạn đề AI?`)) return;
+    setSessions([]);
+    try { localStorage.removeItem(sessionsStorageKey); } catch { /* ignore */ }
+    handleNewSession();
+    showToast('Đã xóa toàn bộ lịch sử phiên', 'info');
+  };
+
+  const groupedSessions = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    const filtered = sessions.filter((s) => {
+      if (!q) return true;
+      const inTitle = String(s.title || '').toLowerCase().includes(q);
+      const inSubj = String(s.subject || '').toLowerCase().includes(q);
+      const inMsg = (s.chatMessages || []).some((m) => String(m.text || '').toLowerCase().includes(q));
+      return inTitle || inSubj || inMsg;
+    });
+
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const weekAgo = startOfToday - 7 * 86400000;
+
+    const groups = { pinned: [], today: [], week: [], older: [] };
+    filtered.forEach((s) => {
+      if (s.pinned) groups.pinned.push(s);
+      else if ((s.updatedAt || 0) >= startOfToday) groups.today.push(s);
+      else if ((s.updatedAt || 0) >= weekAgo) groups.week.push(s);
+      else groups.older.push(s);
+    });
+    return groups;
+  }, [sessions, historyQuery]);
+
+  const activeSessionObj = useMemo(
+    () => sessions.find((s) => s.id === activeSessionId) || null,
+    [sessions, activeSessionId]
+  );
+
+  const agentStages = useMemo(() => {
+    const hasIntent = chatMessages.length > 0 || step >= 1 || analyzing;
+    const hasMatrix = Boolean(matrixData);
+    const hasQuestions = questions.length > 0;
+    return [
+      { id: 'analyze', label: 'Phân tích', state: analyzing && !hasMatrix ? 'running' : hasIntent ? 'done' : 'idle' },
+      { id: 'matrix', label: 'Ma trận', state: analyzing && !hasMatrix ? 'running' : hasMatrix ? 'done' : 'idle' },
+      { id: 'generate', label: 'Biên soạn', state: generating ? 'running' : hasQuestions ? 'done' : 'idle' },
+      { id: 'verify', label: 'Kiểm định', state: verifying ? 'running' : hasQuestions ? 'done' : 'idle' },
+    ];
+  }, [chatMessages.length, step, analyzing, matrixData, generating, questions.length, verifying]);
 
   /* ============ DRAGGABLE RESIZER ============ */
   const handleSplitPointerDown = (e) => {
@@ -2274,29 +2528,272 @@ export default function AutoExamStudio({
   /* ============================================================
      RENDER: MÀN HÌNH CHAT-ONLY HOẶC CHIA 2 PANEL (dùng chung Modal Ma trận riêng & Overlay)
      ============================================================ */
+  const formatRelTime = (ts) => {
+    if (!ts) return '';
+    const diff = Math.max(0, Date.now() - ts);
+    if (diff < 60_000) return 'Vừa xong';
+    if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}p`;
+    if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}g`;
+    const d = new Date(ts);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+
   const activeChips = SUBJECT_QUICK_CHIPS[selectedSubject] || SUBJECT_QUICK_CHIPS['Hóa học'];
+  const renderSessionGroup = (label, list) => {
+    if (!list.length) return null;
+    return (
+      <div className="aes-sb-group" key={label}>
+        <div className="aes-sb-group-label">{label}</div>
+        {list.map((sess) => {
+          const isActive = sess.id === activeSessionId;
+          const isRenaming = renamingSessionId === sess.id;
+          const qCount = sess.questionCount || sess.questions?.length || 0;
+          const statusTone = qCount > 0 ? 'done' : sess.matrixData ? 'matrix' : 'chat';
+          return (
+            <div
+              key={sess.id}
+              className={`aes-sb-item ${isActive ? 'active' : ''}`}
+              onClick={() => !isRenaming && handleSelectSession(sess)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && !isRenaming) {
+                  e.preventDefault();
+                  handleSelectSession(sess);
+                }
+              }}
+            >
+              <span className={`aes-sb-dot ${statusTone}`} aria-hidden="true" />
+              <div className="aes-sb-item-body">
+                {isRenaming ? (
+                  <input
+                    className="aes-sb-rename-input"
+                    value={renameDraft}
+                    autoFocus
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    onBlur={handleCommitRenameSession}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleCommitRenameSession();
+                      if (e.key === 'Escape') setRenamingSessionId(null);
+                    }}
+                  />
+                ) : (
+                  <div className="aes-sb-item-title" onDoubleClick={(e) => handleStartRenameSession(sess, e)}>
+                    {sess.title || 'Phiên soạn đề AI'}
+                  </div>
+                )}
+                <div className="aes-sb-item-meta">
+                  <span className="aes-sb-meta-tag">{sess.subject || 'Hóa học'} {sess.grade || '12'}</span>
+                  {qCount > 0 ? <span>· {qCount} câu</span> : sess.matrixData ? <span>· Ma trận</span> : <span>· Chat</span>}
+                  {sess.updatedAt && <span className="aes-sb-time">{formatRelTime(sess.updatedAt)}</span>}
+                </div>
+              </div>
+              {!isRenaming && (
+                <div className="aes-sb-item-acts">
+                  <button
+                    type="button"
+                    className={`aes-sb-act-btn ${sess.pinned ? 'pinned' : ''}`}
+                    onClick={(e) => handleTogglePinSession(sess.id, e)}
+                    title={sess.pinned ? 'Bỏ ghim' : 'Ghim lên đầu'}
+                    aria-label={sess.pinned ? 'Bỏ ghim' : 'Ghim'}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill={sess.pinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="aes-sb-act-btn"
+                    onClick={(e) => handleStartRenameSession(sess, e)}
+                    title="Đổi tên phiên"
+                    aria-label="Đổi tên"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    className="aes-sb-act-btn danger"
+                    onClick={(e) => handleDeleteSession(sess.id, e)}
+                    title="Xóa phiên này"
+                    aria-label="Xóa phiên"
+                  >
+                    <IcoTrash size={12} />
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <MathTextConfigContext.Provider value={{ disableChemFormat: !subjectUsesMath(selectedSubject) }}>
-      {!showWorkspace ? (
-      <div className="aes-chat-only">
-        <div className="aes-chat-center">
-          <div className="aes-chat-hero">
-            <div className="aes-hero-pedestal">
-              <AIMark
-                size={88}
-                mode={analyzing ? 'think' : generating ? 'orbit' : 'idle'}
-                look
-                animate
-              />
+      <div className={`aes-shell ${sidebarOpen ? 'is-sb-open' : 'is-sb-closed'}`}>
+        {/* THANH BÊN LỊCH SỬ PHIÊN CHAT AGENT (GIỐNG CHAT AI ELEC) */}
+        <aside className="aes-history-sb" aria-label="Lịch sử phiên soạn đề AI">
+          <div className="aes-sb-head">
+            <div className="aes-sb-brand">
+              <AIMark size={22} animate={false} />
+              <span>Lịch sử Agent</span>
             </div>
-            <span className="aes-hero-kicker">
-              {greetingData.timeGreeting} · ELEC Teacher Studio
-            </span>
-            <h1>
-              Soạn giảng &amp; Khảo thí cùng{' '}
-              <span className="aes-name-gradient">{greetingData.teacherName}</span>
+            <button
+              type="button"
+              className="aes-sb-collapse"
+              onClick={() => setSidebarOpen(false)}
+              title="Thu gọn thanh lịch sử"
+              aria-label="Thu gọn thanh lịch sử"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" /><path d="m15 9-3 3 3 3" />
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" className="aes-sb-new-btn" onClick={handleNewSession}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Phiên soạn đề mới</span>
+          </button>
+
+          <label className="aes-sb-search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="text"
+              value={historyQuery}
+              onChange={(e) => setHistoryQuery(e.target.value)}
+              placeholder="Tìm lịch sử chat, đề thi..."
+            />
+            {historyQuery && (
+              <button type="button" onClick={() => setHistoryQuery('')} aria-label="Xóa từ khóa">
+                <IcoClose size={11} />
+              </button>
+            )}
+          </label>
+
+          <div className="aes-sb-list">
+            {sessions.length === 0 ? (
+              <div className="aes-sb-empty">
+                <p>Chưa có phiên soạn đề nào được lưu.</p>
+                <small>Mọi cuộc trò chuyện, ma trận và đề thi bạn tạo với Agent sẽ tự động lưu lại tại đây.</small>
+              </div>
+            ) : (
+              <>
+                {renderSessionGroup('Đã ghim', groupedSessions.pinned)}
+                {renderSessionGroup('Hôm nay', groupedSessions.today)}
+                {renderSessionGroup('7 ngày qua', groupedSessions.week)}
+                {renderSessionGroup('Trước đó', groupedSessions.older)}
+                {!groupedSessions.pinned.length && !groupedSessions.today.length && !groupedSessions.week.length && !groupedSessions.older.length && (
+                  <div className="aes-sb-empty">
+                    <p>Không tìm thấy phiên nào khớp “{historyQuery}”.</p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="aes-sb-foot">
+            <span>{sessions.length} phiên đã lưu</span>
+            {sessions.length > 0 && (
+              <button type="button" className="aes-sb-clear-all" onClick={handleDeleteAllSessions}>
+                Xóa tất cả
+              </button>
+            )}
+          </div>
+        </aside>
+
+        {sidebarOpen && <div className="aes-sb-backdrop" onClick={() => setSidebarOpen(false)} />}
+
+        {/* KHÔNG GIAN LÀM VIỆC CHÍNH CỦA AGENT */}
+        <div className="aes-stage">
+          <header className="aes-agent-topbar">
+            <div className="aes-topbar-left">
+              {!sidebarOpen && (
+                <>
+                  <button
+                    type="button"
+                    className="aes-topbar-icon-btn"
+                    onClick={() => setSidebarOpen(true)}
+                    title="Mở lịch sử phiên chat"
+                    aria-label="Mở lịch sử phiên chat"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M9 3v18" />
+                    </svg>
+                    {sessions.length > 0 && <span className="aes-topbar-count">{sessions.length}</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="aes-topbar-new"
+                    onClick={handleNewSession}
+                    title="Bắt đầu phiên soạn đề AI mới"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span>Phiên mới</span>
+                  </button>
+                </>
+              )}
+
+              <div className="aes-topbar-title" title={activeSessionObj?.title || 'ELEC Exam Agent'}>
+                <span className={`aes-agent-live-dot ${isBusy ? 'busy' : ''}`} />
+                <span>{showWorkspace ? (activeSessionObj?.title || deriveSessionTitle()) : 'ELEC Exam Agent'}</span>
+              </div>
+            </div>
+
+            <div className="aes-agent-pipeline" aria-label="Tiến trình thực thi của AI Agent">
+              {agentStages.map((st, idx) => (
+                <div key={st.id} className={`aes-pipe-step is-${st.state}`}>
+                  <span className="aes-pipe-dot">
+                    {st.state === 'done' ? '✓' : idx + 1}
+                  </span>
+                  <span>{st.label}</span>
+                </div>
+              ))}
+            </div>
+          </header>
+
+          <div className={`aes-stage-body ${showWorkspace ? 'is-split' : 'is-hero'}`}>
+      {!showWorkspace ? (
+      <div className="aes-chat-only aes-elec-chat-theme">
+        <div className="aes-chat-center">
+          {/* HERO GIỐNG HỆT TRANG CHAT AI ELEC */}
+          <div className="aes-chat-hero aes-elec-hero">
+            <div className="aes-emblem-lockup">
+              <div className="aes-hero-anim-wrap" title="Bấm vào bình thí nghiệm ELEC AI để tạo hiệu ứng">
+                <AIMark
+                  size={108}
+                  mode={analyzing ? 'think' : generating ? 'orbit' : 'idle'}
+                  look
+                  animate
+                  effects="full"
+                  className="aes-hero-aimark"
+                />
+              </div>
+              <span className="aes-hero-kicker">
+                Chào {greetingData.teacherName} · ELEC Exam Agent
+              </span>
+            </div>
+
+            <h1 className="aes-elec-hero-title">
+              Soạn đề chuẩn <em>GDPT 2025</em> cùng <span>ELEC</span>
             </h1>
-            <p>Thiết kế ma trận GDPT 2025, đọc file Word/PDF &amp; phân tích điểm yếu lớp chỉ trong 1 câu lệnh</p>
+
+            <div className="aes-agent-caps" aria-label="Khả năng tự động của Agent">
+              <span className="aes-cap-pill"><i />Đọc Word / PDF / Ảnh</span>
+              <span className="aes-cap-pill"><i />Lập Ma trận 7991</span>
+              <span className="aes-cap-pill"><i />Biên soạn 3 phần</span>
+              <span className="aes-cap-pill"><i />Tự kiểm định đáp án</span>
+            </div>
           </div>
 
           <div
@@ -2314,169 +2811,15 @@ export default function AutoExamStudio({
               }
             }}
           >
-            {/* THANH CHẾ ĐỘ THÔNG MINH & MẪU NHANH */}
-            <div className="aes-smart-toolbar">
-              <div className="aes-mode-switch" role="tablist" aria-label="Chế độ trợ lý giáo viên">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'auto'}
-                  className={`aes-mode-pill ${studioMode === 'auto' ? 'active' : ''}`}
-                  onClick={() => setStudioMode('auto')}
-                >
-                  Tự động thông minh
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'exam'}
-                  className={`aes-mode-pill ${studioMode === 'exam' ? 'active' : ''}`}
-                  onClick={() => setStudioMode('exam')}
-                >
-                  Tạo ma trận &amp; Đề
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={studioMode === 'copilot'}
-                  className={`aes-mode-pill ${studioMode === 'copilot' ? 'active' : ''}`}
-                  onClick={() => setStudioMode('copilot')}
-                >
-                  Hỏi AI &amp; Đọc tài liệu
-                </button>
-              </div>
-
-              <div className="aes-preset-pills">
-                <button
-                  type="button"
-                  className="aes-preset-btn"
-                  onClick={() => {
-                    setStudioMode('exam');
-                    handlePlanMatrix({ grade: selectedGrade, count: 10, duration: 15, format: FORMAT_MCQ, subject: selectedSubject });
-                  }}
-                  title="Sinh nhanh đề kiểm tra 15 phút (10 câu)"
-                >
-                  15p · 10 câu
-                </button>
-                <button
-                  type="button"
-                  className="aes-preset-btn"
-                  onClick={() => {
-                    setStudioMode('exam');
-                    handlePlanMatrix({
-                      grade: selectedGrade,
-                      count: 20,
-                      duration: 45,
-                      format: suggestFormat(20, selectedSubject),
-                      subject: selectedSubject,
-                    });
-                  }}
-                  title={`Sinh nhanh đề 45 phút môn ${selectedSubject} (20 câu)`}
-                >
-                  45p · 20 câu
-                </button>
-                {(() => {
-                  const sp = getSubjectExamProfile(selectedSubject);
-                  const std = sp.standardCounts || { total: 28, duration: 50 };
-                  const fmtStd = suggestFormat(std.total, selectedSubject);
-                  const pillLabel =
-                    sp.id === 'toan'
-                      ? 'THPTQG 2025 · 22 câu'
-                      : sp.id === 'anh'
-                        ? 'THPTQG 2025 · 40 câu'
-                        : sp.id === 'van'
-                          ? 'THPTQG 2025 · Ngữ văn'
-                          : sp.examFamily === 'social_2part'
-                            ? 'THPTQG 2025 · 28 câu (24+4)'
-                            : 'THPTQG 2025 · 28 câu';
-                  return (
-                    <button
-                      type="button"
-                      className="aes-preset-btn"
-                      onClick={() => {
-                        setStudioMode('exam');
-                        handlePlanMatrix({
-                          grade: selectedGrade,
-                          count: std.total,
-                          duration: std.duration,
-                          format: fmtStd,
-                          subject: selectedSubject,
-                        });
-                      }}
-                      title={`Sinh đề thi thử THPTQG 2025 chuẩn môn ${selectedSubject} (${std.total} câu · ${std.duration} phút)`}
-                    >
-                      {pillLabel}
-                    </button>
-                  );
-                })()}
-              </div>
-            </div>
-
-            {/* THANH CHỌN MÔN HỌC & KHỐI LỚP TRỰC QUAN */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.2rem', padding: '0 4px', flexWrap: 'wrap', gap: '0.6rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--mut, #64748b)' }}>Môn học:</span>
-                {THPT_SUBJECTS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      setSelectedSubject(s);
-                      const p = getSubjectExamProfile(s);
-                      setSelectedFormat(suggestFormat(p.standardCounts?.total || 28, s));
-                      sound.ding();
-                    }}
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: '16px',
-                      fontSize: '0.82rem',
-                      fontWeight: 700,
-                      border: selectedSubject === s ? '1.5px solid var(--t-accent, #2563eb)' : '1px solid var(--t-border, rgba(148,163,184,0.22))',
-                      background: selectedSubject === s ? 'var(--t-accent-soft, rgba(37, 99, 235, 0.14))' : 'var(--t-surface-1, var(--panel, #ffffff))',
-                      color: selectedSubject === s ? 'var(--t-accent, #2563eb)' : 'var(--t-ink, var(--ink, #334155))',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: selectedSubject === s ? '0 1px 4px rgba(37,99,235,0.22)' : 'none',
-                    }}
-                    title={`Chuyển sang soạn đề môn ${s}`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--mut, #64748b)' }}>Khối lớp:</span>
-                {THPT_GRADES.map((g) => (
-                  <button
-                    key={g}
-                    type="button"
-                    onClick={() => {
-                      setSelectedGrade(g);
-                      sound.ding();
-                    }}
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: '16px',
-                      fontSize: '0.82rem',
-                      fontWeight: 700,
-                      border: selectedGrade === g ? '1.5px solid var(--t-accent, #2563eb)' : '1px solid var(--t-border, rgba(148,163,184,0.22))',
-                      background: selectedGrade === g ? 'var(--t-accent-soft, rgba(37, 99, 235, 0.14))' : 'var(--t-surface-1, var(--panel, #ffffff))',
-                      color: selectedGrade === g ? 'var(--t-accent, #2563eb)' : 'var(--t-ink, var(--ink, #334155))',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      boxShadow: selectedGrade === g ? '0 1px 4px rgba(37,99,235,0.22)' : 'none',
-                    }}
-                    title={`Chọn soạn đề cho học sinh Khối lớp ${g}`}
-                  >
-                    Lớp {g}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="aes-composer">
+            {/* COMPOSER BO TRÒN 28PX GIỐNG HỆT CHAT AI */}
+            <div className={`aes-composer aes-elec-composer ${isDraggingFile ? 'is-drag' : ''}`}>
+              {isDraggingFile && (
+                <div className="aes-drop-veil" aria-hidden="true">
+                  <span>Thả file Word, PDF, Excel hoặc ảnh đề thi vào đây...</span>
+                </div>
+              )}
               {attachedFiles.length > 0 && (
-                <div className="aes-files-bar" style={{ borderRadius: '12px 12px 0 0', borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
+                <div className="aes-files-bar" style={{ borderRadius: '14px 14px 0 0', borderBottom: '1px solid rgba(37,99,235,0.08)' }}>
                   {attachedFiles.map((file, idx) => (
                     <div key={idx} className="aes-file-chip">
                       {file.kind === 'image' && file.dataUrl ? (
@@ -2486,7 +2829,7 @@ export default function AutoExamStudio({
                           style={{
                             width: 22,
                             height: 22,
-                            borderRadius: 4,
+                            borderRadius: 5,
                             objectFit: 'cover',
                             cursor: 'zoom-in',
                             border: '1px solid rgba(0,0,0,0.1)',
@@ -2506,133 +2849,265 @@ export default function AutoExamStudio({
                   ))}
                 </div>
               )}
-              <textarea
-                ref={inputRef}
-                rows={2}
-                value={inputMessage}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setInputMessage(val);
-                  const m = val.match(/(?:lớp|lop|khối|khoi|k)\s*(1[0-2])\b/i);
-                  if (m && THPT_GRADES.includes(m[1])) {
-                    setSelectedGrade(m[1]);
+
+              <div className="aes-elec-composer-top">
+                <textarea
+                  ref={inputRef}
+                  rows={2}
+                  value={inputMessage}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setInputMessage(val);
+                    const m = val.match(/(?:lớp|lop|khối|khoi|k)\s*(1[0-2])\b/i);
+                    if (m && THPT_GRADES.includes(m[1])) {
+                      setSelectedGrade(m[1]);
+                    }
+                    if (/(?:môn\s+)?(?:sinh\s*học|hóa\s*học|vật\s*l[ýí]|toán\s*học|tiếng\s*anh|ngữ\s*văn|lịch\s*sử|địa\s*l[ýí]|tin\s*học|công\s*nghệ|gdkt|kinh\s*tế)/i.test(val)) {
+                      applySelectedSubject(val);
+                    }
+                  }}
+                  placeholder={
+                    isBusy
+                      ? 'ELEC AI đang phân tích và biên soạn...'
+                      : studioMode === 'copilot'
+                        ? `Hỏi ELEC AI môn ${selectedSubject}, đính kèm Word/PDF để phân tích...`
+                        : `Nhập yêu cầu soạn đề ${selectedSubject} Lớp ${selectedGrade} (VD: Đề kiểm tra 45 phút chuẩn 2025...)`
                   }
-                  if (/(?:môn\s+)?(?:sinh\s*học|hóa\s*học|vật\s*l[ýí]|toán\s*học|tiếng\s*anh|ngữ\s*văn|lịch\s*sử|địa\s*l[ýí]|tin\s*học|công\s*nghệ|gdkt|kinh\s*tế)/i.test(val)) {
-                    setSelectedSubject(normalizeStudioSubject(val));
-                  }
-                }}
-                placeholder={
-                  isBusy
-                    ? 'AI đang xử lý...'
-                    : studioMode === 'copilot'
-                      ? `Hỏi AI môn ${selectedSubject}, đính kèm Word/PDF để phân tích hoặc đánh giá đề...`
-                      : `Nhập yêu cầu tạo đề môn ${selectedSubject}, đính kèm tài liệu hoặc hỏi AI sư phạm...`
-                }
-                disabled={isBusy}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
-              />
-              <div className="aes-composer-bar">
+                  disabled={isBusy}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                />
+              </div>
+
+              <div className="aes-composer-bar aes-elec-composer-bar">
+                <div className="aes-elec-bar-left">
+                  <button
+                    type="button"
+                    className="aes-elec-circle-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Đính kèm tài liệu (Word .docx, PDF, Excel, ảnh đề thi)"
+                    aria-label="Đính kèm tài liệu"
+                    disabled={isBusy}
+                  >
+                    <IcoPaperclip size={16} />
+                  </button>
+
+                  <select
+                    aria-label="Chọn môn học"
+                    className="aes-select-pill"
+                    value={selectedSubject}
+                    onChange={(e) => applySelectedSubject(e.target.value, true)}
+                    disabled={isBusy}
+                  >
+                    {THPT_SUBJECTS.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    aria-label="Chọn khối lớp"
+                    className="aes-select-pill"
+                    value={selectedGrade}
+                    onChange={(e) => {
+                      setSelectedGrade(e.target.value);
+                      sound.ding();
+                    }}
+                    disabled={isBusy}
+                  >
+                    {THPT_GRADES.map((g) => (
+                      <option key={g} value={g}>Lớp {g}</option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    className="aes-composer-pill-btn"
+                    onClick={() => {
+                      setCustomMatrixGrade(selectedGrade);
+                      setCustomMatrixSubject(selectedSubject);
+                      setShowCustomMatrixModal(true);
+                    }}
+                    title="Gửi ma trận riêng của thầy/cô (Ảnh, Word, Excel, PDF)"
+                    disabled={isBusy}
+                    aria-label="Gửi ma trận riêng"
+                  >
+                    <IcoMatrix size={14} />
+                    <span>Ma trận riêng</span>
+                  </button>
+                </div>
+
+                <div className="aes-elec-bar-right">
+                  <button
+                    type="button"
+                    className={`aes-elec-circle-btn ${isListeningVoice ? 'is-recording' : ''}`}
+                    onClick={handleToggleVoice}
+                    title={isListeningVoice ? 'Đang nghe... Nhấp để dừng' : 'Nhập yêu cầu bằng giọng nói (Tiếng Việt)'}
+                    aria-label="Nhập giọng nói"
+                    disabled={isBusy}
+                  >
+                    <IcoMic size={16} />
+                  </button>
+
+                  <button
+                    type="button"
+                    className="aes-composer-send"
+                    onClick={() => handleSendMessage()}
+                    disabled={(!inputMessage.trim() && attachedFiles.length === 0) || isBusy}
+                    aria-label="Gửi yêu cầu"
+                  >
+                    <IcoArrowUp size={17} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* THANH CHỌN CHẾ ĐỘ & MẪU NHANH KIỂU .elec-discover */}
+            <div className="aes-elec-discover">
+              <div className="aes-mode-switch" role="tablist" aria-label="Chế độ trợ lý giáo viên">
                 <button
                   type="button"
-                  className="aes-composer-pill-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Đính kèm tài liệu (Word .docx, PDF, Excel, ảnh đề thi)"
-                  disabled={isBusy}
+                  role="tab"
+                  aria-selected={studioMode === 'auto'}
+                  className={`aes-mode-pill ${studioMode === 'auto' ? 'active' : ''}`}
+                  onClick={() => setStudioMode('auto')}
                 >
-                  <IcoPaperclip size={14} />
-                  <span>Đính kèm file</span>
+                  Tự động
                 </button>
                 <button
                   type="button"
-                  className="aes-composer-pill-btn"
-                  onClick={handleToggleVoice}
-                  title={isListeningVoice ? 'Đang nghe... Nhấp để dừng' : 'Nhập yêu cầu bằng giọng nói (Tiếng Việt)'}
-                  style={isListeningVoice ? { color: '#ef4444', borderColor: 'rgba(239,68,68,0.35)', background: 'rgba(239, 68, 68, 0.12)' } : {}}
-                  aria-label="Nhập giọng nói"
-                  disabled={isBusy}
+                  role="tab"
+                  aria-selected={studioMode === 'exam'}
+                  className={`aes-mode-pill ${studioMode === 'exam' ? 'active' : ''}`}
+                  onClick={() => setStudioMode('exam')}
                 >
-                  <IcoMic size={14} />
-                  <span>{isListeningVoice ? 'Đang nghe...' : 'Giọng nói'}</span>
+                  Ma trận &amp; Đề
                 </button>
                 <button
                   type="button"
-                  className="aes-composer-pill-btn"
+                  role="tab"
+                  aria-selected={studioMode === 'copilot'}
+                  className={`aes-mode-pill ${studioMode === 'copilot' ? 'active' : ''}`}
+                  onClick={() => setStudioMode('copilot')}
+                >
+                  Hỏi tài liệu
+                </button>
+              </div>
+
+              <div className="aes-preset-pills" aria-label="Mẫu đề nhanh">
+                <button
+                  type="button"
+                  className="aes-preset-btn"
+                  onClick={() => {
+                    setStudioMode('exam');
+                    handlePlanMatrix({ grade: selectedGrade, count: 10, duration: 15, format: FORMAT_MCQ, subject: selectedSubject });
+                  }}
+                >
+                  15p · 10 câu
+                </button>
+                <button
+                  type="button"
+                  className="aes-preset-btn"
+                  onClick={() => {
+                    setStudioMode('exam');
+                    handlePlanMatrix({
+                      grade: selectedGrade,
+                      count: 20,
+                      duration: 45,
+                      format: suggestFormat(20, selectedSubject),
+                      subject: selectedSubject,
+                    });
+                  }}
+                >
+                  45p · 20 câu
+                </button>
+                {(() => {
+                  const sp = getSubjectExamProfile(selectedSubject);
+                  const std = sp.standardCounts || { total: 28, duration: 50 };
+                  const fmtStd = suggestFormat(std.total, selectedSubject);
+                  const pillLabel =
+                    sp.id === 'toan'
+                      ? 'THPTQG · 22 câu'
+                      : sp.id === 'anh'
+                        ? 'THPTQG · 40 câu'
+                        : sp.id === 'van'
+                          ? 'THPTQG · Ngữ văn'
+                          : sp.examFamily === 'social_2part'
+                            ? 'THPTQG · 28 câu (24+4)'
+                            : 'THPTQG · 28 câu';
+                  return (
+                    <button
+                      type="button"
+                      className="aes-preset-btn"
+                      onClick={() => {
+                        setStudioMode('exam');
+                        handlePlanMatrix({
+                          grade: selectedGrade,
+                          count: std.total,
+                          duration: std.duration,
+                          format: fmtStd,
+                          subject: selectedSubject,
+                        });
+                      }}
+                    >
+                      {pillLabel}
+                    </button>
+                  );
+                })()}
+                <button
+                  type="button"
+                  className="aes-preset-btn"
                   onClick={() => {
                     const preset = PRESET_SAMPLE_EXAMS?.[0];
                     if (preset) handleLoadSampleExam(preset);
                   }}
-                  title="Nạp đề mẫu chuẩn Bộ GD&ĐT"
                   disabled={isBusy}
                 >
-                  <IcoTemplate size={14} />
-                  <span>Đề mẫu</span>
-                </button>
-                <button
-                  type="button"
-                  className="aes-composer-pill-btn"
-                  onClick={() => {
-                    setCustomMatrixGrade(selectedGrade);
-                    setCustomMatrixSubject(selectedSubject);
-                    setShowCustomMatrixModal(true);
-                  }}
-                  title="Gửi ma trận riêng của thầy/cô (Ảnh, Word, Excel, PDF)"
-                  disabled={isBusy}
-                  aria-label="Gửi ma trận riêng"
-                >
-                  <IcoMatrix size={14} />
-                  <span>Ma trận riêng</span>
-                </button>
-                <div style={{ flex: 1 }} />
-                <button
-                  type="button"
-                  className="aes-composer-send"
-                  onClick={() => handleSendMessage()}
-                  disabled={(!inputMessage.trim() && attachedFiles.length === 0) || isBusy}
-                  aria-label="Gửi yêu cầu"
-                >
-                  <IcoArrowUp size={16} />
+                  Nạp đề mẫu
                 </button>
               </div>
-            </div>
 
-            <div className="aes-quick-chips">
-              {(weakTopic
-                ? [{
-                    title: `Ôn điểm yếu của lớp: ${weakTopic.topic}`,
-                    sub: `Lớp đang đúng ${weakTopic.rate}% · AI bám sát dữ liệu bài nộp`,
-                    prompt: `Đề ôn tập chuyên đề ${weakTopic.topic}, 10 câu`,
-                  }]
-                : []
-              ).concat(activeChips).slice(0, 4).map((chip, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="aes-quick-chip"
-                  onClick={() => {
-                    if (chip.isCustomMatrix) {
-                      setCustomMatrixGrade(selectedGrade);
-                      setShowCustomMatrixModal(true);
-                    } else {
-                      handleSendMessage(chip.prompt);
-                    }
-                  }}
-                  disabled={isBusy}
-                >
-                  <div className={`aes-quick-chip-icon ${idx === 0 && weakTopic ? 'tone-emerald' : chip.isCustomMatrix ? 'tone-cyan' : idx === 2 ? 'tone-amber' : ''}`}>
-                    {idx === 0 && weakTopic ? <IcoTarget size={18} /> : chip.isCustomMatrix ? <IcoMatrix size={18} /> : idx <= 1 ? <IcoClock size={18} /> : <IcoAward size={18} />}
-                  </div>
-                  <div className="aes-quick-chip-body" style={{ flex: 1, minWidth: 0 }}>
-                    <div className="aes-quick-chip-title">{chip.title}</div>
-                    <div className="aes-quick-chip-sub">{chip.sub}</div>
-                  </div>
-                  <span className="aes-quick-chip-arrow" aria-hidden="true">↗</span>
-                </button>
-              ))}
+              <div className="aes-quick-chips">
+                {(weakTopic
+                  ? [{
+                      title: `Ôn điểm yếu: ${weakTopic.topic}`,
+                      sub: `Lớp đang đúng ${weakTopic.rate}% · AI bám sát bài nộp`,
+                      prompt: `Đề ôn tập chuyên đề ${weakTopic.topic}, 10 câu`,
+                    }]
+                  : []
+                ).concat(activeChips).slice(0, 4).map((chip, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    className="aes-quick-chip"
+                    onClick={() => {
+                      if (chip.isCustomMatrix) {
+                        setCustomMatrixGrade(selectedGrade);
+                        setShowCustomMatrixModal(true);
+                      } else {
+                        handleSendMessage(chip.prompt);
+                      }
+                    }}
+                    disabled={isBusy}
+                  >
+                    <div className="aes-quick-chip-icon">
+                      {idx === 0 && weakTopic ? <IcoTarget size={16} /> : chip.isCustomMatrix ? <IcoMatrix size={16} /> : idx <= 1 ? <IcoClock size={16} /> : <IcoAward size={16} />}
+                    </div>
+                    <div className="aes-quick-chip-body" style={{ flex: 1, minWidth: 0 }}>
+                      <div className="aes-quick-chip-title">{chip.title}</div>
+                      <div className="aes-quick-chip-sub">{chip.sub}</div>
+                    </div>
+                    <span className="aes-quick-chip-arrow" aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+
+              <p className="aes-elec-disclaimer">
+                <b>ELEC AI</b> · Studio Soạn Đề Thông Minh chuẩn GDPT 2025 · Hãy kiểm tra lại công thức &amp; đáp án trước khi giao cho lớp.
+              </p>
             </div>
           </div>
         </div>
@@ -2663,7 +3138,7 @@ export default function AutoExamStudio({
             <strong>AI Khảo thí</strong>
             <span
               style={{
-                fontSize: '0.74rem',
+                fontSize: '0.88rem',
                 padding: '2px 8px',
                 borderRadius: '12px',
                 background: '#eff6ff',
@@ -2720,10 +3195,11 @@ export default function AutoExamStudio({
             }
             if (msg.role === 'trace_loading') {
               return (
-                <div key={i} className="aes-msg-trace">
+                <div key={i} className="aes-msg-trace aes-agent-trace is-running">
                   <div className="aes-trace-head">
                     <span className="aes-pulse-dot" />
-                    <span>{msg.text}</span>
+                    <span className="aes-trace-label">Agent đang thực thi</span>
+                    <span className="aes-trace-title">{msg.text}</span>
                   </div>
                   {generating && genProgress.total > 0 && (
                     <div className="aes-progress">
@@ -2740,15 +3216,30 @@ export default function AutoExamStudio({
               );
             }
             if (msg.role === 'trace_done') {
+              const isOpen = openTraceMap[i] ?? (i >= chatMessages.length - 3);
               return (
-                <div key={i} className="aes-msg-trace aes-msg-trace-done">
-                  <div className="aes-trace-head">
-                    <IcoCheck size={14} />
-                    <span>{msg.title}</span>
-                  </div>
-                  {msg.steps.map((st, sidx) => (
-                    <div key={sidx} className="aes-trace-item">{st}</div>
-                  ))}
+                <div key={i} className={`aes-msg-trace aes-msg-trace-done aes-agent-trace ${isOpen ? 'is-open' : 'is-collapsed'}`}>
+                  <button
+                    type="button"
+                    className="aes-trace-toggle"
+                    onClick={() => setOpenTraceMap((prev) => ({ ...prev, [i]: !isOpen }))}
+                    aria-expanded={isOpen}
+                  >
+                    <span className="aes-trace-check"><IcoCheck size={12} /></span>
+                    <span className="aes-trace-title">{msg.title}</span>
+                    <span className="aes-trace-count">{msg.steps?.length || 0} bước</span>
+                    <span className={`aes-trace-chev ${isOpen ? 'open' : ''}`}>▾</span>
+                  </button>
+                  {isOpen && (
+                    <div className="aes-trace-steps">
+                      {msg.steps.map((st, sidx) => (
+                        <div key={sidx} className="aes-trace-item">
+                          <span className="aes-trace-step-idx">{sidx + 1}</span>
+                          <span>{st}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             }
@@ -2981,9 +3472,9 @@ export default function AutoExamStudio({
           </div>
         )}
 
-        {/* Composer mini */}
+        {/* Composer mini 2 tầng gọn đẹp giống ELEC AI Chat */}
         <div
-          className={`aes-composer-mini ${isDraggingFile ? 'dragging' : ''}`}
+          className={`aes-composer-mini aes-mini-2row ${isDraggingFile ? 'dragging' : ''}`}
           onDragOver={(e) => { e.preventDefault(); setIsDraggingFile(true); }}
           onDragLeave={() => setIsDraggingFile(false)}
           onDrop={(e) => {
@@ -3003,51 +3494,8 @@ export default function AutoExamStudio({
             onChange={handleFileSelect}
           />
 
-          <button
-            type="button"
-            className="aes-icon-btn"
-            onClick={() => fileInputRef.current?.click()}
-            title="Đính kèm tài liệu"
-            disabled={isBusy}
-          >
-            <IcoPaperclip size={16} />
-          </button>
-          <button
-            type="button"
-            className="aes-icon-btn"
-            onClick={handleToggleVoice}
-            title={isListeningVoice ? 'Đang nghe... Nhấp để dừng' : 'Nhập yêu cầu bằng giọng nói (Tiếng Việt)'}
-            style={isListeningVoice ? { color: '#ef4444', background: 'rgba(239, 68, 68, 0.15)' } : {}}
-            disabled={isBusy}
-            aria-label="Nhập giọng nói"
-          >
-            <IcoMic size={16} />
-          </button>
-          <button
-            type="button"
-            className="aes-icon-btn"
-            onClick={() => {
-              const preset = PRESET_SAMPLE_EXAMS?.[0];
-              if (preset) handleLoadSampleExam(preset);
-            }}
-            title="Kho đề mẫu"
-            disabled={isBusy}
-          >
-            <IcoTemplate size={16} />
-          </button>
-          <button
-            type="button"
-            className="aes-icon-btn"
-            onClick={() => setShowCustomMatrixModal(true)}
-            title="Gửi ma trận riêng của thầy/cô (Ảnh, Word, Excel hoặc dán bảng)"
-            disabled={isBusy}
-            style={{ color: '#2f6bff' }}
-          >
-            <IcoTable size={16} />
-          </button>
-
           <textarea
-            rows={1}
+            rows={2}
             value={inputMessage}
             onChange={(e) => {
               const val = e.target.value;
@@ -3062,10 +3510,10 @@ export default function AutoExamStudio({
             }}
             placeholder={
               isBusy
-                ? 'AI đang xử lý...'
+                ? 'ELEC Agent đang xử lý yêu cầu...'
                 : matrixData
-                ? 'Chỉnh sửa ma trận (VD: Tăng 2 câu vận dụng)...'
-                : `Nhập yêu cầu môn ${selectedSubject}...`
+                ? 'Nhắn Agent chỉnh sửa ma trận hoặc câu hỏi (VD: Tăng 2 câu vận dụng)...'
+                : `Nhắn Agent môn ${selectedSubject} Lớp ${selectedGrade}...`
             }
             disabled={isBusy}
             onKeyDown={(e) => {
@@ -3076,14 +3524,61 @@ export default function AutoExamStudio({
             }}
           />
 
-          <button
-            type="button"
-            className="aes-composer-send"
-            onClick={() => handleSendMessage()}
-            disabled={isBusy || (!inputMessage.trim() && attachedFiles.length === 0)}
-          >
-            <IcoSend size={14} />
-          </button>
+          <div className="aes-mini-bar">
+            <div className="aes-mini-tools">
+              <button
+                type="button"
+                className="aes-icon-btn"
+                onClick={() => fileInputRef.current?.click()}
+                title="Đính kèm tài liệu (Word, PDF, Ảnh)"
+                disabled={isBusy}
+              >
+                <IcoPaperclip size={15} />
+              </button>
+              <button
+                type="button"
+                className={`aes-icon-btn ${isListeningVoice ? 'is-recording' : ''}`}
+                onClick={handleToggleVoice}
+                title={isListeningVoice ? 'Đang nghe... Nhấp để dừng' : 'Nhập yêu cầu bằng giọng nói (Tiếng Việt)'}
+                disabled={isBusy}
+                aria-label="Nhập giọng nói"
+              >
+                <IcoMic size={15} />
+              </button>
+              <button
+                type="button"
+                className="aes-icon-btn"
+                onClick={() => {
+                  const preset = PRESET_SAMPLE_EXAMS?.[0];
+                  if (preset) handleLoadSampleExam(preset);
+                }}
+                title="Nạp kho đề mẫu"
+                disabled={isBusy}
+              >
+                <IcoTemplate size={15} />
+              </button>
+              <button
+                type="button"
+                className="aes-icon-btn"
+                onClick={() => setShowCustomMatrixModal(true)}
+                title="Gửi ma trận riêng của thầy/cô"
+                disabled={isBusy}
+                style={{ color: '#2563eb' }}
+              >
+                <IcoTable size={15} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="aes-composer-send aes-mini-send"
+              onClick={() => handleSendMessage()}
+              disabled={isBusy || (!inputMessage.trim() && attachedFiles.length === 0)}
+              aria-label="Gửi yêu cầu"
+            >
+              <IcoArrowUp size={15} />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -3182,16 +3677,44 @@ export default function AutoExamStudio({
 
         <div className="aes-right-body">
           {!matrixData && !questions.length && (
-            <div className="aes-brief">
-              <div className="aes-hero-mark"><AIMark size={72} animate={analyzing} /></div>
-              <h2>{analyzing ? 'AI đang lập ma trận...' : 'Ma trận sẽ hiện ở đây'}</h2>
-              <p>AI hỏi từng bước, chỉ hỏi phần còn thiếu.</p>
-              <dl className="aes-brief-list">
-                <div><dt>Chủ đề</dt><dd>{topic || '—'}</dd></div>
-                <div><dt>Lớp</dt><dd>{slots.grade ? `Lớp ${slots.grade}` : '—'}</dd></div>
-                <div><dt>Số câu</dt><dd>{slots.count || '—'}</dd></div>
-                <div><dt>Thời lượng</dt><dd>{slots.duration ? `${slots.duration} phút` : '—'}</dd></div>
+            <div className="aes-brief aes-brief-pro">
+              <div className="aes-brief-emblem">
+                <AIMark size={86} mode={analyzing ? 'think' : 'idle'} look animate effects="full" />
+              </div>
+              <span className="aes-hero-kicker" style={{ marginBottom: 4 }}>
+                {analyzing ? 'ELEC Agent đang phân tích & lập ma trận...' : 'Không gian Ma trận & Đề thi'}
+              </span>
+              <h2>{analyzing ? 'Đang dựng ma trận chuẩn GDPT 2025' : 'Ma trận & đề thi sẽ hiển thị tại đây'}</h2>
+              <p>
+                {analyzing
+                  ? 'Agent đang cân đối tỉ lệ Nhận biết – Thông hiểu – Vận dụng theo đúng chủ đề và thời lượng.'
+                  : 'Hãy mô tả yêu cầu hoặc trả lời câu hỏi ngắn ở cột bên trái để Agent bắt đầu.'}
+              </p>
+              <dl className="aes-brief-grid">
+                <div className="aes-brief-cell">
+                  <dt>Chủ đề</dt>
+                  <dd>{topic || '—'}</dd>
+                </div>
+                <div className="aes-brief-cell">
+                  <dt>Môn &amp; Khối</dt>
+                  <dd>{selectedSubject} · {slots.grade ? `Lớp ${slots.grade}` : `Lớp ${selectedGrade}`}</dd>
+                </div>
+                <div className="aes-brief-cell">
+                  <dt>Số câu hỏi</dt>
+                  <dd>{slots.count ? `${slots.count} câu` : '—'}</dd>
+                </div>
+                <div className="aes-brief-cell">
+                  <dt>Thời lượng</dt>
+                  <dd>{slots.duration ? `${slots.duration} phút` : '—'}</dd>
+                </div>
               </dl>
+              {analyzing && (
+                <div className="aes-brief-shimmer" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              )}
             </div>
           )}
 
@@ -3323,7 +3846,7 @@ export default function AutoExamStudio({
                   <span>Tổng số: <strong>{questions.length} câu</strong></span>
                   <span>Tổng điểm: <strong>10.0đ</strong></span>
                   {bloomSummary && (
-                    <span style={{ color: 'var(--mut)', fontSize: 12 }}>
+                    <span style={{ color: 'var(--mut)', fontSize: 13.5 }}>
                       (NB: {bloomSummary.nb.count} · TH: {bloomSummary.th.count} · VD: {bloomSummary.vd.count} · VDC: {bloomSummary.vdc.count})
                     </span>
                   )}
@@ -3412,7 +3935,7 @@ export default function AutoExamStudio({
                             <IconAlert size={11} /> AI giải khác đáp án
                             <button
                               type="button"
-                              style={{ marginLeft: 6, border: 0, background: 'transparent', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 11 }}
+                              style={{ marginLeft: 6, border: 0, background: 'transparent', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 13.5 }}
                               onClick={() => { setQuestions((prev) => prev.map((it, i) => (i === idx ? applyVerifySuggestion(it) : it))); showToast(`Đã đổi đáp án Câu ${idx + 1} theo AI`, 'info'); }}
                             >
                               Theo AI
@@ -3539,7 +4062,7 @@ export default function AutoExamStudio({
                     ) : (
                       <>
                         {q.passage && (
-                          <div style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(14,165,233,0.06)', borderLeft: '3px solid #0284c7', fontSize: '0.88rem', whiteSpace: 'pre-wrap' }}>
+                          <div style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(14,165,233,0.06)', border: '1px solid color-mix(in srgb, #0284c7 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.88rem', whiteSpace: 'pre-wrap' }}>
                             <MathText text={q.passage} />
                           </div>
                         )}
@@ -3630,7 +4153,7 @@ export default function AutoExamStudio({
                           <span>Góc cố vấn sư phạm & Bẫy tâm lý học sinh:</span>
                         </div>
                         {ped.loading ? (
-                          <span style={{ fontSize: 12, color: 'var(--mut)' }}>AI đang phân tích sai lầm học sinh...</span>
+                          <span style={{ fontSize: 13.5, color: 'var(--mut)' }}>AI đang phân tích sai lầm học sinh...</span>
                         ) : (
                           <>
                             <div className="aes-q-pedagogy-item">
@@ -3777,7 +4300,7 @@ export default function AutoExamStudio({
               </button>
             </div>
             <div className="aes-modal-body">
-              <div style={{ fontSize: 13, color: 'var(--mut)', lineHeight: 1.5 }}>
+              <div style={{ fontSize: 14.5, color: 'var(--mut)', lineHeight: 1.5 }}>
                 Câu gốc: <em>"{questions[rewriteModalIdx].q}"</em>
               </div>
               <label className="aes-field">
@@ -3992,6 +4515,9 @@ export default function AutoExamStudio({
       )}
       </div>
       )}
+          </div>
+        </div>
+      </div>
 
       {/* MODAL GỬI MA TRẬN RIÊNG (hiển thị được trên cả màn hình Landing lẫn Workspace) */}
       {showCustomMatrixModal && (
@@ -4052,7 +4578,7 @@ export default function AutoExamStudio({
                 <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--t-ink, #1e293b)' }}>
                   Bấm để chọn hoặc kéo thả file ma trận vào đây
                 </div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--t-ink-2, #64748b)', marginTop: '3px' }}>
+                <div style={{ fontSize: '0.88rem', color: 'var(--t-ink-2, #64748b)', marginTop: '3px' }}>
                   Hỗ trợ: Ảnh chụp bảng ma trận, file Word (.docx), Excel (.xlsx), PDF
                 </div>
               </div>
@@ -4154,7 +4680,7 @@ export default function AutoExamStudio({
                           background: customMatrixSubject === s ? '#eff6ff' : '#fff',
                           color: customMatrixSubject === s ? '#2f6bff' : '#475569',
                           fontWeight: 700,
-                          fontSize: '0.82rem',
+                          fontSize: '0.88rem',
                           cursor: 'pointer',
                         }}
                       >
@@ -4179,7 +4705,7 @@ export default function AutoExamStudio({
                           background: customMatrixGrade === g ? '#eff6ff' : '#fff',
                           color: customMatrixGrade === g ? '#2f6bff' : '#475569',
                           fontWeight: 700,
-                          fontSize: '0.82rem',
+                          fontSize: '0.88rem',
                           cursor: 'pointer',
                         }}
                       >

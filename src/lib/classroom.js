@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { scoreExam, scoreQuestion, isAnswered, qType } from './examScoring.js';
 import { getSubjectExamProfile } from './subjects.js';
+import { normalizeStudentNameKey } from './classRosterParser.js';
 import { stripUndefined } from './examSubmit.js';
 import { serverNow, clockSynced, syncServerClock } from './serverClock.js';
 import {
@@ -181,6 +182,33 @@ function isFallbackRecoverableError(e) {
 /* ============================================================
    CLASSES
    ============================================================ */
+export function isRosterPlaceholder(member) {
+  if (!member || typeof member !== 'object') return false;
+  const id = String(member.id || '');
+  return member.source === 'excel_roster' || id.startsWith('roster-');
+}
+
+function findMatchingRosterPlaceholder(members = [], student = {}) {
+  const placeholders = (members || []).filter(isRosterPlaceholder);
+  if (!placeholders.length) return null;
+
+  const studentEmail = String(student?.email || '').trim().toLowerCase();
+  if (studentEmail && studentEmail.includes('@')) {
+    const byEmail = placeholders.find(
+      (m) => String(m.email || '').trim().toLowerCase() === studentEmail
+    );
+    if (byEmail) return byEmail;
+  }
+
+  const targetName = normalizeStudentNameKey(student?.name || '');
+  if (!targetName) return null;
+  const byName = placeholders.filter(
+    (m) => normalizeStudentNameKey(m.name || '') === targetName
+  );
+  // Chỉ tự ghép khi khớp duy nhất 1 học sinh trong danh sách Excel để tránh ghép nhầm trùng tên
+  return byName.length === 1 ? byName[0] : null;
+}
+
 export async function createClass({
   name,
   teacherId,
@@ -188,37 +216,44 @@ export async function createClass({
   subject,
   grade = null,
   schoolYear = '',
+  description = '',
   initialMembers = [],
   requireApproval = true,
   maxStudents = null,
+  classRole = 'homeroom',
 }) {
   const cap = Number(maxStudents || 0);
   const parsedGrade = grade !== null && grade !== undefined && String(grade).trim() !== '' ? Number(grade) : NaN;
-  const cleanedMembers = Array.isArray(initialMembers)
-    ? initialMembers
-        .filter((m) => m && (m.name || m.sbd || m.studentCode))
-        .slice(0, cap > 0 ? cap : 500)
-        .map((m, idx) => {
-          const sbd = String(m.sbd || m.studentCode || m.code || '').trim();
-          const memberName = String(m.name || (sbd ? `Học sinh ${sbd}` : `Học sinh ${idx + 1}`)).trim();
-          return {
-            id: m.id || `roster-${sbd || idx + 1}-${idx + 1}`,
-            name: memberName,
-            ...(sbd ? { sbd, studentCode: sbd, code: sbd } : {}),
-            email: m.email !== undefined ? String(m.email) : (sbd ? `SBD: ${sbd}` : ''),
-            source: m.source || 'excel_roster',
-            joinedAt: m.joinedAt || Date.now(),
-          };
-        })
+  const rawFilteredMembers = Array.isArray(initialMembers)
+    ? initialMembers.filter((m) => m && (m.name || m.sbd || m.studentCode))
     : [];
-  const cleanYear = String(schoolYear || '').trim();
+  const limitCap = cap > 0 ? cap : 500;
+  const truncatedCount = Math.max(0, rawFilteredMembers.length - limitCap);
+  const cleanedMembers = rawFilteredMembers
+    .slice(0, limitCap)
+    .map((m, idx) => {
+      const sbd = String(m.sbd || m.studentCode || m.code || '').trim();
+      const memberName = String(m.name || (sbd ? `Học sinh ${sbd}` : `Học sinh ${idx + 1}`)).trim();
+      return {
+        id: m.id || `roster-${sbd || idx + 1}-${idx + 1}`,
+        name: memberName,
+        ...(sbd ? { sbd, studentCode: sbd, code: sbd } : {}),
+        email: m.email !== undefined && String(m.email).trim() ? String(m.email).trim() : (sbd ? `SBD: ${sbd}` : ''),
+        source: m.source || 'excel_roster',
+        joinedAt: m.joinedAt || Date.now(),
+      };
+    });
+  const cleanYear = String(schoolYear || '').trim().slice(0, 24);
+  const cleanDesc = String(description || '').trim().slice(0, 200);
   const data = {
-    name: name || 'Lớp mới',
-    subject: subject || 'Hóa học',
+    name: String(name || 'Lớp mới').trim().slice(0, 48),
+    subject: String(subject || 'Hóa học').trim().slice(0, 40),
     ...(Number.isFinite(parsedGrade) && parsedGrade >= 1 && parsedGrade <= 12 ? { grade: parsedGrade } : {}),
     ...(cleanYear ? { schoolYear: cleanYear } : {}),
+    ...(cleanDesc ? { description: cleanDesc } : {}),
     teacherId,
     teacherName,
+    classRole: classRole === 'subject' ? 'subject' : 'homeroom',
     key: generateClassKey(name),
     members: cleanedMembers,
     memberIds: cleanedMembers.map((m) => m.id),
@@ -230,13 +265,25 @@ export async function createClass({
   };
   try {
     const newDocRef = doc(collection(db, 'classes'));
-    const classData = { id: newDocRef.id, ...data };
+    const classData = {
+      id: newDocRef.id,
+      ...data,
+      _localOnly: false,
+      ...(truncatedCount > 0 ? { _truncatedCount: truncatedCount } : {}),
+    };
     await setDoc(newDocRef, stripUndefined(data));
     upsertLocalTeacherItem('classes', teacherId, { ...classData, createdAt: Date.now() });
     return classData;
   } catch (e) {
     if (isFallbackRecoverableError(e) && teacherId) {
-      const localCls = { id: `local-cls-${Date.now().toString(36)}`, ...data, createdAt: Date.now() };
+      const localCls = {
+        id: `local-cls-${Date.now().toString(36)}`,
+        ...data,
+        createdAt: Date.now(),
+        _localOnly: true,
+        _syncError: friendlyFirestoreError(e, 'tạo lớp'),
+        ...(truncatedCount > 0 ? { _truncatedCount: truncatedCount } : {}),
+      };
       upsertLocalTeacherItem('classes', teacherId, localCls);
       return localCls;
     }
@@ -354,18 +401,27 @@ export async function joinClassByKey(classKey, student) {
     }
 
     const maxStudents = Number(cls.maxStudents || 0);
+    const existingMembers = cls.members || [];
+    const matchedRoster = findMatchingRosterPlaceholder(existingMembers, student);
+    const realMemberCount = existingMembers.filter((m) => !isRosterPlaceholder(m)).length;
     if (maxStudents > 0 && memberIds.length >= maxStudents) {
-      return {
-        ok: false,
-        limitReached: true,
-        error: `Lớp "${cls.name}" đã đạt giới hạn tối đa ${maxStudents} học sinh (Gói Giáo viên Free). Giáo viên cần nâng cấp VIP để mở rộng sĩ số.`,
-      };
+      // Nếu lớp đang có danh sách Excel chờ liên kết tài khoản và số tài khoản thật chưa vượt hạn mức,
+      // vẫn cho học sinh khớp tên (hoặc gửi yêu cầu chờ duyệt để GV ghép) tham gia bình thường.
+      const canMergeSlot = realMemberCount < maxStudents && (Boolean(matchedRoster) || cls.requireApproval !== false);
+      if (!canMergeSlot) {
+        return {
+          ok: false,
+          limitReached: true,
+          error: `Lớp "${cls.name}" đã đạt giới hạn tối đa ${maxStudents} học sinh (Gói Giáo viên Free). Giáo viên cần nâng cấp VIP để mở rộng sĩ số.`,
+        };
+      }
     }
 
     const person = {
       id: student.id,
       name: student.name,
       email: student.email,
+      ...(matchedRoster?.sbd ? { sbd: matchedRoster.sbd, studentCode: matchedRoster.sbd, code: matchedRoster.sbd } : {}),
       requestedAt: new Date().toISOString(),
     };
     const ref = doc(db, 'classes', cls.id);
@@ -411,8 +467,13 @@ export async function approveMember(classId, studentId, opts = {}) {
     const p = (cls.pendingMembers || []).find((m) => m.id === studentId);
     if (!p) return { ok: false, error: 'Yêu cầu không còn tồn tại.' };
 
+    const curMembers = Array.isArray(cls.members) ? cls.members : [];
+    const curMemberIds = Array.isArray(cls.memberIds) ? cls.memberIds : [];
+    const matchedRoster = findMatchingRosterPlaceholder(curMembers, p);
+
     const effectiveMax = opts?.isVip ? 0 : Number(opts?.maxStudents ?? cls.maxStudents ?? 0);
-    if (effectiveMax > 0 && (cls.memberIds || []).length >= effectiveMax) {
+    const willIncreaseCount = !matchedRoster;
+    if (effectiveMax > 0 && willIncreaseCount && curMemberIds.length >= effectiveMax) {
       return {
         ok: false,
         limitReached: true,
@@ -420,13 +481,31 @@ export async function approveMember(classId, studentId, opts = {}) {
       };
     }
 
+    const inheritedSbd = matchedRoster?.sbd || matchedRoster?.studentCode || p.sbd || '';
     const member = {
       id: p.id,
-      name: p.name,
-      email: p.email,
+      name: p.name || matchedRoster?.name || 'Học sinh',
+      email: p.email || '',
       role: 'member',
+      ...(inheritedSbd ? { sbd: inheritedSbd, studentCode: inheritedSbd, code: inheritedSbd } : {}),
+      ...(matchedRoster ? { source: 'linked', linkedFromRoster: true } : { source: 'account' }),
       joinedAt: new Date().toISOString(),
     };
+
+    if (matchedRoster) {
+      // Hợp nhất trực tiếp vào dòng danh sách Excel để không nhân đôi sĩ số và giữ nguyên SBD OMR
+      const nextMembers = curMembers.map((m) => (m.id === matchedRoster.id ? member : m));
+      const nextMemberIds = Array.from(
+        new Set(curMemberIds.map((id) => (id === matchedRoster.id ? p.id : id)).concat(p.id))
+      );
+      await updateDoc(doc(db, 'classes', classId), {
+        members: nextMembers,
+        memberIds: nextMemberIds,
+        pendingMembers: arrayRemove(p),
+        pendingIds: arrayRemove(studentId),
+      });
+      return { ok: true, mergedRoster: true, sbd: inheritedSbd || null };
+    }
 
     await updateDoc(doc(db, 'classes', classId), {
       members: arrayUnion(member),
@@ -467,33 +546,68 @@ export async function approveAllMembers(classId, opts = {}) {
     if (pending.length === 0) return { ok: true, count: 0 };
 
     const effectiveMax = opts?.isVip ? 0 : Number(opts?.maxStudents ?? cls.maxStudents ?? 0);
-    let toApprove = pending;
-    let skippedByLimit = 0;
-    if (effectiveMax > 0) {
-      const slots = Math.max(0, effectiveMax - (cls.memberIds || []).length);
-      if (slots === 0) {
-        return {
-          ok: false,
-          limitReached: true,
-          error: `Lớp đã đạt tối đa ${effectiveMax} học sinh theo gói Miễn phí. Nâng cấp Giáo viên VIP (999.000đ/năm) để không giới hạn sĩ số!`,
-        };
+    const joinedAt = new Date().toISOString();
+    let nextMembers = Array.isArray(cls.members) ? [...cls.members] : [];
+    let nextMemberIds = Array.isArray(cls.memberIds) ? [...cls.memberIds] : [];
+    const approvedPending = [];
+    let mergedCount = 0;
+
+    for (const p of pending) {
+      if (nextMemberIds.includes(p.id)) {
+        approvedPending.push(p);
+        continue;
       }
-      toApprove = pending.slice(0, slots);
-      skippedByLimit = pending.length - toApprove.length;
+      const matchedRoster = findMatchingRosterPlaceholder(nextMembers, p);
+      if (!matchedRoster && effectiveMax > 0 && nextMemberIds.length >= effectiveMax) {
+        continue;
+      }
+      const inheritedSbd = matchedRoster?.sbd || matchedRoster?.studentCode || p.sbd || '';
+      const member = {
+        id: p.id,
+        name: p.name || matchedRoster?.name || 'Học sinh',
+        email: p.email || '',
+        role: 'member',
+        ...(inheritedSbd ? { sbd: inheritedSbd, studentCode: inheritedSbd, code: inheritedSbd } : {}),
+        ...(matchedRoster ? { source: 'linked', linkedFromRoster: true } : { source: 'account' }),
+        joinedAt,
+      };
+      if (matchedRoster) {
+        nextMembers = nextMembers.map((m) => (m.id === matchedRoster.id ? member : m));
+        nextMemberIds = nextMemberIds.map((id) => (id === matchedRoster.id ? p.id : id));
+        if (!nextMemberIds.includes(p.id)) nextMemberIds.push(p.id);
+        mergedCount += 1;
+      } else {
+        nextMembers.push(member);
+        nextMemberIds.push(p.id);
+      }
+      approvedPending.push(p);
     }
 
-    const joinedAt = new Date().toISOString();
-    const members = toApprove.map((p) => ({
-      id: p.id, name: p.name, email: p.email, role: 'member', joinedAt,
-    }));
-    // Gộp thành MỘT lần ghi (trước đây: mỗi học sinh 1 lần đọc + 1 lần ghi)
+    if (approvedPending.length === 0) {
+      return {
+        ok: false,
+        limitReached: true,
+        error: `Lớp đã đạt tối đa ${effectiveMax} học sinh theo gói Miễn phí. Nâng cấp Giáo viên VIP (999.000đ/năm) để không giới hạn sĩ số!`,
+      };
+    }
+
+    const approvedIdSet = new Set(approvedPending.map((p) => p.id));
+    const remainingPending = pending.filter((p) => !approvedIdSet.has(p.id));
+    const remainingPendingIds = remainingPending.map((p) => p.id);
+
     await updateDoc(doc(db, 'classes', classId), {
-      members: arrayUnion(...members),
-      memberIds: arrayUnion(...toApprove.map((p) => p.id)),
-      pendingMembers: arrayRemove(...toApprove),
-      pendingIds: arrayRemove(...toApprove.map((p) => p.id)),
+      members: nextMembers,
+      memberIds: Array.from(new Set(nextMemberIds)),
+      pendingMembers: remainingPending,
+      pendingIds: remainingPendingIds,
     });
-    return { ok: true, count: toApprove.length, skippedByLimit, limit: effectiveMax };
+    return {
+      ok: true,
+      count: approvedPending.length,
+      mergedCount,
+      skippedByLimit: remainingPending.length,
+      limit: effectiveMax,
+    };
   } catch (e) {
     console.error('[approveAllMembers] Lỗi:', e.message);
     return { ok: false, error: friendlyFirestoreError(e, 'duyệt tất cả') };
@@ -542,6 +656,8 @@ export async function updateClass(classId, patch = {}) {
   const data = {};
   if (typeof patch.name === 'string' && patch.name.trim()) data.name = patch.name.trim().slice(0, 48);
   if (typeof patch.subject === 'string') data.subject = patch.subject.trim().slice(0, 40);
+  if (typeof patch.schoolYear === 'string') data.schoolYear = patch.schoolYear.trim().slice(0, 24);
+  if (typeof patch.description === 'string') data.description = patch.description.trim().slice(0, 200);
   if (patch.grade !== undefined && patch.grade !== null) {
     const g = Number(patch.grade);
     if (!Number.isNaN(g) && g >= 1 && g <= 12) data.grade = g;

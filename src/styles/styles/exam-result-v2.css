@@ -48,13 +48,13 @@
 .erx-empty { text-align: center; color: var(--mut, #6b7280); font: 600 .88rem var(--sans, system-ui); padding: 1.2rem 0; }
 
 .erx-list { margin-top: .9rem; }
-.erx-item { border-left: 4px solid var(--soft, #e5e7eb); }
-.erx-item.ok { border-left-color: #22c55e; } .erx-item.no { border-left-color: #ef4444; } .erx-item.skip { border-left-color: #f59e0b; }
+.erx-item { border: 1px solid color-mix(in srgb, var(--soft, #e5e7eb) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.erx-item.ok { border-color: color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1))); } .erx-item.no { border-color: color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1))); } .erx-item.skip { border-color: color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
 .erx-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; }
 .erx-mark.ok { background: #22c55e; } .erx-mark.no { background: #ef4444; } .erx-mark.skip { background: #f59e0b; }
 .erx-right { color: #15803d; }
 .erx-explain {
-  margin-top: .7rem; padding: .7rem .9rem; border-radius: 12px; border-left: 3px solid #2563eb;
+  margin-top: .7rem; padding: .7rem .9rem; border-radius: 12px; border: 1px solid color-mix(in srgb, #2563eb 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: #eff4ff; background: color-mix(in srgb, #2563eb 8%, transparent);
   font: 500 .86rem/1.55 var(--sans, system-ui); color: var(--ink, #111827);
 }

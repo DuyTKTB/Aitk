@@ -194,7 +194,7 @@
 .eps-badge {
   padding: 0.25rem 0.7rem;
   border-radius: 8px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   display: inline-flex;
@@ -226,7 +226,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--mut, #86868b);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
@@ -409,7 +409,7 @@
 .eps-tf-result {
   padding: 2px 10px;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -466,7 +466,7 @@
   padding: 1rem 1.15rem;
   background: color-mix(in srgb, #22c55e 8%, transparent);
   border-radius: 12px;
-  border-left: 4px solid #16a34a;
+  border: 1px solid color-mix(in srgb, #16a34a 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 0.9rem;
   color: #166534;
   line-height: 1.6;
@@ -552,7 +552,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: color-mix(in srgb, var(--bg, #fff) 65%, transparent);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -659,7 +659,7 @@
   margin-top: 0.85rem;
   padding-top: 0.85rem;
   border-top: 1px solid var(--line, rgba(0, 0, 0, 0.06));
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--mut, #86868b);
   font-weight: 600;
 }
@@ -718,7 +718,7 @@
 }
 
 .eps-result-label {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #15803d;
   text-transform: uppercase;
@@ -769,7 +769,7 @@
   padding: 0.85rem 1rem;
   border-radius: 10px;
   background: color-mix(in srgb, var(--ink, #000) 4%, transparent);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--mut, #86868b);
   display: flex;
   flex-direction: column;
@@ -790,7 +790,7 @@
   border: 1px solid var(--line, rgba(0, 0, 0, 0.15));
   border-bottom-width: 2px;
   font-family: ui-monospace, monospace;
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink, #1d1d1f);
 }
@@ -1177,7 +1177,7 @@
 }
 
 .eps-shuffle-mapping {
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   color: var(--mut, #86868b);
   margin-left: 0.4rem;
   font-weight: 600;
@@ -1230,7 +1230,7 @@
 .eps-specs-table th {
   padding: 0.75rem;
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1252,7 +1252,7 @@
   display: inline-block;
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -1279,7 +1279,7 @@
   display: inline-block;
   padding: 0.2rem 0.55rem;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   font-weight: 700;
 }
 
@@ -1349,7 +1349,7 @@
   }
 
   .eps-meta {
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
   }
 
   .eps-tabs {
@@ -1363,7 +1363,7 @@
 
   .eps-tab {
     padding: 6px 10px;
-    font-size: 0.75rem;
+    font-size: 0.84rem;
   }
 
   .eps-body {
@@ -1402,7 +1402,7 @@
   }
 
   .eps-specs-table {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
   }
 
   .eps-specs-table th,
@@ -1657,7 +1657,7 @@
 
 .eps-edit-section-title {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1673,7 +1673,7 @@
 }
 
 .eps-edit-field > span {
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--mut, #86868b);
   text-transform: uppercase;
@@ -1736,7 +1736,7 @@
 
 .eps-edit-q-points {
   color: var(--mut, #86868b);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
 }
 
 .eps-edit-opts {
@@ -1937,7 +1937,7 @@
 }
 
 .eps-omr-info-card small {
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   color: var(--mut, #86868b);
   line-height: 1.4;
 }
@@ -1989,7 +1989,7 @@
   padding: 1rem 1.25rem;
   border-radius: 14px;
   background: color-mix(in srgb, #f59e0b 8%, transparent);
-  border-left: 4px solid #f59e0b;
+  border: 1px solid color-mix(in srgb, #f59e0b 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   font-size: 0.85rem;
   line-height: 1.6;
   color: var(--ink, #1d1d1f);
@@ -2071,7 +2071,7 @@
   background: color-mix(in srgb, currentColor 14%, transparent);
   display: grid;
   place-items: center;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 
@@ -2099,7 +2099,7 @@
   gap: 0.4rem;
   padding: 0.35rem 0.8rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   font-weight: 700;
 }
 
@@ -2145,7 +2145,7 @@
 
 .eps-cfg-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 800;
   color: var(--mut, #86868b);
   text-transform: uppercase;
@@ -2179,7 +2179,7 @@
 }
 
 .eps-count-btn small {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--mut, #86868b);
 }
 
@@ -2244,7 +2244,7 @@
 
 .eps-toggle-row small {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   color: var(--mut, #86868b);
   margin-top: 2px;
 }
@@ -2394,7 +2394,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, #f59e0b 16%, transparent);
   color: #b45309;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -2406,7 +2406,7 @@
   border-radius: 6px;
   background: color-mix(in srgb, #16a34a 15%, transparent);
   color: #15803d;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -2489,7 +2489,7 @@
 
 .eps-vcheck small {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--mut, #86868b);
   margin-top: 2px;
 }
@@ -2501,7 +2501,7 @@
 }
 
 .eps-code-picker-label {
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--mut, #86868b);
   align-self: center;
@@ -2565,7 +2565,7 @@
   background: color-mix(in srgb, var(--acc, #0071e3) 12%, transparent);
   color: var(--acc, #0071e3);
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
 }
 
 .eps-preview-q-text {
@@ -2579,7 +2579,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.35rem;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
 }
 
 .eps-preview-opt {
@@ -2643,7 +2643,7 @@
 }
 
 .eps-predict-kpi-label {
-  font-size: 0.76rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--mut, #86868b);
   text-transform: uppercase;
@@ -2739,7 +2739,7 @@
   background: color-mix(in srgb, var(--acc, #0071e3) 14%, transparent);
   color: var(--acc, #0071e3);
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
 }
 
 .eps-history-empty {
@@ -2781,7 +2781,7 @@
 
 .eps-history-main span,
 .eps-history-main small {
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   color: var(--mut, #86868b);
 }
 

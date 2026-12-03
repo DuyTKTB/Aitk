@@ -17,6 +17,12 @@ import { exportBundleZip, exportToWord } from '../../lib/examExport.js';
 import { normLevel } from '../../lib/matrixAiService.js';
 import sound from '../../lib/gameSound.js';
 import { ElecFlaskBrandSvg } from './ElecBrandMark.jsx';
+import {
+  FREE_TEACHER_LIMITS,
+  getShufflePreviewTrialRemaining,
+  incrementShufflePreviewTrialUsed,
+} from '../../lib/entitlements.js';
+import { useAuth } from '../../hooks/useAuth.jsx';
 import '../../styles/teacher-simulator-hub.css';
 
 const HISTORY_STORAGE_KEY = 'cs-shuffle-history-v1';
@@ -130,7 +136,10 @@ export default function TeacherSimulatorHub({
   onImportPreset,
   onAssignShuffled,
   initialImportedExam = null,
+  isTeacherVip = true,
+  onRequestUpgrade = null,
 }) {
+  const { user } = useAuth();
   const [activeExam, setActiveExam] = useState(null);
   const [initialTab, setInitialTab] = useState('sim');
   const [initialWizardStep, setInitialWizardStep] = useState(null);
@@ -207,7 +216,7 @@ export default function TeacherSimulatorHub({
   });
 
   // "4. SỐ LƯỢNG MÃ ĐỀ CẦN TẠO"
-  const [codeCount, setCodeCount] = useState(4);
+  const [codeCount, setCodeCount] = useState(() => (isTeacherVip ? 4 : 2));
   const [exportingZip, setExportingZip] = useState(false);
   const [zipNotice, setZipNotice] = useState(null);
 
@@ -284,12 +293,22 @@ export default function TeacherSimulatorHub({
       setZipNotice({ tone: 'warn', text: 'Đề chưa có câu hỏi nào để tải về.' });
       return;
     }
+    if (!isTeacherVip) {
+      if (codeCount > 2) {
+        onRequestUpgrade?.('Đóng gói 4–8 mã đề cùng lúc thuộc gói Giáo viên VIP. Tài khoản Free được thử tối đa 2 mã đề.');
+        return;
+      }
+      if (getShufflePreviewTrialRemaining(user?.uid, false) <= 0) {
+        onRequestUpgrade?.(`Bạn đã dùng hết ${FREE_TEACHER_LIMITS.maxPreviewShuffles} lượt xuất bộ mã trộn miễn phí. Nâng cấp Giáo viên VIP để tải không giới hạn.`);
+        return;
+      }
+    }
     const resolvedSubject = candidate.subject || headerInfo.subject;
     const resolvedDuration = Number(headerInfo.duration) || Number(candidate.duration) || 45;
     try {
       setZipNotice(null);
       setExportingZip(true);
-      const versions = generateShuffledVersions(candidate.questions, codeCount, {
+      const versions = generateShuffledVersions(candidate.questions, isTeacherVip ? codeCount : Math.min(2, codeCount), {
         seedText: '2025',
         shufflePart1: mixConfig.shufflePart1,
         shufflePart1Options: mixConfig.shufflePart1Options,
@@ -307,6 +326,7 @@ export default function TeacherSimulatorHub({
           includeAnswers: true,
           headerInfo,
         });
+        if (!isTeacherVip) incrementShufflePreviewTrialUsed(user?.uid, 1);
         setZipNotice({ tone: 'success', text: 'Đã tải 1 file Word (.docx) thành công.' });
       } else {
         await exportBundleZip({
@@ -317,6 +337,7 @@ export default function TeacherSimulatorHub({
           headerInfo,
           originalQuestions: candidate.questions,
         });
+        if (!isTeacherVip) incrementShufflePreviewTrialUsed(user?.uid, 1);
         setZipNotice({ tone: 'success', text: `Đã đóng gói & tải ${versions.length} mã đề (.zip) thành công.` });
       }
       sound.cheer();
@@ -461,7 +482,7 @@ export default function TeacherSimulatorHub({
                 color: '#e0e7ff',
                 padding: '3px 10px',
                 borderRadius: 99,
-                fontSize: '0.73rem',
+                fontSize: '0.88rem',
                 fontWeight: 700,
               }}
             >
@@ -478,7 +499,7 @@ export default function TeacherSimulatorHub({
                 border: '1px solid rgba(255,255,255,0.28)',
                 borderRadius: 99,
                 padding: '6px 14px',
-                fontSize: '0.78rem',
+                fontSize: '0.88rem',
                 fontWeight: 800,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -526,7 +547,7 @@ export default function TeacherSimulatorHub({
                   border: 'none',
                   borderRadius: 10,
                   padding: '9px 16px',
-                  fontSize: '0.81rem',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -545,12 +566,12 @@ export default function TeacherSimulatorHub({
                   setImporterOpen(true);
                 }}
                 style={{
-                  background: '#eef2ff',
-                  color: '#3730a3',
+                  background: 'var(--t-accent-soft, rgba(37, 99, 235, 0.12))',
+                  color: 'var(--t-accent, #2563eb)',
                   border: '1px solid #c7d2fe',
                   borderRadius: 10,
                   padding: '9px 16px',
-                  fontSize: '0.81rem',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -571,12 +592,12 @@ export default function TeacherSimulatorHub({
                   }
                 }}
                 style={{
-                  background: '#fff',
-                  color: '#1e293b',
+                  background: 'var(--t-surface-0, var(--panel, #fff))',
+                  color: 'var(--t-ink, #1e293b)',
                   border: '1px solid #cbd5e1',
                   borderRadius: 10,
                   padding: '9px 16px',
-                  fontSize: '0.81rem',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -592,8 +613,8 @@ export default function TeacherSimulatorHub({
                 onClick={() => setLoadedExam(null)}
                 disabled={!loadedExam}
                 style={{
-                  background: loadedExam ? '#fff1f2' : '#f1f5f9',
-                  color: loadedExam ? '#be123c' : '#94a3b8',
+                  background: loadedExam ? 'var(--t-bad-soft, rgba(220,38,38,0.12))' : 'var(--t-surface-2, #f1f5f9)',
+                  color: loadedExam ? 'var(--t-bad, #dc2626)' : 'var(--t-ink-faint, #94a3b8)',
                   border: loadedExam ? '1px solid #fecdd3' : '1px solid #e2e8f0',
                   borderRadius: 10,
                   padding: '9px 14px',
@@ -611,8 +632,8 @@ export default function TeacherSimulatorHub({
 
             <div
               style={{
-                fontSize: '0.77rem',
-                color: '#475569',
+                fontSize: '0.88rem',
+                color: 'var(--t-ink-2, #475569)',
                 marginBottom: 10,
                 lineHeight: 1.48,
                 display: 'flex',
@@ -631,7 +652,7 @@ export default function TeacherSimulatorHub({
             {loadedExam && loadedExam.questions?.length > 0 ? (
               <div
                 style={{
-                  background: '#fff',
+                  background: 'var(--t-surface-0, var(--panel, #fff))',
                   border: '1px solid #c7d2fe',
                   borderRadius: 10,
                   padding: '10px 14px',
@@ -642,14 +663,14 @@ export default function TeacherSimulatorHub({
                   gap: 10,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.82rem', fontWeight: 800, color: '#1e1b4b' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink, #1e1b4b)' }}>
                   <span
                     style={{
                       width: 22,
                       height: 22,
                       borderRadius: 99,
-                      background: '#dcfce7',
-                      color: '#15803d',
+                      background: 'var(--t-ok-soft, rgba(21, 128, 61, 0.14))',
+                      color: 'var(--t-ok, #15803d)',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -662,7 +683,7 @@ export default function TeacherSimulatorHub({
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: '0.73rem', fontWeight: 800 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, fontSize: '0.88rem', fontWeight: 800 }}>
                   <span style={{ background: 'var(--t-accent-soft, rgba(37, 99, 235, 0.12))', color: 'var(--t-accent, #3730a3)', border: '1px solid rgba(99, 102, 241, 0.3)', padding: '3px 9px', borderRadius: 99 }}>
                     Phần I: {loadedStats.parts.p1} · Phần II: {loadedStats.parts.p2} · Phần III: {loadedStats.parts.p3}
                   </span>
@@ -690,12 +711,12 @@ export default function TeacherSimulatorHub({
             ) : (
               <div
                 style={{
-                  background: '#fff',
+                  background: 'var(--t-surface-0, var(--panel, #fff))',
                   border: '1px dashed #cbd5e1',
                   borderRadius: 8,
                   padding: '9px 14px',
-                  fontSize: '0.79rem',
-                  color: '#64748b',
+                  fontSize: '0.88rem',
+                  color: 'var(--t-ink-muted, #64748b)',
                 }}
               >
                 Chưa nạp đề gốc. Hãy bấm <b>&ldquo;NHẬP ĐỀ TỪ FILE WORD&rdquo;</b> hoặc chọn một đề bên dưới để nạp vào bộ trộn.
@@ -732,7 +753,7 @@ export default function TeacherSimulatorHub({
               }}
             >
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>SỞ GIÁO DỤC</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>SỞ GIÁO DỤC</span>
                 <input
                   type="text"
                   value={headerInfo.deptName}
@@ -741,16 +762,16 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>TÊN TRƯỜNG</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>TÊN TRƯỜNG</span>
                 <input
                   type="text"
                   value={headerInfo.schoolName}
@@ -759,16 +780,16 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>TÊN KÌ THI</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>TÊN KÌ THI</span>
                 <input
                   type="text"
                   value={headerInfo.examName}
@@ -777,16 +798,16 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>MÔN THI</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>MÔN THI</span>
                 <input
                   type="text"
                   list="tsh-subject-datalist"
@@ -796,10 +817,10 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
                 <datalist id="tsh-subject-datalist">
@@ -810,7 +831,7 @@ export default function TeacherSimulatorHub({
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>LỚP</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>LỚP</span>
                 <input
                   type="text"
                   value={headerInfo.grade}
@@ -819,16 +840,16 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>NĂM HỌC</span>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>NĂM HỌC</span>
                 <input
                   type="text"
                   value={headerInfo.schoolYear}
@@ -837,16 +858,16 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
               </label>
 
               <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569' }}>
+                <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)' }}>
                   THỜI GIAN LÀM BÀI (PHÚT)
                 </span>
                 <input
@@ -859,10 +880,10 @@ export default function TeacherSimulatorHub({
                     padding: '8px 10px',
                     borderRadius: 8,
                     border: '1px solid #cbd5e1',
-                    fontSize: '0.82rem',
+                    fontSize: '0.88rem',
                     fontWeight: 700,
                     color: '#0f172a',
-                    background: '#fff',
+                    background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
               </label>
@@ -943,7 +964,7 @@ export default function TeacherSimulatorHub({
             </div>
 
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#475569', marginBottom: 4 }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-ink-2, #475569)', marginBottom: 4 }}>
                 ĐỊNH DẠNG CÔNG THỨC TOÁN – LÝ – HÓA TRONG FILE WORD
               </div>
               <select
@@ -954,10 +975,10 @@ export default function TeacherSimulatorHub({
                   padding: '9px 12px',
                   borderRadius: 8,
                   border: '1px solid #cbd5e1',
-                  fontSize: '0.82rem',
+                  fontSize: '0.88rem',
                   fontWeight: 700,
                   color: '#0f172a',
-                  background: '#fff',
+                  background: 'var(--t-surface-0, var(--panel, #fff))',
                 }}
               >
                 <option value="mathtype">
@@ -992,25 +1013,34 @@ export default function TeacherSimulatorHub({
                 4. SỐ LƯỢNG MÃ ĐỀ CẦN TẠO:
               </span>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {[2, 4, 6, 8].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setCodeCount(n)}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 8,
-                      border: codeCount === n ? '2px solid #4338ca' : '1px solid #cbd5e1',
-                      background: codeCount === n ? '#eef2ff' : '#fff',
-                      color: codeCount === n ? '#312e81' : '#334155',
-                      fontWeight: 800,
-                      fontSize: '0.81rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {n} mã đề (101–{100 + n})
-                  </button>
-                ))}
+                {[2, 4, 6, 8].map((n) => {
+                  const lockedCount = !isTeacherVip && n > 2;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => {
+                        if (lockedCount) {
+                          onRequestUpgrade?.(`Trộn ${n} mã đề song song thuộc gói Giáo viên VIP. Gói Free hỗ trợ xem & trộn tối đa 2 mã đề.`);
+                          return;
+                        }
+                        setCodeCount(n);
+                      }}
+                      style={{
+                        padding: '6px 14px',
+                        borderRadius: 8,
+                        border: codeCount === n ? '2px solid #0066CC' : '1px solid #cbd5e1',
+                        background: codeCount === n ? '#eef2ff' : lockedCount ? '#f8fafc' : '#fff',
+                        color: codeCount === n ? '#0066CC' : lockedCount ? '#64748b' : '#334155',
+                        fontWeight: 800,
+                        fontSize: '0.88rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {n} mã đề (101–{100 + n}){lockedCount ? ' · VIP' : ''}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -1024,7 +1054,7 @@ export default function TeacherSimulatorHub({
                   border: 'none',
                   borderRadius: 10,
                   padding: '10px 16px',
-                  fontSize: '0.82rem',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -1046,7 +1076,7 @@ export default function TeacherSimulatorHub({
                   border: '1px solid #1e293b',
                   borderRadius: 10,
                   padding: '10px 15px',
-                  fontSize: '0.81rem',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -1062,12 +1092,12 @@ export default function TeacherSimulatorHub({
                 type="button"
                 onClick={() => handleMixLoadedExam('assign', 4)}
                 style={{
-                  background: '#eef2ff',
-                  color: '#3730a3',
+                  background: 'var(--t-accent-soft, rgba(37, 99, 235, 0.12))',
+                  color: 'var(--t-accent, #2563eb)',
                   border: '1px solid #c7d2fe',
                   borderRadius: 10,
                   padding: '10px 15px',
-                  fontSize: '0.81rem',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -1085,7 +1115,7 @@ export default function TeacherSimulatorHub({
                   marginTop: 10,
                   padding: '8px 12px',
                   borderRadius: 9,
-                  fontSize: '0.82rem',
+                  fontSize: '0.88rem',
                   fontWeight: 600,
                   background: zipNotice.tone === 'error' ? '#fef2f2' : zipNotice.tone === 'warn' ? '#fffbeb' : '#f0fdf4',
                   color: zipNotice.tone === 'error' ? '#b91c1c' : zipNotice.tone === 'warn' ? '#b45309' : '#15803d',
@@ -1420,6 +1450,8 @@ export default function TeacherSimulatorHub({
         onClose={() => setImporterOpen(false)}
         initialEnglishMode={importerEnglishMode}
         classes={classes}
+        isTeacherVip={isTeacherVip}
+        onRequestUpgrade={onRequestUpgrade}
         defaultSubject={importerEnglishMode ? 'Tiếng Anh' : (headerInfo.subject || 'Hóa học')}
         defaultTitle={headerInfo.examName || 'Đề kiểm tra'}
         defaultDuration={Number(headerInfo.duration) || 45}
@@ -1480,6 +1512,8 @@ export default function TeacherSimulatorHub({
           exam={activeExam}
           questions={activeExam.questions || []}
           classes={classes}
+          isTeacherVip={isTeacherVip}
+          onRequestUpgrade={onRequestUpgrade}
           onClose={() => {
             setActiveExam(null);
             refreshHistory();

@@ -263,7 +263,7 @@
   }
 
   .ss-vip-badge {
-    font-size: 0.66rem;
+    font-size: 0.78rem;
     font-weight: 800;
     padding: 2px 8px;
     border-radius: 999px;
@@ -413,7 +413,7 @@
   }
 
   .ss-hl-info small {
-    font-size: 0.7rem;
+    font-size: 0.8125rem;
     color: #64748b;
     line-height: 1.25;
     display: -webkit-box;
@@ -428,7 +428,7 @@
 
   /* 3. Nhãn phân khu & Lưới công cụ */
   .ss-section-label {
-    font-size: 0.74rem;
+    font-size: 0.8125rem;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -503,7 +503,7 @@
   }
 
   .ss-item-desc {
-    font-size: 0.68rem;
+    font-size: 0.8125rem;
     color: #64748b;
     white-space: nowrap;
     overflow: hidden;

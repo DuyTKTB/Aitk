@@ -64,7 +64,7 @@
   font-weight: 800 !important;
   letter-spacing: .05em !important;
   text-transform: uppercase !important;
-  font-size: .72rem !important;
+  font-size: 0.8125rem !important;
 }
 
 .ad-scope .vt-hero-num b { color: var(--t-ink) !important; }

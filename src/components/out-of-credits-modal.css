@@ -165,7 +165,7 @@
   align-items: center;
   gap: 5px;
   width: fit-content;
-  font-size: 0.66rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #e0ecff;
@@ -214,7 +214,7 @@
 }
 
 .ooc-balance-box span {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   color: rgba(219, 234, 254, 0.84);
   font-weight: 600;
 }
@@ -349,7 +349,7 @@
 }
 
 .ooc-pkg-tier {
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.05em;
   color: #64749c;
@@ -379,7 +379,7 @@
 }
 
 .ooc-pkg-pts small {
-  font-size: 0.64rem;
+  font-size: 0.78rem;
   color: #64749c;
   font-weight: 600;
 }
@@ -389,7 +389,7 @@
 }
 
 .ooc-pkg-price {
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #0a1230;
   margin-top: 6px;
@@ -409,7 +409,7 @@
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 0.58rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   background: linear-gradient(90deg, #2f6bff, #0ea5e9);
@@ -458,7 +458,7 @@
 
 .ooc-custom-amount-err {
   margin-top: -8px;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: #dc2626;
 }
@@ -602,7 +602,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: #047857;
   line-height: 1.4;
 }

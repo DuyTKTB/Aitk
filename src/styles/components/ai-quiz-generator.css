@@ -156,7 +156,7 @@
   padding: 12px 16px;
   border-radius: 12px;
   background: color-mix(in srgb, #ef4444 10%, transparent);
-  border-left: 4px solid #ef4444;
+  border: 1px solid color-mix(in srgb, #ef4444 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: #ef4444;
   font: 500 13px/1.5 var(--sans, system-ui);
 }
@@ -663,7 +663,7 @@
 .aiq-explain {
   padding: 16px;
   border-radius: 14px;
-  border-left: 4px solid;
+  border: 1px solid var(--t-border, rgba(15, 23, 42, 0.12));
 }
 
 .aiq-explain.ok {

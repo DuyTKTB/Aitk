@@ -18,7 +18,7 @@
      • Nút đổi thành toggle "Tạm dừng HS này" / "Cho làm tiếp".
    ============================================================ */
 import { ElecFlaskBrandSvg, ElecMascot } from './teacher/ElecBrandMark.jsx';
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, memo } from 'react';
 import {
   listenSession,
   listenSessionStudents,
@@ -118,7 +118,7 @@ function useBeep(enabled) {
 /* ============================================================
    CAM CARD
    ============================================================ */
-function CamCard({ st, now, total, pinned, highlight, cameraEnabled = true, isEnded = false, onOpen, onPin }) {
+const CamCard = memo(function CamCard({ st, now, total, pinned, highlight, cameraEnabled = true, isEnded = false, onOpen, onPin }) {
   const online = !isEnded && isStudentOnline(st, now);
   const viol = latestViolation(st);
   const hard = viol?.severity === 'hard';
@@ -188,7 +188,7 @@ function CamCard({ st, now, total, pinned, highlight, cameraEnabled = true, isEn
       <button type="button" className="vt-cam-open" onClick={() => onOpen(st)} aria-label={`${st.studentName} — ${st.status}`}>
         <div className="vt-cam-thumb">
           {st.thumbnail ? (
-            <img key={st.thumbnailAtMs || 0} src={st.thumbnail} alt="" />
+            <img src={st.thumbnail} alt="" loading="lazy" decoding="async" />
           ) : (
             <div className="vt-cam-none"><IcoCameraOff size={24} /></div>
           )}
@@ -211,14 +211,15 @@ function CamCard({ st, now, total, pinned, highlight, cameraEnabled = true, isEn
               style={{
                 position: 'absolute',
                 top: 8,
-                left: 60,
+                left: 62,
                 padding: '2px 7px',
                 borderRadius: 999,
-                fontSize: '0.66rem',
+                fontSize: '0.68rem',
                 fontWeight: 800,
                 background: aiSeverityOf(st).color,
                 color: '#fff',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.22)',
+                backdropFilter: 'blur(6px)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 3,
@@ -266,7 +267,7 @@ function CamCard({ st, now, total, pinned, highlight, cameraEnabled = true, isEn
       </button>
     </div>
   );
-}
+});
 
 /* ============================================================
    STUDENT MODAL
@@ -398,11 +399,11 @@ function StudentModal({ student, total, cameraEnabled = false, isEnded = false, 
                 <span style={{ fontSize: '0.8rem', fontWeight: 900, color: aiSeverityOf(student).color }}>
                   Đánh giá AI Giám thị: Mức độ {aiSeverityOf(student).label}
                 </span>
-                <span style={{ fontSize: '0.74rem', background: 'rgba(0,0,0,0.06)', padding: '2px 8px', borderRadius: 99, fontWeight: 700, color: '#0f172a' }}>
+                <span style={{ fontSize: '0.88rem', background: 'rgba(0,0,0,0.06)', padding: '2px 8px', borderRadius: 99, fontWeight: 700, color: '#0f172a' }}>
                   Độ tin cậy bài làm: {Math.max(10, 100 - hardCount(student) * 25 - softCount(student) * 10)}%
                 </span>
               </div>
-              <small style={{ color: '#475569', fontSize: '0.75rem', marginTop: 3, display: 'block' }}>
+              <small style={{ color: '#475569', fontSize: '0.88rem', marginTop: 3, display: 'block' }}>
                 {hardCount(student) >= 1
                   ? 'Khuyến nghị: Phát hiện vi phạm nặng hoặc nhiều lần. Giáo viên nên rà soát lại bài làm.'
                   : softCount(student) >= 1
@@ -415,7 +416,7 @@ function StudentModal({ student, total, cameraEnabled = false, isEnded = false, 
                 type="button"
                 className="vt-btn sm"
                 onClick={() => send(`[Giám thị AI] Thí sinh ${student.studentName} vui lòng giữ nghiêm túc và tập trung làm bài thi.`)}
-                style={{ fontSize: '0.74rem', padding: '4px 10px' }}
+                style={{ fontSize: '0.88rem', padding: '4px 10px' }}
               >
                 AI Nhắc nhở ngay
               </button>
@@ -503,7 +504,7 @@ function StudentModal({ student, total, cameraEnabled = false, isEnded = false, 
                 </div>
 
                 {paused && (
-                  <p className="vt-muted" style={{ margin: '.5rem 0 0', fontSize: '.78rem' }}>
+                  <p className="vt-muted" style={{ margin: '.5rem 0 0', fontSize: '0.88rem' }}>
                     Học sinh đang thấy màn hình "Bài làm đã tạm dừng". Đồng hồ đã dừng.
                   </p>
                 )}
@@ -574,6 +575,7 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
   const [size, setSize] = useState('m');
   const [search, setSearch] = useState('');
   const [pinned, setPinned] = useState(() => new Set());
+  const [visibleLimit, setVisibleLimit] = useState(60);
   const [sound, setSound] = useState(true);
   const [chartMode, setChartMode] = useState('line');
   const [showChart, setShowChart] = useState(false);
@@ -633,6 +635,11 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
     return listenSessionStudents(sessionId, (list) => setStudents(list));
   }, [sessionId]);
 
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [sessionId, filter, search, sort]);
+
+  const coarseNow = Math.floor(now / 5000) * 5000;
   const remaining = session ? timeRemaining(session, now) : 0;
   const isEnded = session?.status === 'ended';
   const cameraEnabled = (cameraMode && cameraMode !== 'off') || students.some((s) => Boolean(s.thumbnail));
@@ -713,28 +720,28 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
   const stats = useMemo(() => {
     const online = isEnded
       ? 0
-      : students.filter((s) => isStudentOnline(s, now) && s.status !== 'submitted' && s.status !== 'kicked').length;
+      : students.filter((s) => isStudentOnline(s, coarseNow) && s.status !== 'submitted' && s.status !== 'kicked').length;
     const submitted = students.filter((s) => s.status === 'submitted').length;
     const violators = students.filter((s) => hardCount(s) > 0).length;
     const camBad = (!isEnded && cameraEnabled)
-      ? students.filter((s) => ['stale', 'none'].includes(camState(s, now, true))).length
+      ? students.filter((s) => ['stale', 'none'].includes(camState(s, coarseNow, true))).length
       : 0;
     const offline = isEnded
       ? 0
-      : students.filter((s) => camState(s, now, cameraEnabled) === 'off').length;
+      : students.filter((s) => camState(s, coarseNow, cameraEnabled) === 'off').length;
     const camOk = (!isEnded && cameraEnabled)
-      ? students.filter((s) => camState(s, now, true) === 'ok').length
+      ? students.filter((s) => camState(s, coarseNow, true) === 'ok').length
       : 0;
     const paused = students.filter((s) => s.paused).length;
     const active = students.filter((s) => s.status !== 'submitted' && s.status !== 'kicked');
     return { online, submitted, violators, camBad, offline, camOk, active, paused };
-  }, [students, now, isEnded, cameraEnabled]);
+  }, [students, coarseNow, isEnded, cameraEnabled]);
 
   const filterDefs = [
     { key: 'all', label: 'Tất cả', test: () => true },
-    ...(!isEnded ? [{ key: 'online', label: 'Online', test: (s) => isStudentOnline(s, now) && s.status !== 'submitted' && s.status !== 'kicked' }] : []),
+    ...(!isEnded ? [{ key: 'online', label: 'Online', test: (s) => isStudentOnline(s, coarseNow) && s.status !== 'submitted' && s.status !== 'kicked' }] : []),
     { key: 'viol', label: 'Vi phạm', test: (s) => hardCount(s) > 0 },
-    ...(!isEnded && cameraEnabled ? [{ key: 'cam', label: 'Mất hình', test: (s) => ['stale', 'none', 'off'].includes(camState(s, now, true)) && s.status !== 'submitted' && s.status !== 'kicked' }] : []),
+    ...(!isEnded && cameraEnabled ? [{ key: 'cam', label: 'Mất hình', test: (s) => ['stale', 'none', 'off'].includes(camState(s, coarseNow, true)) && s.status !== 'submitted' && s.status !== 'kicked' }] : []),
     ...(stats.paused > 0 ? [{ key: 'paused', label: 'Tạm dừng', test: (s) => !!s.paused }] : []),
     { key: 'done', label: 'Đã nộp', test: (s) => s.status === 'submitted' },
   ];
@@ -745,7 +752,7 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
     const def = filterDefs.find((f) => f.key === filter) || filterDefs[0];
     const list = students.filter((s) => def.test(s) && (!q || s.studentName?.toLowerCase().includes(q)));
     const cmp = {
-      risk: (a, b) => riskOf(b, now, { cameraEnabled, isEnded }) - riskOf(a, now, { cameraEnabled, isEnded }),
+      risk: (a, b) => riskOf(b, coarseNow, { cameraEnabled, isEnded }) - riskOf(a, coarseNow, { cameraEnabled, isEnded }),
       name: (a, b) => shortName(a.studentName).localeCompare(shortName(b.studentName), 'vi'),
       progress: (a, b) => (a.answered || 0) - (b.answered || 0),
     }[sort];
@@ -754,15 +761,15 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
       const pb = pinned.has(b.id) ? 1 : 0;
       return pb - pa || cmp(a, b);
     });
-  }, [students, filter, search, sort, pinned, now, cameraEnabled, isEnded]); // eslint-disable-line
+  }, [students, filter, search, sort, pinned, coarseNow, cameraEnabled, isEnded]); // eslint-disable-line
 
   const attention = useMemo(
     () => students
-      .map((s) => ({ s, r: riskOf(s, now, { cameraEnabled, isEnded }) }))
+      .map((s) => ({ s, r: riskOf(s, coarseNow, { cameraEnabled, isEnded }) }))
       .filter((x) => x.r > 0)
       .sort((a, b) => b.r - a.r)
       .slice(0, 5),
-    [students, now, cameraEnabled, isEnded]
+    [students, coarseNow, cameraEnabled, isEnded]
   );
 
   const progressPoints = useMemo(
@@ -788,11 +795,13 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
   };
 
   /* ---------- ACTIONS ---------- */
-  const togglePin = (id) => setPinned((prev) => {
+  const togglePin = useCallback((id) => setPinned((prev) => {
     const n = new Set(prev);
     if (n.has(id)) n.delete(id); else n.add(id);
     return n;
-  });
+  }), []);
+
+  const handleOpenStudent = useCallback((s) => setSelectedId(s.id), []);
 
   const handleEnd = async () => {
     try {
@@ -1220,7 +1229,7 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
               <button
                 type="button"
                 className="vt-link"
-                style={{ fontSize: '0.72rem' }}
+                style={{ fontSize: '0.88rem' }}
                 onClick={() => setShowChart((v) => !v)}
               >
                 {showChart ? 'Ẩn biểu đồ' : 'Biểu đồ'}
@@ -1317,7 +1326,7 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
                     style={{
                       padding: '4px 10px',
                       borderRadius: 999,
-                      fontSize: '0.73rem',
+                      fontSize: '0.88rem',
                       fontWeight: 600,
                       background: 'var(--vt-tint)',
                       color: 'var(--ink)',
@@ -1391,22 +1400,46 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
                 </p>
               </div>
             ) : (
-              <div className={cameraEnabled ? ('vt-cams size-' + size) : 'lp-student-grid'}>
-                {visible.map((st) => (
-                  <CamCard
-                    key={st.id}
-                    st={st}
-                    now={now}
-                    total={totalQuestions}
-                    pinned={pinned.has(st.id)}
-                    highlight={selectedId === st.id}
-                    cameraEnabled={cameraEnabled}
-                    isEnded={isEnded}
-                    onOpen={(s) => setSelectedId(s.id)}
-                    onPin={togglePin}
-                  />
-                ))}
-              </div>
+              <>
+                <div className={cameraEnabled ? ('vt-cams size-' + size) : 'lp-student-grid'}>
+                  {visible.slice(0, visibleLimit).map((st) => (
+                    <CamCard
+                      key={st.id}
+                      st={st}
+                      now={coarseNow}
+                      total={totalQuestions}
+                      pinned={pinned.has(st.id)}
+                      highlight={selectedId === st.id}
+                      cameraEnabled={cameraEnabled}
+                      isEnded={isEnded}
+                      onOpen={handleOpenStudent}
+                      onPin={togglePin}
+                    />
+                  ))}
+                </div>
+                {visible.length > 60 && (
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 14 }}>
+                    {visibleLimit < visible.length && (
+                      <button
+                        type="button"
+                        className="vt-btn"
+                        onClick={() => setVisibleLimit((n) => n + 60)}
+                      >
+                        Hiển thị thêm ({Math.min(60, visible.length - visibleLimit)} / còn {visible.length - visibleLimit} thí sinh)
+                      </button>
+                    )}
+                    {visibleLimit > 60 && (
+                      <button
+                        type="button"
+                        className="vt-btn"
+                        onClick={() => setVisibleLimit(60)}
+                      >
+                        Thu gọn về 60
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -1806,7 +1839,7 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
                   alt="QR vào phòng thi"
                   style={{ borderRadius: 14, border: '1px solid var(--soft)', background: '#fff', padding: 8 }}
                 />
-                <code style={{ fontSize: '0.82rem', padding: '0.35rem 0.75rem', borderRadius: 8, background: 'var(--vt-tint)', color: 'var(--acc)', fontWeight: 700 }}>
+                <code style={{ fontSize: '0.88rem', padding: '0.35rem 0.75rem', borderRadius: 8, background: 'var(--vt-tint)', color: 'var(--acc)', fontWeight: 700 }}>
                   {`${window.location.origin}${window.location.pathname}#exam/${session.examToken}`}
                 </code>
                 <small style={{ color: 'var(--mut)' }}>

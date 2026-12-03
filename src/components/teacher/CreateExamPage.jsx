@@ -30,6 +30,9 @@ import {
   getManualEntryTrialUsed,
   getManualEntryTrialRemaining,
   incrementManualEntryTrialUsed,
+  getAiExamTrialUsed,
+  getAiExamTrialRemaining,
+  incrementAiExamTrialUsed,
 } from '../../lib/entitlements.js';
 import { useToast } from '../admin/AdminUI.jsx';
 import { ElecFlaskBrandSvg } from './ElecBrandMark.jsx';
@@ -118,15 +121,23 @@ export default function CreateExamPage({
   const wordTrialUsed = getWordImportTrialUsed(user?.uid);
   const manualTrialLeft = getManualEntryTrialRemaining(user?.uid, vipUnlocked);
   const manualTrialUsed = getManualEntryTrialUsed(user?.uid);
+  const aiTrialLeft = getAiExamTrialRemaining(user?.uid, vipUnlocked);
+  const aiTrialUsed = getAiExamTrialUsed(user?.uid);
   void trialTick;
 
   const examQuotaReached = !vipUnlocked && (existingExamCount >= FREE_TEACHER_LIMITS.maxExams || manualTrialLeft <= 0);
   const wordQuotaReached = !vipUnlocked && wordTrialLeft <= 0;
+  const aiQuotaReached = !vipUnlocked && aiTrialLeft <= 0;
 
   const [tab, setTab] = useState(() => {
     const t = initialPreset?.initialTab;
-    if (t === 'ai' || t === 'manual' || t === 'file') return t;
-    return vipUnlocked ? 'ai' : 'manual';
+    if (t === 'ai') {
+      if (vipUnlocked || aiTrialLeft > 0) return 'ai';
+      return wordTrialLeft > 0 ? 'file' : 'manual';
+    }
+    if (t === 'manual' || t === 'file') return t;
+    if (vipUnlocked || aiTrialLeft > 0) return 'ai';
+    return wordTrialLeft > 0 ? 'file' : 'manual';
   });
   const [initialData, setInitialData] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -136,10 +147,12 @@ export default function CreateExamPage({
 
   useEffect(() => {
     const nextTab = initialPreset?.initialTab;
-    if (nextTab === 'ai' || nextTab === 'manual' || nextTab === 'file') {
+    if (nextTab === 'ai') {
+      setTab(vipUnlocked || aiTrialLeft > 0 ? 'ai' : (wordTrialLeft > 0 ? 'file' : 'manual'));
+    } else if (nextTab === 'manual' || nextTab === 'file') {
       setTab(nextTab);
     }
-  }, [initialPreset]);
+  }, [initialPreset, vipUnlocked, aiTrialLeft, wordTrialLeft]);
 
   useEffect(() => {
     setPendingDraft(readManualDraft(classInfo?.id));
@@ -248,13 +261,16 @@ export default function CreateExamPage({
   /* FIX #3: AI sinh đề xong → gọi form API để thay thế nội dung,
      KHÔNG remount (giữ state khác như proctor settings, opensAt...) */
   const handleAIGenerated = useCallback((payload) => {
+    if (!vipUnlocked && payload?.questions?.length) {
+      incrementAiExamTrialUsed(user?.uid, 1);
+    }
     // Cảnh báo qua hộp thoại nội bộ nếu đang có dữ liệu chưa lưu
     if (dirtyRef.current) {
       setConfirmOverwritePayload(payload);
       return;
     }
     applyAiPayloadToForm(payload);
-  }, [applyAiPayloadToForm]);
+  }, [applyAiPayloadToForm, vipUnlocked, user?.uid]);
 
   /* Lưu đề */
   const handleSave = async (data) => {
@@ -270,43 +286,55 @@ export default function CreateExamPage({
       ? ''
       : (data.classId !== undefined ? (data.classId || '') : (aiMeta.classId || classInfo?.id || classes[0]?.id || ''));
     const isDraft = Boolean(data.isDraft || !targetClassId);
-    const targetClassObj = (classes || []).find((c) => c.id === targetClassId) || (!isDraft ? classInfo : null);
+    const targetIds = isDraft
+      ? ['']
+      : (Array.isArray(data.classIds) && data.classIds.length > 0
+          ? [...new Set(data.classIds.filter(Boolean))]
+          : [targetClassId]);
     setSaving(true);
     try {
-      const exam = await createExam({
-        teacherId: user.uid,
-        teacherName: user.displayName || user.email,
-        classId: targetClassId,
-        isDraft,
-        title: data.title,
-        description: data.description,
-        duration: data.duration,
-        questions: data.questions,
-        subject: data.subject || aiMeta.subject || targetClassObj?.subject || '',
-        grade: data.grade || aiMeta.grade || (targetClassObj?.grade ? String(targetClassObj.grade) : ''),
-        showAnswerAfter: data.showAnswerAfter,
-        allowRetry: data.allowRetry,
-        shuffle: data.shuffle,
-        opensAt: data.opensAt,
-        closesAt: data.closesAt,
-        proctor: data.proctor,
-        gradeType: data.gradeType || aiMeta.gradeType || '',
-        source: data.source || '',
-        kind: data.kind || '',
-      });
+      let primaryExam = null;
+      for (const cid of targetIds) {
+        const targetClassObj = (classes || []).find((c) => c.id === cid) || (!isDraft ? classInfo : null);
+        const created = await createExam({
+          teacherId: user.uid,
+          teacherName: user.displayName || user.email,
+          classId: cid,
+          isDraft,
+          title: data.title,
+          description: data.description,
+          duration: data.duration,
+          questions: data.questions,
+          subject: data.subject || aiMeta.subject || targetClassObj?.subject || '',
+          grade: data.grade || aiMeta.grade || (targetClassObj?.grade ? String(targetClassObj.grade) : ''),
+          showAnswerAfter: data.showAnswerAfter,
+          allowRetry: data.allowRetry,
+          shuffle: data.shuffle,
+          opensAt: data.opensAt,
+          closesAt: data.closesAt,
+          proctor: data.proctor,
+          gradeType: data.gradeType || aiMeta.gradeType || '',
+          source: data.source || '',
+          kind: data.kind || '',
+        });
+        if (!primaryExam) primaryExam = created;
+        if (cid) clearManualDraft(cid);
+      }
       if (!vipUnlocked && !isFileSource) {
         incrementManualEntryTrialUsed(user?.uid, 1);
       }
+      const firstClsObj = (classes || []).find((c) => c.id === targetIds[0]) || (!isDraft ? classInfo : null);
       toast.success(isDraft
         ? `Đã lưu bản nháp cá nhân "${data.title}" (${data.questions.length} câu)`
-        : `Đã tạo đề "${data.title}" với ${data.questions.length} câu cho ${targetClassObj?.name || 'lớp'}`);
+        : targetIds.length > 1
+          ? `Đã giao đề "${data.title}" (${data.questions.length} câu) cho ${targetIds.length} lớp cùng lúc`
+          : `Đã tạo đề "${data.title}" với ${data.questions.length} câu cho ${firstClsObj?.name || 'lớp'}`);
       clearDraft();
       clearManualDraft(classInfo?.id);
-      if (targetClassId) clearManualDraft(targetClassId);
       aiMetaRef.current = null;
       dirtyRef.current = false;
-      onDone?.(exam);
-      return exam;
+      onDone?.(primaryExam);
+      return primaryExam;
     } catch (e) {
       console.error(e);
       toast.error('Không lưu được đề: ' + (e.message || 'Lỗi không xác định'));
@@ -327,7 +355,19 @@ export default function CreateExamPage({
           className={'cep-tab' + (tab === 'ai' ? ' on' : '')}
           onClick={() => setTab('ai')}
         >
-          <IcoSparkle size={15} /> Tạo bằng AI (AutoExam Studio) {!vipUnlocked && <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 999, fontSize: '0.68rem', fontWeight: 800, background: 'rgba(245,158,11,0.18)', color: '#b45309' }}>VIP</span>}
+          <IcoSparkle size={15} /> Tạo bằng AI (AutoExam Studio) {!vipUnlocked && (
+            <span style={{
+              marginLeft: 6,
+              padding: '1px 7px',
+              borderRadius: 999,
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              background: aiTrialLeft > 0 ? 'rgba(0,102,204,0.12)' : 'rgba(100,116,139,0.14)',
+              color: aiTrialLeft > 0 ? '#0066CC' : '#475569',
+            }}>
+              {aiTrialLeft > 0 ? `Thử ${aiTrialLeft}/${FREE_TEACHER_LIMITS.maxAiExamTrials}` : 'VIP'}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -336,7 +376,7 @@ export default function CreateExamPage({
           className={'cep-tab' + (tab === 'manual' ? ' on' : '')}
           onClick={() => setTab('manual')}
         >
-          <IcoDoc size={15} /> Soạn thủ công {!vipUnlocked ? `(Còn ${manualTrialLeft}/${FREE_TEACHER_LIMITS.maxManualEntries})` : ''}
+          <IcoDoc size={15} /> Soạn thủ công {!vipUnlocked && manualTrialLeft <= 5 ? `(Còn ${manualTrialLeft}/${FREE_TEACHER_LIMITS.maxManualEntries})` : ''}
         </button>
         <button
           type="button"
@@ -345,9 +385,17 @@ export default function CreateExamPage({
           className={'cep-tab' + (tab === 'file' ? ' on' : '')}
           onClick={() => setTab('file')}
         >
-          <IcoUpload size={15} /> Nhập file Word {!vipUnlocked ? (
-            <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 999, fontSize: '0.68rem', fontWeight: 800, background: wordTrialLeft > 0 ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)', color: wordTrialLeft > 0 ? '#10b981' : '#f59e0b' }}>
-              {wordTrialLeft > 0 ? `Thử ${wordTrialLeft}/${FREE_TEACHER_LIMITS.maxWordImports}` : 'VIP'}
+          <IcoUpload size={15} /> Nhập file Word {!vipUnlocked && (wordTrialLeft <= 5 || wordTrialLeft === 0) ? (
+            <span style={{
+              marginLeft: 6,
+              padding: '1px 7px',
+              borderRadius: 999,
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              background: wordTrialLeft > 0 ? 'rgba(0,102,204,0.12)' : 'rgba(100,116,139,0.14)',
+              color: wordTrialLeft > 0 ? '#0066CC' : '#475569',
+            }}>
+              {wordTrialLeft > 0 ? `Còn ${wordTrialLeft}/${FREE_TEACHER_LIMITS.maxWordImports}` : 'VIP'}
             </span>
           ) : ''}
         </button>
@@ -387,23 +435,72 @@ export default function CreateExamPage({
         </div>
       )}
 
-      {/* ===== NỘI DUNG — cả 3 tab luôn mounted khi VIP, khóa rõ ràng khi Free ===== */}
+      {/* ===== NỘI DUNG — cho phép GV Free dùng thử AI Tạo Đề 3 lượt trước khi mở khóa VIP ===== */}
       <div hidden={tab !== 'ai'}>
-        {vipUnlocked ? (
-          <AutoExamStudio
-            classes={classes.length ? classes : classInfo ? [classInfo] : []}
-            initialClass={classInfo}
-            classInsights={classInsights}
-            initialPreset={initialPreset}
-            onGenerated={handleAIGenerated}
-            onDone={onDone}
-            onCancel={onCancel}
-          />
+        {vipUnlocked || !aiQuotaReached ? (
+          <>
+            {!vipUnlocked && (
+              <div
+                role="status"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.6rem',
+                  flexWrap: 'wrap',
+                  padding: '0.55rem 0.9rem',
+                  marginBottom: '0.75rem',
+                  borderRadius: 12,
+                  background: '#F5F5F7',
+                  border: '1px solid #E5E5EA',
+                  fontSize: '0.84rem',
+                  color: '#1d1d1f',
+                }}
+              >
+                <span>
+                  Gói Free tặng <strong>{aiTrialLeft}/{FREE_TEACHER_LIMITS.maxAiExamTrials} lượt dùng thử</strong> AI Tạo Đề &amp; Ma trận GDPT 2018.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onRequestUpgrade?.('Mở khóa Giáo viên VIP để tạo đề AI không giới hạn.')}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#0066CC',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  Nâng cấp VIP không giới hạn →
+                </button>
+              </div>
+            )}
+            <AutoExamStudio
+              classes={classes.length ? classes : classInfo ? [classInfo] : []}
+              initialClass={classInfo}
+              classInsights={classInsights}
+              initialPreset={initialPreset}
+              onGenerated={handleAIGenerated}
+              onDone={(createdExam) => {
+                if (!vipUnlocked && createdExam?.id) {
+                  incrementAiExamTrialUsed(user?.uid, 1);
+                }
+                onDone?.(createdExam);
+              }}
+              onCancel={onCancel}
+            />
+          </>
         ) : (
           <TeacherVipLock
-            title="AI Tạo Đề (AutoExam Studio) dành riêng cho Giáo viên VIP"
-            description="Tự động lập ma trận chuẩn GDPT 2018, đọc lỗ hổng kiến thức của lớp và sinh trọn bộ câu hỏi kèm đáp án + lời giải trong vài giây."
+            title={`Đã dùng hết ${FREE_TEACHER_LIMITS.maxAiExamTrials}/${FREE_TEACHER_LIMITS.maxAiExamTrials} lượt dùng thử AI Tạo Đề miễn phí`}
+            quotaText={`Đã dùng ${aiTrialUsed}/${FREE_TEACHER_LIMITS.maxAiExamTrials} lượt AI`}
+            description="Nâng cấp Giáo viên VIP để tạo đề AI theo ma trận GDPT 2018, đọc lỗ hổng kiến thức lớp và sinh lời giải chi tiết không giới hạn."
             onUpgrade={onRequestUpgrade}
+            secondaryAction={{
+              label: !wordQuotaReached ? 'Chuyển sang Nhập file Word' : 'Chuyển sang Soạn thủ công',
+              onClick: () => setTab(!wordQuotaReached ? 'file' : 'manual'),
+            }}
           />
         )}
       </div>

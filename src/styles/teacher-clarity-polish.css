@@ -1,0 +1,591 @@
+/* ============================================================================
+   teacher-clarity-polish.css — CHUẨN CHỮ TO RÕ & SỬA LỖI DARK / LIGHT GIÁO VIÊN
+   Import CUỐI CÙNG trong DashShell.jsx để đảm bảo độ ưu tiên cao nhất.
+   ----------------------------------------------------------------------------
+   1. Cỡ chữ lớn, thoáng, cân đối chuyên biệt cho giáo viên (đọc bảng điểm,
+      danh sách lớp, đề thi, thống kê lâu không mỏi mắt).
+   2. Độ tương phản cao chuẩn WCAG AA/AAA ở cả 2 chế độ Sáng (Light) & Tối (Dark).
+   3. Sửa triệt để mọi thẻ/ô nhập/tab/badge/modal bị kẹt nền trắng trong Dark Mode
+      hoặc chữ mờ/lệch màu trong Light Mode.
+   4. Giữ nguyên trang giấy A4 (.a4-printable-paper) nền trắng chữ đen chuẩn in ấn.
+   ============================================================================ */
+
+/* ============================================================================
+   1. HỆ THỐNG CỠ CHỮ LỚN RÕ NÉT CHO KHU VỰC GIÁO VIÊN (.t-shell)
+   ============================================================================ */
+.t-root.t-shell,
+.t-shell {
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--t-ink);
+}
+
+/* Tiêu đề rõ ràng, phân cấp cân đối — không quá to, không bị bé */
+.t-shell h1,
+.t-shell .vt-title h1,
+.t-shell .t-hero-title,
+.t-shell .aes-greeting {
+  font-size: clamp(1.55rem, 2.3vw, 2rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.26 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--t-ink) !important;
+}
+
+.t-shell h2,
+.t-shell .t-section-title,
+.t-shell .vt-sec-title {
+  font-size: clamp(1.25rem, 1.75vw, 1.5rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--t-ink) !important;
+}
+
+.t-shell h3,
+.t-shell .cep-card-title,
+.t-shell .t-folder-title,
+.t-shell .t-card-title {
+  font-size: 1.12rem !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--t-ink);
+}
+
+.t-shell h4 {
+  font-size: 1.02rem !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+  color: var(--t-ink);
+}
+
+.t-shell p,
+.t-shell li {
+  font-size: max(0.95rem, 15px);
+  line-height: 1.6;
+}
+
+/* Thanh Sidebar trái & Nhãn nhóm */
+.t-shell .t-rail-logo-text {
+  font-size: 1.1rem !important;
+  font-weight: 800 !important;
+}
+
+.t-shell .t-rail-group-label {
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  color: var(--t-ink-muted) !important;
+}
+
+.t-shell .t-rail-btn {
+  font-size: 0.94rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  min-height: 44px;
+  color: var(--t-ink-2);
+}
+
+.t-shell .t-rail-btn:hover {
+  color: var(--t-ink);
+}
+
+.t-shell .t-rail-btn-label {
+  font-size: 0.94rem !important;
+}
+
+/* Topbar & Subnav pills */
+.t-shell .t-top-seg-btn,
+.t-shell .t-top-ai-btn,
+.t-shell .t-top-profile-chip,
+.t-shell .t-top-profile-name,
+.t-shell .t-hub-subnav-pill,
+.t-shell .t-pill-tab,
+.t-shell .t-floe-pill,
+.t-shell .t-range-pill,
+.t-shell .cep-tab,
+.t-shell .aes-hub-tab {
+  font-size: 0.92rem !important;
+  line-height: 1.35 !important;
+  font-weight: 600 !important;
+}
+
+.t-shell .t-top-profile-role,
+.t-shell .t-hub-subnav-title small,
+.t-shell .t-hero-sub,
+.t-shell .t-sub,
+.t-shell .vt-sub {
+  font-size: 0.92rem !important;
+  line-height: 1.5 !important;
+  color: var(--t-ink-2) !important;
+}
+
+/* Nút bấm, ô nhập liệu, dropdown, checkbox */
+.t-shell input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.t-shell select,
+.t-shell textarea,
+.cep-field input,
+.cep-field select,
+.cep-field textarea {
+  font-size: 0.96rem !important;
+  line-height: 1.5 !important;
+  padding: 10px 14px;
+  color: var(--t-ink);
+  background: var(--t-surface-0);
+  border-color: var(--t-border-strong);
+}
+
+.t-shell input::placeholder,
+.t-shell textarea::placeholder {
+  color: var(--t-ink-faint);
+  opacity: 0.9;
+}
+
+.t-shell label,
+.cep-field > span {
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  color: var(--t-ink-2);
+}
+
+.t-shell .vt-btn,
+.t-shell .t-btn,
+.t-shell .cep-chip,
+.t-shell .cep-check,
+.t-shell .aes-chip-btn,
+.t-shell .aes-option-btn,
+.t-shell .aes-quick-chip-btn,
+.t-shell .ta-btn {
+  font-size: 0.92rem !important;
+  line-height: 1.4 !important;
+}
+
+/* Bảng điểm, danh sách học sinh, danh sách lớp, câu hỏi */
+.t-shell table {
+  font-size: 0.95rem !important;
+  line-height: 1.5 !important;
+}
+
+.t-shell th {
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--t-ink-2) !important;
+  padding-block: 11px;
+}
+
+.t-shell td {
+  font-size: 0.95rem !important;
+  color: var(--t-ink);
+  padding-block: 11px;
+}
+
+/* Thẻ KPI & Thống kê: số to rõ, nhãn dễ đọc */
+.t-shell .t-kpi-label,
+.t-shell .ta-kpi-label,
+.t-shell .st-kpi-label,
+.t-shell .gvbm-kpi-label {
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  color: var(--t-ink-2) !important;
+}
+
+.t-shell .t-kpi-value,
+.t-shell .ta-kpi-val,
+.t-shell .st-kpi-val {
+  font-size: clamp(1.65rem, 2.4vw, 2.15rem) !important;
+  line-height: 1.18 !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Badge / Pill / Tag / Chú thích phụ: tối thiểu 13px (0.8125rem) rõ nét */
+.t-shell .t-hero-badge,
+.t-shell .t-kpi-trend-pill,
+.t-shell .t-pill-badge-live,
+.t-shell .t-pill-badge-warn,
+.t-shell .aes-subtab-pill,
+.t-shell .aes-badge-level,
+.t-shell .cep-qbadge,
+.t-shell .ta-flag,
+.t-shell .vt-badge,
+.t-shell .vt-chip,
+.t-shell .vt-tag,
+.t-shell small {
+  font-size: max(0.82rem, 13px);
+  line-height: 1.38;
+}
+
+/* Nội dung câu hỏi & đáp án khi giáo viên soạn / duyệt đề */
+.t-shell .cep-qitem,
+.t-shell .aes-q-card,
+.t-shell .aes-q-stem,
+.t-shell .aes-q-opt,
+.t-shell .aes-q-explain,
+.t-shell .qb-item,
+.t-shell .qb-stem,
+.t-shell .eps-q-text,
+.t-shell .eps-opt {
+  font-size: 0.98rem !important;
+  line-height: 1.62 !important;
+}
+
+/* ============================================================================
+   2. SỬA LỖI DARK MODE TOÀN DIỆN CHO MỌI PHÂN HỆ GIÁO VIÊN
+   ============================================================================ */
+
+/* --- 2A. AutoExam Studio (.aes-*) trong Dark Mode --- */
+[data-theme='dark'] .aes-container,
+.t-shell[data-theme='dark'] .aes-container {
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .aes-hub-tab,
+.t-shell[data-theme='dark'] .aes-hub-tab {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .aes-hub-tab:hover,
+.t-shell[data-theme='dark'] .aes-hub-tab:hover {
+  background: rgba(148, 163, 184, 0.14);
+  color: #ffffff;
+}
+
+[data-theme='dark'] .aes-hub-tab.active,
+.t-shell[data-theme='dark'] .aes-hub-tab.active {
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #93c5fd !important;
+}
+
+[data-theme='dark'] .aes-prompt-box,
+.t-shell[data-theme='dark'] .aes-prompt-box {
+  background: #0f172a !important;
+  border-color: rgba(96, 165, 250, 0.34) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+[data-theme='dark'] .aes-prompt-input,
+.t-shell[data-theme='dark'] .aes-prompt-input {
+  color: #f8fafc !important;
+  background: transparent !important;
+}
+
+[data-theme='dark'] .aes-subtab-pill,
+.t-shell[data-theme='dark'] .aes-subtab-pill {
+  background: rgba(30, 41, 59, 0.9) !important;
+  color: #cbd5e1 !important;
+}
+
+[data-theme='dark'] .aes-subtab-pill.active,
+.t-shell[data-theme='dark'] .aes-subtab-pill.active {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .aes-chip-btn,
+[data-theme='dark'] .aes-quick-chip-btn,
+[data-theme='dark'] .aes-option-btn,
+.t-shell[data-theme='dark'] .aes-chip-btn,
+.t-shell[data-theme='dark'] .aes-quick-chip-btn,
+.t-shell[data-theme='dark'] .aes-option-btn {
+  background: #162038 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme='dark'] .aes-chip-btn:hover,
+[data-theme='dark'] .aes-quick-chip-btn:hover,
+[data-theme='dark'] .aes-option-btn:hover,
+.t-shell[data-theme='dark'] .aes-chip-btn:hover,
+.t-shell[data-theme='dark'] .aes-quick-chip-btn:hover,
+.t-shell[data-theme='dark'] .aes-option-btn:hover {
+  background: rgba(59, 130, 246, 0.2) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .aes-interview-card,
+[data-theme='dark'] .aes-msg-user,
+[data-theme='dark'] .aes-q-explain,
+[data-theme='dark'] .aes-row-total,
+.t-shell[data-theme='dark'] .aes-interview-card,
+.t-shell[data-theme='dark'] .aes-msg-user,
+.t-shell[data-theme='dark'] .aes-q-explain,
+.t-shell[data-theme='dark'] .aes-row-total {
+  background: #131d36 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme='dark'] .aes-action-edit-input input,
+.t-shell[data-theme='dark'] .aes-action-edit-input input {
+  background: #0b1224 !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+[data-theme='dark'] .aes-icon-btn:hover,
+.t-shell[data-theme='dark'] .aes-icon-btn:hover {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .aes-badge-level.nb,
+.t-shell[data-theme='dark'] .aes-badge-level.nb {
+  background: rgba(34, 197, 94, 0.2) !important;
+  color: #86efac !important;
+}
+[data-theme='dark'] .aes-badge-level.th,
+.t-shell[data-theme='dark'] .aes-badge-level.th {
+  background: rgba(56, 189, 248, 0.2) !important;
+  color: #7dd3fc !important;
+}
+[data-theme='dark'] .aes-badge-level.vd,
+.t-shell[data-theme='dark'] .aes-badge-level.vd {
+  background: rgba(251, 191, 36, 0.2) !important;
+  color: #fde68a !important;
+}
+[data-theme='dark'] .aes-badge-level.vdc,
+.t-shell[data-theme='dark'] .aes-badge-level.vdc {
+  background: rgba(248, 113, 113, 0.2) !important;
+  color: #fecaca !important;
+}
+
+/* --- 2B. CreateExamPage (.cep-* / .cea-*) trong Dark Mode --- */
+[data-theme='dark'] .cep-tabs,
+.t-shell[data-theme='dark'] .cep-tabs {
+  background: rgba(15, 23, 42, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+[data-theme='dark'] .cep-tab,
+.t-shell[data-theme='dark'] .cep-tab {
+  color: #cbd5e1 !important;
+}
+
+[data-theme='dark'] .cep-tab:hover,
+.t-shell[data-theme='dark'] .cep-tab:hover {
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .cep-tab.on,
+.t-shell[data-theme='dark'] .cep-tab.on {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .cep-card,
+.t-shell[data-theme='dark'] .cep-card {
+  background: #0f172a !important;
+  border: 1px solid rgba(148, 163, 184, 0.18) !important;
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .cep-qitem,
+[data-theme='dark'] .cep-check,
+[data-theme='dark'] .cep-drop,
+.t-shell[data-theme='dark'] .cep-qitem,
+.t-shell[data-theme='dark'] .cep-check,
+.t-shell[data-theme='dark'] .cep-drop {
+  background: #162038 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme='dark'] .cep-check:hover,
+[data-theme='dark'] .cep-check.on,
+.t-shell[data-theme='dark'] .cep-check:hover,
+.t-shell[data-theme='dark'] .cep-check.on {
+  background: rgba(59, 130, 246, 0.2) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .cep-chip,
+.t-shell[data-theme='dark'] .cep-chip {
+  background: #162038 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme='dark'] .cep-chip.on,
+.t-shell[data-theme='dark'] .cep-chip.on {
+  background: #2563eb !important;
+  border-color: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+[data-theme='dark'] .cep-qbadge.warn,
+[data-theme='dark'] .cep-draft-banner,
+.t-shell[data-theme='dark'] .cep-qbadge.warn,
+.t-shell[data-theme='dark'] .cep-draft-banner {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
+  color: #fde68a !important;
+}
+
+[data-theme='dark'] .cea-msg-text.error,
+[data-theme='dark'] .cea-alert.error,
+.t-shell[data-theme='dark'] .cea-msg-text.error,
+.t-shell[data-theme='dark'] .cea-alert.error {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: #fecaca !important;
+}
+
+/* --- 2C. ExamPreviewSimulator (.eps-*) trong Dark Mode (trừ tờ A4 trắng in ấn) --- */
+[data-theme='dark'] .eps-body,
+.t-shell[data-theme='dark'] .eps-body {
+  background: #0b1224 !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme='dark'] .eps-opt,
+[data-theme='dark'] .eps-tf-btn,
+[data-theme='dark'] .eps-input-result,
+.t-shell[data-theme='dark'] .eps-opt,
+.t-shell[data-theme='dark'] .eps-tf-btn,
+.t-shell[data-theme='dark'] .eps-input-result {
+  background: #162038 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-theme='dark'] .eps-opt.wrong .eps-opt-key,
+[data-theme='dark'] .eps-tf-btn.wrong,
+[data-theme='dark'] .eps-tf-btn.on-false,
+[data-theme='dark'] .eps-tf-result.wrong,
+[data-theme='dark'] .eps-toast.error {
+  background: rgba(239, 68, 68, 0.22) !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fecaca !important;
+}
+
+[data-theme='dark'] .eps-specs-type.true_false,
+[data-theme='dark'] .eps-lock-toggle.on {
+  background: rgba(59, 130, 246, 0.22) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  color: #93c5fd !important;
+}
+
+/* Tờ giấy A4 xem trước in luôn là giấy trắng + chữ đen sắc nét */
+.a4-printable-paper,
+[data-theme='dark'] .a4-printable-paper {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+.a4-printable-paper *,
+[data-theme='dark'] .a4-printable-paper * {
+  color: inherit;
+}
+
+/* --- 2D. Analytics (.ta-*), SubjectTeachers (.st-*), PaperGrading (.pg-*), WordImporter --- */
+[data-theme='dark'] .ta-kpi-diff-pill.down {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
+}
+[data-theme='dark'] .ta-flag.flag-none {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #cbd5e1 !important;
+}
+[data-theme='dark'] .wimp-thumb-wrap {
+  background: #131d36 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+[data-theme='dark'] .pg-cam-code-select select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+[data-theme='dark'] .pg-icon.danger:hover {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
+}
+
+/* --- 2E. Sửa tương phản Light Mode cho các phần tử từng mặc định nền tối --- */
+[data-theme='light'] .t-shell .t-kpi-icon-box,
+.t-shell[data-theme='light'] .t-kpi-icon-box {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+[data-theme='light'] .t-shell .t-top-seg-btn,
+.t-shell[data-theme='light'] .t-top-seg-btn {
+  color: #1e293b;
+}
+
+[data-theme='light'] .t-shell .t-top-seg-btn.accent,
+.t-shell[data-theme='light'] .t-top-seg-btn.accent {
+  color: #ffffff !important;
+}
+
+[data-theme='light'] .t-shell .t-top-profile-name,
+.t-shell[data-theme='light'] .t-top-profile-name {
+  color: #0f172a;
+}
+
+[data-theme='light'] .t-shell .t-top-profile-role,
+.t-shell[data-theme='light'] .t-top-profile-role {
+  color: #475569 !important;
+}
+
+[data-theme='dark'] .t-shell .t-top-seg-btn,
+.t-shell[data-theme='dark'] .t-top-seg-btn {
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .t-shell .t-top-profile-name,
+.t-shell[data-theme='dark'] .t-top-profile-name {
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .t-shell .t-top-profile-role,
+.t-shell[data-theme='dark'] .t-top-profile-role {
+  color: #cbd5e1 !important;
+}
+
+/* Select option dropdown nền khớp theme (tránh chữ trắng trên nền trắng trên Windows Chrome) */
+[data-theme='dark'] select option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+[data-theme='light'] select option {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+/* Nút toggle Dark/Light trên topbar rõ nét ở cả 2 chế độ */
+[data-theme='dark'] .t-shell .t-top-action-btn,
+.t-shell[data-theme='dark'] .t-top-action-btn {
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.85);
+}
+
+[data-theme='light'] .t-shell .t-top-action-btn,
+.t-shell[data-theme='light'] .t-top-action-btn {
+  color: #1e293b;
+  border-color: rgba(15, 23, 42, 0.14);
+  background: #ffffff;
+}
+
+/* ============================================================================
+   3. MOBILE TEACHER READABILITY (≤ 768px)
+   ============================================================================ */
+@media (max-width: 768px) {
+  .t-shell {
+    font-size: 15.5px;
+  }
+
+  .t-shell .t-mobile-nav-btn {
+    font-size: 0.78rem !important;
+  }
+
+  .t-shell .t-mobile-sheet-item {
+    font-size: 0.96rem !important;
+  }
+}

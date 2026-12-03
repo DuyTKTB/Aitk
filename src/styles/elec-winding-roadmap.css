@@ -930,7 +930,7 @@
 
 .ffs-road-row.road-right .ffs-road-link::after {
   right: -2px;
-  border-left: 8px solid var(--ffs-brand);
+  border: 1px solid color-mix(in srgb, var(--ffs-brand) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
 }
 
 .ffs-road-row.road-left .ffs-road-link::after {

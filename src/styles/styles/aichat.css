@@ -1637,7 +1637,7 @@
 
 .ds-msg-content.quota-error {
   background: color-mix(in srgb, var(--acc) 10%, transparent);
-  border-left: 4px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   color: var(--acc);
   font-weight: 600;
 }
@@ -2264,7 +2264,7 @@
   padding: .6rem .9rem;
   background: color-mix(in srgb, var(--acc) 12%, transparent);
   border: 1.5px solid var(--acc);
-  border-left-width: 4px;
+  border-width: 1px;
   border-radius: 10px;
   font: 600 .8rem var(--sans);
   color: var(--acc);

@@ -244,7 +244,7 @@
   background: #ffffff !important;
   color: #334155 !important;
   font-size: 0.82rem !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
@@ -267,7 +267,7 @@
 .s9-pm-tab-count {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 800;
   background: rgba(15, 23, 42, 0.07);
   color: #475569;
@@ -342,7 +342,7 @@
   border-radius: 7px;
   background: #dbeafe;
   color: #1d4ed8 !important;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
   font-weight: 850;
   flex-shrink: 0;
   margin-right: 0 !important;
@@ -701,7 +701,7 @@
 }
 
 .s9-variant-code-lbl {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
@@ -710,7 +710,7 @@
 
 .s9-variant-code-val {
   font-size: 1.04rem;
-  font-weight: 900;
+  font-weight: 800;
   color: #1e3a8a;
 }
 
@@ -723,7 +723,7 @@
   background: linear-gradient(135deg, #fefce8 0%, #eff6ff 100%);
   border: 1px dashed #93c5fd;
   font-size: 0.78rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #334155;
 }
 

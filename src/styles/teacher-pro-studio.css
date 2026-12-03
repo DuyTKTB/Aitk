@@ -64,7 +64,7 @@
 
 .tps-head p {
   margin: 3px 0 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--t-ink-3, #64748b);
 }
 
@@ -83,7 +83,7 @@
   background: var(--t-surface-1, #f8fafc);
   color: inherit;
   font-weight: 700;
-  font-size: 0.83rem;
+  font-size: 0.92rem;
 }
 
 [data-theme="dark"] .tps-select {
@@ -113,8 +113,8 @@
   border: none;
   background: transparent;
   color: var(--t-ink-2, #475569);
-  font-weight: 750;
-  font-size: 0.82rem;
+  font-weight: 700;
+  font-size: 0.92rem;
   cursor: pointer;
   transition: all 0.16s ease;
   text-align: center;
@@ -150,7 +150,7 @@
   background: var(--t-surface-1, #f8fafc);
   color: inherit;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -194,7 +194,7 @@
   border: 1px solid rgba(16, 185, 129, 0.28);
   color: #047857;
   font-weight: 700;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 [data-theme="dark"] .tps-toast {
@@ -273,7 +273,7 @@
 }
 
 .tps-winner-box small {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 700;
   opacity: 0.88;
   text-transform: uppercase;
@@ -282,7 +282,7 @@
 
 .tps-winner-name {
   font-size: 1.7rem;
-  font-weight: 900;
+  font-weight: 800;
   margin: 6px 0 4px;
   line-height: 1.2;
 }
@@ -293,7 +293,7 @@
   padding: 7px 12px;
   border-radius: 10px;
   border: 1.5px dashed var(--t-border-strong, #94a3b8);
-  font-size: 0.77rem;
+  font-size: 0.875rem;
   font-weight: 800;
   color: var(--t-ink-3, #64748b);
   background: var(--t-surface-1, #f8fafc);
@@ -395,7 +395,7 @@
   border-radius: 13px;
   background: var(--wi-panel2, rgba(15, 23, 42, 0.03));
   border: 1px solid var(--wi-border, rgba(15, 23, 42, 0.1));
-  font-size: 12px;
+  font-size: 13.5px;
 }
 
 .tps-critic-panel {

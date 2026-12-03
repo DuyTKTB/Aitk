@@ -77,7 +77,7 @@
 .eb-detail-head h1 {
   font-size: clamp(1.6rem, 4vw, 2.4rem);
   margin: 0 0 .6rem;
-  letter-spacing: -.03em;
+  letter-spacing: -0.015em;
 }
 .eb-detail-head p {
   color: var(--mut);
@@ -339,7 +339,7 @@
 .et-explain {
   margin-top: 1.5rem;
   padding: 1rem 1.2rem;
-  border-left: 3px solid var(--acc);
+  border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1)));
   background: var(--soft);
   border-radius: 8px;
 }
@@ -469,7 +469,7 @@
   display: block;
   font-size: 4rem;
   line-height: 1;
-  letter-spacing: -.05em;
+  letter-spacing: -0.02em;
   color: #111;
 }
 .er-hero-score i {
@@ -519,8 +519,8 @@
   border: 1.5px solid var(--soft);
   border-radius: 14px;
 }
-.er-item.ok { border-left: 4px solid #22c55e; }
-.er-item.bad { border-left: 4px solid var(--acc); }
+.er-item.ok { border: 1px solid color-mix(in srgb, #22c55e 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
+.er-item.bad { border: 1px solid color-mix(in srgb, var(--acc) 26%, var(--t-border, rgba(15, 23, 42, 0.1))); }
 .er-item-head {
   display: flex;
   justify-content: space-between;

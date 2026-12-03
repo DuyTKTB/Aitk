@@ -889,5 +889,64 @@ service cloud.firestore {
         || (signedIn() && resource.data.authorUid == request.auth.uid);
     }
 
+    // ===============================================================
+    // 23. HOMEROOM TEACHER (GVCN) — Sổ Chủ nhiệm lớp
+    //     Chỉ Giáo viên Chủ nhiệm của lớp (classOwner(classId)) hoặc Admin
+    //     được đọc/ghi dữ liệu điểm danh, nề nếp, thu chi, lao động,
+    //     phong trào và đánh giá học lực/hạnh kiểm của lớp đó.
+    // ===============================================================
+    function homeroomClassAccess(classId) {
+      return signedIn() && (isAdmin() || classOwner(classId));
+    }
+
+    match /class_homeroom_attendance/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    match /class_homeroom_teams/{classId} {
+      allow read: if homeroomClassAccess(classId);
+      allow create, update: if homeroomClassAccess(classId)
+        && request.resource.data.classId == classId;
+      allow delete: if homeroomClassAccess(classId);
+    }
+
+    match /class_homeroom_conduct/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    match /class_homeroom_fees/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    match /class_homeroom_expenses/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    match /class_homeroom_duties/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    match /class_homeroom_activities/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    match /class_homeroom_evaluations/{docId} {
+      allow read: if homeroomClassAccess(resource.data.classId);
+      allow create, update: if homeroomClassAccess(request.resource.data.classId);
+      allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
   }
 }

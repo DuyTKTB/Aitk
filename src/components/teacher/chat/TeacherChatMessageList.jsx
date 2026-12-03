@@ -464,7 +464,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                   </div>
 
                   <div>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--t-ink-2, #475569)', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--t-ink-2, #475569)', marginBottom: '4px' }}>
                       Phổ điểm dự kiến:
                     </div>
                     <div className="tfc-bell-chart">
@@ -528,11 +528,11 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                   </div>
 
                   <div style={{ marginTop: '4px', padding: '6px 8px', background: 'var(--t-surface-0, #ffffff)', borderRadius: 10, border: '1px solid rgba(217, 119, 6, 0.35)' }}>
-                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--t-warn, #92400e)', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-warn, #92400e)', marginBottom: '4px' }}>
                       3 Bài tập đặc trị phục hồi:
                     </div>
                     {m.rxData.remedialQuestions.map((rq, ri) => (
-                      <div key={ri} style={{ fontSize: '0.74rem', color: 'var(--t-ink, #1e293b)', marginBottom: '4px' }}>
+                      <div key={ri} style={{ fontSize: '0.88rem', color: 'var(--t-ink, #1e293b)', marginBottom: '4px' }}>
                         <b>{rq.q}</b>
                         <div style={{ color: 'var(--t-ok, #15803d)', fontSize: '0.7rem' }}>Đáp án: {rq.ans}</div>
                       </div>
@@ -949,7 +949,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         borderRadius: '12px',
                         background: 'var(--t-bad-soft, rgba(239, 68, 68, 0.14))',
                         border: '1px solid rgba(239, 68, 68, 0.35)',
-                        fontSize: '0.78rem',
+                        fontSize: '0.88rem',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -959,7 +959,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                     >
                       <div>
                         <div style={{ fontWeight: 700, color: 'var(--t-ink, #0f172a)' }}>{st.studentName}</div>
-                        <div style={{ color: 'var(--t-bad, #be123c)', fontSize: '0.72rem' }}>
+                        <div style={{ color: 'var(--t-bad, #be123c)', fontSize: '0.88rem' }}>
                           Điểm đạt: {st.pct}% {st.subCount ? `(${st.subCount} bài nộp)` : ''}
                         </div>
                       </div>
@@ -967,7 +967,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         <button
                           type="button"
                           className="tfc-btn-action sec"
-                          style={{ padding: '3px 7px', fontSize: '0.68rem' }}
+                          style={{ padding: '3px 7px', fontSize: '0.88rem' }}
                           onClick={() =>
                             onOpenParentReport?.({
                               studentName: st.studentName,
@@ -983,7 +983,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         <button
                           type="button"
                           className="tfc-btn-action"
-                          style={{ padding: '3px 8px', fontSize: '0.68rem' }}
+                          style={{ padding: '3px 8px', fontSize: '0.88rem' }}
                           onClick={() =>
                             onRunCognitiveRx(
                               st.studentName,
@@ -1015,7 +1015,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         borderRadius: '12px',
                         background: 'var(--t-ok-soft, rgba(16, 185, 129, 0.14))',
                         border: '1px solid rgba(16, 185, 129, 0.35)',
-                        fontSize: '0.78rem',
+                        fontSize: '0.88rem',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -1026,7 +1026,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         <div style={{ fontWeight: 700, color: 'var(--t-ink, #0f172a)' }}>
                           #{idx + 1} {st.studentName}
                         </div>
-                        <div style={{ color: 'var(--t-ok, #15803d)', fontSize: '0.72rem' }}>
+                        <div style={{ color: 'var(--t-ok, #15803d)', fontSize: '0.88rem' }}>
                           Điểm đạt: {st.pct}% {st.subCount ? `(${st.subCount} bài làm)` : ''}
                         </div>
                       </div>
@@ -1034,7 +1034,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         <button
                           type="button"
                           className="tfc-btn-action sec"
-                          style={{ padding: '3px 7px', fontSize: '0.68rem' }}
+                          style={{ padding: '3px 7px', fontSize: '0.88rem' }}
                           onClick={() =>
                             onOpenParentReport?.({
                               studentName: st.studentName,
@@ -1046,7 +1046,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         >
                           <IcoMessage size={11} /> Khen PH
                         </button>
-                        <span className="tfc-diag-chip ok" style={{ fontSize: '0.68rem', padding: '2px 6px' }}>
+                        <span className="tfc-diag-chip ok" style={{ fontSize: '0.88rem', padding: '2px 6px' }}>
                           {st.pct >= 90 ? 'Xuất sắc' : 'Giỏi'}
                         </span>
                       </div>
@@ -1071,7 +1071,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                         border: `1px solid ${
                           al.severity === 'Nghiêm trọng' ? 'rgba(239, 68, 68, 0.38)' : 'rgba(245, 158, 11, 0.38)'
                         }`,
-                        fontSize: '0.78rem',
+                        fontSize: '0.88rem',
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
@@ -1085,7 +1085,7 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                           {al.severity} ({al.count} lần)
                         </span>
                       </div>
-                      <div style={{ color: 'var(--t-ink-2, #475569)', fontSize: '0.72rem', marginTop: '2px' }}>
+                      <div style={{ color: 'var(--t-ink-2, #475569)', fontSize: '0.88rem', marginTop: '2px' }}>
                         Hành vi: {al.lastViolation}
                       </div>
 
@@ -1185,7 +1185,11 @@ const TeacherChatMessageList = React.memo(function TeacherChatMessageList({
                           });
                         }
                         if (btn.action === 'create_class') {
-                          onCreateClassDirectly(btn.className);
+                          onCreateClassDirectly({
+                            className: btn.className,
+                            grade: btn.grade,
+                            subject: btn.subject,
+                          });
                         }
                         if (btn.action === 'query_class') {
                           onSend(`tổng quan lớp ${btn.className}`);

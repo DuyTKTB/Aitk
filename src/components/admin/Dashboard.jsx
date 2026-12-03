@@ -243,7 +243,7 @@ export default function Dashboard({ onNavigate }) {
       />
 
       {partial && (
-        <div className="vt-card soft" style={{ borderLeft: '4px solid var(--vt-amber)', padding: '.65rem 1rem' }}>
+        <div className="vt-card soft" style={{ border: '1px solid color-mix(in srgb, var(--vt-amber) 26%, rgba(15, 23, 42, 0.1))', padding: '.65rem 1rem' }}>
           <p className="vt-muted" style={{ margin: 0, fontSize: '.82rem' }}>
             Một số số liệu không tải được (thiếu quyền RLS hoặc bảng chưa có cột <code>created_at</code>). Phần còn lại vẫn hiển thị bình thường.
           </p>

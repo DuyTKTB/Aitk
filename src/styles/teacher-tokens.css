@@ -1,136 +1,41 @@
 /* ============================================================
    teacher-tokens.css — Design Tokens Duy Nhất Khu Vực Giáo Viên
-   ELEC AI Teacher Workspace (Tasklify × LearnSphere × DoDo × Quest)
-   NOTE: Unlayered so unlayered global CSS (index.css / theme-sandra.css)
-         can never override teacher workspace tokens.
+   ELEC AI Teacher Workspace — Đồng bộ Light / Dark tương phản cao
    ============================================================ */
 
   :root,
-  [data-theme='dark'] {
-    /* --- BẢNG MÀU DARK BENTO (ẢNH 1: HUBSPOT CRM WORKSPACE) --- */
-    --t-bg: #0e0e10;
-    --t-surface-0: #121215;
-    --t-surface-1: #18181c;
-    --t-surface-2: #202025;
-    --t-surface-3: #28282f;
-    --t-surface-glass: rgba(24, 24, 28, 0.78);
-    --t-border: #2c2c34;
-    --t-border-subtle: rgba(255, 255, 255, 0.08);
-    --t-border-strong: rgba(255, 255, 255, 0.18);
-
-    /* Màu Nhấn Xanh Chanh Nổi Bật (Ảnh 1) */
-    --t-accent: #c8f542;
-    --t-accent-hover: #b4e62a;
-    --t-accent-subtle: rgba(200, 245, 66, 0.12);
-    --t-accent-glow: rgba(200, 245, 66, 0.35);
-    --t-accent-ink: #0e0e10;
-
-    /* Màu Nhấn Phụ Tím / Xanh Cyber */
-    --t-accent-2: #8b5cf6;
-    --t-accent-2-subtle: rgba(139, 92, 246, 0.14);
-    --t-accent-3: #06b6d4;
-
-    /* Chữ & Độ Tương Phản (Contrast ≥ 4.5:1) */
-    --t-ink: #ffffff;
-    --t-ink-2: #d4d4d8;
-    --t-ink-muted: #a1a1aa;
-    --t-ink-faint: #71717a;
-
-    /* Tương thích ngược & Cầu nối Vitality Admin (Dark Bento)
-       ⚠️ ĐÂY LÀ NGUỒN DUY NHẤT của nhóm biến --ts-* dùng bởi DashShell (khung giáo viên
-       + khung quản trị). Trước đây nhóm này chỉ nằm trong teacher-studio.css (một file
-       không được import) nên 23 chỗ dùng --ts-accent bị undefined → biểu đồ xu hướng
-       mất đường vẽ và chỉ còn vệt xám, nút/badge mất màu. */
-    --ts-ink: var(--t-ink);
-    --ts-ink-2: var(--t-ink-2);
-    --ts-ink-3: var(--t-ink-muted);
-    --ts-danger: var(--t-status-err);
-    --ts-surface-1: var(--t-surface-1);
-    --ts-surface-2: var(--t-surface-2);
-    --ts-surface-3: var(--t-surface-3);
-    --ts-border: var(--t-border);
-    --ts-border-soft: var(--t-border-subtle);
-    --ts-bg: var(--t-bg);
-    --ts-accent: var(--t-accent);
-    --ts-accent-hover: var(--t-accent-hover);
-    --ts-accent-subtle: var(--t-accent-subtle);
-    --ts-success: var(--t-status-ok);
-    --ts-warn: var(--t-status-warn);
-    /* Bộ biến "apple" mà giáo viên/admin dùng lại (trước đây nằm trong tools-apple.css) */
-    --t-glass: rgba(255, 255, 255, 0.05);
-    --t-glass-strong: rgba(255, 255, 255, 0.09);
-    --t-glass-hover: rgba(255, 255, 255, 0.08);
-    --t-glass-border: rgba(255, 255, 255, 0.12);
-    --t-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    --t-line-1: rgba(255, 255, 255, 0.08);
-    --t-line-2: rgba(255, 255, 255, 0.14);
-    --t-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.2);
-    --t-shadow-2: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
-    --t-shadow-3: 0 20px 48px -12px rgba(0, 0, 0, 0.6);
-    --t-shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.2), 0 12px 32px -10px rgba(0, 0, 0, 0.4);
-    --panel: var(--t-surface-1);
-    --ink: var(--t-ink);
-    --acc: var(--t-accent);
-    --mut: var(--t-ink-muted);
-    --soft: var(--t-border-subtle);
-    --line: var(--t-border);
-
-    /* Trạng Thái Nghiệp Vụ */
-    --t-status-ok: #22c55e;
-    --t-status-ok-subtle: rgba(34, 197, 94, 0.14);
-    --t-status-warn: #f59e0b;
-    --t-status-warn-subtle: rgba(245, 158, 11, 0.14);
-    --t-status-err: #ef4444;
-    --t-status-err-subtle: rgba(239, 68, 68, 0.14);
-
-    /* 4 Mức Độ Nhận Thức GDPT 2018 */
-    --t-bloom-nb: #22c55e;
-    --t-bloom-nb-bg: rgba(34, 197, 94, 0.12);
-    --t-bloom-th: #0284c7;
-    --t-bloom-th-bg: rgba(2, 132, 199, 0.12);
-    --t-bloom-vd: #d97706;
-    --t-bloom-vd-bg: rgba(217, 119, 6, 0.12);
-    --t-bloom-vdc: #dc2626;
-    --t-bloom-vdc-bg: rgba(220, 38, 38, 0.12);
-
-    /* Đa Tầng Shadow */
-    --t-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
-    --t-shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 0 1px rgba(255, 255, 255, 0.08);
-    --t-shadow-float: 0 20px 48px -12px rgba(0, 0, 0, 0.7);
-    --t-shadow-lime: 0 0 24px rgba(200, 245, 66, 0.3);
-    --t-shadow-glow: 0 0 32px rgba(139, 92, 246, 0.25);
-  }
-
   [data-theme='light'] {
-    /* --- BẢNG MÀU WARM STUDIO SAAS (TASKLIFY / DODO / QUEST) --- */
-    --t-bg: #f5f6f4;
-    --t-surface-0: #fafaf9;
+    /* --- BẢNG MÀU LIGHT STUDIO (Sáng sạch, chữ đậm rõ nét cho giáo viên) --- */
+    --t-bg: #f4f7fb;
+    --t-surface-0: #ffffff;
     --t-surface-1: #ffffff;
-    --t-surface-2: #f9fafb;
-    --t-surface-3: #f1f3f5;
-    --t-surface-glass: rgba(255, 255, 255, 0.92);
-    --t-border: rgba(15, 23, 42, 0.08);
-    --t-border-subtle: rgba(15, 23, 42, 0.05);
-    --t-border-strong: rgba(15, 23, 42, 0.16);
+    --t-surface-2: #f1f5f9;
+    --t-surface-3: #e2e8f0;
+    --t-surface-glass: rgba(255, 255, 255, 0.94);
+    --t-border: rgba(15, 23, 42, 0.11);
+    --t-border-subtle: rgba(15, 23, 42, 0.07);
+    --t-border-strong: rgba(15, 23, 42, 0.2);
 
-    /* Màu Nhấn Tươi Sáng & Độ Tương Phản Cao */
+    /* Màu Nhấn Cobalt Blue Chuẩn Hệ Thống */
     --t-accent: #2563eb;
     --t-accent-hover: #1d4ed8;
     --t-accent-subtle: #eff6ff;
-    --t-accent-glow: rgba(37, 99, 235, 0.16);
+    --t-accent-soft: rgba(37, 99, 235, 0.1);
+    --t-accent-glow: rgba(37, 99, 235, 0.18);
     --t-accent-ink: #ffffff;
 
     --t-accent-2: #7c3aed;
     --t-accent-2-subtle: #f5f3ff;
     --t-accent-3: #0891b2;
 
-    /* Chữ Light Mode */
-    --t-ink: #111827;
-    --t-ink-2: #374151;
-    --t-ink-muted: #6b7280;
-    --t-ink-faint: #9ca3af;
+    /* Chữ Light Mode (Tương phản cao ≥ 7:1 cho chính, ≥ 4.8:1 cho phụ) */
+    --t-ink: #0f172a;
+    --t-ink-2: #334155;
+    --t-ink-3: #475569;
+    --t-ink-muted: #475569;
+    --t-ink-faint: #64748b;
 
-    /* Tương thích ngược & Cầu nối Vitality Admin (Light Glass) */
+    /* Cầu nối Vitality / DashShell */
     --ts-ink: var(--t-ink);
     --ts-ink-2: var(--t-ink-2);
     --ts-ink-3: var(--t-ink-muted);
@@ -146,77 +51,155 @@
     --ts-accent-subtle: var(--t-accent-subtle);
     --ts-success: var(--t-status-ok);
     --ts-warn: var(--t-status-warn);
-    --t-glass: rgba(255, 255, 255, 0.7);
-    --t-glass-strong: rgba(255, 255, 255, 0.9);
-    --t-glass-hover: rgba(255, 255, 255, 0.8);
-    --t-glass-border: #e2e8f0;
-    --t-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    --t-line-1: #f1f5f9;
-    --t-line-2: #e2e8f0;
-    --t-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.03);
-    --t-shadow-2: 0 4px 16px -4px rgba(0, 0, 0, 0.05);
-    --t-shadow-3: 0 12px 28px -6px rgba(0, 0, 0, 0.08);
-    --t-shadow-hover: 0 4px 20px -2px rgba(0, 0, 0, 0.06);
-    --panel: var(--t-surface-0);
-    --ink: var(--t-ink);
-    --acc: var(--t-accent);
-    --mut: var(--t-ink-muted);
-    --soft: var(--t-border-subtle);
-    --line: var(--t-border);
+
+    --t-glass: rgba(255, 255, 255, 0.82);
+    --t-glass-strong: rgba(255, 255, 255, 0.96);
+    --t-glass-hover: rgba(255, 255, 255, 0.9);
+    --t-glass-border: #cbd5e1;
+    --t-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --t-line-1: #e2e8f0;
+    --t-line-2: #cbd5e1;
+    --t-shadow-1: 0 1px 3px rgba(15, 23, 42, 0.05);
+    --t-shadow-2: 0 6px 18px -4px rgba(15, 23, 42, 0.07);
+    --t-shadow-3: 0 14px 30px -6px rgba(15, 23, 42, 0.1);
+    --t-shadow-hover: 0 6px 20px -2px rgba(15, 23, 42, 0.08);
 
     /* Trạng Thái */
-    --t-status-ok: #16a34a;
+    --t-status-ok: #15803d;
     --t-status-ok-subtle: #dcfce7;
-    --t-status-warn: #d97706;
+    --t-status-warn: #b45309;
     --t-status-warn-subtle: #fef3c7;
     --t-status-err: #dc2626;
     --t-status-err-subtle: #fee2e2;
 
     /* Bloom GDPT 2018 */
-    --t-bloom-nb: #16a34a;
+    --t-bloom-nb: #15803d;
     --t-bloom-nb-bg: #dcfce7;
-    --t-bloom-th: #0284c7;
+    --t-bloom-th: #0369a1;
     --t-bloom-th-bg: #e0f2fe;
-    --t-bloom-vd: #d97706;
+    --t-bloom-vd: #b45309;
     --t-bloom-vd-bg: #fef3c7;
-    --t-bloom-vdc: #dc2626;
+    --t-bloom-vdc: #b91c1c;
     --t-bloom-vdc-bg: #fee2e2;
 
     /* Shadows Light */
-    --t-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-    --t-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.03), 0 6px 18px -3px rgba(0, 0, 0, 0.04);
-    --t-shadow-float: 0 12px 30px -6px rgba(0, 0, 0, 0.07);
-    --t-shadow-lime: 0 0 16px rgba(37, 99, 235, 0.12);
-    --t-shadow-glow: 0 0 24px rgba(139, 92, 246, 0.12);
+    --t-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+    --t-shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 8px 20px -6px rgba(15, 23, 42, 0.06);
+    --t-shadow-float: 0 14px 32px -6px rgba(15, 23, 42, 0.1);
+    --t-shadow-lime: 0 0 16px rgba(37, 99, 235, 0.14);
+    --t-shadow-glow: 0 0 24px rgba(37, 99, 235, 0.14);
+  }
+
+  [data-theme='dark'] {
+    /* --- BẢNG MÀU DARK STUDIO (Nền xanh đêm sâu, chữ trắng sáng rõ nét) --- */
+    --t-bg: #080f20;
+    --t-surface-0: #0d152a;
+    --t-surface-1: #111b33;
+    --t-surface-2: #192542;
+    --t-surface-3: #223154;
+    --t-surface-glass: rgba(15, 23, 42, 0.88);
+    --t-border: rgba(148, 163, 184, 0.18);
+    --t-border-subtle: rgba(148, 163, 184, 0.12);
+    --t-border-strong: rgba(148, 163, 184, 0.3);
+
+    /* Màu Nhấn Cobalt Sáng Dễ Nhìn Trên Nền Tối */
+    --t-accent: #60a5fa;
+    --t-accent-hover: #93c5fd;
+    --t-accent-subtle: rgba(59, 130, 246, 0.18);
+    --t-accent-soft: rgba(96, 165, 250, 0.16);
+    --t-accent-glow: rgba(59, 130, 246, 0.35);
+    --t-accent-ink: #071024;
+
+    /* Màu Nhấn Phụ */
+    --t-accent-2: #a78bfa;
+    --t-accent-2-subtle: rgba(167, 139, 250, 0.18);
+    --t-accent-3: #38bdf8;
+
+    /* Chữ Dark Mode (Tương phản cao ≥ 10:1 chính, ≥ 6:1 phụ — không bị xám mờ) */
+    --t-ink: #f8fafc;
+    --t-ink-2: #e2e8f0;
+    --t-ink-3: #cbd5e1;
+    --t-ink-muted: #b6c3d9;
+    --t-ink-faint: #94a3b8;
+
+    /* Cầu nối Vitality / DashShell */
+    --ts-ink: var(--t-ink);
+    --ts-ink-2: var(--t-ink-2);
+    --ts-ink-3: var(--t-ink-muted);
+    --ts-danger: var(--t-status-err);
+    --ts-surface-1: var(--t-surface-1);
+    --ts-surface-2: var(--t-surface-2);
+    --ts-surface-3: var(--t-surface-3);
+    --ts-border: var(--t-border);
+    --ts-border-soft: var(--t-border-subtle);
+    --ts-bg: var(--t-bg);
+    --ts-accent: var(--t-accent);
+    --ts-accent-hover: var(--t-accent-hover);
+    --ts-accent-subtle: var(--t-accent-subtle);
+    --ts-success: var(--t-status-ok);
+    --ts-warn: var(--t-status-warn);
+
+    --t-glass: rgba(17, 27, 51, 0.78);
+    --t-glass-strong: rgba(25, 37, 66, 0.92);
+    --t-glass-hover: rgba(34, 49, 84, 0.88);
+    --t-glass-border: rgba(148, 163, 184, 0.22);
+    --t-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --t-line-1: rgba(148, 163, 184, 0.14);
+    --t-line-2: rgba(148, 163, 184, 0.24);
+    --t-shadow-1: 0 2px 6px rgba(0, 0, 0, 0.35);
+    --t-shadow-2: 0 10px 26px -8px rgba(0, 0, 0, 0.55);
+    --t-shadow-3: 0 20px 48px -12px rgba(0, 0, 0, 0.68);
+    --t-shadow-hover: 0 4px 16px rgba(0, 0, 0, 0.45);
+
+    /* Trạng Thái Nghiệp Vụ */
+    --t-status-ok: #4ade80;
+    --t-status-ok-subtle: rgba(34, 197, 94, 0.18);
+    --t-status-warn: #fbbf24;
+    --t-status-warn-subtle: rgba(245, 158, 11, 0.18);
+    --t-status-err: #f87171;
+    --t-status-err-subtle: rgba(239, 68, 68, 0.18);
+
+    /* 4 Mức Độ Nhận Thức GDPT 2018 */
+    --t-bloom-nb: #4ade80;
+    --t-bloom-nb-bg: rgba(34, 197, 94, 0.18);
+    --t-bloom-th: #38bdf8;
+    --t-bloom-th-bg: rgba(56, 189, 248, 0.18);
+    --t-bloom-vd: #fbbf24;
+    --t-bloom-vd-bg: rgba(251, 191, 36, 0.18);
+    --t-bloom-vdc: #f87171;
+    --t-bloom-vdc-bg: rgba(248, 113, 113, 0.18);
+
+    /* Đa Tầng Shadow */
+    --t-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.32);
+    --t-shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.55), 0 0 1px rgba(255, 255, 255, 0.1);
+    --t-shadow-float: 0 20px 48px -12px rgba(0, 0, 0, 0.72);
+    --t-shadow-lime: 0 0 24px rgba(59, 130, 246, 0.3);
+    --t-shadow-glow: 0 0 32px rgba(96, 165, 250, 0.25);
   }
 
   /* --- TOKENS CHUNG CHO CẢ 2 THEME --- */
   :root {
-    /* Bo Góc */
-    --t-r-card: 28px;
-    --t-r-card-lg: 32px;
+    --t-r-card: 24px;
+    --t-r-card-lg: 28px;
     --t-r-pill: 999px;
     --t-r-lg: 20px;
     --t-r-md: 14px;
     --t-r-sm: 10px;
     --t-r-xs: 6px;
 
-    /* Font Chữ Hiện Đại Chuẩn SaaS (Tasklify & DoDo) */
-    --t-font-sans: 'Plus Jakarta Sans', 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-    --t-font-display: 'Plus Jakarta Sans', 'Be Vietnam Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    /* Đồng nhất 1 font tiếng Việt sắc nét Be Vietnam Pro */
+    --t-font-sans: var(--sans, 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    --t-font-display: var(--sans, 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
 
-    /* Chuyển Động & Easing */
     --t-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --t-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
     --t-dur-fast: 140ms;
     --t-dur-norm: 240ms;
     --t-dur-slow: 400ms;
 
-    /* Kính Mờ */
-    --t-blur: blur(28px);
+    --t-blur: blur(24px);
     --t-blur-subtle: blur(14px);
 
-    /* Kích thước dùng chung cho khung giáo viên + quản trị (nhóm --ts-* hình học) */
     --ts-radius: var(--t-r-lg);
     --ts-radius-sm: var(--t-r-sm);
     --ts-radius-lg: var(--t-r-card);

@@ -231,7 +231,7 @@ export default function MinesweeperQuiz({ onExit }) {
     const opts = q.options || [];
     return shell(
       <div style={{ display: 'grid', gap: '.8rem' }}>
-        <div style={{ ...mk.card, borderLeft: `3px solid ${qKind === 'defuse' ? 'var(--t-status-err, #dc2626)' : '#10b981'}` }}>
+        <div style={{ ...mk.card, border: `1px solid color-mix(in srgb, ${qKind === 'defuse' ? 'var(--t-status-err, #dc2626)' : '#10b981'} 26%, rgba(15, 23, 42, 0.1))` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '.5rem' }}>
             <span style={{
               padding: '.2rem .6rem', borderRadius: 999, font: '800 .72rem var(--t-font-sans)',

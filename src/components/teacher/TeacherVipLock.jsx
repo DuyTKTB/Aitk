@@ -48,6 +48,7 @@ export default function TeacherVipLock({
   quotaText = '',
   highlights = null,
   onUpgrade = null,
+  secondaryAction = null,
   compact = false,
   actionLabel = '',
 }) {
@@ -68,8 +69,8 @@ export default function TeacherVipLock({
           gap: '0.75rem',
           padding: '0.85rem 1.05rem',
           borderRadius: 14,
-          background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(59,130,246,0.08))',
-          border: '1.5px solid rgba(245,158,11,0.38)',
+          background: 'var(--t-surface-2, #F5F5F7)',
+          border: '1px solid var(--t-border, #E5E5EA)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', flex: '1 1 260px' }}>
@@ -82,14 +83,14 @@ export default function TeacherVipLock({
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              background: 'linear-gradient(135deg, #f59e0b, #ea580c)',
+              background: '#0066CC',
               color: '#fff',
             }}
           >
             <IcoLock size={16} />
           </span>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--t-ink, #0f172a)' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--t-ink, #1D1D1F)' }}>
               {title}
               {quotaText ? (
                 <span
@@ -97,38 +98,50 @@ export default function TeacherVipLock({
                     marginLeft: 8,
                     padding: '2px 8px',
                     borderRadius: 999,
-                    fontSize: '0.72rem',
+                    fontSize: '0.78rem',
                     fontWeight: 700,
-                    background: 'rgba(239,68,68,0.14)',
-                    color: 'var(--t-bad, #dc2626)',
+                    background: 'rgba(0, 102, 204, 0.1)',
+                    color: '#0066CC',
                   }}
                 >
                   {quotaText}
                 </span>
               ) : null}
             </div>
-            <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--t-ink-2, #475569)', lineHeight: 1.45 }}>
+            <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: 'var(--t-ink-2, #6E6E73)', lineHeight: 1.45 }}>
               {description}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleUpgrade}
-          className="vt-btn sm primary"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-            color: '#fff',
-            border: 'none',
-            fontWeight: 800,
-            flexShrink: 0,
-          }}
-        >
-          <IcoCrown size={14} /> {btnText}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
+          {secondaryAction?.label && typeof secondaryAction.onClick === 'function' && (
+            <button
+              type="button"
+              onClick={secondaryAction.onClick}
+              className="vt-btn sm"
+              style={{ fontWeight: 600 }}
+            >
+              {secondaryAction.label}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleUpgrade}
+            className="vt-btn sm primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              background: '#0066CC',
+              color: '#fff',
+              border: 'none',
+              fontWeight: 700,
+              flexShrink: 0,
+            }}
+          >
+            <IcoCrown size={14} /> {btnText}
+          </button>
+        </div>
       </div>
     );
   }
@@ -141,28 +154,27 @@ export default function TeacherVipLock({
         maxWidth: 680,
         margin: '1.5rem auto',
         padding: '1.6rem 1.5rem',
-        borderRadius: 20,
+        borderRadius: 18,
         background: 'var(--t-surface-0, var(--surface, #ffffff))',
-        border: '1.5px solid rgba(245, 158, 11, 0.35)',
-        boxShadow: 'var(--t-shadow-sm, 0 14px 36px rgba(15, 23, 42, 0.08))',
+        border: '1px solid var(--t-border, #E5E5EA)',
+        boxShadow: 'var(--t-shadow-sm, 0 8px 28px rgba(15, 23, 42, 0.06))',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '0.9rem', flexWrap: 'wrap' }}>
         <div
           style={{
-            width: 46,
-            height: 46,
-            borderRadius: 14,
+            width: 44,
+            height: 44,
+            borderRadius: 12,
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+            background: '#0066CC',
             color: '#fff',
             flexShrink: 0,
-            boxShadow: '0 6px 16px rgba(245, 158, 11, 0.3)',
           }}
         >
-          <IcoCrown size={22} />
+          <IcoCrown size={20} />
         </div>
         <div style={{ flex: 1, minWidth: 200 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -170,11 +182,11 @@ export default function TeacherVipLock({
               style={{
                 padding: '2px 10px',
                 borderRadius: 999,
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                letterSpacing: '0.03em',
-                background: 'rgba(245,158,11,0.16)',
-                color: 'var(--t-warn, #b45309)',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                letterSpacing: '0.02em',
+                background: 'rgba(0, 102, 204, 0.1)',
+                color: '#0066CC',
               }}
             >
               GIÁO VIÊN VIP · {TEACHER_VIP_PRICE_TEXT}/NĂM
@@ -184,17 +196,17 @@ export default function TeacherVipLock({
                 style={{
                   padding: '2px 10px',
                   borderRadius: 999,
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  background: 'rgba(239,68,68,0.12)',
-                  color: 'var(--t-bad, #dc2626)',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  background: 'var(--t-surface-2, #F5F5F7)',
+                  color: 'var(--t-ink-2, #475569)',
                 }}
               >
                 {quotaText}
               </span>
             ) : null}
           </div>
-          <h3 style={{ margin: '0.35rem 0 0', fontSize: '1.12rem', fontWeight: 800, color: 'var(--t-ink, #0f172a)' }}>
+          <h3 style={{ margin: '0.35rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: 'var(--t-ink, #1D1D1F)' }}>
             {title}
           </h3>
         </div>
@@ -210,8 +222,8 @@ export default function TeacherVipLock({
           gap: '0.45rem',
           padding: '0.9rem 1rem',
           borderRadius: 14,
-          background: 'var(--t-surface-2, var(--soft, #f8fafc))',
-          border: '1px solid var(--t-border, rgba(148,163,184,0.2))',
+          background: 'var(--t-surface-2, var(--soft, #F5F5F7))',
+          border: '1px solid var(--t-border, #E5E5EA)',
           marginBottom: '1.1rem',
         }}
       >
@@ -222,12 +234,12 @@ export default function TeacherVipLock({
               display: 'flex',
               alignItems: 'flex-start',
               gap: '0.5rem',
-              fontSize: '0.82rem',
-              color: 'var(--t-ink, #1e293b)',
+              fontSize: '0.86rem',
+              color: 'var(--t-ink, #1D1D1F)',
               lineHeight: 1.45,
             }}
           >
-            <span style={{ color: 'var(--t-ok, #16a34a)', marginTop: 2, flexShrink: 0 }}>
+            <span style={{ color: '#0066CC', marginTop: 2, flexShrink: 0 }}>
               <IcoCheck size={14} />
             </span>
             <span>{item}</span>
@@ -236,27 +248,38 @@ export default function TeacherVipLock({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <div style={{ fontSize: '0.8rem', color: 'var(--t-ink-2, var(--t-ink-muted, #64748b))' }}>
-          Chỉ <strong style={{ color: 'var(--t-warn, #d97706)', fontSize: '0.96rem' }}>{TEACHER_VIP_PRICE_TEXT}</strong> / 1 năm · Kích hoạt ngay lập tức
+        <div style={{ fontSize: '0.82rem', color: 'var(--t-ink-2, var(--t-ink-muted, #6E6E73))' }}>
+          Chỉ <strong style={{ color: '#0066CC', fontSize: '0.95rem' }}>{TEACHER_VIP_PRICE_TEXT}</strong> / 1 năm · Kích hoạt ngay
         </div>
-        <button
-          type="button"
-          onClick={handleUpgrade}
-          className="vt-btn primary"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '0.62rem 1.25rem',
-            background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-            color: '#fff',
-            border: 'none',
-            fontWeight: 800,
-            boxShadow: '0 8px 20px rgba(245, 158, 11, 0.28)',
-          }}
-        >
-          <IcoCrown size={16} /> {btnText}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {secondaryAction?.label && typeof secondaryAction.onClick === 'function' && (
+            <button
+              type="button"
+              onClick={secondaryAction.onClick}
+              className="vt-btn"
+              style={{ fontWeight: 600 }}
+            >
+              {secondaryAction.label}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleUpgrade}
+            className="vt-btn primary"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '0.62rem 1.25rem',
+              background: '#0066CC',
+              color: '#fff',
+              border: 'none',
+              fontWeight: 700,
+            }}
+          >
+            <IcoCrown size={16} /> {btnText}
+          </button>
+        </div>
       </div>
     </div>
   );
