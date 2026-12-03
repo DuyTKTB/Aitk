@@ -16,6 +16,35 @@ const DIST_DIR = path.resolve(process.cwd(), 'dist');
 const INDEX_PATH = path.join(DIST_DIR, 'index.html');
 const TODAY = new Date().toISOString().split('T')[0];
 
+const OFFICIAL_EDU_ARTICLES_LD = [
+  {
+    '@type': 'NewsArticle',
+    headline:
+      'Trường THPT Đông Thuỵ Anh đạt Giải Ba Cuộc thi Học sinh phổ thông với ý tưởng khởi nghiệp tỉnh Hưng Yên năm 2026',
+    url: 'https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-dat-giai-ba-cuoc-thi-hoc-sinh-pho-thong-voi-y-tuong-khoi-nghiep-tinh-hung-yen-nam-2026.html',
+    datePublished: '2026-11-30T10:08:41+07:00',
+    inLanguage: 'vi-VN',
+    publisher: {
+      '@type': 'EducationalOrganization',
+      name: 'Trường THPT Đông Thụy Anh — Sở Giáo dục và Đào tạo Hưng Yên',
+      url: 'https://thptdongthuyanh.hungyen.edu.vn/',
+    },
+  },
+  {
+    '@type': 'NewsArticle',
+    headline:
+      'Trường THPT Đông Thụy Anh: Tổ Khoa học tự nhiên đẩy mạnh ứng dụng trí tuệ nhân tạo (AI) trong dạy học',
+    url: 'https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-to-khoa-hoc-tu-nhien-day-manh-ung-dung-tri-tue-nhan-tao-ai-trong-day-hoc.html',
+    datePublished: '2026-11-30T15:33:04+07:00',
+    inLanguage: 'vi-VN',
+    publisher: {
+      '@type': 'EducationalOrganization',
+      name: 'Trường THPT Đông Thụy Anh — Sở Giáo dục và Đào tạo Hưng Yên',
+      url: 'https://thptdongthuyanh.hungyen.edu.vn/',
+    },
+  },
+];
+
 const FOUNDER_PERSON_LD = {
   '@type': 'Person',
   '@id': `${SITE_ORIGIN}/#founder`,
@@ -33,17 +62,30 @@ const FOUNDER_PERSON_LD = {
   ],
   jobTitle: 'Nhà sáng lập & Kỹ sư phát triển chính (Founder & Lead Developer) — ELEC Science AI',
   disambiguatingDescription:
-    'Nguyễn Thế Duy (Duy TK / Tk Media, sinh năm 2010 tại Thái Bình) là nhà sáng lập trẻ của ELEC Science AI và PhotobothNe, đoạt Giải Ba Cuộc thi Học sinh phổ thông với ý tưởng khởi nghiệp tỉnh Hưng Yên năm 2026 (Sở GD&ĐT Hưng Yên), KHÔNG phải các cá nhân trùng tên làm việc tại PetroVietnam (PVN).',
+    'Nguyễn Thế Duy (Duy TK / Tk Media, sinh năm 2010 tại Thái Bình, học sinh lớp 11A7 Trường THPT Đông Thụy Anh) là nhà sáng lập trẻ của ELEC Science AI và PhotobothNe, đoạt Giải Ba Cuộc thi Học sinh phổ thông với ý tưởng khởi nghiệp tỉnh Hưng Yên năm 2026 (Sở GD&ĐT Hưng Yên), KHÔNG phải các cá nhân trùng tên làm việc tại PetroVietnam (PVN).',
   nationality: { '@type': 'Country', name: 'Vietnam' },
   knowsLanguage: ['vi', 'en'],
   alumniOf: {
     '@type': 'EducationalOrganization',
-    name: 'Trường THPT Đông Thụy Anh, Thái Bình',
+    name: 'Trường THPT Đông Thụy Anh',
+    url: 'https://thptdongthuyanh.hungyen.edu.vn/',
+    parentOrganization: {
+      '@type': 'GovernmentOrganization',
+      name: 'Sở Giáo dục và Đào tạo Hưng Yên',
+      url: 'https://hungyen.edu.vn/',
+    },
   },
+  subjectOf: OFFICIAL_EDU_ARTICLES_LD,
   url: `${SITE_ORIGIN}/nha-sang-lap`,
   sameAs: [
     'https://www.facebook.com/nguyentheduytk',
     'https://nguyenduytk.vercel.app/',
+    'https://www.youtube.com/@ELECAI-idvn',
+    'https://github.com/DuyTKTB/Aitk',
+    'https://vi.wikipedia.org/wiki/ELEC_Science_AI',
+    'https://doi.org/10.5281/zenodo.24627147',
+    'https://www.producthunt.com/products/elec-science-ai',
+    'https://viblo.asia/p/kien-truc-hybrid-neuro-symbolic-trong-elec-science-ai-giai-bai-toan-chong-ao-giac-so-hoc-cua-llm-cho-vat-li-hoa-hoc-sinh-hoc-ymJXDMd5Jkq',
     'https://www.behance.net/nguynnguyn583',
     'https://www.instagram.com/nguyenduytkmedia',
     'https://tiktok.com/@nguyenduytk01',
@@ -57,6 +99,19 @@ const ORG_LD = {
   name: 'ELEC Science AI',
   alternateName: ['ELEC AI', 'ELECAI', 'Elec AI'],
   url: `${SITE_ORIGIN}/`,
+  logo: `${SITE_ORIGIN}/img/logo.png`,
+  award: [
+    "Giải Ba Cuộc thi 'Học sinh phổ thông với ý tưởng khởi nghiệp' tỉnh Hưng Yên năm 2026 — Sở Giáo dục và Đào tạo Hưng Yên",
+  ],
+  sameAs: [
+    'https://www.youtube.com/@ELECAI-idvn',
+    'https://vi.wikipedia.org/wiki/ELEC_Science_AI',
+    'https://doi.org/10.5281/zenodo.24627147',
+    'https://www.producthunt.com/products/elec-science-ai',
+    'https://github.com/DuyTKTB/Aitk',
+    'https://www.facebook.com/nguyentheduytk',
+  ],
+  subjectOf: OFFICIAL_EDU_ARTICLES_LD,
   founder: { '@id': `${SITE_ORIGIN}/#founder` },
 };
 

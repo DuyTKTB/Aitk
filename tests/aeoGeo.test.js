@@ -150,4 +150,40 @@ describe('AEO (Answer Engine Optimization) & GEO (Generative Engine Optimization
       expect(Array.isArray(ld['@graph'])).toBe(true);
     }
   });
+
+  it('includes both official thptdongthuyanh.hungyen.edu.vn (.edu.vn) citations across bio, about, root, llms, and prerendered pages', () => {
+    const EDU_AWARD_URL =
+      'https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-dat-giai-ba-cuoc-thi-hoc-sinh-pho-thong-voi-y-tuong-khoi-nghiep-tinh-hung-yen-nam-2026.html';
+    const EDU_KHTN_URL =
+      'https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-to-khoa-hoc-tu-nhien-day-manh-ung-dung-tri-tue-nhan-tao-ai-trong-day-hoc.html';
+
+    const targets = [
+      path.join(PUBLIC_DIR, 'nha-sang-lap.html'),
+      path.join(PUBLIC_DIR, 'gioi-thieu.html'),
+      path.join(ROOT, 'index.html'),
+      path.join(PUBLIC_DIR, 'llms.txt'),
+      path.join(PUBLIC_DIR, 'llms-full.txt'),
+    ];
+
+    for (const filePath of targets) {
+      const text = fs.readFileSync(filePath, 'utf8');
+      expect(text).toContain(EDU_AWARD_URL);
+      expect(text).toContain(EDU_KHTN_URL);
+    }
+
+    const bioHtml = fs.readFileSync(path.join(PUBLIC_DIR, 'nha-sang-lap.html'), 'utf8');
+    expect(bioHtml).toContain('id="founder-press"');
+    const bioLd = JSON.parse(bioHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const founderNode = bioLd['@graph'].find((n) => n['@type'] === 'Person');
+    expect(Array.isArray(founderNode.subjectOf)).toBe(true);
+    expect(founderNode.subjectOf.some((s) => s.url === EDU_AWARD_URL)).toBe(true);
+    expect(founderNode.subjectOf.some((s) => s.url === EDU_KHTN_URL)).toBe(true);
+    expect(founderNode.alumniOf?.url).toBe('https://thptdongthuyanh.hungyen.edu.vn/');
+
+    if (fs.existsSync(DIST_DIR)) {
+      const samplePrerender = fs.readFileSync(path.join(DIST_DIR, 'tro-ly-ai-giai-hoa.html'), 'utf8');
+      expect(samplePrerender).toContain(EDU_AWARD_URL);
+      expect(samplePrerender).toContain(EDU_KHTN_URL);
+    }
+  });
 });

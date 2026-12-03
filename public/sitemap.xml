@@ -7,7 +7,7 @@
   <!-- Trang chủ & Landing tổng quan -->
   <url>
     <loc>https://www.elecai.id.vn/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -28,7 +28,7 @@
   <!-- Tiểu sử Nhà sáng lập, Giải thưởng & Bản quyền Tác giả ELEC Science AI: Nguyễn Thế Duy (Duy TK / Tk Media) -->
   <url>
     <loc>https://www.elecai.id.vn/nha-sang-lap</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <image:image>
@@ -76,7 +76,7 @@
   <!-- Giới thiệu chi tiết về nền tảng ELEC Science AI (ELEC AI) -->
   <url>
     <loc>https://www.elecai.id.vn/gioi-thieu</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -100,7 +100,7 @@
   <!-- Cộng đồng Hỏi đáp KHTN & Diễn đàn Ôn thi THPTQG -->
   <url>
     <loc>https://www.elecai.id.vn/cong-dong</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -108,13 +108,13 @@
   <!-- Tài liệu ngữ cảnh chuẩn GEO (llms.txt & llms-full.txt) cho AI Search & LLMs -->
   <url>
     <loc>https://www.elecai.id.vn/llms.txt</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
     <loc>https://www.elecai.id.vn/llms-full.txt</loc>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>

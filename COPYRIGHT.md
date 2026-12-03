@@ -61,7 +61,10 @@ node scripts/generate-copyright-manifest.mjs --verify
 ## 4. Giải thưởng, Ghi nhận & Tư liệu Hình ảnh Bản quyền
 
 * **Giải thưởng chính thức (2026):** **Giải Ba** Cuộc thi *"Học sinh phổ thông với ý tưởng khởi nghiệp" tỉnh Hưng Yên năm 2026* do **Sở Giáo dục và Đào tạo Hưng Yên** trao tặng cho dự án *"Elec AI — Phần mềm trợ lý học tập số môn Hóa học trong trường phổ thông"* (Trường THPT Đông Thụy Anh, ngày 27/11/2026).
-* **Ghi nhận truyền thông:** Phỏng vấn trực tiếp tác giả Nguyễn Thế Duy bởi phóng viên **Đài Phát thanh và Truyền hình Hưng Yên (HYTV)** tại khu vực gian trưng bày dự án ELEC AI.
+* **Ghi nhận trên Cổng thông tin Giáo dục (`.edu.vn`) — Sở GD&ĐT Hưng Yên (30/11/2026):**
+  * [Trường THPT Đông Thuỵ Anh đạt Giải Ba Cuộc thi Học sinh phổ thông với ý tưởng khởi nghiệp tỉnh Hưng Yên năm 2026](https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-dat-giai-ba-cuoc-thi-hoc-sinh-pho-thong-voi-y-tuong-khoi-nghiep-tinh-hung-yen-nam-2026.html) (Đoàn trường THPT Đông Thụy Anh).
+  * [Trường THPT Đông Thụy Anh: Tổ Khoa học tự nhiên đẩy mạnh ứng dụng trí tuệ nhân tạo (AI) trong dạy học](https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-to-khoa-hoc-tu-nhien-day-manh-ung-dung-tri-tue-nhan-tao-ai-trong-day-hoc.html) (Tổ Khoa học tự nhiên — 21 giáo viên giao lưu và trải nghiệm vận hành trực tiếp phần mềm ELEC AI).
+* **Ghi nhận truyền thông:** Phỏng vấn trực tiếp tác giả Nguyễn Thế Duy (lớp 11A7) bởi phóng viên **Đài Phát thanh và Truyền hình Hưng Yên (HYTV)** tại khu vực gian trưng bày dự án ELEC AI.
 * **Bộ ảnh bản quyền tác giả & giải thưởng chính thức** (`public/img/author/`, lưu trữ công khai và khai báo Schema.org `ImageObject` kèm `copyrightNotice` & `creditText` trên `https://www.elecai.id.vn/nha-sang-lap`):
   1. `public/img/author/nguyen-the-duy-giai-ba-khoi-nghiep-hung-yen-2026.jpg` — Chân dung tác giả Nguyễn Thế Duy nhận Giấy chứng nhận Giải Ba.
   2. `public/img/author/chung-nhan-giai-ba-elec-ai-hung-yen-2026.jpg` — Ảnh cận cảnh Giấy chứng nhận Giải Ba của Sở GD&ĐT Hưng Yên năm 2026.

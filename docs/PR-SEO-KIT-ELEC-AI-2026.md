@@ -72,3 +72,20 @@ Trải nghiệm miễn phí tại: **https://www.elecai.id.vn/**
 ## 5. Mẫu Email Gửi Báo Giáo Dục / VnExpress / Báo Hưng Yên & Tin Cổng Trường `.edu.vn`
 
 Xem bản đầy đủ kèm checklist 7 ngày và mẫu chú thích Wikipedia `<ref>` trong artifact `elec_ai_free_pr_seo_kit.md`.
+
+---
+
+## 6. Nguồn Báo Chí & Cổng Thông Tin `.edu.vn` Đã Xuất Bản Chính Thức (30/11/2026)
+
+1. **Giải Ba cấp tỉnh Hưng Yên 2026 & Phỏng vấn HYTV (`thptdongthuyanh.hungyen.edu.vn`):**
+   - URL: `https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-dat-giai-ba-cuoc-thi-hoc-sinh-pho-thong-voi-y-tuong-khoi-nghiep-tinh-hung-yen-nam-2026.html`
+   - Mẫu trích dẫn Wikipedia `<ref>`:
+     ```wikitext
+     <ref>{{Chú thích web |url=https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-dat-giai-ba-cuoc-thi-hoc-sinh-pho-thong-voi-y-tuong-khoi-nghiep-tinh-hung-yen-nam-2026.html |title=Trường THPT Đông Thuỵ Anh đạt Giải Ba Cuộc thi Học sinh phổ thông với ý tưởng khởi nghiệp tỉnh Hưng Yên năm 2026 |author=Đoàn trường THPT Đông Thụy Anh |date=2026-11-30 |website=Cổng thông tin điện tử Trường THPT Đông Thụy Anh — Sở GD&ĐT Hưng Yên |language=vi}}</ref>
+     ```
+2. **Tổ Khoa học Tự nhiên ứng dụng AI & vận hành trực tiếp ELEC AI trước 21 giáo viên (`thptdongthuyanh.hungyen.edu.vn`):**
+   - URL: `https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-to-khoa-hoc-tu-nhien-day-manh-ung-dung-tri-tue-nhan-tao-ai-trong-day-hoc.html`
+   - Mẫu trích dẫn Wikipedia `<ref>`:
+     ```wikitext
+     <ref>{{Chú thích web |url=https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-to-khoa-hoc-tu-nhien-day-manh-ung-dung-tri-tue-nhan-tao-ai-trong-day-hoc.html |title=Trường THPT Đông Thụy Anh: Tổ Khoa học tự nhiên đẩy mạnh ứng dụng trí tuệ nhân tạo (AI) trong dạy học |author=Tổ Khoa học tự nhiên – Trường THPT Đông Thụy Anh |date=2026-11-30 |website=Cổng thông tin điện tử Trường THPT Đông Thụy Anh — Sở GD&ĐT Hưng Yên |language=vi}}</ref>
+     ```

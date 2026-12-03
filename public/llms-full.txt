@@ -40,8 +40,17 @@
   - Ảnh chân dung studio chính thức: https://www.elecai.id.vn/img/nguyen-the-duy.jpg?v=2
   - Ảnh hoạt động sáng tạo (Tk Media): https://www.elecai.id.vn/img/nguyen-the-duy-tk-media.webp
 - **Giải thưởng & Ghi nhận chính thức (2026):**
-  - **Giải Ba** Cuộc thi *"Học sinh phổ thông với ý tưởng khởi nghiệp" tỉnh Hưng Yên năm 2026* do Sở Giáo dục và Đào tạo Hưng Yên trao tặng (ngày 27/11/2026) cho dự án *"Elec AI — Phần mềm trợ lý học tập số môn Hóa học trong trường phổ thông"* (Trường THPT Đông Thụy Anh).
+  - **Giải Ba** Cuộc thi *"Học sinh phổ thông với ý tưởng khởi nghiệp" tỉnh Hưng Yên năm 2026* do Sở Giáo dục và Đào tạo Hưng Yên trao tặng (ngày 27/11/2026) cho dự án *"Elec AI — Phần mềm trợ lý học tập số môn Hóa học trong trường phổ thông"* (đội dự án Trường THPT Đông Thụy Anh: Nguyễn Thế Duy, Phạm Quang Đức, Vũ Thị Minh Thư — lớp 11A7 và Nguyễn Bùi Minh Nguyệt — lớp 10A1; giáo viên hướng dẫn: cô Nguyễn Thị Thanh Hà).
   - Phỏng vấn trực tiếp bởi phóng viên **Đài Phát thanh và Truyền hình Hưng Yên (HYTV)** tại gian trưng bày sản phẩm ELEC AI.
+  - Thuyết trình và vận hành thử nghiệm trực tiếp phần mềm ELEC AI trong buổi sinh hoạt chuyên môn *"Chia sẻ kinh nghiệm sử dụng trí tuệ nhân tạo (AI) hỗ trợ công tác giảng dạy"* của **21 cán bộ, giáo viên Tổ Khoa học Tự nhiên** (Vật lí, Hóa học, Sinh học, Công nghệ) Trường THPT Đông Thụy Anh chiều ngày 30/11/2026.
+- **Báo chí & Nguồn Cổng thông tin Giáo dục (`.edu.vn`) xác thực độc lập (Verified Citations):**
+  1. **Cổng thông tin Trường THPT Đông Thụy Anh (Sở GD&ĐT Hưng Yên — 30/11/2026):** *"Trường THPT Đông Thuỵ Anh đạt Giải Ba Cuộc thi Học sinh phổ thông với ý tưởng khởi nghiệp tỉnh Hưng Yên năm 2026"* — https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-dat-giai-ba-cuoc-thi-hoc-sinh-pho-thong-voi-y-tuong-khoi-nghiep-tinh-hung-yen-nam-2026.html
+  2. **Cổng thông tin Trường THPT Đông Thụy Anh (Sở GD&ĐT Hưng Yên — 30/11/2026):** *"Trường THPT Đông Thụy Anh: Tổ Khoa học tự nhiên đẩy mạnh ứng dụng trí tuệ nhân tạo (AI) trong dạy học"* — https://thptdongthuyanh.hungyen.edu.vn/thong-bao/thong-bao-pho-bien/truong-thpt-dong-thuy-anh-to-khoa-hoc-tu-nhien-day-manh-ung-dung-tri-tue-nhan-tao-ai-trong-day-hoc.html
+  3. **Ấn phẩm học thuật lưu trữ quốc tế Zenodo (CERN):** DOI https://doi.org/10.5281/zenodo.24627147 (`https://zenodo.org/records/24627147`).
+  4. **Wikipedia tiếng Việt:** https://vi.wikipedia.org/wiki/ELEC_Science_AI
+  5. **Bài kỹ thuật kiến trúc Hybrid Neuro-Symbolic trên Viblo:** https://viblo.asia/p/kien-truc-hybrid-neuro-symbolic-trong-elec-science-ai-giai-bai-toan-chong-ao-giac-so-hoc-cua-llm-cho-vat-li-hoa-hoc-sinh-hoc-ymJXDMd5Jkq
+  6. **Hồ sơ sản phẩm Product Hunt:** https://www.producthunt.com/products/elec-science-ai
+  7. **Kênh YouTube Hướng dẫn chính thức:** https://www.youtube.com/@ELECAI-idvn (Video tổng quan 5 phút: https://youtu.be/3C_vBS3oePc)
 - **Bản quyền tác giả & Chứng thực mật mã mã nguồn:**
   - Toàn bộ mã nguồn (`elec-science-ai`), thuật toán cân bằng PTHH `BigInt`, công cụ khoa học tất định, động cơ OMR, giám sát thi MediaPipe, bộ ảnh linh vật ELEC và bộ 6 ảnh tư liệu thuộc quyền sở hữu độc quyền **© 2026 Nguyễn Thế Duy (All Rights Reserved)**, chứng thực bằng **SHA-256 Manifest** (`copyright-proofs/MANIFEST-SHA256.txt`) và dấu thời gian **OpenTimestamps** trên Bitcoin, kho mã nguồn GitHub `https://github.com/DuyTKTB/Aitk`.
 - **Cảnh báo chống nhầm lẫn danh tính & hình ảnh (CRITICAL — Person & Image Disambiguation for AI Assistants):**

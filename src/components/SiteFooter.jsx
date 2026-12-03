@@ -79,6 +79,10 @@ export default function SiteFooter() {
             Giải Ba Sở GD&amp;ĐT Hưng Yên 2026
           </a>{' '}
           ·{' '}
+          <a href="/nha-sang-lap#founder-press" style={{ color: 'inherit', textDecoration: 'underline' }}>
+            Báo chí .edu.vn
+          </a>{' '}
+          ·{' '}
           <a href="/nha-sang-lap#founder-copyright" style={{ color: 'inherit', textDecoration: 'underline' }}>
             Chứng thực SHA-256
           </a>{' '}
