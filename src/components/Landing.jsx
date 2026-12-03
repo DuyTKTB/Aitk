@@ -20,7 +20,8 @@ import { IconDefs, FaqIcon, AtomOrbit, Molecule, Crystal, Helix, Flask } from '.
 import { peekPostAuthRedirect } from '../lib/userRole.js';
 import {
   OFFICIAL_TUTORIAL_VIDEOS,
-  OFFICIAL_YOUTUBE_CHANNEL_URL,
+  OFFICIAL_TUTORIAL_BY_ID,
+  OFFICIAL_YOUTUBE_VIDEOS_URL,
   OFFICIAL_TEACHER_ZALO_GROUP_URL,
 } from '../lib/youtubeService.js';
 
@@ -175,8 +176,8 @@ const FEEDBACK = [['bug', 'Báo lỗi'], ['idea', 'Góp ý'], ['star', 'Khen ng�
 
 const VIDEO = {
   src: '/video/ai-intro.mp4',
-  poster: 'https://img.youtube.com/vi/nzSoVddOf9s/hqdefault.jpg',
-  youtubeId: 'nzSoVddOf9s',
+  poster: 'https://img.youtube.com/vi/3C_vBS3oePc/hqdefault.jpg',
+  youtubeId: '3C_vBS3oePc',
 };
 const VIDEO_POINTS = [
   ['Hỏi bằng chữ hoặc ảnh', 'Gõ câu hỏi hoặc chụp đề bài.'],
@@ -490,7 +491,9 @@ function VideoSection() {
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [videoActivated, setVideoActivated] = useState(false);
-  const [activeVideoId, setActiveVideoId] = useState(VIDEO.youtubeId || OFFICIAL_TUTORIAL_VIDEOS[1]?.videoId || 'nzSoVddOf9s');
+  const [activeVideoId, setActiveVideoId] = useState(
+    VIDEO.youtubeId || OFFICIAL_TUTORIAL_BY_ID['elec-full-word-dao-de-coi-thi-live']?.videoId || '3C_vBS3oePc'
+  );
   const vref = useRef(null);
 
   const togglePlay = () => {
@@ -506,20 +509,34 @@ function VideoSection() {
   };
 
   const featuredVideos = [
-    OFFICIAL_TUTORIAL_VIDEOS[1], // nzSoVddOf9s: AI Tạo đề 3 phần THPT 2025 & Phụ đạo HS < 5.0
-    OFFICIAL_TUTORIAL_VIDEOS[0], // ng6c7RdvLqw: Cách Trộn Đề Word 3 Phần & Xuất ZIP A4 1 Phút
+    OFFICIAL_TUTORIAL_BY_ID['elec-full-word-dao-de-coi-thi-live'], // 3C_vBS3oePc: Đầy đủ 5p25 Word + Đảo 4 mã A4 + Coi thi LIVE 30 HS
+    OFFICIAL_TUTORIAL_BY_ID['elec-ai-tao-de-3-phan'],              // nzSoVddOf9s: AI Tạo đề 3 phần THPT 2025 & Phụ đạo HS < 5.0
+    OFFICIAL_TUTORIAL_BY_ID['elec-tron-de-word-3-phan'],           // ng6c7RdvLqw: Cách Trộn Đề Word 3 Phần & Xuất ZIP A4 1 Phút
+    OFFICIAL_TUTORIAL_BY_ID['elec-ai-agent-60s'],                  // MwWxAfQVPQE: Tự Động Hóa Dạy Học Với ELEC AI Agent 60 Giây
   ].filter(Boolean);
+  const featuredLabels = [
+    '▶ Đầy đủ (5p25): Word, Đảo 4 Mã A4 & Coi Thi LIVE',
+    '▶ AI Tạo Đề 3 Phần & Phụ Đạo (1p)',
+    '▶ Trộn Đề Word & Xuất ZIP A4 (1p)',
+    '▶ ELEC AI Agent 60 Giây',
+  ];
+  const featuredMascots = [
+    '/img/elec/elec-celebrate.png',
+    '/img/elec/elec-happy.png',
+    '/img/elec/elec-cool.png',
+    '/img/elec/elec-heart-eyes.png',
+  ];
   const currentVideo = featuredVideos.find((v) => v.videoId === activeVideoId) || featuredVideos[0];
 
   return (
     <section className="lp-video" id="lp-video">
       <div className="lp-wrap lp-video-head">
-        <Split text="Xem video hướng dẫn thao tác thực tế trong 1 phút" />
-        <p>Từ AI tạo đề chuẩn GDPT 2025, trộn đề Word 3 phần xuất in A4 đến giao đề phụ đạo cho học sinh.</p>
+        <Split text="Xem video hướng dẫn thao tác thực tế từ A đến Z" />
+        <p>Từ nhập file Word, đảo 4 mã đề in A4, coi thi LIVE 30 học sinh đến AI tạo đề chuẩn GDPT 2025 &amp; giao bài phụ đạo.</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 14 }}>
           {featuredVideos.map((vid, idx) => {
             const active = currentVideo?.videoId === vid.videoId;
-            const mascotImg = idx === 0 ? '/img/elec/elec-happy.png' : '/img/elec/elec-cool.png';
+            const mascotImg = featuredMascots[idx % featuredMascots.length];
             return (
               <button
                 key={vid.videoId}
@@ -553,12 +570,12 @@ function VideoSection() {
                   draggable={false}
                   style={{ width: 22, height: 22, objectFit: 'contain', borderRadius: 999, background: 'rgba(255,255,255,0.16)' }}
                 />
-                <span>{idx === 0 ? '▶ Video 1: AI Tạo Đề 3 Phần & Phụ Đạo' : '▶ Video 2: Trộn Đề Word & Xuất ZIP A4'}</span>
+                <span>{featuredLabels[idx] || `▶ ${vid.shortTitle}`}</span>
               </button>
             );
           })}
           <a
-            href={OFFICIAL_YOUTUBE_CHANNEL_URL}
+            href={OFFICIAL_YOUTUBE_VIDEOS_URL}
             target="_blank"
             rel="noopener noreferrer"
             style={{

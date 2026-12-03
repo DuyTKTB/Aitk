@@ -8,11 +8,15 @@
 
 export const TARGET_ZALO_GROUP_URL = 'https://zalo.me/g/xbmme5srjzwbuvasu25u';
 export const OFFICIAL_WEBSITE_URL = 'https://www.elecai.id.vn';
-export const OFFICIAL_YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ELECAI-idvn';
+export const OFFICIAL_YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ELECAI-idvn/videos';
 export const ADMIN_FACEBOOK_URL = 'https://www.facebook.com/nguyentheduytk';
 export const DEFAULT_CLOUD_BASE_URL = 'https://nguyenduytktk-g19y.vercel.app';
 
 export const OFFICIAL_VIDEOS = {
+  fullWordLiveProctor: {
+    title: 'Hướng dẫn CHI TIẾT Tạo Đề từ File Word, Đảo 4 Mã Đề A4 & Coi Thi LIVE 30 Học Sinh (5p25)',
+    url: 'https://www.youtube.com/watch?v=3C_vBS3oePc',
+  },
   tronDeWord: {
     title: 'Cách Trộn Đề Thi Từ File Word Chuẩn 3 Phần GDPT 2018 & Xuất ZIP In A4 Trong 1 Phút',
     url: 'https://www.youtube.com/watch?v=ng6c7RdvLqw',
@@ -20,6 +24,18 @@ export const OFFICIAL_VIDEOS = {
   aiTaoDe: {
     title: 'AI Tạo Đề Thi 3 Phần Chuẩn THPT 2025 & Giao Đề Ôn Phụ Đạo Cho Học Sinh Dưới 5.0',
     url: 'https://www.youtube.com/watch?v=nzSoVddOf9s',
+  },
+  aiAgent60s: {
+    title: 'Tự Động Hóa Toàn Bộ Việc Dạy Học Với ELEC AI Agent Chỉ Trong 60 Giây',
+    url: 'https://www.youtube.com/watch?v=MwWxAfQVPQE',
+  },
+  gvbmAi: {
+    title: 'Hướng dẫn Mời Giáo viên Bộ môn (GVBM) & Theo dõi Học tập Học sinh bằng AI',
+    url: 'https://www.youtube.com/watch?v=N5bduBAomww',
+  },
+  wordAntiCheat: {
+    title: 'Hướng dẫn Giáo viên Tạo Đề Word & Thi Online Chống Gian Lận AI',
+    url: 'https://www.youtube.com/watch?v=S42bUm-pXnI',
   },
 };
 
@@ -198,6 +214,7 @@ export const KNOWLEDGE_DOCS = [
       'Quản lý & Thu hồi: GVCN có thể xem nhật ký thao tác, phát hiện trùng môn, thu hồi Key hoặc gỡ liên kết GVBM bất cứ lúc nào (có nút Hoàn tác).',
     ],
     notes: [
+      `Video hướng dẫn mời GVBM & theo dõi AI (1p05): ${OFFICIAL_VIDEOS.gvbmAi.url}`,
       'Lưu ý hay nhầm: GVBM phải nhập KEY LIÊN KẾT GVBM do GVCN tạo trong tab "GV bộ môn", KHÔNG dùng Mã lớp của học sinh.',
       'Tính năng quản lý & liên kết GVBM thuộc gói Giáo viên VIP (999.000đ/năm).',
     ],
@@ -232,7 +249,8 @@ export const KNOWLEDGE_DOCS = [
       'Bước 4: Vào "Mô phỏng & Đảo đề" -> chọn số lượng mã đề cần đảo (ví dụ 101–104) -> bấm Xuất trọn bộ file nén ZIP in A4 kèm bảng đáp án & phiếu soi đáp án.',
     ],
     notes: [
-      `Video hướng dẫn chi tiết (1 phút): ${OFFICIAL_VIDEOS.tronDeWord.url}`,
+      `Video hướng dẫn ĐẦY ĐỦ (5p25 — Tạo đề Word, Đảo 4 mã A4 & Coi thi LIVE 30 HS): ${OFFICIAL_VIDEOS.fullWordLiveProctor.url}`,
+      `Video hướng dẫn nhanh (1 phút): ${OFFICIAL_VIDEOS.tronDeWord.url}`,
       'Gói Giáo viên Free được dùng thử 10 lần nhập Word (.docx) & 30 lần tạo thủ công; Giáo viên VIP không giới hạn.',
       'Mẹo tránh lỗi định dạng: Hãy lưu file ở định dạng .docx (Word 2007 trở lên, không dùng .doc cũ), đánh số rõ "Câu 1.", "Câu 2." và đánh dấu đáp án chuẩn.',
     ],
@@ -361,6 +379,8 @@ export const KNOWLEDGE_DOCS = [
       'Bước 4 (Xử lý ngay trong phòng thi): Gửi lời nhắc nhanh cho 1 học sinh hoặc cả phòng, bấm "Tạm dừng HS" / "Cho làm tiếp", "Gia hạn giờ", "Buộc nộp bài" và xuất báo cáo vi phạm CSV/Excel.',
     ],
     notes: [
+      `Video hướng dẫn chi tiết Coi thi LIVE 30 HS & Tạo đề Word (5p25): ${OFFICIAL_VIDEOS.fullWordLiveProctor.url}`,
+      `Video nhanh Thi Online Chống gian lận AI (1p13): ${OFFICIAL_VIDEOS.wordAntiCheat.url}`,
       'Riêng tư & Bảo mật: AI Camera MediaPipe (phát hiện không có mặt, nhiều người, quay đầu) chạy cục bộ ngay trên trình duyệt học sinh, không tải video lên máy chủ.',
       'Giám sát Camera/Audio AI, Phòng thi LIVE nâng cao và Chế độ Siêu chặt thuộc gói Giáo viên VIP.',
     ],

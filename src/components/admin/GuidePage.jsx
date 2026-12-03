@@ -5,7 +5,7 @@ import { useState } from 'react';
 import AdminShell, { Topbar } from './AdminShell.jsx';
 import {
   OFFICIAL_TUTORIAL_VIDEOS,
-  OFFICIAL_YOUTUBE_CHANNEL_URL,
+  OFFICIAL_YOUTUBE_VIDEOS_URL,
   OFFICIAL_TEACHER_ZALO_GROUP_URL,
 } from '../../lib/youtubeService.js';
 import {
@@ -252,8 +252,8 @@ export default function GuidePage({ onNavigate }) {
             <span>Kênh Video Hướng dẫn Chính thức &amp; Nhóm Hỗ trợ Giáo viên</span>
           </h3>
           <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap' }}>
-            <a href={OFFICIAL_YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="vt-btn sm" style={{ textDecoration: 'none', color: '#ef4444' }}>
-              Kênh YouTube @ELECAI-idvn ↗
+            <a href={OFFICIAL_YOUTUBE_VIDEOS_URL} target="_blank" rel="noopener noreferrer" className="vt-btn sm" style={{ textDecoration: 'none', color: '#ef4444' }}>
+              Tất cả Video @ELECAI-idvn ↗
             </a>
             <a href={OFFICIAL_TEACHER_ZALO_GROUP_URL} target="_blank" rel="noopener noreferrer" className="vt-btn sm primary" style={{ textDecoration: 'none' }}>
               Nhóm Zalo Hỗ trợ Giáo viên ↗
@@ -261,7 +261,9 @@ export default function GuidePage({ onNavigate }) {
           </div>
         </header>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
-          {OFFICIAL_TUTORIAL_VIDEOS.map((vid, idx) => (
+          {OFFICIAL_TUTORIAL_VIDEOS.map((vid, idx) => {
+            const mascots = ['/img/elec/elec-celebrate.png', '/img/elec/elec-cool.png', '/img/elec/elec-happy.png', '/img/elec/elec-heart-eyes.png', '/img/elec/elec-love.png', '/img/elec/elec-fighting.png'];
+            return (
             <a
               key={vid.videoId}
               href={vid.youtubeUrl}
@@ -286,15 +288,16 @@ export default function GuidePage({ onNavigate }) {
               />
               <div style={{ minWidth: 0, flex: 1 }}>
                 <b style={{ display: 'block', fontSize: '0.84rem', lineHeight: 1.35, color: 'var(--ink)' }}>{vid.shortTitle}</b>
-                <small style={{ color: 'var(--mut)', fontSize: '0.74rem' }}>YouTube ELEC AI · Xem ngay ↗</small>
+                <small style={{ color: 'var(--mut)', fontSize: '0.74rem' }}>YouTube ELEC AI · {vid.duration} · Xem ngay ↗</small>
               </div>
               <img
-                src={idx === 0 ? '/img/elec/elec-cool.png' : '/img/elec/elec-happy.png'}
+                src={mascots[idx % mascots.length]}
                 alt=""
                 style={{ width: 34, height: 34, objectFit: 'contain', flexShrink: 0 }}
               />
             </a>
-          ))}
+            );
+          })}
         </div>
       </div>
 

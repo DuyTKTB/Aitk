@@ -1,9 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   OFFICIAL_TUTORIAL_VIDEOS,
-  OFFICIAL_YOUTUBE_CHANNEL_URL,
+  OFFICIAL_YOUTUBE_VIDEOS_URL,
   OFFICIAL_TEACHER_ZALO_GROUP_URL,
 } from '../lib/youtubeService.js';
+
+const SWITCH_MASCOTS = [
+  '/img/elec/elec-happy.png',
+  '/img/elec/elec-cool.png',
+  '/img/elec/elec-heart-eyes.png',
+  '/img/elec/elec-love.png',
+  '/img/elec/elec-celebrate.png',
+  '/img/elec/elec-fighting.png',
+];
 import '../styles/youtube-video.css';
 
 /* ================= ICON SVG CHUẨN VECTOR ================= */
@@ -154,7 +164,7 @@ export function YouTubeVideoModal({ video, onClose }) {
       OFFICIAL_TUTORIAL_VIDEOS.some((v) => v.videoId === selectedVideo?.videoId)
   );
 
-  return (
+  const modalContent = (
     <div className="ds-yt-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={selectedVideo.title}>
       <div className="ds-yt-modal-box" onClick={(e) => e.stopPropagation()}>
         {/* Header Modal */}
@@ -259,7 +269,7 @@ export function YouTubeVideoModal({ video, onClose }) {
           <div className="ds-yt-modal-switch-grid">
             {OFFICIAL_TUTORIAL_VIDEOS.map((vid, idx) => {
               const isCurrent = selectedVideo?.videoId === vid.videoId;
-              const mascotSrc = idx === 0 ? '/img/elec/elec-cool.png' : '/img/elec/elec-heart-eyes.png';
+              const mascotSrc = SWITCH_MASCOTS[idx % SWITCH_MASCOTS.length];
               return (
                 <button
                   key={vid.videoId}
@@ -303,12 +313,12 @@ export function YouTubeVideoModal({ video, onClose }) {
                 Tham gia Nhóm Zalo ↗
               </a>
               <a
-                href={OFFICIAL_YOUTUBE_CHANNEL_URL}
+                href={OFFICIAL_YOUTUBE_VIDEOS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ds-yt-ext-link"
               >
-                Kênh @ELECAI-idvn ↗
+                Tất cả Video @ELECAI-idvn ↗
               </a>
             </div>
           </div>
@@ -316,6 +326,11 @@ export function YouTubeVideoModal({ video, onClose }) {
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 }
 
 /**

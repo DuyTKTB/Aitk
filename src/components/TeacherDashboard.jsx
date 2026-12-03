@@ -112,6 +112,7 @@ import { setUserTier } from '../lib/tier.js';
 import { setUserRole } from '../lib/userRole.js';
 import {
   OFFICIAL_TUTORIAL_VIDEOS,
+  OFFICIAL_TUTORIAL_BY_ID,
   OFFICIAL_YOUTUBE_CHANNEL_URL,
   OFFICIAL_TEACHER_ZALO_GROUP_URL,
 } from '../lib/youtubeService.js';
@@ -2801,11 +2802,25 @@ export default function TeacherDashboard({ onExit } = {}) {
       <button
         type="button"
         className="t-hub-subnav-pill t-hub-help-pill"
-        onClick={() => setActiveTutorialVideo(section === 'create' ? OFFICIAL_TUTORIAL_VIDEOS[1] : OFFICIAL_TUTORIAL_VIDEOS[0])}
-        title="Xem video hướng dẫn thực tế (1 phút)"
+        onClick={() => {
+          if (section === 'create') {
+            setActiveTutorialVideo(OFFICIAL_TUTORIAL_BY_ID['elec-ai-tao-de-3-phan'] || OFFICIAL_TUTORIAL_VIDEOS[0]);
+          } else if (section === 'simulator') {
+            setActiveTutorialVideo(OFFICIAL_TUTORIAL_BY_ID['elec-full-word-dao-de-coi-thi-live'] || OFFICIAL_TUTORIAL_VIDEOS[0]);
+          } else {
+            setActiveTutorialVideo(OFFICIAL_TUTORIAL_BY_ID['elec-tron-de-word-3-phan'] || OFFICIAL_TUTORIAL_VIDEOS[0]);
+          }
+        }}
+        title="Xem video hướng dẫn thực tế trên YouTube ELEC AI"
       >
         <IcoPlayCircle size={14} />
-        <span>{section === 'create' ? 'Video tạo đề (1p)' : 'Video trộn đề (1p)'}</span>
+        <span>
+          {section === 'create'
+            ? 'Video tạo đề (1p)'
+            : section === 'simulator'
+              ? 'Video đảo 4 mã A4 (5p)'
+              : 'Video trộn đề (1p)'}
+        </span>
       </button>
     </div>
   );
@@ -2842,6 +2857,15 @@ export default function TeacherDashboard({ onExit } = {}) {
           Xin thi lại {totalPendingRetry > 0 && <span className="t-pill-badge-warn">{totalPendingRetry}</span>}
         </button>
       </div>
+      <button
+        type="button"
+        className="t-hub-subnav-pill t-hub-help-pill"
+        onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_BY_ID['elec-full-word-dao-de-coi-thi-live'] || OFFICIAL_TUTORIAL_VIDEOS[0])}
+        title="Xem video hướng dẫn chi tiết Tạo đề Word, Đảo 4 mã A4 & Coi thi LIVE 30 học sinh"
+      >
+        <IcoPlayCircle size={14} />
+        <span>Video coi thi LIVE (5p)</span>
+      </button>
     </div>
   );
 
@@ -2925,8 +2949,8 @@ export default function TeacherDashboard({ onExit } = {}) {
           <button
             type="button"
             className="t-rail-btn"
-            onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_VIDEOS[1] || OFFICIAL_TUTORIAL_VIDEOS[0])}
-            title="Xem Video hướng dẫn nhanh (1 phút)"
+            onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_BY_ID['elec-full-word-dao-de-coi-thi-live'] || OFFICIAL_TUTORIAL_VIDEOS[0])}
+            title="Xem Video hướng dẫn chi tiết (Word · Đảo A4 · Coi thi LIVE)"
           >
             <span className="t-rail-btn-icon"><IcoPlayCircle size={17} /></span>
             <span className="t-rail-btn-label">Hướng dẫn</span>
@@ -4708,9 +4732,9 @@ export default function TeacherDashboard({ onExit } = {}) {
                 type="button"
                 className="vt-btn sm"
                 style={{ minHeight: 38, borderRadius: 999, fontSize: 14 }}
-                onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_VIDEOS[1])}
+                onClick={() => setActiveTutorialVideo(OFFICIAL_TUTORIAL_BY_ID['elec-full-word-dao-de-coi-thi-live'] || OFFICIAL_TUTORIAL_VIDEOS[0])}
               >
-                <IcoPlay size={14} /> Video tạo đề (1p)
+                <IcoPlay size={14} /> Video hướng dẫn (5p)
               </button>
               <button
                 type="button"

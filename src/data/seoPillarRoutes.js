@@ -21,6 +21,20 @@ import { SEO_PILLAR_DEEP_OVERRIDES, NEW_HARD_KEYWORD_PILLAR_ROUTES } from './seo
 
 export const SITE_ORIGIN = 'https://www.elecai.id.vn';
 
+export const TEACHER_FULL_TUTORIAL_VIDEO = {
+  videoId: '3C_vBS3oePc',
+  title: 'Hướng dẫn CHI TIẾT Tạo Đề từ File Word, Đảo 4 Mã Đề A4 & Coi Thi LIVE 30 Học Sinh | ELEC AI',
+  description:
+    'Video hướng dẫn thao tác thực tế từ A đến Z cho giáo viên: nhập file Word (.docx) chuẩn 3 phần GDPT 2018, đảo 4 mã đề in A4, xuất gói ZIP đáp án và tổ chức coi thi LIVE 30 học sinh chống gian lận trên ELEC AI.',
+  duration: '5:25',
+  isoDuration: 'PT5M25S',
+  uploadDate: '2026-12-03T13:21:20+07:00',
+  thumbnailUrl: 'https://img.youtube.com/vi/3C_vBS3oePc/hqdefault.jpg',
+  contentUrl: 'https://www.youtube.com/watch?v=3C_vBS3oePc',
+  embedUrl: 'https://www.youtube.com/embed/3C_vBS3oePc',
+  channelUrl: 'https://www.youtube.com/@ELECAI-idvn/videos',
+};
+
 const BASE_SEO_PILLAR_ROUTES = [
   /* =====================================================================
      NHÓM 1: THỊ TRƯỜNG HỌC TRỰC TUYẾN (Học online, nền tảng học trực tuyến)
@@ -289,6 +303,7 @@ const BASE_SEO_PILLAR_ROUTES = [
     intro:
       'Phân hệ Giáo viên & Nhà trường của ELEC Science AI là nền tảng dạy học trực tuyến và hệ thống quản lý học tập (LMS giáo dục) được xây dựng riêng cho thực tế chuyển đổi số giáo dục Việt Nam. Giáo viên dễ dàng quản lý lớp học online, quản lý học sinh, soạn & giao đề kiểm tra bằng AI, chống gian lận thi trực tuyến và chấm bài thi giấy A4 chỉ trong vài phút.',
     ctaLabel: 'Mở Không gian Giáo viên (LMS)',
+    tutorialVideo: TEACHER_FULL_TUTORIAL_VIDEO,
     specs: {
       subject: 'Quản lý lớp học, Giao bài, Khảo thí trực tuyến & Chấm phiếu giấy cho mọi bộ môn',
       method: 'LMS Cloud + AutoExam AI (Word/PDF/Ảnh) + MediaPipe Proctoring + Camera OMR',
@@ -337,6 +352,7 @@ const BASE_SEO_PILLAR_ROUTES = [
     intro:
       'AutoExam Studio trên ELEC Science AI là phần mềm tạo đề thi online và phần mềm kiểm tra trực tuyến thế hệ mới giúp giáo viên rút ngắn 80% thời gian ra đề. Chỉ cần tải lên file Word (.docx), PDF hoặc ảnh đề thi sẵn có, AI tự động bóc tách câu hỏi, công thức KaTeX, đáp án và khởi tạo phòng thi trực tuyến chuẩn 3 phần Bộ GD&ĐT trong vòng 1 phút.',
     ctaLabel: 'Tạo đề thi online ngay',
+    tutorialVideo: TEACHER_FULL_TUTORIAL_VIDEO,
     specs: {
       subject: 'Hỗ trợ tạo đề thi trắc nghiệm 12 môn phổ thông (Toán, Lý, Hóa, Sinh, Văn, Anh, Sử, Địa...)',
       method: 'Import Word/PDF/Ảnh bằng AI + Trộn mã đề tự động + Hỗ trợ 3 dạng câu hỏi GDPT 2018',
@@ -1415,6 +1431,7 @@ const BASE_SEO_PILLAR_ROUTES = [
     intro:
       'Công cụ Trộn Đề Trắc Nghiệm Online trên ELEC Science AI giúp giáo viên nạp trực tiếp file Word (.docx), PDF hoặc ảnh đề gốc, tự động tách chuẩn 3 phần GDPT 2025 (Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý a–d, Trả lời ngắn), đảo ra 4–12 mã đề chống nhìn bài và xuất trọn bộ ZIP chuẩn in ấn A4 kèm file Excel đáp án tương thích app chấm phiếu QM 2025 & ELEC OMR.',
     ctaLabel: 'Mở công cụ Trộn đề Word miễn phí',
+    tutorialVideo: TEACHER_FULL_TUTORIAL_VIDEO,
     specs: {
       subject: 'Tất cả các môn phổ thông (Toán, Vật lí, Hóa học, Sinh học, Tiếng Anh, Sử, Địa, GDKT&PL, Tin học...)',
       method: 'Hoán vị có hạt giống (Seed) giữ nhóm độ khó & ngữ liệu đọc hiểu + Xuất Word A4 Times New Roman 12pt + Excel QM 2025 (81 cột)',

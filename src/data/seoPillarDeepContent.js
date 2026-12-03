@@ -660,6 +660,19 @@ export const NEW_HARD_KEYWORD_PILLAR_ROUTES = [
     intro:
       'Từ năm học 2025–2026, đề kiểm tra THPT bắt buộc có 3 phần (Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý a–d và Trả lời ngắn) khiến nhiều công cụ trộn đề desktop đời cũ dễ bị lỗi tách ý, vỡ công thức hoặc phải chuyển qua lại 3–4 phần mềm khác nhau. Bảng so sánh dưới đây giúp thầy cô chọn giải pháp soạn – trộn – in – chấm thi trọn gói nhanh nhất.',
     ctaLabel: 'Dùng thử Trộn Đề & Chấm OMR Miễn Phí',
+    tutorialVideo: {
+      videoId: '3C_vBS3oePc',
+      title: 'Hướng dẫn CHI TIẾT Tạo Đề từ File Word, Đảo 4 Mã Đề A4 & Coi Thi LIVE 30 Học Sinh | ELEC AI',
+      description:
+        'Video hướng dẫn thao tác thực tế từ A đến Z cho giáo viên: nhập file Word (.docx) chuẩn 3 phần GDPT 2018, đảo 4 mã đề in A4, xuất gói ZIP đáp án và tổ chức coi thi LIVE 30 học sinh chống gian lận trên ELEC AI.',
+      duration: '5:25',
+      isoDuration: 'PT5M25S',
+      uploadDate: '2026-12-03T13:21:20+07:00',
+      thumbnailUrl: 'https://img.youtube.com/vi/3C_vBS3oePc/hqdefault.jpg',
+      contentUrl: 'https://www.youtube.com/watch?v=3C_vBS3oePc',
+      embedUrl: 'https://www.youtube.com/embed/3C_vBS3oePc',
+      channelUrl: 'https://www.youtube.com/@ELECAI-idvn/videos',
+    },
     specs: {
       subject: 'Hỗ trợ mọi môn học THPT & THCS (Toán, Vật lí, Hóa học, Sinh học, Tiếng Anh, Sử, Địa...)',
       method: 'Soạn đề AI/Word → Trộn đa mã đề A4 + Excel QM 2025 → Giao online MediaPipe / Chấm giấy OMR',

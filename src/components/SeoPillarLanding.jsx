@@ -1,4 +1,167 @@
+import { useState } from 'react';
 import { SEO_ROUTE_BY_SLUG, PSEO_HUB_LINKS } from '../data/seoPillarRoutes.js';
+
+function SeoTutorialVideoBlock({ video }) {
+  const [playing, setPlaying] = useState(false);
+  if (!video || !video.videoId) return null;
+  const watchUrl = video.contentUrl || `https://www.youtube.com/watch?v=${video.videoId}`;
+  const thumbUrl = video.thumbnailUrl || `https://img.youtube.com/vi/${video.videoId}/hqdefault.jpg`;
+  const channelUrl = video.channelUrl || 'https://www.youtube.com/@ELECAI-idvn/videos';
+
+  return (
+    <section
+      id="route-tutorial-video"
+      style={{
+        background: 'var(--panel, rgba(255,255,255,0.9))',
+        border: '1px solid var(--line, rgba(37,99,235,0.22))',
+        borderRadius: 20,
+        padding: '22px',
+        marginBottom: 22,
+        boxShadow: '0 10px 28px rgba(15,23,42,0.06)',
+      }}
+    >
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+        <div>
+          <span
+            style={{
+              display: 'inline-block',
+              padding: '3px 10px',
+              borderRadius: 999,
+              background: 'rgba(239,68,68,0.12)',
+              color: '#dc2626',
+              fontSize: '0.78rem',
+              fontWeight: 800,
+              marginBottom: 6,
+            }}
+          >
+            VIDEO HƯỚNG DẪN THỰC TẾ · {video.duration || '5:25'}
+          </span>
+          <h2 style={{ margin: 0, fontSize: '1.16rem', fontWeight: 800, lineHeight: 1.35 }}>
+            {video.title}
+          </h2>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <a
+            href={watchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 14px',
+              borderRadius: 999,
+              background: '#dc2626',
+              color: '#fff',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            Xem trên YouTube ↗
+          </a>
+          <a
+            href={channelUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '8px 14px',
+              borderRadius: 999,
+              border: '1px solid var(--line, rgba(15,23,42,0.16))',
+              color: 'inherit',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              textDecoration: 'none',
+            }}
+          >
+            Kênh @ELECAI-idvn ↗
+          </a>
+        </div>
+      </div>
+
+      {video.description && (
+        <p style={{ margin: '0 0 14px', fontSize: '0.93rem', opacity: 0.84, lineHeight: 1.65 }}>
+          {video.description}
+        </p>
+      )}
+
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          aspectRatio: '16 / 9',
+          borderRadius: 16,
+          overflow: 'hidden',
+          background: '#0b1224',
+        }}
+      >
+        {playing ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${video.videoId}?autoplay=1&rel=0`}
+            title={video.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPlaying(true)}
+            aria-label={`Phát video hướng dẫn: ${video.title}`}
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: '100%',
+              padding: 0,
+              border: 0,
+              background: '#0b1224',
+              cursor: 'pointer',
+              display: 'block',
+            }}
+          >
+            <img
+              src={thumbUrl}
+              alt={video.title}
+              loading="lazy"
+              decoding="async"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: 'brightness(0.84)' }}
+            />
+            <span
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <span
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: '50%',
+                  background: 'rgba(220,38,38,0.94)',
+                  color: '#fff',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.6rem',
+                  boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
+                  paddingLeft: 4,
+                }}
+              >
+                ▶
+              </span>
+            </span>
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
 
 function SeoDataTable({ table }) {
   if (!table || !Array.isArray(table.headers) || !Array.isArray(table.rows) || table.rows.length === 0) {
@@ -461,6 +624,8 @@ export default function SeoPillarLanding({ route }) {
           </dl>
         </section>
       )}
+
+      <SeoTutorialVideoBlock video={route.tutorialVideo} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, marginBottom: 22 }}>
         <section

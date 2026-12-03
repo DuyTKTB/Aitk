@@ -274,7 +274,7 @@
 .ds-yt-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 100500;
   background: radial-gradient(circle at 50% 25%, rgba(37, 99, 235, 0.2), rgba(2, 6, 23, 0.86));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -508,8 +508,11 @@
 
 .ds-yt-modal-switch-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 8px;
+  max-height: 156px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .ds-yt-modal-switch-item {

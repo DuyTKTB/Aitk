@@ -9,16 +9,40 @@
  */
 
 export const OFFICIAL_YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@ELECAI-idvn';
+export const OFFICIAL_YOUTUBE_VIDEOS_URL = 'https://www.youtube.com/@ELECAI-idvn/videos';
 export const OFFICIAL_TEACHER_ZALO_GROUP_URL = 'https://zalo.me/g/xbmme5srjzwbuvasu25u';
 
 export const OFFICIAL_TUTORIAL_VIDEOS = [
+  {
+    id: 'elec-full-word-dao-de-coi-thi-live',
+    keywords: [
+      'hướng dẫn chi tiết', 'tạo đề từ file word', 'đảo 4 mã đề', 'coi thi live', '30 học sinh',
+      'proctor', 'giám sát thi', 'chống gian lận', 'trộn đề', 'word', 'in a4', 'elec ai',
+    ],
+    title: 'Hướng dẫn CHI TIẾT Tạo Đề từ File Word, Đảo 4 Mã Đề A4 & Coi Thi LIVE 30 Học Sinh | ELEC AI',
+    shortTitle: 'Đầy đủ (5p25): Tạo Đề Word, Đảo 4 Mã A4 & Coi Thi LIVE',
+    channel: 'ELEC AI (@ELECAI-idvn)',
+    duration: '5:25',
+    isoDuration: 'PT5M25S',
+    uploadDate: '2026-12-03',
+    videoId: '3C_vBS3oePc',
+    youtubeUrl: 'https://www.youtube.com/watch?v=3C_vBS3oePc',
+    thumbnail: 'https://img.youtube.com/vi/3C_vBS3oePc/hqdefault.jpg',
+    subject: 'khtn',
+    grade: 12,
+    topic: 'Hướng dẫn Chi tiết Từ A→Z (Word · Đảo A4 · Coi thi LIVE)',
+    desc: 'Hướng dẫn trọn quy trình thực tế: nhập file Word (.docx), đảo 4 mã đề in A4 chuẩn 3 phần GDPT 2018 và tổ chức coi thi LIVE 30 học sinh chống gian lận.',
+    tag: 'Đầy đủ A→Z',
+  },
   {
     id: 'elec-tron-de-word-3-phan',
     keywords: ['trộn đề', 'tron de', 'word', 'docx', '3 phần', 'gdpt 2018', 'zip', 'in a4', 'hướng dẫn', 'elec ai'],
     title: 'Cách Trộn Đề Thi Từ File Word Chuẩn 3 Phần GDPT 2018 & Xuất ZIP In A4 Trong 1 Phút | ELEC AI',
     shortTitle: 'Trộn Đề Word 3 Phần & Xuất ZIP In A4 (1 Phút)',
     channel: 'ELEC AI (@ELECAI-idvn)',
-    duration: '1:00',
+    duration: '1:01',
+    isoDuration: 'PT1M1S',
+    uploadDate: '2026-11-16',
     videoId: 'ng6c7RdvLqw',
     youtubeUrl: 'https://www.youtube.com/watch?v=ng6c7RdvLqw',
     thumbnail: 'https://img.youtube.com/vi/ng6c7RdvLqw/hqdefault.jpg',
@@ -34,7 +58,9 @@ export const OFFICIAL_TUTORIAL_VIDEOS = [
     title: 'AI Tạo Đề Thi 3 Phần Chuẩn THPT 2025 & Giao Đề Ôn Phụ Đạo Cho Học Sinh Dưới 5.0 | ELEC AI',
     shortTitle: 'AI Tạo Đề 3 Phần THPT 2025 & Giao Đề Phụ Đạo',
     channel: 'ELEC AI (@ELECAI-idvn)',
-    duration: '1:30',
+    duration: '1:00',
+    isoDuration: 'PT1M',
+    uploadDate: '2026-11-16',
     videoId: 'nzSoVddOf9s',
     youtubeUrl: 'https://www.youtube.com/watch?v=nzSoVddOf9s',
     thumbnail: 'https://img.youtube.com/vi/nzSoVddOf9s/hqdefault.jpg',
@@ -44,7 +70,65 @@ export const OFFICIAL_TUTORIAL_VIDEOS = [
     desc: 'Cách dùng AutoExam AI Studio tạo đề thi 3 phần chuẩn Thông tư mới và tự động giao bài phụ đạo cho nhóm học sinh dưới 5.0.',
     tag: 'AI Tạo đề & Phụ đạo',
   },
+  {
+    id: 'elec-ai-agent-60s',
+    keywords: ['ai agent', 'tự động hóa', 'dạy học', '60 giây', 'trợ lý giáo viên', 'giáo án 5512', 'elec ai'],
+    title: 'Tự Động Hóa Toàn Bộ Việc Dạy Học Với ELEC AI Agent Chỉ Trong 60 Giây (elecai.id.vn)',
+    shortTitle: 'Tự Động Hóa Dạy Học Với ELEC AI Agent (60 Giây)',
+    channel: 'ELEC AI (@ELECAI-idvn)',
+    duration: '1:08',
+    isoDuration: 'PT1M8S',
+    uploadDate: '2026-11-17',
+    videoId: 'MwWxAfQVPQE',
+    youtubeUrl: 'https://www.youtube.com/watch?v=MwWxAfQVPQE',
+    thumbnail: 'https://img.youtube.com/vi/MwWxAfQVPQE/hqdefault.jpg',
+    subject: 'khtn',
+    grade: 12,
+    topic: 'Hướng dẫn ELEC AI Agent',
+    desc: 'Khám phá trợ lý ELEC AI Agent tự động hóa soạn đề, giáo án, phân tích lớp học và giao bài chỉ trong 60 giây.',
+    tag: 'AI Agent 60s',
+  },
+  {
+    id: 'elec-gvbm-theo-doi-ai',
+    keywords: ['gvbm', 'giáo viên bộ môn', 'mời giáo viên', 'liên kết lớp', 'theo dõi học tập', 'phân tích ai', 'elec ai'],
+    title: 'Hướng dẫn Mời Giáo viên Bộ môn (GVBM) & Theo dõi Học tập Học sinh bằng AI | ELEC AI',
+    shortTitle: 'Mời Giáo Viên Bộ Môn (GVBM) & Theo Dõi AI',
+    channel: 'ELEC AI (@ELECAI-idvn)',
+    duration: '1:05',
+    isoDuration: 'PT1M5S',
+    uploadDate: '2026-11-16',
+    videoId: 'N5bduBAomww',
+    youtubeUrl: 'https://www.youtube.com/watch?v=N5bduBAomww',
+    thumbnail: 'https://img.youtube.com/vi/N5bduBAomww/hqdefault.jpg',
+    subject: 'khtn',
+    grade: 12,
+    topic: 'Hướng dẫn Liên kết GVBM & Phân tích AI',
+    desc: 'Cách GVCN cấp Key liên kết cho Giáo viên Bộ môn dạy chung lớp và theo dõi phổ điểm, điểm yếu học sinh bằng AI.',
+    tag: 'GVBM & Phân tích AI',
+  },
+  {
+    id: 'elec-tao-de-word-chong-gian-lan',
+    keywords: ['tạo đề word', 'thi online', 'chống gian lận', 'mediapipe', 'camera', 'elec ai'],
+    title: 'Hướng dẫn Giáo viên Tạo Đề Word & Thi Online Chống Gian Lận AI | ELEC AI',
+    shortTitle: 'Tạo Đề Word & Thi Online Chống Gian Lận AI',
+    channel: 'ELEC AI (@ELECAI-idvn)',
+    duration: '1:13',
+    isoDuration: 'PT1M13S',
+    uploadDate: '2026-11-16',
+    videoId: 'S42bUm-pXnI',
+    youtubeUrl: 'https://www.youtube.com/watch?v=S42bUm-pXnI',
+    thumbnail: 'https://img.youtube.com/vi/S42bUm-pXnI/hqdefault.jpg',
+    subject: 'khtn',
+    grade: 12,
+    topic: 'Hướng dẫn Thi Online Chống Gian Lận',
+    desc: 'Cách tạo đề từ file Word và bật chống gian lận AI (toàn màn hình, chuyển tab, camera MediaPipe) khi thi trực tuyến.',
+    tag: 'Thi Online AI',
+  },
 ];
+
+export const OFFICIAL_TUTORIAL_BY_ID = Object.fromEntries(
+  OFFICIAL_TUTORIAL_VIDEOS.map((v) => [v.id, v])
+);
 
 export const CURATED_YOUTUBE_LESSONS = [
   ...OFFICIAL_TUTORIAL_VIDEOS,

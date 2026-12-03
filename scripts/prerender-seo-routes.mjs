@@ -176,6 +176,23 @@ function buildRouteJsonLd(route) {
             url: `${url}#step-${idx + 1}`,
           })),
         },
+        ...(route.tutorialVideo?.videoId
+          ? [
+              {
+                '@type': 'VideoObject',
+                '@id': `${url}#video`,
+                name: route.tutorialVideo.title,
+                description: route.tutorialVideo.description || route.description,
+                thumbnailUrl: [route.tutorialVideo.thumbnailUrl || `https://img.youtube.com/vi/${route.tutorialVideo.videoId}/hqdefault.jpg`],
+                uploadDate: route.tutorialVideo.uploadDate || `${TODAY}T00:00:00+07:00`,
+                duration: route.tutorialVideo.isoDuration || 'PT5M25S',
+                contentUrl: route.tutorialVideo.contentUrl || `https://www.youtube.com/watch?v=${route.tutorialVideo.videoId}`,
+                embedUrl: route.tutorialVideo.embedUrl || `https://www.youtube.com/embed/${route.tutorialVideo.videoId}`,
+                inLanguage: 'vi-VN',
+                publisher: { '@id': `${SITE_ORIGIN}/#org` },
+              },
+            ]
+          : []),
         FOUNDER_PERSON_LD,
         ORG_LD,
         {
@@ -274,6 +291,14 @@ function buildStaticRootHtml(route) {
         </section>`
       : '';
 
+  const tutorialVideoHtml = route.tutorialVideo?.videoId
+    ? `<section id="route-tutorial-video" style="margin-bottom:24px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:14px;padding:18px 20px">
+          <h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0 0 8px">${escapeHtml(route.tutorialVideo.title)}</h2>
+          <p style="margin:0 0 12px;color:#475569;font-size:15px">${escapeHtml(route.tutorialVideo.description || '')}</p>
+          <p style="margin:0"><a href="${escapeHtml(route.tutorialVideo.contentUrl || `https://www.youtube.com/watch?v=${route.tutorialVideo.videoId}`)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 18px;border-radius:999px;background:#dc2626;color:#fff;font-weight:700;text-decoration:none">▶ Xem video hướng dẫn trên YouTube (${escapeHtml(route.tutorialVideo.duration || '5:25')}) ↗</a> · <a href="${escapeHtml(route.tutorialVideo.channelUrl || 'https://www.youtube.com/@ELECAI-idvn/videos')}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;font-weight:600;text-decoration:none">Kênh @ELECAI-idvn ↗</a></p>
+        </section>`
+    : '';
+
   const highlightsHtml = (route.highlights || [])
     .map((item) => `<li>${escapeHtml(item)}</li>`)
     .join('\n          ');
@@ -319,6 +344,7 @@ function buildStaticRootHtml(route) {
             <dd style="margin:0 0 4px;color:#334155"><a href="/nha-sang-lap" style="color:#2563eb;font-weight:600">Nguyễn Thế Duy (Duy TK / Tk Media)</a></dd>
           </dl>
         </section>
+        ${tutorialVideoHtml}
         <section style="margin-bottom:24px">
           <h2 style="font-size:21px;font-weight:700;color:#0f172a;margin-bottom:10px">Tính năng nổi bật của ${escapeHtml(route.label)}</h2>
           <ul style="padding-left:20px;line-height:1.8">
