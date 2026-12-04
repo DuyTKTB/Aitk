@@ -240,6 +240,7 @@ export async function getCredits(userId) {
         p_amount: bonus,
         p_type: 'signup_bonus',
         p_description: `Quà đăng ký tài khoản mới (+${formatCredits(bonus)} Credit)`,
+        p_order_id: null,
       });
       if (rpcErr) throw rpcErr;
       const res = { balance: newBal ?? bonus, total_earned: bonus, total_spent: 0 };
@@ -333,6 +334,7 @@ export async function spendCredit(userId, imageCount = 0, creditCost = null, opt
       p_amount: -cost,
       p_type: typeLabel,
       p_description: desc,
+      p_order_id: null,
     });
 
     if (error) throw error;
@@ -383,6 +385,7 @@ export async function refundCredit(userId, amount, reason = 'Hoàn điểm do AI
       p_amount: Math.abs(amount),
       p_type: 'refund',
       p_description: reason,
+      p_order_id: null,
     });
 
     if (error) throw error;
@@ -646,6 +649,7 @@ export async function claimWelcomeBonus(userId) {
       p_amount: bonus,
       p_type: 'daily_free',
       p_description: `Quà chào mừng ELEC AI (+${formatCredits(bonus)} Credit)`,
+      p_order_id: null,
     });
     if (error) throw error;
 
@@ -684,6 +688,7 @@ export async function grantActivationCredits(userId, amount = CREDIT_TARIFF.REFE
       p_amount: pts,
       p_type: 'referral',
       p_description: `Nhập mã kích hoạt ${code} (+${formatCredits(pts)} Credit)`,
+      p_order_id: null,
     });
     if (error) throw error;
 
@@ -716,6 +721,7 @@ export async function adminAdjustCredits(userId, delta = 0, reason = 'Admin đi�
       p_amount: pts,
       p_type: pts > 0 ? 'admin_grant' : 'admin_deduct',
       p_description: reason,
+      p_order_id: null,
     });
     if (error) throw error;
 

@@ -17,7 +17,10 @@ const TAO_ANH = [
     cat: 'anh-ao',
     title: 'Ảnh sản phẩm đồ uống',
     desc: 'Ảnh quảng cáo kiểu studio cho ly trà sữa, cà phê, nước ép. Prompt tiếng Anh chi tiết.',
-    tags: ['sản phẩm', 'F&B', 'chi tiết'],
+    tags: ['sản phẩm', 'F&B', 'ảnh mẫu'],
+    img: '/img/prompts/anh-san-pham.webp',
+    imgCaption: 'Ảnh mẫu tạo từ prompt với {{product}} = "layered iced matcha latte", {{surface}} = "warm travertine stone table"',
+    sample: 'Kết quả đầu ra: Ảnh sản phẩm tỷ lệ 4:5 sắc nét như tạp chí ẩm thực, có giọt nước đọng trên thành ly, ánh sáng cửa sổ dịu bên trái và phông nền pastel tối giản.',
     prompt: `Professional commercial product photograph of {{product}} placed on a {{surface}}.
 
 LIGHTING: soft diffused window light from the left, subtle rim light on the right edge, warm color temperature around 4500K.
@@ -42,7 +45,10 @@ NEGATIVE: no blurry product, no oversaturated colors, no cluttered background, n
     cat: 'anh-ao',
     title: 'Poster khoa học isometric',
     desc: 'Phòng lab 3D với đồ thủy tinh phát sáng và phân tử bay lơ lửng. Có palette màu và chi tiết.',
-    tags: ['poster', 'hóa học', 'chi tiết'],
+    tags: ['poster', 'hóa học', 'ảnh mẫu'],
+    img: '/img/prompts/anh-poster-hoa.webp',
+    imgCaption: 'Ảnh mẫu tạo từ prompt với {{science topic}} = "organic chemistry"',
+    sample: 'Kết quả đầu ra: Bàn thí nghiệm 3D góc isometric 30° trên nền xanh navy sâu, bình cầu thủy tinh phát sáng xanh cobalt & cyan cùng mô hình phân tử bay nổi bật.',
     prompt: `Isometric 3D illustration of a {{science topic}} laboratory scene.
 
 MAIN ELEMENTS: glowing glassware (beakers, flasks, test tubes), floating molecules connected by thin lines, a microscope in the corner, a periodic table poster on the wall, small plants in glass containers.
@@ -65,7 +71,10 @@ NEGATIVE: no realistic photo textures, no cluttered background, no dark unreadab
     cat: 'anh-ao',
     title: 'Logo tối giản',
     desc: 'Biểu tượng hình học phẳng, dễ thu phóng, nền trơn. Có hướng dẫn về negative space.',
-    tags: ['logo', 'thương hiệu', 'chi tiết'],
+    tags: ['logo', 'thương hiệu', 'ảnh mẫu'],
+    img: '/img/prompts/anh-logo.webp',
+    imgCaption: 'Ảnh mẫu tạo từ prompt với {{color}} = "cobalt blue", phong cách vector phẳng tối giản',
+    sample: 'Kết quả đầu ra: Biểu tượng hình học phẳng tối đa 3 khối, cân bằng khoảng âm, hiển thị rõ nét từ kích thước favicon 16×16 px đến biển hiệu lớn.',
     prompt: `Minimal flat vector logo design for "{{brand name}}", a {{business type}}.
 
 DESIGN PRINCIPLES:
@@ -89,7 +98,10 @@ NEGATIVE: no text in the logo (unless it's a single letter), no 3D effects, no p
     cat: 'anh-ao',
     title: 'Ảnh bìa Facebook',
     desc: 'Banner ngang chừa chỗ bên trái để chèn chữ. Có hướng dẫn bố cục.',
-    tags: ['banner', 'social', 'chi tiết'],
+    tags: ['banner', 'social', 'ảnh mẫu'],
+    img: '/img/prompts/anh-bia.webp',
+    imgCaption: 'Ảnh mẫu banner ngang chừa sẵn 1/3 khoảng thoáng bên trái để chèn chữ & logo',
+    sample: 'Kết quả đầu ra: Banner 16:9 ánh sáng giờ vàng ấm áp, 1/3 bên trái thoáng mờ dễ đặt tiêu đề và 2/3 bên phải là chủ thể chính giàu chiều sâu.',
     prompt: `Wide cover banner for a {{business type}}.
 
 ATMOSPHERE: warm inviting atmosphere, {{theme}} color palette, natural light, welcoming feel.
@@ -113,7 +125,10 @@ NEGATIVE: no text baked into image, no cluttered foreground, no watermark, no lo
     cat: 'anh-ao',
     title: 'Nhân vật nhà khoa học hoạt hình',
     desc: 'Linh vật 3D dễ thương dùng cho bài giảng, sticker, avatar. Có hướng dẫn biểu cảm.',
-    tags: ['nhân vật', '3D', 'chi tiết'],
+    tags: ['nhân vật', '3D', 'ảnh mẫu'],
+    img: '/img/prompts/anh-nhan-vat.webp',
+    imgCaption: 'Ảnh mẫu linh vật 3D Pixar với {{object}} = "glowing blue chemistry flask", {{color}} = "sky blue"',
+    sample: 'Kết quả đầu ra: Nhân vật 3D phong cách Pixar tỉ lệ đáng yêu, mặc áo blouse trắng + kính bảo hộ, ánh sáng rim mềm trên nền pastel dễ tách nền làm avatar/slide.',
     prompt: `Cute 3D cartoon scientist character holding a {{object}}.
 
 CHARACTER DESIGN:
@@ -140,7 +155,10 @@ NEGATIVE: no realistic human proportions, no scary expressions, no cluttered bac
     cat: 'anh-ao',
     title: 'Phong cảnh điện ảnh',
     desc: 'Cảnh rộng có ánh sáng khối, sương mỏng và màu phim. Có hướng dẫn color grading.',
-    tags: ['phong cảnh', 'chi tiết'],
+    tags: ['phong cảnh', 'điện ảnh', 'ảnh mẫu'],
+    img: '/img/prompts/anh-phong-canh.webp',
+    imgCaption: 'Ảnh mẫu tạo từ prompt với {{place}} = "Vietnam highland mountains", {{time of day}} = "golden hour sunrise"',
+    sample: 'Kết quả đầu ra: Khung hình rộng kiểu phim 35mm với tia nắng xuyên sương sớm, dải màu teal & orange giàu chiều sâu và độ chi tiết tiền cảnh sắc nét.',
     prompt: `Cinematic wide shot of {{place}} at {{time of day}}.
 
 ATMOSPHERE: volumetric light rays, atmospheric haze in the distance, subtle fog near the ground, dust particles floating in the air.

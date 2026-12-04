@@ -65,6 +65,12 @@ function PdfViewerModal({ doc, onClose }) {
     ref.current?.showModal();
   }, []);
 
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       ref.current?.requestFullscreen?.();
@@ -80,27 +86,53 @@ function PdfViewerModal({ doc, onClose }) {
   };
 
   return (
-    <dialog ref={ref} className={`tn-pdf ${isFullscreen ? 'is-fullscreen' : ''}`} onClose={onClose}>
-      <header className="tn-pdf-header">
-        <div className="tn-pdf-title-info">
-          <span className="tn-pdf-badge">{doc.grade ? `Lớp ${doc.grade}` : 'Tài liệu'}</span>
-          <b title={doc.title}>{doc.title}</b>
-          {doc.source && <small className="tn-pdf-source">({doc.source})</small>}
+    <dialog
+      ref={ref}
+      className={`tn-rd-modal tn-pdf ${isFullscreen ? 'is-fullscreen' : ''}`}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && ref.current.close()}
+    >
+      <header className="tn-rd-header">
+        <div className="tn-rd-title-group">
+          <span className="tn-rd-badge is-blue">
+            {doc.grade ? `Lớp ${doc.grade}` : 'PDF'}
+          </span>
+          <h2 className="tn-rd-title" title={doc.title}>{doc.title}</h2>
+          {doc.source && <span className="tn-rd-count">{doc.source}</span>}
         </div>
 
-        <div className="tn-pdf-actions">
-          <div className="tn-zoom-ctrl" title="Thu phóng tài liệu">
-            <button type="button" onClick={() => setZoom((z) => Math.max(50, z - 15))} title="Thu nhỏ">
+        <div className="tn-rd-actions">
+          <div className="tn-rd-zoom" title="Thu phóng tài liệu">
+            <button
+              type="button"
+              className="tn-rd-zoom-btn"
+              onClick={() => setZoom((z) => Math.max(50, z - 15))}
+              title="Thu nhỏ"
+              aria-label="Thu nhỏ"
+            >
               −
             </button>
-            <span>{zoom}%</span>
-            <button type="button" onClick={() => setZoom((z) => Math.min(200, z + 15))} title="Phóng to">
+            <button
+              type="button"
+              className="tn-rd-zoom-val"
+              onClick={() => setZoom(100)}
+              title="Đặt lại 100%"
+            >
+              {zoom}%
+            </button>
+            <button
+              type="button"
+              className="tn-rd-zoom-btn"
+              onClick={() => setZoom((z) => Math.min(200, z + 15))}
+              title="Phóng to"
+              aria-label="Phóng to"
+            >
               +
             </button>
           </div>
 
           {doc.file && (
-            <a className="tn-btn" href={doc.file} download={`${doc.title}.pdf`} title="Tải file PDF về máy">
+            <a className="tn-rd-btn" href={doc.file} download={`${doc.title}.pdf`} title="Tải file PDF về máy">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
               </svg>
@@ -109,29 +141,31 @@ function PdfViewerModal({ doc, onClose }) {
           )}
 
           {doc.file && (
-            <a className="tn-btn" href={doc.file} target="_blank" rel="noopener noreferrer" title="Mở trong tab trình duyệt mới">
+            <a className="tn-rd-btn" href={doc.file} target="_blank" rel="noopener noreferrer" title="Mở trong tab trình duyệt mới">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
               </svg>
-              <span>Mở tab mới</span>
+              <span>Tab mới</span>
             </a>
           )}
 
-          <button type="button" className="tn-btn tn-btn-icon" onClick={handlePrint} title="In tài liệu này">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <button type="button" className="tn-rd-btn is-icon" onClick={handlePrint} title="In tài liệu này" aria-label="In tài liệu">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="6 9 6 2 18 2 18 9" />
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
               <rect x="6" y="14" width="12" height="8" />
             </svg>
           </button>
 
-          <button type="button" className="tn-btn tn-btn-icon" onClick={toggleFullscreen} title="Toàn màn hình">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <button type="button" className="tn-rd-btn is-icon" onClick={toggleFullscreen} title="Toàn màn hình" aria-label="Toàn màn hình">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
             </svg>
           </button>
 
-          <button type="button" className="tn-ib tn-close-btn" onClick={() => ref.current?.close()} aria-label="Đóng cửa sổ">
+          <span className="tn-rd-divider" aria-hidden="true" />
+
+          <button type="button" className="tn-rd-close" onClick={() => ref.current?.close()} aria-label="Đóng cửa sổ">
             <IcoClose size={16} />
           </button>
         </div>
@@ -188,17 +222,24 @@ function ElecDocReaderModal({ doc, onClose }) {
     return () => { alive = false; };
   }, [doc.readerUrl]);
 
-  const filteredHtml = useMemo(() => {
-    if (!data?.html) return '';
+  const { filteredHtml, matchCount } = useMemo(() => {
+    if (!data?.html) return { filteredHtml: '', matchCount: 0 };
     const q = findText.trim();
-    if (!q) return data.html;
+    if (!q) return { filteredHtml: data.html, matchCount: 0 };
     const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp(`(${esc})`, 'gi');
-    // Chỉ highlight phần text bên ngoài thẻ HTML
-    return data.html
+    let hits = 0;
+    const html = data.html
       .split(/(<[^>]+>)/g)
-      .map((part) => (part.startsWith('<') ? part : part.replace(re, '<mark class="edr-mark">$1</mark>')))
+      .map((part) => {
+        if (part.startsWith('<')) return part;
+        return part.replace(re, (m) => {
+          hits += 1;
+          return `<mark class="edr-mark">${m}</mark>`;
+        });
+      })
       .join('');
+    return { filteredHtml: html, matchCount: hits };
   }, [data?.html, findText]);
 
   const openAiHelp = () => {
@@ -209,88 +250,154 @@ function ElecDocReaderModal({ doc, onClose }) {
     window.location.hash = '#ai';
   };
 
+  const subjectLabel = SUBJ[doc.subject] ? `${SUBJ[doc.subject]} ${doc.grade || ''}`.trim() : `Sinh học ${doc.grade || ''}`.trim();
+
   return (
     <dialog
       ref={ref}
-      className="tn-pdf edr-dialog"
+      className="tn-rd-modal edr-dialog"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current.close()}
     >
-      <style>{`
-        .edr-dialog { width: min(1040px, 96vw); height: min(92vh, 920px); max-width: 96vw; max-height: 92vh; }
-        .edr-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 16px; border-bottom:1px solid var(--line, rgba(148,163,184,0.22)); background:var(--panel, #fff); }
-        .edr-search { flex:1; min-width:170px; max-width:300px; padding:6px 11px; border-radius:9px; border:1px solid var(--line, rgba(148,163,184,0.35)); background:var(--bg, #f8fafc); color:var(--ink, #0f172a); font-size:0.86rem; }
-        .edr-body { flex:1; overflow-y:auto; padding:22px 26px 40px; background:var(--bg, #f8fafc); color:var(--ink, #0f172a); line-height:1.72; }
-        .edr-paper { max-width:860px; margin:0 auto; background:var(--panel, #fff); border:1px solid var(--line, rgba(148,163,184,0.2)); border-radius:16px; padding:24px 28px; box-shadow:0 6px 24px rgba(15,23,42,0.06); }
-        .edr-paper p { margin:0 0 10px; }
-        .edr-paper .edr-sec { margin:20px 0 10px; padding:8px 12px; border-left:4px solid #10b981; background:rgba(16,185,129,0.08); border-radius:8px; font-size:1.05em; font-weight:800; }
-        .edr-paper .edr-q { margin-top:16px; padding-top:10px; border-top:1px dashed var(--line, rgba(148,163,184,0.28)); font-weight:600; }
-        .edr-paper .edr-ans { padding:8px 12px; border-radius:10px; background:rgba(37,99,235,0.07); border-left:3px solid #2563eb; font-size:0.95em; }
-        .edr-hide-ans .edr-ans { display:none !important; }
-        .edr-paper .edr-img-note { display:inline-block; padding:2px 8px; border-radius:6px; font-size:0.82em; background:rgba(245,158,11,0.14); color:#b45309; font-weight:600; }
-        .edr-paper .edr-math { font-family:var(--mono, monospace); background:rgba(148,163,184,0.14); padding:1px 5px; border-radius:5px; }
-        .edr-paper .edr-tbl-wrap { overflow-x:auto; margin:12px 0; }
-        .edr-paper .edr-tbl { width:100%; border-collapse:collapse; font-size:0.92em; }
-        .edr-paper .edr-tbl td { border:1px solid var(--line, rgba(148,163,184,0.3)); padding:6px 10px; vertical-align:top; }
-        .edr-mark { background:#fde047; color:#111827; padding:0 2px; border-radius:3px; }
-        @media (max-width: 640px) { .edr-body { padding:12px; } .edr-paper { padding:16px; } }
-      `}</style>
-      <header className="tn-pdf-header">
-        <div className="tn-pdf-title-info">
-          <span className="tn-pdf-badge">Sinh học {doc.grade}</span>
-          <b title={doc.title}>{doc.title}</b>
-          {doc.questionCount > 0 && <small className="tn-pdf-source">({doc.questionCount} câu)</small>}
+      <header className="tn-rd-header">
+        <div className="tn-rd-title-group">
+          <span className="tn-rd-badge is-emerald">
+            <SubjectIcon subject={doc.subject || 'sinh'} size={13} />
+            <span>{subjectLabel}</span>
+          </span>
+          <h2 className="tn-rd-title" title={doc.title}>{doc.title}</h2>
+          {doc.questionCount > 0 && (
+            <span className="tn-rd-count">{doc.questionCount} câu</span>
+          )}
         </div>
-        <div className="tn-pdf-actions">
-          <div className="tn-zoom-ctrl" title="Cỡ chữ">
-            <button type="button" onClick={() => setFontSize((z) => Math.max(85, z - 10))}>A−</button>
-            <span>{fontSize}%</span>
-            <button type="button" onClick={() => setFontSize((z) => Math.min(140, z + 10))}>A+</button>
+
+        <div className="tn-rd-actions">
+          <div className="tn-rd-zoom" title="Điều chỉnh cỡ chữ">
+            <button
+              type="button"
+              className="tn-rd-zoom-btn"
+              onClick={() => setFontSize((z) => Math.max(85, z - 10))}
+              title="Giảm cỡ chữ"
+              aria-label="Giảm cỡ chữ"
+            >
+              A−
+            </button>
+            <button
+              type="button"
+              className="tn-rd-zoom-val"
+              onClick={() => setFontSize(100)}
+              title="Đặt lại cỡ chữ 100%"
+            >
+              {fontSize}%
+            </button>
+            <button
+              type="button"
+              className="tn-rd-zoom-btn"
+              onClick={() => setFontSize((z) => Math.min(140, z + 10))}
+              title="Tăng cỡ chữ"
+              aria-label="Tăng cỡ chữ"
+            >
+              A+
+            </button>
           </div>
+
           {doc.hasAnswers && (
             <button
               type="button"
-              className="tn-btn"
+              className={`tn-rd-btn ${hideAnswers ? 'is-active' : ''}`}
               onClick={() => setHideAnswers((v) => !v)}
               title="Ẩn hoặc hiện phần đáp án và lời giải để tự luyện"
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {hideAnswers ? (
+                  <>
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </>
+                )}
+              </svg>
               <span>{hideAnswers ? 'Hiện đáp án' : 'Ẩn đáp án'}</span>
             </button>
           )}
-          <button type="button" className="tn-btn" onClick={openAiHelp} title="Nhờ Gia sư AI giải thích tài liệu này">
+
+          <button type="button" className="tn-rd-btn is-ai" onClick={openAiHelp} title="Nhờ Gia sư AI giải thích tài liệu này">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3l1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3z" />
+              <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z" />
+            </svg>
             <span>Hỏi AI</span>
           </button>
-          <button type="button" className="tn-btn tn-btn-icon" onClick={() => window.print()} title="In hoặc Lưu PDF">
-            In
+
+          <button type="button" className="tn-rd-btn" onClick={() => window.print()} title="In hoặc Lưu PDF">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9" />
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+              <rect x="6" y="14" width="12" height="8" />
+            </svg>
+            <span>In</span>
           </button>
-          <button type="button" className="tn-ib tn-close-btn" onClick={() => ref.current?.close()} aria-label="Đóng cửa sổ">
+
+          <span className="tn-rd-divider" aria-hidden="true" />
+
+          <button type="button" className="tn-rd-close" onClick={() => ref.current?.close()} aria-label="Đóng cửa sổ">
             <IcoClose size={16} />
           </button>
         </div>
       </header>
 
-      <div className="edr-toolbar">
-        <input
-          type="search"
-          className="edr-search"
-          placeholder="Tìm nhanh trong tài liệu (VD: Câu 15, Operon, Đột biến)..."
-          value={findText}
-          onChange={(e) => setFindText(e.target.value)}
-        />
-        <span style={{ fontSize: '0.82rem', opacity: 0.78 }}>
-          {doc.chapter} · {doc.source}
-        </span>
+      <div className="tn-rd-subbar">
+        <div className="tn-rd-search-wrap">
+          <svg className="tn-rd-search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            className="tn-rd-search"
+            placeholder="Tìm nhanh trong tài liệu (VD: Câu 15, Operon, Đột biến)..."
+            value={findText}
+            onChange={(e) => setFindText(e.target.value)}
+            aria-label="Tìm nhanh trong tài liệu"
+          />
+          {findText.trim() && (
+            <>
+              <span className={`tn-rd-match-pill ${matchCount === 0 ? 'is-zero' : ''}`}>
+                {matchCount > 0 ? `${matchCount} khớp` : '0 khớp'}
+              </span>
+              <button
+                type="button"
+                className="tn-rd-search-clear"
+                onClick={() => setFindText('')}
+                aria-label="Xóa từ khóa tìm kiếm"
+              >
+                <IcoClose size={12} />
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="tn-rd-meta-trail">
+          {doc.chapter && <span>{doc.chapter}</span>}
+          {doc.chapter && doc.source && <span className="tn-rd-dot" aria-hidden="true">·</span>}
+          {doc.source && <span>{doc.source}</span>}
+        </div>
       </div>
 
       <div className={`edr-body ${hideAnswers ? 'edr-hide-ans' : ''}`}>
         {loading && (
-          <div style={{ textAlign: 'center', padding: '3rem 1rem', opacity: 0.8 }}>
-            Đang tải nội dung tài liệu Sinh học {doc.grade}...
+          <div className="edr-state-box">
+            <span className="edr-spinner" aria-hidden="true" />
+            <p>Đang tải nội dung tài liệu {subjectLabel}...</p>
           </div>
         )}
         {!loading && err && (
-          <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: '#dc2626' }}>
-            Không tải được tài liệu ({err}). Vui lòng thử lại.
+          <div className="edr-state-box is-err">
+            <p>Không tải được tài liệu ({err}). Vui lòng thử lại.</p>
           </div>
         )}
         {!loading && !err && data && (
@@ -308,30 +415,22 @@ function ElecDocReaderModal({ doc, onClose }) {
 /* ============================================================
    MODAL XEM DANH SÁCH BỘ SÁCH
    ============================================================ */
+function getBookTypeBadge(title = '') {
+  if (/chuyên đề/i.test(title)) return { label: 'Chuyên đề học tập', tone: 'indigo' };
+  if (/bài tập/i.test(title)) return { label: 'Sách bài tập', tone: 'amber' };
+  return { label: 'Sách giáo khoa', tone: 'blue' };
+}
+
 function BookThumb({ img, title }) {
   const [failed, setFailed] = useState(false);
   if (!img || failed) {
     return (
-      <div
-        className="tn-book-thumb-fallback"
-        style={{
-          width: 38,
-          height: 52,
-          borderRadius: 4,
-          background: 'linear-gradient(135deg, rgba(59,130,246,0.1), rgba(99,102,241,0.2))',
-          border: '1px solid rgba(59,130,246,0.2)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-          color: '#3b82f6'
-        }}
-        aria-hidden="true"
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <div className="tn-bm-thumb-fallback" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
           <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
         </svg>
+        <span>SGK</span>
       </div>
     );
   }
@@ -339,7 +438,7 @@ function BookThumb({ img, title }) {
     <img
       src={img}
       alt={title}
-      className="tn-book-thumb"
+      className="tn-bm-cover"
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
@@ -352,45 +451,75 @@ function BookList({ doc, onClose }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   const books = doc.books || [];
-  const cat = subjectColor(doc.subject);
+  const countMode = books.length <= 1 ? '1' : books.length === 2 ? '2' : 'many';
 
   return (
     <dialog
       ref={ref}
-      className="tn-pdf tn-books-modal"
+      className="tn-bm-modal"
+      data-count={countMode}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current.close()}
     >
-      <header style={{ background: cat }}>
-        <b style={{ color: '#111' }}>{doc.title}</b>
-        <span style={{ font: '600 .75rem var(--mono)', color: '#111', opacity: 0.75 }}>
-          {books.length} sách
-        </span>
-        <button
-          type="button"
-          className="tn-ib"
-          onClick={() => ref.current?.close()}
-          aria-label="Đóng"
-          style={{ background: 'rgba(0,0,0,.1)' }}
-        >
-          <IcoClose size={16} />
-        </button>
+      <header className="tn-bm-header">
+        <div className="tn-bm-head-left">
+          <span className="tn-bm-icon-badge" aria-hidden="true">
+            <SubjectIcon subject={doc.subject} grade={doc.grade} size={20} />
+          </span>
+          <div className="tn-bm-head-text">
+            <h2>{doc.title}</h2>
+            <p>Bộ sách chuẩn GDPT 2018 · NXB Giáo dục Việt Nam</p>
+          </div>
+        </div>
+
+        <div className="tn-bm-head-right">
+          <span className="tn-bm-count-pill">{books.length} cuốn sách</span>
+          <button
+            type="button"
+            className="tn-rd-close"
+            onClick={() => ref.current?.close()}
+            aria-label="Đóng"
+          >
+            <IcoClose size={16} />
+          </button>
+        </div>
       </header>
-      <div className="tn-books-list">
-        {books.map((b, i) => (
-          <a key={i} className="tn-book-item" href={b.url} target="_blank" rel="noopener noreferrer">
-            <BookThumb img={b.img} title={b.title} />
-            <div className="tn-book-info">
-              <b>{b.title}</b>
-              <small>NXB Giáo dục VN</small>
-            </div>
-            <span className="tn-book-go"><IconArrowUpRight size={16} /></span>
-          </a>
-        ))}
-        {books.length === 0 && (
-          <p style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--mut)' }}>
+
+      <div className="tn-bm-body">
+        {books.length > 0 ? (
+          <div className="tn-bm-grid" data-count={countMode}>
+            {books.map((b, i) => {
+              const badge = getBookTypeBadge(b.title);
+              return (
+                <a
+                  key={i}
+                  className="tn-bm-card"
+                  href={b.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <div className="tn-bm-stage">
+                    <BookThumb img={b.img} title={b.title} />
+                  </div>
+                  <div className="tn-bm-info">
+                    <span className={`tn-bm-type is-${badge.tone}`}>{badge.label}</span>
+                    <h3>{b.title}</h3>
+                    <small className="tn-bm-pub">NXB Giáo dục VN</small>
+                    <div className="tn-bm-cta">
+                      <span>Đọc sách trực tuyến</span>
+                      <span className="tn-bm-cta-arrow" aria-hidden="true">
+                        <IconArrowUpRight size={14} />
+                      </span>
+                    </div>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="tn-bm-empty">
             Chưa có thông tin sách cho môn này.
-          </p>
+          </div>
         )}
       </div>
     </dialog>
@@ -400,8 +529,15 @@ function BookList({ doc, onClose }) {
 /* ============================================================
    MODAL THÊM TÀI LIỆU PDF CỦA BẠN (LOCAL STORAGE / UPLOAD)
    ============================================================ */
+function formatFileSize(bytes) {
+  if (!bytes) return '';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function UploadDocModal({ open, onClose, onSave }) {
   const ref = useRef(null);
+  const fileInputRef = useRef(null);
   const [title, setTitle] = useState('');
   const [grade, setGrade] = useState(12);
   const [subject, setSubject] = useState('hoa');
@@ -409,6 +545,8 @@ function UploadDocModal({ open, onClose, onSave }) {
   const [note, setNote] = useState('');
   const [fileUrl, setFileUrl] = useState('');
   const [fileName, setFileName] = useState('');
+  const [fileSize, setFileSize] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -419,10 +557,9 @@ function UploadDocModal({ open, onClose, onSave }) {
     }
   }, [open]);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const processFile = (file) => {
     if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
       setErrorMsg('Vui lòng chọn file định dạng .pdf');
       return;
     }
@@ -432,6 +569,7 @@ function UploadDocModal({ open, onClose, onSave }) {
     }
     setErrorMsg('');
     setFileName(file.name);
+    setFileSize(file.size);
     if (!title.trim()) {
       setTitle(file.name.replace(/\.pdf$/i, ''));
     }
@@ -441,6 +579,25 @@ function UploadDocModal({ open, onClose, onSave }) {
       setFileUrl(reader.result);
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (e) => {
+    processFile(e.target.files?.[0]);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    processFile(e.dataTransfer?.files?.[0]);
+  };
+
+  const clearSelectedFile = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setFileName('');
+    setFileSize(0);
+    if (fileUrl.startsWith('data:')) setFileUrl('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleSubmit = (e) => {
@@ -468,6 +625,7 @@ function UploadDocModal({ open, onClose, onSave }) {
     setNote('');
     setFileUrl('');
     setFileName('');
+    setFileSize(0);
     setErrorMsg('');
     onClose();
   };
@@ -477,43 +635,60 @@ function UploadDocModal({ open, onClose, onSave }) {
   return (
     <dialog
       ref={ref}
-      className="tn-upload-modal"
+      className="tn-up-modal"
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
     >
-      <form onSubmit={handleSubmit} className="tn-upload-form">
-        <header className="tn-upload-head">
-          <div className="tn-upload-head-title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="12" y1="18" x2="12" y2="12" />
-              <line x1="9" y1="15" x2="15" y2="15" />
-            </svg>
-            <b>Thêm tài liệu PDF của bạn</b>
+      <form onSubmit={handleSubmit} className="tn-up-form">
+        <header className="tn-up-head">
+          <div className="tn-up-head-left">
+            <span className="tn-up-head-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+            </span>
+            <div className="tn-up-head-text">
+              <h2>Thêm tài liệu PDF của bạn</h2>
+              <p>Tải từ máy tính hoặc lưu đường dẫn Google Drive vào kho riêng</p>
+            </div>
           </div>
-          <button type="button" className="tn-ib" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="tn-rd-close" onClick={onClose} aria-label="Đóng">
             <IcoClose size={16} />
           </button>
         </header>
 
-        <div className="tn-upload-body">
-          {errorMsg && <div className="tn-upload-err">{errorMsg}</div>}
+        <div className="tn-up-body">
+          {errorMsg && (
+            <div className="tn-up-err" role="alert">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{errorMsg}</span>
+            </div>
+          )}
 
-          <label className="tn-form-field">
-            <span>Tên tài liệu / Tiêu đề: *</span>
+          <label className="tn-up-field">
+            <span className="tn-up-label">
+              Tên tài liệu / Tiêu đề <em className="tn-up-req">*</em>
+            </span>
             <input
               type="text"
               required
+              autoFocus
               placeholder="VD: Đề thi thử THPT Quốc Gia môn Hóa 2026 - Đề số 1"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
 
-          <div className="tn-form-row">
-            <label className="tn-form-field">
-              <span>Khối lớp:</span>
+          <div className="tn-up-row">
+            <label className="tn-up-field">
+              <span className="tn-up-label">Khối lớp</span>
               <select value={grade} onChange={(e) => setGrade(e.target.value)}>
                 <option value={12}>Lớp 12</option>
                 <option value={11}>Lớp 11</option>
@@ -521,8 +696,8 @@ function UploadDocModal({ open, onClose, onSave }) {
               </select>
             </label>
 
-            <label className="tn-form-field">
-              <span>Môn học:</span>
+            <label className="tn-up-field">
+              <span className="tn-up-label">Môn học</span>
               <select value={subject} onChange={(e) => setSubject(e.target.value)}>
                 {SUBJECTS.map(([s, name]) => (
                   <option key={s} value={s}>{name}</option>
@@ -530,8 +705,8 @@ function UploadDocModal({ open, onClose, onSave }) {
               </select>
             </label>
 
-            <label className="tn-form-field">
-              <span>Loại tài liệu:</span>
+            <label className="tn-up-field">
+              <span className="tn-up-label">Loại tài liệu</span>
               <select value={kind} onChange={(e) => setKind(e.target.value)}>
                 {Object.entries(KINDS).map(([k, label]) => (
                   <option key={k} value={k}>{label}</option>
@@ -540,39 +715,83 @@ function UploadDocModal({ open, onClose, onSave }) {
             </label>
           </div>
 
-          <div className="tn-upload-dropzone">
+          <div
+            className={`tn-up-dropzone ${isDragging ? 'is-dragging' : ''} ${fileName ? 'has-file' : ''}`}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+          >
             <input
+              ref={fileInputRef}
               type="file"
               id="tn-pdf-file-input"
               accept="application/pdf,.pdf"
               onChange={handleFileChange}
               className="tn-file-input-hidden"
             />
-            <label htmlFor="tn-pdf-file-input" className="tn-dropzone-label">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-              <strong>{fileName ? `Đã chọn: ${fileName}` : 'Bấm để tải file PDF từ máy tính (tối đa 15MB)'}</strong>
-              <small>Hỗ trợ tài liệu học tập, chuyên đề, đề thi, tóm tắt công thức</small>
-            </label>
+            {fileName ? (
+              <div className="tn-up-file-card">
+                <span className="tn-up-file-ico" aria-hidden="true">PDF</span>
+                <div className="tn-up-file-meta">
+                  <strong title={fileName}>{fileName}</strong>
+                  <small>{formatFileSize(fileSize)} · Sẵn sàng lưu vào kho</small>
+                </div>
+                <button
+                  type="button"
+                  className="tn-up-file-remove"
+                  onClick={clearSelectedFile}
+                  title="Gỡ file đã chọn"
+                >
+                  Đổi file
+                </button>
+              </div>
+            ) : (
+              <label htmlFor="tn-pdf-file-input" className="tn-up-drop-label">
+                <span className="tn-up-drop-circle" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </span>
+                <strong>Kéo thả file PDF vào đây hoặc bấm để chọn</strong>
+                <small>Hỗ trợ tài liệu học tập, chuyên đề, đề thi, tóm tắt công thức</small>
+                <span className="tn-up-drop-chips">
+                  <span>Định dạng .PDF</span>
+                  <span>Tối đa 15MB</span>
+                </span>
+              </label>
+            )}
           </div>
 
-          <div className="tn-or-divider"><span>HOẶC DÁN LIÊN KẾT PDF</span></div>
+          <div className="tn-up-divider">
+            <span>Hoặc dán liên kết trực tuyến</span>
+          </div>
 
-          <label className="tn-form-field">
-            <span>Link URL file PDF (Google Drive / Web):</span>
-            <input
-              type="url"
-              placeholder="https://example.com/tai-lieu-hoa-hoc.pdf"
-              value={fileUrl.startsWith('data:') ? '' : fileUrl}
-              onChange={(e) => setFileUrl(e.target.value)}
-            />
+          <label className="tn-up-field">
+            <span className="tn-up-label">Link URL file PDF (Google Drive / Web)</span>
+            <div className="tn-up-input-icon-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <input
+                type="url"
+                placeholder="https://example.com/tai-lieu-hoa-hoc.pdf"
+                value={fileUrl.startsWith('data:') ? '' : fileUrl}
+                onChange={(e) => {
+                  setFileUrl(e.target.value);
+                  if (fileName) {
+                    setFileName('');
+                    setFileSize(0);
+                  }
+                }}
+              />
+            </div>
           </label>
 
-          <label className="tn-form-field">
-            <span>Ghi chú nguồn / Tác giả (tùy chọn):</span>
+          <label className="tn-up-field">
+            <span className="tn-up-label">Ghi chú nguồn / Tác giả <i>(tùy chọn)</i></span>
             <input
               type="text"
               placeholder="VD: Thầy cô biên soạn, Trường THPT Chuyên..."
@@ -582,12 +801,15 @@ function UploadDocModal({ open, onClose, onSave }) {
           </label>
         </div>
 
-        <footer className="tn-upload-foot">
-          <button type="button" className="tn-btn" onClick={onClose}>
+        <footer className="tn-up-foot">
+          <button type="button" className="tn-up-cancel" onClick={onClose}>
             Hủy bỏ
           </button>
-          <button type="submit" className="tn-primary-btn">
-            Lưu vào kho tài liệu
+          <button type="submit" className="tn-up-submit">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Lưu vào kho tài liệu</span>
           </button>
         </footer>
       </form>
@@ -885,33 +1107,39 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
               </span>
             );
             return (
-              <article key={d.id} className="tn-card">
-                <button
-                  type="button"
-                  className={`tn-ib tn-star ${fav ? 'on' : ''}`}
-                  aria-pressed={fav}
-                  aria-label={(fav ? 'Bỏ lưu ' : 'Lưu ') + d.title}
-                  onClick={() => toggleFav(d.id)}
-                >
-                  <IcoStar size={15} on={fav} />
-                </button>
-
-                {d.isCustom && (
+              <article
+                key={d.id}
+                className="tn-card tn-doc-card"
+                onClick={() => openDoc(d)}
+              >
+                <div className="tn-card-top-actions" onClick={(e) => e.stopPropagation()}>
+                  {d.isCustom && (
+                    <button
+                      type="button"
+                      className="tn-ib tn-delete-custom-btn"
+                      title="Xóa tài liệu này khỏi kho cá nhân"
+                      aria-label={`Xóa ${d.title}`}
+                      onClick={(e) => handleDeleteCustomDoc(d.id, e)}
+                    >
+                      <IcoClose size={13} />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="tn-ib tn-delete-custom-btn"
-                    title="Xóa tài liệu này khỏi kho cá nhân"
-                    onClick={(e) => handleDeleteCustomDoc(d.id, e)}
+                    className={`tn-ib tn-star ${fav ? 'on' : ''}`}
+                    aria-pressed={fav}
+                    aria-label={(fav ? 'Bỏ lưu ' : 'Lưu ') + d.title}
+                    onClick={() => toggleFav(d.id)}
                   >
-                    ✕
+                    <IcoStar size={15} on={fav} />
                   </button>
-                )}
+                </div>
 
                 <LazyCover src={d.img} alt={d.title} fallbackIcon={fallback} />
 
                 <div className="tn-card-content">
                   <h3>
-                    <span>{d.title}</span>
+                    <span className="tn-card-title-text">{d.title}</span>
                     {d.isCustom && <span className="tn-badge mine">Của bạn</span>}
                     {d.hot && <span className="tn-badge hot">Hot</span>}
                     {bookCount > 1 && <span className="tn-badge new">{bookCount} sách</span>}
@@ -925,7 +1153,14 @@ export default function DocsLibrary({ query = '', grade: gProp, onGrade }) {
                     {d.kind && <span>{KINDS[d.kind] || d.kind}</span>}
                   </div>
 
-                  <button type="button" className="tn-foot" onClick={() => openDoc(d)}>
+                  <button
+                    type="button"
+                    className="tn-foot"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openDoc(d);
+                    }}
+                  >
                     <span>
                       <small>Nguồn</small>
                       {d.source}{d.sub ? ` · ${d.sub}` : ''}
