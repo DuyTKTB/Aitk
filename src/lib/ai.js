@@ -51,15 +51,15 @@ const AGNES_BASE = 'https://apihub.agnes-ai.com/v1';
 /* ============================================================
    THỜI GIAN & GIỚI HẠN
    ============================================================ */
-const FIRST_TOKEN_MS = 45000;   // model có suy luận cần lâu hơn để ra token đầu
-const STREAM_IDLE_MS = 20000;
-const TOTAL_MS = 180000;
-const RETRY_DELAY_MS = 900;
+const FIRST_TOKEN_MS = 20000;   // chuyển dự phòng nhanh nếu model đầu tiên bị treo
+const STREAM_IDLE_MS = 16000;
+const TOTAL_MS = 150000;
+const RETRY_DELAY_MS = 700;
 const MAX_RETRIES_PER_MODEL = 2;
-const BACKOFF_DELAYS_MS = [800, 2200];
+const BACKOFF_DELAYS_MS = [600, 1600];
 
-/** Hedging mặc định 2800ms (tắt bằng VITE_AI_HEDGE_MS=0): đua song song tối đa 3 AI (Gemini · Groq · Agnes) */
-const HEDGE_MS = ENV.VITE_AI_HEDGE_MS !== undefined ? Number(ENV.VITE_AI_HEDGE_MS) : 2800;
+/** Hedging mặc định 1500ms (tắt bằng VITE_AI_HEDGE_MS=0): đua song song tối đa 3 AI (Gemini · Groq · Agnes) */
+const HEDGE_MS = ENV.VITE_AI_HEDGE_MS !== undefined ? Number(ENV.VITE_AI_HEDGE_MS) : 1500;
 const MAX_PARALLEL = 3;
 
 const THINKING_ENABLED = ENV.VITE_AI_THINKING !== '0';
@@ -736,6 +736,9 @@ export function buildRequestPlan(history, opts = {}) {
       knowledge,
       toolResults: toolBlock,
       hasImage: task.kind === 'vision',
+      kind: task.kind,
+      isScience: task.isScience ?? true,
+      userSignals: task.userSignals || {},
       extra: memoryBlock,
     });
 
@@ -940,7 +943,8 @@ export function askAI(history, onChunk, onReasoning, systemPromptOrOptions = nul
       return list;
     };
 
-    const hedgeMs = Number(options.hedgeMs ?? HEDGE_MS) || 0;
+    const defaultHedge = (effectiveTask?.hard || options.deepThink) ? Math.max(HEDGE_MS, 2400) : HEDGE_MS;
+    const hedgeMs = Number(options.hedgeMs ?? defaultHedge) || 0;
 
     const abortFn = () => {
       if (finished) return;
@@ -957,10 +961,12 @@ export function askAI(history, onChunk, onReasoning, systemPromptOrOptions = nul
         return;
       }
       triedServerProxy = true;
+      const proxyTier = effectiveTask.kind === 'vision' ? 'vision' : (effectiveTask.kind === 'chat' && !options.deepThink) ? 'fast' : 'smart';
+      const proxyTimeoutMs = (effectiveTask.hard || options.deepThink) ? 36000 : 22000;
       const proxyCandidates = [
-        { provider: 'gemini', model: GEMINI_TEXT_MODELS[0] || 'gemini-3-flash-preview', isGemini: true },
-        { provider: 'groq', model: GROQ_STRONG_MODELS[0] || 'openai/gpt-oss-120b', isGemini: false },
-        { provider: 'agnes', model: AGNES_MODELS[0] || 'agnes-3.0-flash', isGemini: false },
+        { provider: 'gemini', model: modelsFor('gemini', proxyTier)[0] || 'gemini-2.5-flash', isGemini: true },
+        { provider: 'groq', model: modelsFor('groq', proxyTier)[0] || 'llama-3.3-70b-versatile', isGemini: false },
+        { provider: 'agnes', model: modelsFor('agnes', proxyTier)[0] || 'agnes-3.0-flash', isGemini: false },
       ];
       let sawProxyQuota = false;
       for (const candidate of proxyCandidates) {
@@ -992,7 +998,7 @@ export function askAI(history, onChunk, onReasoning, systemPromptOrOptions = nul
           const res = await fetch('/api/ai-chat', {
             method: 'POST',
             headers: proxyHeaders,
-            signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(50000) : undefined,
+            signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(proxyTimeoutMs) : undefined,
             body: JSON.stringify({
               provider: candidate.provider,
               model: candidate.model,

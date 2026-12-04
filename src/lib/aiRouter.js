@@ -136,13 +136,20 @@ export function classifyTask(history, opts = {}) {
         : kind === 'theory' ? 6144
           : kind === 'compare' ? 4096 : 4096;
 
-  const isTrivialChat = kind === 'chat' && !hasDoc && text.length < 24 && !isScience && nums === 0;
-  const reasoningEffort = hard ? 'high' : (kind === 'problem' || kind === 'theory') ? 'medium' : isTrivialChat ? null : 'low';
-  const thinkingBudget = hard ? 8192 : kind === 'problem' ? 4096 : kind === 'theory' ? 2048 : 0;
+  const isTrivialChat = kind === 'chat' && !hasDoc && text.length < 40 && !isScience && nums === 0;
+  const reasoningEffort = hard ? 'high' : kind === 'problem' ? 'medium' : kind === 'theory' ? 'low' : null;
+  const thinkingBudget = hard ? 8192 : kind === 'problem' ? 2048 : kind === 'theory' ? 1024 : 0;
 
   const needTools = !hasDoc && (kind === 'problem' || kind === 'theory' || image) && (isScience || nums >= 1);
   /* Chat thường và so sánh công cụ không cần dữ liệu KHTN của app */
   const needKnowledge = kind !== 'chat' && kind !== 'compare';
+
+  /* Phân tích ngữ cảnh & tâm lý người dùng để AI hiểu sâu hơn */
+  const hasPrevTurns = Array.isArray(history) && history.length > 1;
+  const isFollowUp = hasPrevTurns && /^(tại sao|vì sao|sao lại|chỗ|bước|cách khác|cụ thể hơn|ngắn hơn|dễ hiểu hơn|giải thích lại|chưa hiểu|ý là|vậy|thế còn|tiếp đi|làm tiếp)/i.test(v);
+  const needsEmpathy = /(mất gốc|không hiểu gì|chả hiểu|lo quá|sắp thi|áp lực|nản|chán|sợ thi|kém môn|yếu môn|chậm hiểu|bối rối)/i.test(v);
+  const wantsConcise = /(ngắn gọn|tóm tắt|chốt đáp án|chỉ cần đáp án|nói ngắn|cô đọng|1 dòng)/i.test(v);
+  const isCorrection = hasPrevTurns && /(sai rồi|nhầm|lộn|không đúng|kiểm tra lại|xem lại|đáp án là\s*[a-d])/i.test(v);
 
   return {
     kind,
@@ -154,6 +161,14 @@ export function classifyTask(history, opts = {}) {
     thinkingBudget,
     needTools,
     needKnowledge,
+    isScience,
+    isTrivialChat,
+    userSignals: {
+      isFollowUp,
+      needsEmpathy,
+      wantsConcise,
+      isCorrection,
+    },
     label: hard ? 'Bài toán khó (suy luận sâu)' : kind,
   };
 }
@@ -163,14 +178,14 @@ const envList = (v) => String(v || '').split(/[\s,;]+/).map((s) => s.trim()).fil
 
 const DEFAULTS = {
   gemini: {
-    // Các model Gemini đang hoạt động thực tế (hỗ trợ thinkingConfig + Vision đa phương thức)
-    fast: ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
+    // Tầng fast ưu tiên model phản hồi nhanh (<1.5s), tầng smart/vision ưu tiên model suy luận sâu
+    fast: ['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-flash-lite-latest'],
     smart: ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
     vision: ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'],
   },
   groq: {
-    // Các model Groq reasoning & tốc độ cao đang hoạt động (<1s)
-    fast: ['qwen/qwen3.8-27b', 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
+    // Tầng fast ưu tiên Llama 3.3 / gpt-oss-20b tốc độ cực nhanh (<0.5s), tầng smart ưu tiên gpt-oss-120b & qwen3.8-27b
+    fast: ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'],
     smart: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'],
     vision: [],
   },

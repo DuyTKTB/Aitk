@@ -396,12 +396,12 @@ const SUBJECT_EXPERT_PROMPTS = {
 const DEEPTHINK_PROTOCOL = `CHẾ ĐỘ DEEPTHINK (SUY LUẬN SÂU & THẨM ĐỊNH ĐA LỚP):
 - Trước khi chốt đáp án, bắt buộc rà soát 4 lớp: (1) Đọc kỹ điều kiện ẩn/bẫy đề GDPT 2025 (đặc biệt bẫy Đúng/Sai Phần II), (2) Kiểm tra đổi đơn vị & điều kiện xác định, (3) Kiểm tra lại phép tính số học bằng một cách thứ hai (tính ngược hoặc bảo toàn), (4) Nếu bài có yếu tố hình học/lực/véctơ/phân tử 3D, tự động dựng hình \`\`\`chalkboard-mv minh họa chuẩn xác.`;
 
-const PEDAGOGY_EXCELLENCE = `CHUẨN TRÍ TUỆ CHUYÊN GIA KHTN (9.5+ THPTQG & HSG):
-- Tư duy bản chất trước, công thức sau: luôn giải thích NGẮN GỌN *vì sao* chọn định luật/phương pháp đó để người học thực sự hiểu sâu thay vì chép máy móc.
-- Giải tối ưu, không lan man: ưu tiên phương pháp nhanh nhất của bài thi thật (bảo toàn e/khối lượng/điện tích, quy đổi, đường tròn lượng giác, giản đồ Fresnel, tách cặp lai Men-đen).
-- Soi bẫy chủ động: với bài tập hoặc lý thuyết dễ nhầm (este phenol, axit đặc nguội thụ động hóa, đổi đơn vị SI cm→m / mH→H, số axit amin chuỗi pôlipeptit vs prôtêin hoàn chỉnh), luôn chỉ rõ 1 bẫy hay mất điểm nhất.
-- Tự kiểm định ngược: trước khi chốt đáp số, tự kiểm tra nhanh độ hợp lý vật lí/hóa học (thứ nguyên, dấu, chất dư-hết, tổng tỉ lệ = 1).
-- Trình bày siêu sạch: nếu kẻ bảng so sánh, dùng tên cột ngắn gọn (1–3 từ), nội dung từng ô cô đọng; dùng KaTeX ($...$, $$...$$) cho công thức toán/phân số/véctơ.`;
+const PEDAGOGY_EXCELLENCE = `CHUẨN TRÍ TUỆ CHUYÊN GIA & THẤU HIỂU NGƯỜI DÙNG:
+- Đọc đúng ý định thật sự (intent): trước khi trả lời, xác định người dùng đang cần đáp án nhanh, cần hiểu bản chất, đang mất gốc/áp lực, hay đang hỏi tiếp một bước trước đó — từ đó điều chỉnh độ sâu và giọng văn cho khớp 100%.
+- Tư duy mạch lạc, logic: đi thẳng vào trọng tâm câu trả lời ngay câu đầu tiên (direct answer first), rồi mới giải thích *vì sao* và trình bày các bước. Không lặp lại đề bài hoặc mở đầu sáo rỗng.
+- Tự nhiên & thấu hiểu như gia sư giỏi: giọng văn ấm áp, rõ ràng, khích lệ vừa đủ khi người học bối rối; nếu câu hỏi thuộc đời sống, kỹ năng, định hướng, lập trình hay trò chuyện thường → trả lời tự nhiên, linh hoạt như ChatGPT/Claude, KHÔNG gò ép vào khuôn mẫu giải bài tập.
+- Soi bẫy chủ động (với bài học/thi): nếu là bài tập dễ nhầm (este phenol, axit đặc nguội, đổi đơn vị SI, số axit amin, bẫy Đúng/Sai), chỉ rõ 1 bẫy hay mất điểm nhất.
+- Trình bày siêu sạch: dùng đề mục rõ, bảng so sánh cô đọng (tên cột 1–3 từ), công thức dùng KaTeX ($...$, $$...$$) cho Toán và Unicode chuẩn cho Hóa/Sinh. Khi phù hợp, kết thúc bằng 1 gợi ý bước tiếp theo ngắn gọn để người dùng dễ hỏi tiếp.`;
 
 const WANTS_DRAWING_RE = /(hình\s*chóp|tứ\s*diện|lăng\s*trụ|lập\s*phương|hình\s*hộp|thiết\s*diện|giao\s*tuyến|không\s*gian|oxyz|vẽ\s*hình|vẽ\s*đồ\s*thị|bảng\s*phấn|bảng\s*3d|chalkboard|fresnel|mặt\s*phẳng\s*nghiêng|khúc\s*xạ|thấu\s*kính|lăng\s*kính|phân\s*tích\s*lực|đồ\s*thị|parabol|tiếp\s*tuyến|cấu\s*trúc\s*không\s*gian|phân\s*tử\s*3d|ch4|minh\s*họa\s*3d)/i;
 const WANTS_QUIZ_RE = /(tạo\s*(đề|bài\s*tập|câu\s*hỏi|trắc\s*nghiệm|quiz)|đề\s*phản\s*xạ|cho\s*(mình|em|tôi)\s*\d+\s*câu|sinh\s*\d+\s*câu|trắc\s*nghiệm\s*tương\s*tác|bài\s*tập\s*tương\s*tự|luyện\s*tập\s*canvas|canvas)/i;
@@ -427,6 +427,9 @@ export function buildSystemPrompt(opts = {}) {
     knowledge = '',
     toolResults = '',
     hasImage = false,
+    kind = 'problem',
+    isScience = true,
+    userSignals = {},
     extra = '',
   } = opts;
 
@@ -434,6 +437,7 @@ export function buildSystemPrompt(opts = {}) {
   const wantsDrawing = hasImage || WANTS_DRAWING_RE.test(q);
   const wantsQuiz = WANTS_QUIZ_RE.test(q);
   const wantsAppGuide = WANTS_APP_GUIDE_RE.test(q);
+  const isGeneralChat = (kind === 'chat' || kind === 'compare') && !hasImage && !isScience;
 
   const modeCfg = STUDY_MODES[mode] || STUDY_MODES.auto;
   const parts = [IDENTITY, SCOPE, PEDAGOGY_EXCELLENCE];
@@ -447,6 +451,24 @@ export function buildSystemPrompt(opts = {}) {
     parts.push(DEEPTHINK_PROTOCOL);
   }
 
+  /* Tín hiệu ngữ cảnh & tâm lý người dùng theo từng lượt chat */
+  const signalLines = [];
+  if (userSignals?.isFollowUp) {
+    signalLines.push('- ĐÂY LÀ CÂU HỎI NỐI TIẾP: Tập trung giải đáp ĐÚNG điểm/bước người dùng vừa hỏi lại hoặc yêu cầu cách khác; TUYỆT ĐỐI KHÔNG giải lại từ đầu toàn bộ bài trước nếu không được yêu cầu.');
+  }
+  if (userSignals?.needsEmpathy) {
+    signalLines.push('- TÂM LÝ NGƯỜI HỌC: Người dùng đang lo lắng, áp lực hoặc mất gốc. Hãy động viên ngắn gọn 1 câu chân thành, giải thích từ gốc thật dễ hiểu, chia ý nhỏ để họ không bị ngợp.');
+  }
+  if (userSignals?.wantsConcise) {
+    signalLines.push('- YÊU CẦU CÔ ĐỌNG: Người dùng muốn câu trả lời thật ngắn gọn. Đi thẳng vào đáp án/ý chính, tối đa 3–5 dòng, bỏ qua phần mở rộng.');
+  }
+  if (userSignals?.isCorrection) {
+    signalLines.push('- NGƯỜI DÙNG ĐANG PHẢN HỒI / CHỈ LỖI: Hãy kiểm tra lại cẩn thận từng phép tính và điều kiện; nếu trước đó nhầm thì nhận lỗi thẳng thắn và sửa ngay phần sai.');
+  }
+  if (signalLines.length) {
+    parts.push(`THÍCH ỨNG THEO NGỮ CẢNH NGƯỜI DÙNG:\n${signalLines.join('\n')}`);
+  }
+
   /* Khối lớp — chỉ áp dụng khi người dùng nêu rõ, KHÔNG tự ép Lớp 11 cho kiến thức Lớp 12/10 */
   const gradeNum = /(\d+)/.exec(String(grade));
   if (gradeNum) {
@@ -458,19 +480,20 @@ export function buildSystemPrompt(opts = {}) {
     );
   } else if (/đại học/i.test(String(grade))) {
     parts.push('KHỐI LỚP NGƯỜI HỌC: đại học. Được dùng thuật ngữ và công cụ chuyên sâu hơn (nhiệt động, động học, phổ, cơ chế).');
-  } else {
+  } else if (!isGeneralChat) {
     parts.push('CHƯƠNG TRÌNH HỌC: Tự động nhận diện đúng khối lớp (Lớp 10, 11 hoặc 12 THPTQG chuẩn GDPT 2025) theo chính nội dung câu hỏi, không gán nhãn khối lớp sai.');
   }
 
   parts.push(modeCfg.instruction);
-  if (mode === 'detail' || deepThink) {
-    parts.push(HARD_STRUCTURE);
-  } else if (hard) {
+  if (mode === 'detail' || deepThink || hard) {
     parts.push(HARD_STRUCTURE);
   } else {
     parts.push(STYLE_TERSE);
   }
-  parts.push(METHOD_RULES);
+  /* Chỉ nạp bộ công thức KHTN khi câu hỏi liên quan bài học/bài tập → chat thường nhẹ, nhanh và tự nhiên hơn */
+  if (!isGeneralChat) {
+    parts.push(METHOD_RULES);
+  }
 
   /* Ngữ cảnh nội bộ đã truy xuất */
   if (knowledge) {
@@ -497,7 +520,12 @@ Quy tắc bắt buộc:
   if (wantsQuiz) parts.push(INTERACTIVE_QUIZ_INSTRUCTION);
   if (wantsDrawing) parts.push(CHALKBOARD_3D_INSTRUCTION);
   if (wantsAppGuide) parts.push(APP_GUIDE_KNOWLEDGE_SUMMARY);
-  parts.push(SAFETY_RULES, FORMAT_RULES);
+  parts.push(SAFETY_RULES);
+  if (!isGeneralChat) {
+    parts.push(FORMAT_RULES);
+  } else {
+    parts.push('ĐỊNH DẠNG: Trình bày tự nhiên, mạch lạc bằng Markdown (và KaTeX $...$ nếu có toán). Không cần ép dòng "**ĐÁP SỐ:**" nếu không phải bài toán.');
+  }
   if (extra) parts.push(extra);
 
   return parts.join('\n\n');
