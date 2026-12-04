@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const functions = require('firebase-functions');
 const admin = require('firebase-admin');
 
@@ -9,11 +10,18 @@ const aiProxy = require('./aiProxy');
 exports.askAI = aiProxy.askAI;
 exports.askAIBatch = aiProxy.askAIBatch;
 
+function timingSafeEqualStr(a, b) {
+  const ab = Buffer.from(String(a || ''), 'utf8');
+  const bb = Buffer.from(String(b || ''), 'utf8');
+  if (ab.length === 0 || ab.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ab, bb);
+}
+
 /* ============================================================
    CẤU HÌNH
    ============================================================ */
 const CONFIG = {
-  WEBHOOK_SECRET: process.env.ELECAI_WEBHOOK_SECRET || 'CHANGE_ME_SECRET',
+  WEBHOOK_SECRET: process.env.ELECAI_WEBHOOK_SECRET || '',
   // Bảng giá chính thức Học Sinh VIP (299k/năm) & Giáo Viên PRO (999k/năm) + Legacy
   PRICE_MAP: {
     // Bảng giá chính thức hiện hành
@@ -53,8 +61,13 @@ exports.elecaiWebhook = functions.https.onRequest(async (req, res) => {
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
 
   try {
-    const secret = req.headers['x-webhook-secret'] || req.query.secret;
-    if (secret !== CONFIG.WEBHOOK_SECRET) {
+    if (!CONFIG.WEBHOOK_SECRET) {
+      console.error('[Webhook] ELECAI_WEBHOOK_SECRET chưa được cấu hình!');
+      return res.status(503).send('Webhook secret not configured');
+    }
+    // Chỉ nhận secret qua header x-webhook-secret (KHÔNG nhận qua query string để tránh lộ trong URL log)
+    const secret = String(req.headers['x-webhook-secret'] || '').trim();
+    if (!timingSafeEqualStr(secret, CONFIG.WEBHOOK_SECRET)) {
       console.warn('[Webhook] Unauthorized');
       return res.status(401).send('Unauthorized');
     }
@@ -175,19 +188,19 @@ exports.expireVip = functions.pubsub
   .onRun(async () => {
     const now = admin.firestore.Timestamp.now();
     const expired = await db.collection('users')
-      .where('tier', '==', 'vip')
+      .where('tier', 'in', ['vip', 'pro'])
       .where('vipExpiresAt', '<=', now)
       .get();
 
     if (expired.empty) {
-      console.log('[ExpireVip] Không có VIP nào hết hạn.');
+      console.log('[ExpireVip] Không có VIP/PRO nào hết hạn.');
       return null;
     }
 
     const batch = db.batch();
     expired.docs.forEach((doc) => {
-      batch.update(doc.ref, { tier: 'free' });
-      console.log('[ExpireVip] Hạ VIP:', doc.id);
+      batch.update(doc.ref, { tier: 'free', vip: false, pro: false });
+      console.log('[ExpireVip] Hạ VIP/PRO:', doc.id);
     });
     await batch.commit();
 

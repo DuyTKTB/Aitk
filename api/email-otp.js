@@ -13,6 +13,13 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
 import * as templates from '../src/lib/emailTemplates.js';
+import { validatePassword } from '../src/lib/authValidation.js';
+import {
+  checkDistributedRateLimit,
+  getClientIp as sharedGetClientIp,
+  isAllowedOrigin,
+  sanitizeSiteOrigin as sharedSanitizeSiteOrigin,
+} from './_security.js';
 
 const {
   BRAND_EMAIL = 'elecai@elecai.id.vn',
@@ -103,7 +110,15 @@ export function generateOtpCode() {
 }
 
 export function hashOtpCode(scopeKey, code, secret = '') {
-  const key = String(secret || process.env.OTP_SECRET || process.env.FIREBASE_PRIVATE_KEY || 'elec-ai-otp-salt');
+  let derivedSecret = secret || process.env.OTP_SECRET || process.env.FIREBASE_PRIVATE_KEY || '';
+  if (!derivedSecret) {
+    const sa = getServiceAccountFromEnv();
+    derivedSecret = sa?.private_key || sa?.privateKey || '';
+  }
+  if (!derivedSecret && process.env.VERCEL) {
+    throw new Error('OTP_SECRET_NOT_CONFIGURED');
+  }
+  const key = String(derivedSecret || 'elec-ai-otp-local-dev-salt');
   return crypto.createHmac('sha256', key).update(`${scopeKey}:${String(code).trim()}`).digest('hex');
 }
 
@@ -117,6 +132,13 @@ export function verifyOtpHash(scopeKey, inputCode, expectedHash, secret = '') {
 }
 
 /**
+ * Chỉ cho phép origin thuộc tên miền chính thức ELEC AI (chống phishing link injection).
+ */
+export function sanitizeSiteOrigin(rawOrigin) {
+  return sharedSanitizeSiteOrigin(rawOrigin, BRAND_SITE);
+}
+
+/**
  * Trích oobCode từ link mặc định của Firebase để trỏ sang trang đẹp của ELEC AI (#auth-action)
  */
 export function buildCustomActionLink(firebaseLink, siteOrigin = BRAND_SITE) {
@@ -125,7 +147,7 @@ export function buildCustomActionLink(firebaseLink, siteOrigin = BRAND_SITE) {
     const mode = u.searchParams.get('mode') || 'resetPassword';
     const oobCode = u.searchParams.get('oobCode');
     if (!oobCode) return firebaseLink;
-    const base = String(siteOrigin || BRAND_SITE).replace(/\/+$/, '');
+    const base = sanitizeSiteOrigin(siteOrigin).replace(/\/+$/, '');
     return `${base}/#auth-action?mode=${encodeURIComponent(mode)}&oobCode=${encodeURIComponent(oobCode)}`;
   } catch {
     return firebaseLink;
@@ -275,71 +297,56 @@ async function sendBrandedEmail({ toEmail, subject, text = '', html, replyTo = B
 }
 
 // ------------------------------------------------------------
-// Rate Limiting & Anti-DDoS Tầng Ứng Dụng (In-Memory Sliding Window)
+// Rate Limiting Phân Tán (Firestore `server_rate_limits` + RAM fallback)
 // ------------------------------------------------------------
-const IP_RATE_WINDOW_MS = 10 * 60 * 1000; // 10 phút
-const IP_MAX_SEND_REQUESTS = 5; // Tối đa 5 lần gửi OTP / IP / 10 phút
-const IP_MAX_VERIFY_REQUESTS = 15; // Tối đa 15 lần xác thực / IP / 10 phút
+const IP_RATE_WINDOW_MS = 10 * 60 * 1000;      // 10 phút
+const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;   // 24 giờ
+const IP_MAX_SEND_REQUESTS = 5;                // 5 lần gửi OTP / IP / 10 phút
+const IP_MAX_VERIFY_REQUESTS = 15;             // 15 lần xác thực / IP / 10 phút
+const IP_MAX_DAILY_SEND_REQUESTS = 20;         // Tối đa 20 email / IP / 24h (chống burn quota)
+const EMAIL_MAX_DAILY_SEND_REQUESTS = 8;       // Tối đa 8 email / địa chỉ email / 24h
 const ipRateStore = new Map();
 
-function cleanOldIpRecords(now) {
-  if (ipRateStore.size > 2000) {
-    for (const [k, v] of ipRateStore.entries()) {
-      if (now - v.resetAt > 0) {
-        ipRateStore.delete(k);
-      }
-    }
-  }
-}
-
 export function getClientIp(req) {
-  const xForwardedFor = req.headers['x-forwarded-for'];
-  if (xForwardedFor) {
-    return String(xForwardedFor).split(',')[0].trim();
-  }
-  return req.headers['x-real-ip'] || req.socket?.remoteAddress || '127.0.0.1';
+  return sharedGetClientIp(req);
 }
 
-function checkIpRateLimit(ip, type = 'send', now = Date.now()) {
-  cleanOldIpRecords(now);
-  const key = `${type}_${ip}`;
-  const record = ipRateStore.get(key) || { count: 0, resetAt: now + IP_RATE_WINDOW_MS };
-
-  if (now > record.resetAt) {
-    record.count = 1;
-    record.resetAt = now + IP_RATE_WINDOW_MS;
-    ipRateStore.set(key, record);
-    return { allowed: true, remaining: (type === 'send' ? IP_MAX_SEND_REQUESTS : IP_MAX_VERIFY_REQUESTS) - 1 };
-  }
-
+async function checkIpRateLimit(db, ip, type = 'send', now = Date.now()) {
   const limit = type === 'send' ? IP_MAX_SEND_REQUESTS : IP_MAX_VERIFY_REQUESTS;
-  if (record.count >= limit) {
-    const retryAfterSec = Math.max(1, Math.ceil((record.resetAt - now) / 1000));
-    return { allowed: false, retryAfterSec };
-  }
+  const burst = await checkDistributedRateLimit({
+    db,
+    bucketKey: `otp:${type}:ip:${ip}`,
+    limit,
+    windowMs: IP_RATE_WINDOW_MS,
+    now,
+    memoryStore: ipRateStore,
+  });
+  if (!burst.allowed) return burst;
 
-  record.count += 1;
-  ipRateStore.set(key, record);
-  return { allowed: true, remaining: limit - record.count };
+  if (type === 'send') {
+    const daily = await checkDistributedRateLimit({
+      db,
+      bucketKey: `otp:daily_send:ip:${ip}`,
+      limit: IP_MAX_DAILY_SEND_REQUESTS,
+      windowMs: DAILY_WINDOW_MS,
+      now,
+      memoryStore: ipRateStore,
+    });
+    if (!daily.allowed) return daily;
+  }
+  return burst;
 }
 
-function isAllowedOrigin(req) {
-  const origin = req.headers.origin || req.headers.referer;
-  if (!origin) return true;
-  try {
-    const url = new URL(origin);
-    const host = url.hostname.toLowerCase();
-    return (
-      host === 'elecai.id.vn' ||
-      host === 'www.elecai.id.vn' ||
-      host.endsWith('.elecai.id.vn') ||
-      host.endsWith('.vercel.app') ||
-      host === 'localhost' ||
-      host === '127.0.0.1'
-    );
-  } catch {
-    return false;
-  }
+async function checkEmailDailyLimit(db, email, now = Date.now()) {
+  const normalized = String(email || '').trim().toLowerCase();
+  return checkDistributedRateLimit({
+    db,
+    bucketKey: `otp:daily_send:email:${normalized}`,
+    limit: EMAIL_MAX_DAILY_SEND_REQUESTS,
+    windowMs: DAILY_WINDOW_MS,
+    now,
+    memoryStore: ipRateStore,
+  });
 }
 
 async function verifyTurnstileToken(token, clientIp) {
@@ -415,10 +422,11 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, sentTo: body.email || 'ok' });
   }
 
-  // 4. Rate Limiting theo địa chỉ IP (Chống Spam / DoS API)
+  // 4. Rate Limiting phân tán theo địa chỉ IP (10 phút + hạn mức 24h)
   const isSendAction = action === 'send_reset_otp' || action === 'forgot_password' || action === 'send';
-  const ipCheck = checkIpRateLimit(clientIp, isSendAction ? 'send' : 'verify', now);
+  const ipCheck = await checkIpRateLimit(db, clientIp, isSendAction ? 'send' : 'verify', now);
   if (!ipCheck.allowed) {
+    res.setHeader?.('Retry-After', String(ipCheck.retryAfterSec));
     return res.status(429).json({
       ok: false,
       code: 'IP_RATE_LIMITED',
@@ -447,6 +455,17 @@ export default async function handler(req, res) {
     const targetEmail = String(body.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(targetEmail)) {
       return res.status(400).json({ ok: false, message: 'Email không hợp lệ.' });
+    }
+
+    const emailDaily = await checkEmailDailyLimit(db, targetEmail, now);
+    if (!emailDaily.allowed) {
+      res.setHeader?.('Retry-After', String(emailDaily.retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        code: 'EMAIL_DAILY_LIMIT',
+        retryAfterSec: emailDaily.retryAfterSec,
+        message: 'Email này đã đạt giới hạn gửi mã trong ngày. Vui lòng thử lại sau.',
+      });
     }
 
     const docKey = `reset_otp_${crypto.createHash('sha256').update(targetEmail).digest('hex')}`;
@@ -529,8 +548,9 @@ export default async function handler(req, res) {
     if (!isValidOtpFormat(inputCode)) {
       return res.status(400).json({ ok: false, message: 'Mã OTP phải gồm đúng 6 chữ số.' });
     }
-    if (newPassword.length < 8) {
-      return res.status(400).json({ ok: false, message: 'Mật khẩu mới cần ít nhất 8 ký tự.' });
+    const pwCheck = validatePassword(newPassword, { email: targetEmail });
+    if (!pwCheck.ok) {
+      return res.status(400).json({ ok: false, message: pwCheck.errors[0] || 'Mật khẩu mới chưa đủ mạnh.' });
     }
 
     const docKey = `reset_otp_${crypto.createHash('sha256').update(targetEmail).digest('hex')}`;
@@ -574,6 +594,17 @@ export default async function handler(req, res) {
     const targetEmail = String(body.email || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(targetEmail)) {
       return res.status(400).json({ ok: false, message: 'Email không hợp lệ.' });
+    }
+
+    const emailDaily = await checkEmailDailyLimit(db, targetEmail, now);
+    if (!emailDaily.allowed) {
+      res.setHeader?.('Retry-After', String(emailDaily.retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        code: 'EMAIL_DAILY_LIMIT',
+        retryAfterSec: emailDaily.retryAfterSec,
+        message: 'Email này đã đạt giới hạn gửi liên kết trong ngày. Vui lòng thử lại sau.',
+      });
     }
 
     const rateKey = crypto.createHash('sha256').update(targetEmail).digest('hex');
@@ -659,6 +690,17 @@ export default async function handler(req, res) {
   const otpRef = db.collection('email_otp_codes').doc(uid);
 
   if (action === 'send') {
+    const emailDaily = await checkEmailDailyLimit(db, email, now);
+    if (!emailDaily.allowed) {
+      res.setHeader?.('Retry-After', String(emailDaily.retryAfterSec));
+      return res.status(429).json({
+        ok: false,
+        code: 'EMAIL_DAILY_LIMIT',
+        retryAfterSec: emailDaily.retryAfterSec,
+        message: 'Email này đã đạt giới hạn gửi mã trong ngày. Vui lòng thử lại sau.',
+      });
+    }
+
     const snap = await otpRef.get();
     if (snap.exists) {
       const existing = snap.data() || {};

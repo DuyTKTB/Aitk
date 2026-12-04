@@ -15,6 +15,7 @@
  *  - ZALO_WEBHOOK_SECRET : (Tùy chọn) Chuỗi bí mật khớp với secret_token khi gọi setWebhook
  */
 
+import crypto from 'node:crypto';
 import { metric } from '@vercel/functions';
 import {
   DEFAULT_CLOUD_BASE_URL,
@@ -25,13 +26,19 @@ import {
   decideBotReply,
   deliverGuidePhotos,
   extractZaloBotUpdate,
-  getAiKeyStats,
   getGuideImageForDoc,
   getZaloBotEnvConfig,
   searchKnowledgeBase,
   sendZaloBotMessage,
   sendZaloTypingAction,
 } from '../scripts/zalo-bot/knowledge.mjs';
+
+function timingSafeMatch(a, b) {
+  const ab = Buffer.from(String(a || ''), 'utf8');
+  const bb = Buffer.from(String(b || ''), 'utf8');
+  if (ab.length === 0 || ab.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ab, bb);
+}
 
 function resolvePublicBaseUrl(req) {
   const fromEnv = String(process.env.ZALO_BOT_PUBLIC_BASE_URL || '').trim();
@@ -84,19 +91,18 @@ export default async function handler(req, res) {
     return;
   }
 
-  const { botToken, webhookSecret } = getZaloBotEnvConfig();
+  const envCfg = getZaloBotEnvConfig();
+  const botToken = String(process.env.ZALO_BOT_TOKEN || envCfg.botToken || '').trim();
+  const webhookSecret = String(process.env.ZALO_WEBHOOK_SECRET || envCfg.webhookSecret || '').trim();
 
   if (req.method === 'GET') {
     res.status(200).json({
       ok: true,
       version: '2.0',
       service: 'ELEC AI Zalo Bot Webhook',
-      hasBotToken: Boolean(botToken),
-      hasWebhookSecret: Boolean(webhookSecret),
       targetGroupUrl: TARGET_ZALO_GROUP_URL,
       knowledgeDocsCount: KNOWLEDGE_DOCS.length,
       faqRulesCount: DEFAULT_FAQ_RULES.length,
-      aiKeys: getAiKeyStats(),
     });
     return;
   }
@@ -157,6 +163,16 @@ export default async function handler(req, res) {
   }
 
   if (body?.action === 'simulate') {
+    // Trên Vercel production: bắt buộc kiểm tra secret để tránh bị lợi dụng đốt quota AI
+    if (process.env.VERCEL) {
+      const incomingSecret = String(
+        req.headers?.['x-bot-api-secret-token'] || req.headers?.['X-Bot-Api-Secret-Token'] || '',
+      ).trim();
+      if (!webhookSecret || !timingSafeMatch(incomingSecret, webhookSecret)) {
+        res.status(403).json({ ok: false, error: 'Forbidden: simulate requires valid webhook secret token' });
+        return;
+      }
+    }
     const startedAt = performance.now();
     const baseUrl = resolvePublicBaseUrl(req);
     const text = String(body.text || '').trim();
@@ -198,11 +214,11 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (webhookSecret) {
+  if (webhookSecret || process.env.VERCEL) {
     const incomingSecret = String(
       req.headers?.['x-bot-api-secret-token'] || req.headers?.['X-Bot-Api-Secret-Token'] || '',
     ).trim();
-    if (incomingSecret !== webhookSecret) {
+    if (!webhookSecret || !timingSafeMatch(incomingSecret, webhookSecret)) {
       metric('zalo_bot.webhook.handled', 1, { outcome: 'forbidden', mode: 'none' });
       res.status(403).json({ ok: false, error: 'Invalid webhook secret token' });
       return;

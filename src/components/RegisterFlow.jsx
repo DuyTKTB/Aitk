@@ -56,13 +56,24 @@ function saveLock(state) {
 function suggestPassword() {
   const sets = ['abcdefghjkmnpqrstuvwxyz', 'ABCDEFGHJKMNPQRSTUVWXYZ', '23456789', '!@#$%&*?'];
   const buf = [];
-  const rnd = new Uint32Array(14);
-  (globalThis.crypto || {}).getRandomValues?.(rnd);
-  for (let i = 0; i < 14; i += 1) {
-    const set = sets[i < 4 ? i : Math.floor((rnd[i] || i * 7) % 4)];
-    buf.push(set[(rnd[i] || i * 13) % set.length]);
+  const rnd = new Uint32Array(28);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(rnd);
+  } else {
+    for (let i = 0; i < rnd.length; i += 1) rnd[i] = Math.floor(Math.random() * 0xffffffff);
   }
-  return buf.sort(() => 0.5 - ((rnd[0] || 1) % 2)).join('');
+  for (let i = 0; i < 14; i += 1) {
+    const set = sets[i < 4 ? i : rnd[i] % 4];
+    buf.push(set[rnd[i] % set.length]);
+  }
+  // Fisher-Yates shuffle chuẩn mật mã (tránh thứ tự cố định 4 ký tự đầu)
+  for (let i = buf.length - 1; i > 0; i -= 1) {
+    const j = rnd[14 + i] % (i + 1);
+    const tmp = buf[i];
+    buf[i] = buf[j];
+    buf[j] = tmp;
+  }
+  return buf.join('');
 }
 
 const Ico = {

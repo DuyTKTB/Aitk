@@ -23,7 +23,7 @@ import {
   formatVnd,
 } from '../../lib/entitlements.js';
 import AdminShell, { Topbar } from './AdminShell.jsx';
-import { ConfirmDialog } from './AdminUI.jsx';
+import { ConfirmDialog, useToast, useUnsavedWarning } from './AdminUI.jsx';
 import SystemAnnouncementBanner from '../SystemAnnouncementBanner.jsx';
 import {
   IconSettings, IconTrash, IconSave, IconRefresh, IconDownload, IconUpload,
@@ -79,7 +79,9 @@ export default function SettingsPage() {
   const [form, setForm] = useState(initial);
   useEffect(() => { setForm(initial); }, [initial]);
 
+  const toast = useToast();
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  useUnsavedWarning(dirty);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const [busy, setBusy] = useState(null);
@@ -88,16 +90,8 @@ export default function SettingsPage() {
   const [livePreviewAnn, setLivePreviewAnn] = useState(false);
   const fileRef = useRef(null);
 
-  const [toast, setToast] = useState(null);
   const [confirm, setConfirm] = useState(null);
-  const toastTimer = useRef(null);
-
-  const say = (text) => {
-    clearTimeout(toastTimer.current);
-    setToast(text);
-    toastTimer.current = setTimeout(() => setToast(null), 2400);
-  };
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = (text) => toast.info(text);
 
   const handleSave = async () => {
     if (!form.siteName.trim()) return say('Tên website không được để trống.');
@@ -248,7 +242,14 @@ export default function SettingsPage() {
           written += part.length;
         }
       }
-      say(`Khôi phục xong ${written.toLocaleString('vi-VN')} dòng`);
+      logAdminAction({
+        actor: user,
+        action: 'restore_backup',
+        target: found.join(','),
+        targetLabel: `${found.length} bảng (${restoreMode === 'replace' ? 'thay thế' : 'gộp'})`,
+        summary: `Khôi phục dữ liệu chế độ ${restoreMode === 'replace' ? 'THAY THẾ' : 'GỘP'}: ${written.toLocaleString('vi-VN')} dòng (${found.join(', ')})`,
+      });
+      toast.success(`Khôi phục xong ${written.toLocaleString('vi-VN')} dòng`);
       setTimeout(() => window.location.reload(), 1500);
     } catch (e) {
       console.error(e);
@@ -1126,8 +1127,6 @@ export default function SettingsPage() {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }

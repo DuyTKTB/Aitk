@@ -30,7 +30,10 @@ export const AUDIT_ACTION_META = {
   extend_pro:         { label: 'Gia hạn VIP/PRO',     tone: 'info' },
   switch_plan:        { label: 'Đổi gói PRO ↔ VIP',   tone: 'warn' },
   adjust_credits:     { label: 'Điều chỉnh Credit',   tone: 'info' },
+  grant_credit:       { label: 'Cộng Credit AI',      tone: 'ok' },
+  deduct_credit:      { label: 'Trừ Credit AI',       tone: 'warn' },
   change_role:        { label: 'Đổi phân quyền',      tone: 'warn' },
+  reset_trial:        { label: 'Reset dùng thử GV',   tone: 'info' },
   create_key:         { label: 'Tạo Key / Voucher',   tone: 'ok' },
   revoke_key:         { label: 'Thu hồi Key',         tone: 'warn' },
   delete_key:         { label: 'Xóa Key',             tone: 'bad' },
@@ -38,6 +41,7 @@ export const AUDIT_ACTION_META = {
   delete_report:      { label: 'Xóa Báo lỗi',         tone: 'bad' },
   update_settings:    { label: 'Cập nhật Cài đặt',    tone: 'info' },
   toggle_maintenance: { label: 'Bật/Tắt Bảo trì',     tone: 'bad' },
+  restore_backup:     { label: 'Khôi phục dữ liệu',   tone: 'warn' },
   wipe_data:          { label: 'Xóa dữ liệu lớn',     tone: 'bad' },
 };
 

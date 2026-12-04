@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import '../../admin.css';
 import '../../admin-dashboard.css';
 import '../../admin-upgrade.css';
@@ -10,21 +10,6 @@ import { IconLock, IconBack, IconRefresh } from './AdminIcons.jsx';
 import { AdminUIProvider, ErrorBoundary, InlineAlert, PageLoader } from './AdminUI.jsx';
 import { friendlyError } from './adminUtils.js';
 import AdminShell, { Topbar, setGlobalAdminBadges } from './AdminShell.jsx';
-import { isProActive, daysLeft } from '../../lib/proKeyApi.js';
-import Dashboard from './Dashboard.jsx';
-import ExamManager from './ExamManager.jsx';
-import QuestionManager from './QuestionManager.jsx';
-import UserManager from './UserManager.jsx';
-import ActivityPage from './ActivityPage.jsx';
-import SettingsPage from './SettingsPage.jsx';
-import CreateExam from './CreateExam.jsx';
-import GuidePage from './GuidePage.jsx';
-import KeyManager from './KeyManager.jsx';
-import ProUserManager from './ProUserManager.jsx';
-import ReportManager from './ReportManager.jsx';
-import FinanceHealthPage from './FinanceHealthPage.jsx';
-import MonetizationControlPage from './MonetizationControlPage.jsx';
-import AuditLogPage from './AuditLogPage.jsx';
 import { subscribeAdminReports, countOpenReports } from '../../lib/userReportsService.js';
 import '../../styles/dash-vitality.css';
 import '../../styles/teacher-ds.css';
@@ -33,6 +18,21 @@ import '../../styles/admin-teacher.css';
 import '../../styles/admin-polish.css';
 import '../../styles/admin-enhance.css';
 import '../../styles/admin-apple-emil.css';
+
+const Dashboard               = lazy(() => import('./Dashboard.jsx'));
+const ExamManager             = lazy(() => import('./ExamManager.jsx'));
+const QuestionManager         = lazy(() => import('./QuestionManager.jsx'));
+const UserManager             = lazy(() => import('./UserManager.jsx'));
+const ActivityPage            = lazy(() => import('./ActivityPage.jsx'));
+const SettingsPage            = lazy(() => import('./SettingsPage.jsx'));
+const CreateExam              = lazy(() => import('./CreateExam.jsx'));
+const GuidePage               = lazy(() => import('./GuidePage.jsx'));
+const KeyManager              = lazy(() => import('./KeyManager.jsx'));
+const ProUserManager          = lazy(() => import('./ProUserManager.jsx'));
+const ReportManager           = lazy(() => import('./ReportManager.jsx'));
+const FinanceHealthPage       = lazy(() => import('./FinanceHealthPage.jsx'));
+const MonetizationControlPage = lazy(() => import('./MonetizationControlPage.jsx'));
+const AuditLogPage            = lazy(() => import('./AuditLogPage.jsx'));
 
 /* ============================================================
    ROUTING: hash = #admin/<sub>
@@ -110,6 +110,7 @@ function AdminApp() {
     const onHash = () => {
       const v = parseHash();
       setView(v);
+      setEditId(null);
       window.scrollTo({ top: 0 });
     };
     window.addEventListener('hashchange', onHash);
@@ -135,16 +136,16 @@ function AdminApp() {
         if (alive) setCatalogError(friendlyError(e));
       });
 
-    // Đồng bộ badge toàn cục cho thanh menu trái ở mọi trang Admin
+    // Đồng bộ badge toàn cục bằng count HEAD (không bị giới hạn 1000 dòng & nhẹ băng thông)
+    const nowIso = new Date().toISOString();
+    const soonIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     Promise.all([
-      supabase.from('pro_keys').select('used_by, revoked'),
-      supabase.from('pro_users').select('expiry'),
+      supabase.from('pro_keys').select('*', { count: 'exact', head: true }).is('used_by', null).eq('revoked', false),
+      supabase.from('pro_users').select('*', { count: 'exact', head: true }).gt('expiry', nowIso).lte('expiry', soonIso),
     ]).then(([kRes, pRes]) => {
       if (!alive) return;
-      const keys = kRes.data || [];
-      const pros = pRes.data || [];
-      const unused = keys.filter((k) => !k.used_by && !k.revoked).length;
-      const soon = pros.filter((u) => isProActive(u.expiry) && daysLeft(u.expiry) <= 7).length;
+      const unused = kRes.count ?? 0;
+      const soon = pRes.count ?? 0;
       setGlobalAdminBadges({
         key: unused > 0 ? unused : null,
         pro: soon > 0 ? soon : null,
@@ -177,28 +178,30 @@ function AdminApp() {
       )}
 
       <ErrorBoundary resetKey={view + ':' + editId}>
-        {view === 'dashboard'  && <Dashboard onNavigate={navigate} />}
-        {view === 'exams'      && <ExamManager key={editId || 'list'} initialEditId={editId} onCreate={() => navigate('create')} />}
-        {view === 'create'     && <CreateExamWithShell grades={grades} subjects={subjects} onDone={(id) => (id ? openExam(id) : navigate('exams'))} />}
-        {view === 'questions'  && <QuestionManager onOpenExam={openExam} />}
-        {view === 'keys'       && <KeyManager />}
-        {view === 'pro-users'  && <ProUserManager />}
-        {view === 'users'      && <UserManager />}
-        {view === 'finance'      && <FinanceHealthPage onNavigate={navigate} />}
-        {view === 'monetization' && <MonetizationControlPage onNavigate={navigate} />}
-        {view === 'reports'      && <ReportManager />}
-        {view === 'audit'      && <AuditLogPage />}
-        {view === 'activity'   && <ActivityPage />}
-        {view === 'settings'   && <SettingsPage />}
-        {view === 'guide'      && <GuidePage onNavigate={navigate} />}
+        <Suspense fallback={<PageLoader text="Đang mở màn hình quản trị…" />}>
+          {view === 'dashboard'    && <Dashboard onNavigate={navigate} />}
+          {view === 'exams'        && <ExamManager key={editId || 'list'} initialEditId={editId} onCreate={() => navigate('create')} />}
+          {view === 'create'       && <CreateExamWithShell grades={grades} subjects={subjects} onNavigate={navigate} onDone={(id) => (id ? openExam(id) : navigate('exams'))} />}
+          {view === 'questions'    && <QuestionManager onOpenExam={openExam} />}
+          {view === 'keys'         && <KeyManager />}
+          {view === 'pro-users'    && <ProUserManager />}
+          {view === 'users'        && <UserManager />}
+          {view === 'finance'      && <FinanceHealthPage onNavigate={navigate} />}
+          {view === 'monetization' && <MonetizationControlPage onNavigate={navigate} />}
+          {view === 'reports'      && <ReportManager />}
+          {view === 'audit'        && <AuditLogPage />}
+          {view === 'activity'     && <ActivityPage />}
+          {view === 'settings'     && <SettingsPage />}
+          {view === 'guide'        && <GuidePage onNavigate={navigate} />}
+        </Suspense>
       </ErrorBoundary>
     </>
   );
 }
 
-function CreateExamWithShell({ grades, subjects, onDone }) {
+function CreateExamWithShell({ grades, subjects, onNavigate, onDone }) {
   return (
-    <AdminShell active="create" onChange={(k) => { window.location.hash = `admin/${k}`; }}>
+    <AdminShell active="create" onChange={(k) => (onNavigate ? onNavigate(k) : (window.location.hash = k === 'dashboard' ? 'admin' : `admin/${k}`))}>
       <Topbar title="Tạo đề" subtitle="3 cách: AI, Import JSON, hoặc thủ công" />
       <CreateExam grades={grades} subjects={subjects} onDone={onDone} />
     </AdminShell>

@@ -85,20 +85,23 @@ export function AdminUIProvider({ children }) {
    (1) qua useConfirm(): <ConfirmDialog dialog={...} onClose={fn} />
    (2) trực tiếp: <ConfirmDialog open title body okLabel danger onCancel onConfirm />
    ============================================================ */
-export function ConfirmDialog({ dialog, onClose, open, title, body, okLabel, danger, onCancel, onConfirm }) {
+export function ConfirmDialog({
+  dialog, onClose, open, title, body, okLabel, cancelLabel, danger, requireText, onCancel, onConfirm,
+}) {
   if (dialog) {
     const {
       title: t = 'Xác nhận', message, confirmText = 'Đồng ý', cancelText = 'Hủy',
-      danger: d = false, requireText,
+      danger: d = false, requireText: reqText,
     } = dialog;
     return (
       <ConfirmDialogInner
+        key={`${t}:${reqText || ''}`}
         title={t}
         message={message}
         okLabel={confirmText}
         cancelLabel={cancelText}
         danger={d}
-        requireText={requireText}
+        requireText={reqText}
         onCancel={() => onClose(false)}
         onConfirm={() => onClose(true)}
       />
@@ -107,10 +110,13 @@ export function ConfirmDialog({ dialog, onClose, open, title, body, okLabel, dan
   if (!open) return null;
   return (
     <ConfirmDialogInner
+      key={`${title || ''}:${requireText || ''}`}
       title={title || 'Xác nhận'}
       message={body}
       okLabel={okLabel || 'Đồng ý'}
+      cancelLabel={cancelLabel || 'Hủy'}
       danger={!!danger}
+      requireText={requireText}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />

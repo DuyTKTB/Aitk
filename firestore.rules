@@ -67,15 +67,22 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn();
 
-      // Không cho tự tạo hồ sơ với vai trò ngoài student/teacher (chặn tự phong admin)
+      // Không cho tự tạo hồ sơ với vai trò ngoài student/teacher và CẤM tự chèn trường VIP/PRO/Credit lúc create
       allow create: if isOwner(uid)
         && request.resource.data.role in ['student', 'teacher']
-        && request.resource.data.email is string;
+        && request.resource.data.email is string
+        && !request.resource.data.keys().hasAny([
+          'tier', 'plan', 'pro', 'vip', 'vipExpiresAt', 'vipUntil',
+          'proUntil', 'vipUpgradedAt', 'lastPayment', 'processedTxIds', 'credits'
+        ]);
       allow update: if (isOwner(uid) && (
         !('role' in request.resource.data) ||
         request.resource.data.role == resource.data.role ||
         isAdmin()
-      ) && !request.resource.data.diff(resource.data).affectedKeys()
+      ) && (!('email' in resource.data) || !('email' in request.resource.data) || request.resource.data.email == resource.data.email)
+        && (!('createdAt' in resource.data) || !('createdAt' in request.resource.data) || request.resource.data.createdAt == resource.data.createdAt)
+        && (!('authProvider' in resource.data) || !('authProvider' in request.resource.data) || request.resource.data.authProvider == resource.data.authProvider)
+        && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['tier', 'plan', 'pro', 'vip', 'vipExpiresAt', 'vipUntil', 'proUntil', 'vipUpgradedAt', 'lastPayment', 'processedTxIds', 'credits'])
       ) || isAdmin();
       allow delete: if isAdmin();
@@ -97,13 +104,15 @@ service cloud.firestore {
         && request.resource.data.key == resource.data.key;
     }
 
-    /* Học sinh tự thêm mình vào lớp (hoặc vào danh sách chờ duyệt) */
+    /* Học sinh tự thêm mình vào lớp (hoặc vào danh sách chờ duyệt), giới hạn sĩ số chống spam */
     function selfJoin() {
       return joinFieldsOnly() && sameCore() && (
         (request.auth.uid in request.resource.data.get('memberIds', [])
+          && request.resource.data.get('memberIds', []).size() <= 500
           && resource.data.get('memberIds', []).size() + 1
              == request.resource.data.get('memberIds', []).size())
         || (request.auth.uid in request.resource.data.get('pendingIds', [])
+          && request.resource.data.get('pendingIds', []).size() <= 500
           && resource.data.get('pendingIds', []).size() + 1
              == request.resource.data.get('pendingIds', []).size())
       );
@@ -167,9 +176,14 @@ service cloud.firestore {
     }
 
     match /class_teacher_keys/{key} {
-      // Cần đọc để giáo viên bộ môn nhập key và kiểm tra trạng thái;
-      // docId là key nên phải biết key mới đọc được.
-      allow read: if signedIn();
+      // get: giáo viên bộ môn nhập đúng mã key để tra cứu;
+      // list: CHỈ chủ lớp / người tạo key / Admin (chặn học sinh liệt kê toàn bộ key giáo viên).
+      allow get: if signedIn();
+      allow list: if signedIn() && (
+        isAdmin()
+        || resource.data.createdBy == request.auth.uid
+        || classOwner(resource.data.classId)
+      );
 
       allow create: if signedIn()
         && request.resource.data.createdBy == request.auth.uid
@@ -643,7 +657,7 @@ service cloud.firestore {
     }
 
     match /proUsers/{uid} {
-      allow read: if signedIn();
+      allow read: if isOwner(uid) || isAdmin();
       allow write: if isAdmin();
     }
 
@@ -651,11 +665,14 @@ service cloud.firestore {
     // 9. AI CHATS — Lịch sử hội thoại AI dự phòng
     // ===============================================================
     match /ai_chats/{chatId} {
-      allow read, update, delete: if signedIn() && (
+      allow read, delete: if signedIn() && (
         !exists(/databases/$(database)/documents/ai_chats/$(chatId)) ||
         resource.data.user_id == request.auth.uid
       );
       allow create: if signedIn() && request.resource.data.user_id == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.user_id == request.auth.uid
+        && request.resource.data.user_id == request.auth.uid;
     }
 
     // ===============================================================
@@ -703,9 +720,24 @@ service cloud.firestore {
     // ===============================================================
     // 12. SOCIAL — Kết bạn / Lời mời / Tin nhắn riêng / Chat lớp
     // ===============================================================
+    function isClassParticipant(classId) {
+      return signedIn() && (
+        isAdmin()
+        || classOwner(classId)
+        || linkedToClass(classId, request.auth.uid)
+        || (exists(/databases/$(database)/documents/classes/$(classId))
+            && request.auth.uid in get(/databases/$(database)/documents/classes/$(classId)).data.get('memberIds', []))
+      );
+    }
+
     match /users/{uid}/friends/{friendId} {
       allow read: if isOwner(uid);
-      allow create, delete: if isOwner(uid) || friendId == request.auth.uid;
+      // Người khác chỉ được tạo bản ghi bạn bè khi đang chấp nhận một lời mời kết bạn hợp lệ từ `uid`
+      allow create: if isOwner(uid) || (
+        friendId == request.auth.uid
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/friendRequests/$(uid))
+      );
+      allow delete: if isOwner(uid) || friendId == request.auth.uid;
     }
 
     match /users/{uid}/friendRequests/{fromUid} {
@@ -728,22 +760,47 @@ service cloud.firestore {
       match /messages/{msgId} {
         allow read: if signedIn()
           && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members;
-        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-        allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow create: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members
+          && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000));
+        allow update: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members
+          && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000));
+        allow delete: if signedIn()
+          && resource.data.uid == request.auth.uid
+          && request.auth.uid in get(/databases/$(database)/documents/dms/$(dmId)).data.members;
       }
     }
 
     match /classes/{classId}/chat/{msgId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read: if isClassParticipant(classId);
+      allow create: if isClassParticipant(classId)
+        && request.resource.data.uid == request.auth.uid
+        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000));
+      allow update, delete: if isClassParticipant(classId)
+        && (resource.data.uid == request.auth.uid || classOwner(classId) || isAdmin());
     }
 
     // ===============================================================
-    // 13. DUELS — Thách đấu quiz 1-1 realtime
+    // 13. DUELS — Thách đấu quiz 1-1 realtime (chỉ chủ phòng & đối thủ)
     // ===============================================================
     match /duels/{duelId} {
-      allow read, create, update, delete: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.host.uid == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow update: if signedIn() && (
+        resource.data.host.uid == request.auth.uid
+        || (resource.data.guest != null && resource.data.guest.uid == request.auth.uid)
+        || (resource.data.status == 'open'
+            && resource.data.guest == null
+            && request.resource.data.guest != null
+            && request.resource.data.guest.uid == request.auth.uid
+            && request.resource.data.host == resource.data.host)
+      );
+      allow delete: if signedIn() && (resource.data.host.uid == request.auth.uid || isAdmin());
     }
 
     // ===============================================================
@@ -858,6 +915,9 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.status == 'published'
+        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 15000))
+        && (!('body' in request.resource.data) || (request.resource.data.body is string && request.resource.data.body.size() <= 15000))
+        && (!('content' in request.resource.data) || (request.resource.data.content is string && request.resource.data.content.size() <= 15000))
         && (!('featuredByAdmin' in request.resource.data) || request.resource.data.featuredByAdmin == false)
         && (!('pinnedGlobal' in request.resource.data) || request.resource.data.pinnedGlobal == false);
 
@@ -865,6 +925,9 @@ service cloud.firestore {
         || (signedIn()
             && resource.data.authorUid == request.auth.uid
             && request.resource.data.authorUid == resource.data.authorUid
+            && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 15000))
+            && (!('body' in request.resource.data) || (request.resource.data.body is string && request.resource.data.body.size() <= 15000))
+            && (!('content' in request.resource.data) || (request.resource.data.content is string && request.resource.data.content.size() <= 15000))
             && !request.resource.data.diff(resource.data).affectedKeys()
                 .hasAny(['featuredByAdmin', 'pinnedGlobal', 'hiddenByAdmin']));
 
@@ -946,6 +1009,20 @@ service cloud.firestore {
       allow read: if homeroomClassAccess(resource.data.classId);
       allow create, update: if homeroomClassAccess(request.resource.data.classId);
       allow delete: if homeroomClassAccess(resource.data.classId);
+    }
+
+    // ===============================================================
+    // 24. SERVER RATE LIMITS — Chỉ Admin SDK đọc/ghi (chống brute-force & spam)
+    // ===============================================================
+    match /server_rate_limits/{bucketId} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // DEFAULT DENY — Từ chối mặc định mọi collection không khai báo
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
     }
 
   }

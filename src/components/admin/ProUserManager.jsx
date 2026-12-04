@@ -1,8 +1,9 @@
 /* ============================================================
    ProUserManager.jsx — Quản lý Thuê bao VIP & PRO (GV PRO 999k/năm / HS VIP 299k/năm)
    ============================================================ */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.jsx';
+import { useSettings } from '../../contexts/SettingsContext.jsx';
 import {
   adminGetProUsers,
   adminExtendProUser,
@@ -14,10 +15,12 @@ import {
   isProActive,
   daysLeft,
 } from '../../lib/proKeyApi.js';
+import { getTeacherVipPrice, getStudentVipPrice } from '../../lib/entitlements.js';
+import { formatShortK } from '../../lib/monetizationConfig.js';
 import { preserveRemainingDaysForSwitch } from '../../lib/adminAnalyticsEngine.js';
 import { logAdminAction } from '../../lib/adminAuditService.js';
 import AdminShell, { Topbar, Avatar, downloadCsv, setGlobalAdminBadges } from './AdminShell.jsx';
-import { Modal, ConfirmDialog } from './AdminUI.jsx';
+import { Modal, ConfirmDialog, useToast } from './AdminUI.jsx';
 import {
   IconCrown, IconTrash, IconRefresh, IconExtend, IconHourglass, IconUserCheck,
   IconPlus, IconDownload, IconClose, IconSparkle,
@@ -41,6 +44,11 @@ const fmtDate = (v) => {
 
 export default function ProUserManager() {
   const { user: adminUser } = useAuth();
+  const { settings } = useSettings();
+  const toast = useToast();
+  const teacherPriceShort = useMemo(() => formatShortK(getTeacherVipPrice()), [settings?.monetization]);
+  const studentPriceShort = useMemo(() => formatShortK(getStudentVipPrice()), [settings?.monetization]);
+
   const [tab, setTab] = useState('all');
   const [planFilter, setPlanFilter] = useState('all'); // all | teacher | student
   const [search, setSearch] = useState('');
@@ -50,18 +58,11 @@ export default function ProUserManager() {
   const [selected, setSelected] = useState(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
 
-  const [toast, setToast] = useState(null);
   const [extendTarget, setExtendTarget] = useState(null);
   const [showGrantModal, setShowGrantModal] = useState(false);
   const [confirm, setConfirm] = useState(null);
-  const toastTimer = useRef(null);
 
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2800);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((t) => toast.info(t), [toast]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -94,7 +95,7 @@ export default function ProUserManager() {
       return {
         ...r,
         isStudentVip,
-        planLabel: isStudentVip ? 'Học sinh VIP (299k/năm)' : 'Giáo viên PRO (999k/năm)',
+        planLabel: isStudentVip ? `Học sinh VIP (${studentPriceShort}/năm)` : `Giáo viên PRO (${teacherPriceShort}/năm)`,
         name: p.display_name || (p.email ? p.email.split('@')[0] : null) || 'Chưa đặt tên',
         email: p.email || r.user_id?.slice(0, 14) || '—',
         avatar: p.avatar_url || null,
@@ -103,7 +104,7 @@ export default function ProUserManager() {
         soon: isProActive(r.expiry) && daysLeft(r.expiry) <= 7,
       };
     });
-  }, [rows, profiles]);
+  }, [rows, profiles, teacherPriceShort, studentPriceShort]);
 
   const filtered = useMemo(() => {
     let list = enriched;
@@ -167,11 +168,18 @@ export default function ProUserManager() {
     const { row, days } = extendTarget;
     try {
       await adminExtendProUser(row.user_id, days);
-      say(`Đã gia hạn +${days} ngày (${row.planLabel}) cho ${row.name}`);
+      logAdminAction({
+        actor: adminUser,
+        action: 'extend_pro',
+        target: row.user_id,
+        targetLabel: `${row.name} (${row.email})`,
+        summary: `Gia hạn +${days} ngày (${row.planLabel})`,
+      });
+      toast.success(`Đã gia hạn +${days} ngày (${row.planLabel}) cho ${row.name}`);
       setExtendTarget(null);
       await load();
     } catch (e) {
-      say('Lỗi gia hạn: ' + e.message);
+      toast.error('Lỗi gia hạn: ' + e.message);
     }
   };
 
@@ -184,10 +192,17 @@ export default function ProUserManager() {
         // eslint-disable-next-line no-await-in-loop
         await adminExtendProUser(uid, days);
       }
-      say(`Đã gia hạn +${days} ngày cho ${ids.length} tài khoản`);
+      logAdminAction({
+        actor: adminUser,
+        action: 'extend_pro',
+        target: `batch:${ids.length}`,
+        targetLabel: `${ids.length} thuê bao`,
+        summary: `Gia hạn hàng loạt +${days} ngày cho ${ids.length} thuê bao VIP/PRO`,
+      });
+      toast.success(`Đã gia hạn +${days} ngày cho ${ids.length} tài khoản`);
       await load();
     } catch (e) {
-      say('Lỗi gia hạn hàng loạt: ' + e.message);
+      toast.error('Lỗi gia hạn hàng loạt: ' + e.message);
     } finally {
       setBulkBusy(false);
     }
@@ -202,10 +217,17 @@ export default function ProUserManager() {
       onOk: async () => {
         try {
           await adminRevokeProUser(row.user_id);
-          say(`Đã thu hồi ${row.isStudentVip ? 'VIP' : 'PRO'} của ${row.name}`);
+          logAdminAction({
+            actor: adminUser,
+            action: row.isStudentVip ? 'revoke_vip' : 'revoke_pro',
+            target: row.user_id,
+            targetLabel: `${row.name} (${row.email})`,
+            summary: `Thu hồi ${row.planLabel} của ${row.name}`,
+          });
+          toast.success(`Đã thu hồi ${row.isStudentVip ? 'VIP' : 'PRO'} của ${row.name}`);
           await load();
         } catch (e) {
-          say('Lỗi: ' + e.message);
+          toast.error('Lỗi: ' + e.message);
         }
       },
     });
@@ -215,7 +237,7 @@ export default function ProUserManager() {
     const toTeacher = row.isStudentVip;
     const keepDays = preserveRemainingDaysForSwitch(row.left, 30);
     setConfirm({
-      title: toTeacher ? 'Chuyển sang Giáo viên PRO (999k/năm)?' : 'Chuyển sang Học sinh VIP (299k/năm)?',
+      title: toTeacher ? `Chuyển sang Giáo viên PRO (${teacherPriceShort}/năm)?` : `Chuyển sang Học sinh VIP (${studentPriceShort}/năm)?`,
       body: toTeacher
         ? `Chuyển "${row.name}" từ Học sinh VIP sang Giáo viên PRO (giữ nguyên ${keepDays} ngày hạn còn lại, mở toàn bộ tính năng giảng dạy & vai trò Giáo viên)?`
         : `Chuyển "${row.name}" từ Giáo viên PRO sang Học sinh VIP (giữ nguyên ${keepDays} ngày hạn còn lại)? Lưu ý: tài khoản sẽ KHÔNG còn quyền Giáo viên PRO.`,
@@ -291,7 +313,7 @@ export default function ProUserManager() {
     >
       <Topbar
         title="Thuê bao VIP & Giáo viên PRO"
-        subtitle={`${stats.activeTeacher} GV PRO (999k/năm) · ${stats.activeStudent} HS VIP (299k/năm) · ${stats.soon} sắp hết hạn`}
+        subtitle={`${stats.activeTeacher} GV PRO (${teacherPriceShort}/năm) · ${stats.activeStudent} HS VIP (${studentPriceShort}/năm) · ${stats.soon} sắp hết hạn`}
         tabs={tabs}
         active={tab}
         onTab={setTab}
@@ -303,12 +325,12 @@ export default function ProUserManager() {
       {/* ===== COMPACT KPI STRIP ===== */}
       <div className="ad-kpi-strip ad-kpi-strip--4">
         <div className="vt-card ad-mini-kpi">
-          <span>👨‍🏫 Giáo viên PRO (999k/năm)</span>
-          <b style={{ color: '#16a34a' }}>{stats.activeTeacher}</b>
+          <span>Giáo viên PRO ({teacherPriceShort}/năm)</span>
+          <b style={{ color: 'var(--ae-green, #16a34a)' }}>{stats.activeTeacher}</b>
           <small>Đang hoạt động toàn quyền dạy học</small>
         </div>
         <div className="vt-card ad-mini-kpi">
-          <span>🎓 Học sinh VIP (299k/năm)</span>
+          <span>Học sinh VIP ({studentPriceShort}/năm)</span>
           <b style={{ color: '#7c3aed' }}>{stats.activeStudent}</b>
           <small>Mở khóa kho đề & AI Gia sư</small>
         </div>
@@ -332,8 +354,8 @@ export default function ProUserManager() {
         <div className="vt-pills" style={{ margin: 0 }}>
           {[
             { id: 'all',     label: `Tất cả gói (${rows.length})` },
-            { id: 'teacher', label: `👨‍🏫 Giáo viên PRO · 999k (${enriched.filter((r) => !r.isStudentVip).length})` },
-            { id: 'student', label: `🎓 Học sinh VIP · 299k (${enriched.filter((r) => r.isStudentVip).length})` },
+            { id: 'teacher', label: `Giáo viên PRO · ${teacherPriceShort} (${enriched.filter((r) => !r.isStudentVip).length})` },
+            { id: 'student', label: `Học sinh VIP · ${studentPriceShort} (${enriched.filter((r) => r.isStudentVip).length})` },
           ].map((f) => (
             <button
               key={f.id}
@@ -361,7 +383,7 @@ export default function ProUserManager() {
 
         {selected.size > 0 && (
           <div className="vt-bulk-bar" style={{ marginTop: 0, marginBottom: '.8rem' }}>
-            <span>Đã chọn <b>{selected.size}</b> giáo viên</span>
+            <span>Đã chọn <b>{selected.size}</b> thuê bao</span>
             <button type="button" className="vt-btn sm primary" disabled={bulkBusy} onClick={() => handleBulkExtend(30)}>
               <IconExtend size={13} /> Gia hạn +30 ngày
             </button>
@@ -538,10 +560,13 @@ export default function ProUserManager() {
 
       {showGrantModal && (
         <GrantProDirectModal
+          teacherPriceShort={teacherPriceShort}
+          studentPriceShort={studentPriceShort}
+          adminUser={adminUser}
           onClose={() => setShowGrantModal(false)}
           onDone={(msg) => {
             setShowGrantModal(false);
-            say(msg);
+            toast.success(msg);
             load();
           }}
         />
@@ -560,16 +585,14 @@ export default function ProUserManager() {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }
 
 /* ============================================================
-   MODAL CẤP GÓI TRỰC TIẾP (Giáo viên PRO 999k/năm / Học sinh VIP 299k/năm)
+   MODAL CẤP GÓI TRỰC TIẾP (Giáo viên PRO / Học sinh VIP)
    ============================================================ */
-function GrantProDirectModal({ onClose, onDone }) {
+function GrantProDirectModal({ teacherPriceShort, studentPriceShort, adminUser, onClose, onDone }) {
   const [planKind, setPlanKind] = useState('teacher'); // teacher | student
   const [query, setQuery] = useState('');
   const [candidates, setCandidates] = useState([]);
@@ -624,10 +647,24 @@ function GrantProDirectModal({ onClose, onDone }) {
     try {
       const label = autoPicked?.display_name || autoPicked?.email || uid;
       if (planKind === 'student') {
-        await adminGrantVipDirect({ userId: uid, durationDays: days, note: note || 'Cấp Học sinh VIP (299k/năm) từ Admin' });
+        await adminGrantVipDirect({ userId: uid, durationDays: days, note: note || `Cấp Học sinh VIP (${studentPriceShort}/năm) từ Admin` });
+        logAdminAction({
+          actor: adminUser,
+          action: 'grant_vip',
+          target: uid,
+          targetLabel: label,
+          summary: `Cấp trực tiếp Học sinh VIP +${days} ngày (${note || 'Thuê bao VIP/PRO'})`,
+        });
         onDone(`Đã cấp Học sinh VIP +${days} ngày cho ${label}`);
       } else {
-        await adminGrantProDirect({ userId: uid, durationDays: days, note: note || 'Cấp Giáo viên PRO (999k/năm) từ Admin' });
+        await adminGrantProDirect({ userId: uid, durationDays: days, note: note || `Cấp Giáo viên PRO (${teacherPriceShort}/năm) từ Admin` });
+        logAdminAction({
+          actor: adminUser,
+          action: 'grant_pro',
+          target: uid,
+          targetLabel: label,
+          summary: `Cấp trực tiếp Giáo viên PRO +${days} ngày (${note || 'Thuê bao VIP/PRO'})`,
+        });
         onDone(`Đã cấp Giáo viên PRO +${days} ngày cho ${label}`);
       }
     } catch (e) {
@@ -666,7 +703,7 @@ function GrantProDirectModal({ onClose, onDone }) {
             className={'vt-btn sm' + (planKind === 'teacher' ? ' primary' : '')}
             onClick={() => setPlanKind('teacher')}
           >
-            👨‍🏫 Giáo viên PRO (999k/năm)
+            Giáo viên PRO ({teacherPriceShort}/năm)
           </button>
           <button
             type="button"
@@ -674,7 +711,7 @@ function GrantProDirectModal({ onClose, onDone }) {
             style={planKind === 'student' ? { background: 'linear-gradient(135deg, #7c3aed, #4f46e5)', border: 0 } : undefined}
             onClick={() => setPlanKind('student')}
           >
-            🎓 Học sinh VIP (299k/năm)
+            Học sinh VIP ({studentPriceShort}/năm)
           </button>
         </div>
       </div>

@@ -982,9 +982,16 @@ export function askAI(history, onChunk, onReasoning, systemPromptOrOptions = nul
                 max_tokens: task.maxTokens ?? 4096,
                 stream: false,
               };
+          let authToken = '';
+          try {
+            const fbMod = await import('./firebase.js');
+            authToken = await fbMod?.auth?.currentUser?.getIdToken?.() || '';
+          } catch { /* guest hoặc môi trường test không có Firebase Auth */ }
+          const proxyHeaders = { 'Content-Type': 'application/json' };
+          if (authToken) proxyHeaders.Authorization = `Bearer ${authToken}`;
           const res = await fetch('/api/ai-chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: proxyHeaders,
             signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(50000) : undefined,
             body: JSON.stringify({
               provider: candidate.provider,

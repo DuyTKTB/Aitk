@@ -1,9 +1,9 @@
 /* ============================================================
    ApiUsagePanel.jsx — Hạn mức API (Vitality)
    ============================================================ */
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { getUsage, resetUsage, API_LIMITS } from '../../services/apiTracker.js';
-import { ConfirmDialog } from './AdminUI.jsx';
+import { ConfirmDialog, useToast } from './AdminUI.jsx';
 import {
   IconActivity, IconRefresh, IconCheckCircle, IconWarning, IconAlert, IconBulb,
 } from './AdminIcons.jsx';
@@ -24,17 +24,11 @@ function safeUsage() {
 }
 
 export default function ApiUsagePanel() {
+  const toast = useToast();
   const [usage, setUsage] = useState(safeUsage);
   const [confirm, setConfirm] = useState(null);
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(null);
 
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2400);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((t) => toast.info(t), [toast]);
 
   useEffect(() => {
     const onUpdate = () => setUsage(safeUsage());
@@ -110,8 +104,6 @@ export default function ApiUsagePanel() {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </>
   );
 }

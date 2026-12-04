@@ -22,6 +22,84 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 
+const ALLOWED_PROVIDER_MODELS = {
+  gemini: /^(?:gemini|gemma|learnlm)[a-zA-Z0-9._-]{1,80}$/,
+  groq: /^(?:llama|meta-llama\/|qwen|openai\/gpt-oss|deepseek|mixtral|gemma|moonshotai\/)[a-zA-Z0-9._:/-]{1,90}$/,
+  agnes: /^(?:agnes|gemini|gpt|claude|qwen|llama)[a-zA-Z0-9._:/-]{1,90}$/,
+};
+
+const MAX_MESSAGES = 60;
+const MAX_MESSAGES_CHARS = 500000;
+const MAX_TOKENS_CAP = 8192;
+const MAX_BATCH_REQUESTS = 5;
+const UPSTREAM_TIMEOUT_MS = 45000;
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  try {
+    const u = new URL(String(origin));
+    const host = u.hostname.toLowerCase();
+    return (
+      (u.protocol === 'https:' && (
+        host === 'elecai.id.vn' ||
+        host === 'www.elecai.id.vn' ||
+        host.endsWith('.elecai.id.vn') ||
+        host.endsWith('.vercel.app')
+      )) ||
+      ((u.protocol === 'http:' || u.protocol === 'https:') && (host === 'localhost' || host === '127.0.0.1'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function applyCors(req, res) {
+  const origin = req.headers?.origin;
+  if (isAllowedOrigin(origin)) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Vary', 'Origin');
+  }
+  res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.set('Cache-Control', 'no-store');
+}
+
+function isAllowedModel(provider, model) {
+  const re = ALLOWED_PROVIDER_MODELS[provider];
+  if (!re) return false;
+  const clean = String(model || '').trim();
+  if (!clean || clean.includes('..') || clean.includes('?') || clean.includes('#')) {
+    return false;
+  }
+  return re.test(clean);
+}
+
+function validateMessagesAndParams(messages, temperature = 0.7, maxTokens = 2000) {
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return { ok: false, error: 'messages must be a non-empty array' };
+  }
+  if (messages.length > MAX_MESSAGES) {
+    return { ok: false, error: `Too many messages (max ${MAX_MESSAGES})` };
+  }
+  let totalChars = 0;
+  for (const m of messages) {
+    if (!m || typeof m !== 'object') {
+      return { ok: false, error: 'Invalid message item' };
+    }
+    totalChars += String(m.content || '').length;
+    if (totalChars > MAX_MESSAGES_CHARS) {
+      return { ok: false, error: 'Payload text exceeds maximum allowed length' };
+    }
+  }
+  const safeTemp = Number.isFinite(Number(temperature))
+    ? Math.max(0, Math.min(2, Number(temperature)))
+    : 0.7;
+  const safeMaxTokens = Number.isFinite(Number(maxTokens))
+    ? Math.max(1, Math.min(MAX_TOKENS_CAP, Math.round(Number(maxTokens))))
+    : 2000;
+  return { ok: true, temperature: safeTemp, maxTokens: safeMaxTokens };
+}
+
 /**
  * Lấy API key từ environment (hoặc Secret Manager)
  * Cách setup:
@@ -74,9 +152,7 @@ async function getSecretKey(secretName) {
 exports.askAI = functions
   .region('us-central1')
   .https.onRequest(async (req, res) => {
-  res.set('Access-Control-Allow-Origin', '*');
-  res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  applyCors(req, res);
 
   if (req.method === 'OPTIONS') return res.status(204).send('');
   if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
@@ -117,22 +193,29 @@ exports.askAI = functions
       });
     }
 
-    // 3️⃣ Lấy request
-    const {provider, model, messages, temperature, maxTokens} = req.body;
+    // 3️⃣ Lấy & kiểm tra nghiêm ngặt request (chống model path-traversal / payload flood)
+    const {provider, model, messages, temperature, maxTokens} = req.body || {};
 
     if (!provider || !model || !messages) {
       return res.status(400).json({error: 'Missing provider, model, or messages'});
+    }
+    if (!isAllowedModel(provider, model)) {
+      return res.status(400).json({error: 'Unsupported or invalid model for provider'});
+    }
+    const validated = validateMessagesAndParams(messages, temperature, maxTokens);
+    if (!validated.ok) {
+      return res.status(400).json({error: validated.error});
     }
 
     // 4️⃣ Gọi AI provider
     let response;
 
     if (provider === 'gemini') {
-      response = await callGemini(model, messages, temperature, maxTokens);
+      response = await callGemini(model, messages, validated.temperature, validated.maxTokens);
     } else if (provider === 'groq') {
-      response = await callGroq(model, messages, temperature, maxTokens);
+      response = await callGroq(model, messages, validated.temperature, validated.maxTokens);
     } else if (provider === 'agnes') {
-      response = await callAgnes(model, messages, temperature, maxTokens);
+      response = await callAgnes(model, messages, validated.temperature, validated.maxTokens);
     } else {
       return res.status(400).json({error: `Unknown provider: ${provider}`});
     }
@@ -203,7 +286,8 @@ async function callGemini(model, messages, temperature = 0.7, maxTokens = 2000) 
       'Content-Type': 'application/json',
       'x-goog-api-key': apiKey
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -239,7 +323,8 @@ async function callGroq(model, messages, temperature = 0.7, maxTokens = 2000) {
       messages,
       temperature,
       max_tokens: maxTokens
-    })
+    }),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -275,7 +360,8 @@ async function callAgnes(model, messages, temperature = 0.7, maxTokens = 2000) {
       messages,
       temperature,
       max_tokens: maxTokens
-    })
+    }),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -299,9 +385,7 @@ async function callAgnes(model, messages, temperature = 0.7, maxTokens = 2000) {
 exports.askAIBatch = functions
    .region('us-central1')
    .https.onRequest(async (req, res) => {
-   res.set('Access-Control-Allow-Origin', '*');
-   res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-   res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+   applyCors(req, res);
 
    if (req.method === 'OPTIONS') return res.status(204).send('');
    if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');
@@ -332,10 +416,13 @@ exports.askAIBatch = functions
 
      let credits = userDoc.data().credits || 0;
 
-     // 3️⃣ Lấy batch requests
-     const {requests} = req.body;
+     // 3️⃣ Lấy batch requests (giới hạn tối đa MAX_BATCH_REQUESTS mục/lần)
+     const {requests} = req.body || {};
      if (!Array.isArray(requests) || requests.length === 0) {
        return res.status(400).json({error: 'Invalid requests: must be non-empty array'});
+     }
+     if (requests.length > MAX_BATCH_REQUESTS) {
+       return res.status(400).json({error: `Too many batch requests (max ${MAX_BATCH_REQUESTS})`});
      }
 
      const results = [];
@@ -344,10 +431,19 @@ exports.askAIBatch = functions
      // 4️⃣ Xử lý từng request
      for (const req_item of requests) {
        try {
-         const {provider, model, messages, temperature, maxTokens} = req_item;
+         const {provider, model, messages, temperature, maxTokens} = req_item || {};
 
          if (!provider || !model || !messages) {
            results.push({ok: false, error: 'Missing fields'});
+           continue;
+         }
+         if (!isAllowedModel(provider, model)) {
+           results.push({ok: false, error: 'Unsupported or invalid model'});
+           continue;
+         }
+         const validated = validateMessagesAndParams(messages, temperature, maxTokens);
+         if (!validated.ok) {
+           results.push({ok: false, error: validated.error});
            continue;
          }
 
@@ -359,11 +455,11 @@ exports.askAIBatch = functions
 
          let response;
          if (provider === 'gemini') {
-           response = await callGemini(model, messages, temperature, maxTokens);
+           response = await callGemini(model, messages, validated.temperature, validated.maxTokens);
          } else if (provider === 'groq') {
-           response = await callGroq(model, messages, temperature, maxTokens);
+           response = await callGroq(model, messages, validated.temperature, validated.maxTokens);
          } else if (provider === 'agnes') {
-           response = await callAgnes(model, messages, temperature, maxTokens);
+           response = await callAgnes(model, messages, validated.temperature, validated.maxTokens);
          } else {
            results.push({ok: false, error: `Unknown provider: ${provider}`});
            continue;
@@ -414,5 +510,8 @@ exports.askAIBatch = functions
 
 module.exports = {
    askAI: exports.askAI,
-   askAIBatch: exports.askAIBatch
+   askAIBatch: exports.askAIBatch,
+   isAllowedModel,
+   validateMessagesAndParams,
+   isAllowedOrigin,
 };

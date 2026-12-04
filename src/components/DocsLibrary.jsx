@@ -5,6 +5,7 @@ import { GRADES, SUBJECTS, SUBJ, KINDS, DOCS } from './docsData.js';
 import { IcoStar, IcoClose, norm, useStored } from './ToolsKit.jsx';
 import { IconArrowUpRight } from './AIIcons.jsx';
 import { SubjectIcon, subjectColor } from './SubjectIcons.jsx';
+import { sanitizeHtml } from '../lib/htmlSanitizer.js';
 
 function LazyCover({ src, alt, fallbackIcon }) {
   const [visible, setVisible] = useState(false);
@@ -296,7 +297,7 @@ function ElecDocReaderModal({ doc, onClose }) {
           <article
             className="edr-paper"
             style={{ fontSize: `${fontSize}%` }}
-            dangerouslySetInnerHTML={{ __html: filteredHtml }}
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(filteredHtml) }}
           />
         )}
       </div>

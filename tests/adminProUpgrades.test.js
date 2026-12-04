@@ -153,4 +153,40 @@ describe('Admin SaaS Control Plane & Audit Log Upgrades', () => {
     expect(posterVis.visible).toBe(true);
     expect(getAnnouncementDismissKey({ announcementText: '', announcementImage: '/img/elec/achievement-coupon-template.png', announcementVersion: 3 })).toContain('v3::');
   });
+
+  it('7. Kiểm định chống lỗi hồi quy: FinanceHealthPage, ConfirmDialog requireText, Dashboard soonTotal & Audit Log phủ kín', () => {
+    const readAdmin = (name) => fs.readFileSync(path.resolve(process.cwd(), 'src/components/admin', name), 'utf8');
+
+    // (a) FinanceHealthPage không dùng hằng chưa import TEACHER_VIP_ANNUAL_PRICE / STUDENT_VIP_ANNUAL_PRICE
+    const financeSrc = readAdmin('FinanceHealthPage.jsx');
+    expect(financeSrc).not.toContain('TEACHER_VIP_ANNUAL_PRICE');
+    expect(financeSrc).not.toContain('STUDENT_VIP_ANNUAL_PRICE');
+    expect(financeSrc).toContain('getTeacherVipPrice()');
+    expect(financeSrc).toContain('getStudentVipPrice()');
+
+    // (b) ConfirmDialog chế độ direct-props phải truyền requireText để bảo vệ nút xóa toàn bộ DB
+    const uiSrc = readAdmin('AdminUI.jsx');
+    expect(uiSrc).toMatch(/export function ConfirmDialog\(\{[\s\S]*?requireText[\s\S]*?\}\)/);
+    const directBranch = uiSrc.slice(uiSrc.indexOf('if (!open) return null;'));
+    expect(directBranch).toContain('requireText={requireText}');
+
+    // (c) Dashboard dùng soonTotal & emptyExamsTotal thay vì mảng cắt 5 phần tử, và render Icon trong StatCard
+    const dashSrc = readAdmin('Dashboard.jsx');
+    expect(dashSrc).toContain('soonTotal');
+    expect(dashSrc).toContain('emptyExamsTotal');
+    expect(dashSrc).toMatch(/function StatCard\(\{\s*Icon,/);
+
+    // (d) Nhật ký kiểm toán phủ đầy đủ các action mới & các màn hình nhạy cảm
+    expect(AUDIT_ACTION_META.adjust_credits?.label).toBe('Điều chỉnh Credit');
+    expect(AUDIT_ACTION_META.reset_trial?.label).toBe('Reset dùng thử GV');
+    expect(AUDIT_ACTION_META.restore_backup?.label).toBe('Khôi phục dữ liệu');
+    for (const file of ['KeyManager.jsx', 'UserManager.jsx', 'ProUserManager.jsx', 'Dashboard.jsx', 'SettingsPage.jsx', 'MonetizationControlPage.jsx', 'ReportManager.jsx']) {
+      expect(readAdmin(file)).toContain('logAdminAction(');
+    }
+
+    // (e) AdminPanel dùng React.lazy + reset editId khi hashchange
+    const panelSrc = readAdmin('AdminPanel.jsx');
+    expect(panelSrc).toContain('lazy(() => import(');
+    expect(panelSrc).toContain('setEditId(null)');
+  });
 });

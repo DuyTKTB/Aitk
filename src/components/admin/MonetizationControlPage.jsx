@@ -34,7 +34,7 @@ import {
   isStudentVipRecord,
 } from '../../lib/proKeyApi.js';
 import AdminShell, { Topbar } from './AdminShell.jsx';
-import { ConfirmDialog } from './AdminUI.jsx';
+import { ConfirmDialog, useToast, useUnsavedWarning } from './AdminUI.jsx';
 import {
   IconCrown, IconBolt, IconShield, IconSave, IconRefresh, IconKey,
   IconChart, IconUsers, IconCheck, IconWarning, IconSearch, IconPlus,
@@ -62,24 +62,19 @@ export default function MonetizationControlPage({ onNavigate }) {
   const [draft, setDraft] = useState(initial);
   useEffect(() => { setDraft(initial); }, [initial]);
 
+  const toast = useToast();
   const [subTab, setSubTab] = useState('pricing');
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState(null);
-  const [toast, setToast] = useState('');
-  const toastTimer = useRef(null);
   const importRef = useRef(null);
 
-  const say = useCallback((msg) => {
-    clearTimeout(toastTimer.current);
-    setToast(msg);
-    toastTimer.current = setTimeout(() => setToast(''), 3000);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((msg) => toast.info(msg), [toast]);
 
   const dirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(initial),
     [draft, initial]
   );
+  useUnsavedWarning(dirty);
 
   /* ================= STATE MUTATION HELPERS ================= */
   const setPkg = (pkgKey, field, value) => {
@@ -347,7 +342,7 @@ export default function MonetizationControlPage({ onNavigate }) {
       }));
       logAdminAction({
         actor: user,
-        action: delta >= 0 ? 'grant_credit' : 'deduct_credit',
+        action: 'adjust_credits',
         target: selectedUser.id,
         targetLabel: selectedUser.email || selectedUser.display_name || selectedUser.id,
         summary: `${delta >= 0 ? 'Cộng' : 'Trừ'} ${formatCredits(absVal)} Credit (${creditReason.trim() || 'Admin'}) → Số dư mới: ${formatCredits(res.balance)}`,
@@ -1283,8 +1278,6 @@ export default function MonetizationControlPage({ onNavigate }) {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }

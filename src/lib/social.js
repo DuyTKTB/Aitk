@@ -150,11 +150,12 @@ export async function sendFriendRequest(me, targetUid, targetName) {
 export async function acceptFriendRequest(me, req) {
   if (!me?.uid || !req?.uid) return;
   const now = Date.now();
+  // Ghi cả 2 chiều bạn bè TRƯỚC khi xóa lời mời để Firestore Rules kiểm chứng tồn tại friendRequest
   await Promise.all([
     setDoc(doc(db, 'users', me.uid, 'friends', req.uid), { name: req.name || '', since: now }),
     setDoc(doc(db, 'users', req.uid, 'friends', me.uid), { name: me.displayName || '', since: now }),
-    deleteDoc(doc(db, 'users', me.uid, 'friendRequests', req.uid)),
   ]);
+  await deleteDoc(doc(db, 'users', me.uid, 'friendRequests', req.uid));
 }
 
 export async function declineFriendRequest(me, fromUid) {

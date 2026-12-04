@@ -18,6 +18,9 @@ import {
   mergeAnswerKeyIntoQuestions,
   sanitizeDetailForStudent,
 } from '../src/lib/examSecurity.js';
+import { isAllowedOrigin } from './_security.js';
+
+const MAX_SUBMIT_BYTES = 2 * 1024 * 1024; // 2MB giới hạn payload nộp bài
 
 function getServiceAccountFromEnv() {
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
@@ -187,10 +190,20 @@ function readJsonBody(req) {
 export default async function handler(req, res) {
   res.setHeader?.('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') {
+    if (req.headers?.origin && !isAllowedOrigin(req)) {
+      return res.status(403).json({ ok: false, error: 'Origin không được cấp phép.' });
+    }
     return res.status(204).json({ ok: true });
   }
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method Not Allowed' });
+  }
+  if (req.headers?.origin && !isAllowedOrigin(req)) {
+    return res.status(403).json({ ok: false, error: 'Yêu cầu từ nguồn không được cấp phép.' });
+  }
+  const contentLen = Number(req.headers?.['content-length'] || 0);
+  if (contentLen > MAX_SUBMIT_BYTES || (typeof req.body === 'string' && Buffer.byteLength(req.body, 'utf8') > MAX_SUBMIT_BYTES)) {
+    return res.status(413).json({ ok: false, error: 'Dữ liệu bài nộp vượt quá giới hạn cho phép (2MB).' });
   }
 
   const app = ensureAdmin();

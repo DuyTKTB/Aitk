@@ -19,12 +19,12 @@ import {
 import { getCredits, adminAdjustCredits } from '../../lib/creditService.js';
 import { logAdminAction } from '../../lib/adminAuditService.js';
 import AdminShell, { Topbar, Avatar, downloadCsv } from './AdminShell.jsx';
-import { Modal, ConfirmDialog } from './AdminUI.jsx';
+import { Modal, ConfirmDialog, useToast } from './AdminUI.jsx';
 import {
   IconUsers, IconRefresh, IconCrown, IconCopy, IconCheck, IconEye, IconDownload, IconSparkle,
 } from './AdminIcons.jsx';
 import { ROLES } from './adminConstants.js';
-import { copyText, formatDate, friendlyError } from './adminUtils.js';
+import { copyText, fetchAllRows, formatDate, friendlyError } from './adminUtils.js';
 
 const PAGE = 200;
 
@@ -46,15 +46,9 @@ export default function UserManager() {
   const [inspectUser, setInspectUser] = useState(null);
   const [creditModalUser, setCreditModalUser] = useState(null);
 
-  const [toast, setToast] = useState(null);
+  const toast = useToast();
   const [confirm, setConfirm] = useState(null);
-  const toastTimer = useRef(null);
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((t) => toast.info(t), [toast]);
 
   const reqId = useRef(0);
 
@@ -77,7 +71,12 @@ export default function UserManager() {
 
   const loadProMap = useCallback(async () => {
     try {
-      const { data } = await supabase.from('pro_users').select('user_id, expiry, key_code, note');
+      const data = await fetchAllRows(() =>
+        supabase.from('pro_users').select('user_id, expiry, key_code, note').order('user_id', { ascending: true })
+      ).catch(async () => {
+        const r = await supabase.from('pro_users').select('user_id, expiry, key_code, note');
+        return r.data || [];
+      });
       if (data) {
         setProMap(Object.fromEntries(data.map((p) => [p.user_id, p])));
       }
@@ -86,7 +85,12 @@ export default function UserManager() {
 
   const loadCreditsMap = useCallback(async () => {
     try {
-      const { data } = await supabase.from('user_credits').select('user_id, balance');
+      const data = await fetchAllRows(() =>
+        supabase.from('user_credits').select('user_id, balance').order('user_id', { ascending: true })
+      ).catch(async () => {
+        const r = await supabase.from('user_credits').select('user_id, balance');
+        return r.data || [];
+      });
       if (data) {
         setCreditsMap(Object.fromEntries(data.map((c) => [c.user_id, Number(c.balance) || 0])));
       }
@@ -187,9 +191,16 @@ export default function UserManager() {
             email: u.email,
           });
           setUsers((us) => us.map((x) => (x.id === u.id ? { ...x, role } : x)));
-          say(`Đã cập nhật & đồng bộ vai trò (${roleName})`);
+          logAdminAction({
+            actor: user,
+            action: 'change_role',
+            target: u.id,
+            targetLabel: `${u.display_name || 'Người dùng'} (${u.email || u.id})`,
+            summary: `Đổi vai trò ${u.role || 'user'} → ${roleName}`,
+          });
+          toast.success(`Đã cập nhật & đồng bộ vai trò (${roleName})`);
         } catch (e) {
-          say('Không đổi được: ' + friendlyError(e));
+          toast.error('Không đổi được: ' + friendlyError(e));
         } finally {
           setSavingId(null);
         }
@@ -202,9 +213,16 @@ export default function UserManager() {
     try {
       await adminGrantProDirect({ userId: u.id, durationDays: days, note: 'Cấp từ Quản lý Người dùng' });
       await loadProMap();
-      say(`Đã cấp PRO +${days} ngày cho ${u.display_name || u.id}`);
+      logAdminAction({
+        actor: user,
+        action: 'grant_pro',
+        target: u.id,
+        targetLabel: `${u.display_name || 'Người dùng'} (${u.email || u.id})`,
+        summary: `Cấp nhanh Giáo viên PRO +${days} ngày từ Quản lý Người dùng`,
+      });
+      toast.success(`Đã cấp PRO +${days} ngày cho ${u.display_name || u.id}`);
     } catch (e) {
-      say('Không cấp được PRO: ' + friendlyError(e));
+      toast.error('Không cấp được PRO: ' + friendlyError(e));
     } finally {
       setSavingId(null);
     }
@@ -221,9 +239,16 @@ export default function UserManager() {
         try {
           await adminRevokeProDirect(u.id);
           await loadProMap();
-          say(`Đã hủy quyền PRO của ${u.display_name || u.id}`);
+          logAdminAction({
+            actor: user,
+            action: 'revoke_pro',
+            target: u.id,
+            targetLabel: `${u.display_name || 'Người dùng'} (${u.email || u.id})`,
+            summary: 'Hủy quyền Giáo viên PRO từ Quản lý Người dùng',
+          });
+          toast.success(`Đã hủy quyền PRO của ${u.display_name || u.id}`);
         } catch (e) {
-          say('Lỗi: ' + friendlyError(e));
+          toast.error('Lỗi: ' + friendlyError(e));
         } finally {
           setSavingId(null);
         }
@@ -234,11 +259,18 @@ export default function UserManager() {
   const handleGrantVip = async (u, days = 30) => {
     setSavingId(u.id);
     try {
-      await adminGrantVipDirect({ userId: u.id, durationDays: days, note: 'Cấp Học sinh VIP (299k/năm) từ Quản lý Người dùng' });
+      await adminGrantVipDirect({ userId: u.id, durationDays: days, note: 'Cấp Học sinh VIP từ Quản lý Người dùng' });
       await loadProMap();
-      say(`Đã cấp Học sinh VIP +${days} ngày cho ${u.display_name || u.id}`);
+      logAdminAction({
+        actor: user,
+        action: 'grant_vip',
+        target: u.id,
+        targetLabel: `${u.display_name || 'Người dùng'} (${u.email || u.id})`,
+        summary: `Cấp nhanh Học sinh VIP +${days} ngày từ Quản lý Người dùng`,
+      });
+      toast.success(`Đã cấp Học sinh VIP +${days} ngày cho ${u.display_name || u.id}`);
     } catch (e) {
-      say('Không cấp được VIP: ' + friendlyError(e));
+      toast.error('Không cấp được VIP: ' + friendlyError(e));
     } finally {
       setSavingId(null);
     }
@@ -248,9 +280,16 @@ export default function UserManager() {
     setSavingId(u.id);
     try {
       await adminResetTeacherTrialQuota(u.id);
-      say(`Đã reset lượt dùng thử (10 Word / 30 Thủ công / 5 OMR) cho ${u.display_name || u.id}`);
+      logAdminAction({
+        actor: user,
+        action: 'reset_trial',
+        target: u.id,
+        targetLabel: `${u.display_name || 'Người dùng'} (${u.email || u.id})`,
+        summary: 'Reset toàn bộ lượt dùng thử Giáo viên Free (Word/Thủ công/OMR/AI)',
+      });
+      toast.success(`Đã reset lượt dùng thử Giáo viên Free cho ${u.display_name || u.id}`);
     } catch (e) {
-      say('Không reset được dùng thử: ' + friendlyError(e));
+      toast.error('Không reset được dùng thử: ' + friendlyError(e));
     } finally {
       setSavingId(null);
     }
@@ -267,9 +306,16 @@ export default function UserManager() {
         try {
           await adminRevokeVipDirect(u.id);
           await loadProMap();
-          say(`Đã hạ quyền VIP của ${u.display_name || u.id} về Thường`);
+          logAdminAction({
+            actor: user,
+            action: 'revoke_vip',
+            target: u.id,
+            targetLabel: `${u.display_name || 'Người dùng'} (${u.email || u.id})`,
+            summary: 'Hạ quyền Học sinh VIP về Thường từ Quản lý Người dùng',
+          });
+          toast.success(`Đã hạ quyền VIP của ${u.display_name || u.id} về Thường`);
         } catch (e) {
-          say('Lỗi: ' + friendlyError(e));
+          toast.error('Lỗi: ' + friendlyError(e));
         } finally {
           setSavingId(null);
         }
@@ -340,13 +386,13 @@ export default function UserManager() {
   }), [counts, activeVipCount, activeProCount, users, creditsMap]);
 
   const tabs = [
-    { key: 'all',         label: 'Tất cả',           count: roleCounts.all },
-    { key: 'user',        label: 'Học sinh',         count: roleCounts.user },
-    { key: 'teacher',     label: 'Giáo viên',        count: roleCounts.teacher },
-    { key: 'vip',         label: '⭐ VIP Học sinh',  count: roleCounts.vip },
-    { key: 'pro',         label: '👑 Giáo viên PRO', count: roleCounts.pro },
-    { key: 'zeroCredits', label: '⚡ Hết Credit (0)', count: roleCounts.zeroCredits },
-    { key: 'admin',       label: 'Quản trị',         count: roleCounts.admin },
+    { key: 'all',         label: 'Tất cả',         count: roleCounts.all },
+    { key: 'user',        label: 'Học sinh',       count: roleCounts.user },
+    { key: 'teacher',     label: 'Giáo viên',      count: roleCounts.teacher },
+    { key: 'vip',         label: 'HS VIP',         count: roleCounts.vip },
+    { key: 'pro',         label: 'GV PRO',         count: roleCounts.pro },
+    { key: 'zeroCredits', label: 'Hết Credit (0)', count: roleCounts.zeroCredits },
+    { key: 'admin',       label: 'Quản trị',       count: roleCounts.admin },
   ];
 
   if (loading && users.length === 0) {
@@ -674,8 +720,6 @@ export default function UserManager() {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }

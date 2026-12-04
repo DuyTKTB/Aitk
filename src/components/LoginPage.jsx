@@ -7,7 +7,13 @@ import {
   sanitizeOtpInput,
 } from '../lib/emailOtp.js';
 import { BRAND_EMAIL } from '../lib/emailTemplates.js';
-import { validatePassword } from '../lib/authValidation.js';
+import {
+  validatePassword,
+  nextFailure,
+  lockRemaining,
+  formatDuration,
+  emptyLockState,
+} from '../lib/authValidation.js';
 import RegisterFlow from './RegisterFlow.jsx';
 import { PipLoginMascot, OtpVerifySweep } from './ElecEffectsKit.jsx';
 import './login-page.css';
@@ -91,6 +97,19 @@ const IcoTeacher = ({ size = 20 }) => (
 /* ============================================================
    MAIN
    ============================================================ */
+const LOGIN_LOCK_KEY = 'elec-login-lock';
+
+function readLoginLock() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOGIN_LOCK_KEY) || 'null');
+    return raw && typeof raw === 'object' ? raw : emptyLockState();
+  } catch { return emptyLockState(); }
+}
+
+function saveLoginLock(state) {
+  try { localStorage.setItem(LOGIN_LOCK_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+}
+
 export default function LoginPage({ initialMode = 'login', onDone }) {
   const { login, loginWithGoogle, resetPassword, authRedirectError, clearAuthRedirectError } = useAuth();
   const [mode, setMode] = useState(initialMode);
@@ -107,7 +126,17 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
   const [tick, setTick] = useState(false);
   const [focusField, setFocusField] = useState('idle');
   const [loginOk, setLoginOk] = useState(false);
+  const [loginLock, setLoginLock] = useState(readLoginLock);
+  const [nowMs, setNowMs] = useState(Date.now());
   const firstRef = useRef(null);
+
+  const loginLockedMs = lockRemaining(loginLock, nowMs);
+
+  useEffect(() => {
+    if (!loginLockedMs) return undefined;
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [loginLockedMs]);
 
   useEffect(() => {
     setMode(initialMode);
@@ -168,20 +197,44 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
         setPass('');
         setInfo('Đổi mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');
       } else {
+        if (loginLockedMs > 0) {
+          setErr(`Bạn nhập sai quá nhiều lần. Vui lòng thử lại sau ${formatDuration(loginLockedMs)}.`);
+          setBusy(false);
+          return;
+        }
         await login(email, pass);
+        saveLoginLock(emptyLockState());
+        setLoginLock(emptyLockState());
         setLoginOk(true);
         onDone?.();
       }
     } catch (e2) {
       const msg = String(e2?.code || e2?.message || '');
-      setErr(
-        msg.includes('invalid-credential') || msg.includes('wrong-password') ? 'Email hoặc mật khẩu không đúng.'
-        : msg.includes('user-not-found') ? 'Tài khoản không tồn tại.'
-        : msg.includes('invalid-email') ? 'Email không hợp lệ.'
-        : msg.includes('too-many-requests') ? 'Quá nhiều lần thử. Vui lòng đợi vài phút.'
-        : (e2?.message && !msg.startsWith('auth/')) ? e2.message
-        : 'Có lỗi xảy ra, vui lòng thử lại.'
-      );
+      const isBadCred =
+        msg.includes('invalid-credential') ||
+        msg.includes('wrong-password') ||
+        msg.includes('user-not-found');
+      if (!isForgot && isBadCred) {
+        const nextSt = nextFailure(loginLock, Date.now());
+        saveLoginLock(nextSt);
+        setLoginLock(nextSt);
+        setNowMs(Date.now());
+        const lockedNow = lockRemaining(nextSt, Date.now());
+        if (lockedNow > 0) {
+          setErr(`Bạn nhập sai quá 5 lần. Tạm khóa đăng nhập trong ${formatDuration(lockedNow)}.`);
+        } else {
+          // Chống dò tài khoản (Account Enumeration): gộp chung 1 thông báo duy nhất
+          setErr('Email hoặc mật khẩu không đúng.');
+        }
+      } else {
+        setErr(
+          isBadCred ? 'Email hoặc mật khẩu không đúng.'
+          : msg.includes('invalid-email') ? 'Email không hợp lệ.'
+          : msg.includes('too-many-requests') ? 'Quá nhiều lần thử. Vui lòng đợi vài phút.'
+          : (e2?.message && !msg.startsWith('auth/')) ? e2.message
+          : 'Có lỗi xảy ra, vui lòng thử lại.'
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -404,9 +457,11 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
               <p className="lg-msg ok" role="status">{info}</p>
             )}
 
-            <button type="submit" className="lg-submit" disabled={busy}>
+            <button type="submit" className="lg-submit" disabled={busy || (!isForgot && loginLockedMs > 0)}>
               {busy ? (
                 <span className="lg-spinner" aria-hidden="true" />
+              ) : !isForgot && loginLockedMs > 0 ? (
+                <>Thử lại sau {formatDuration(loginLockedMs)}</>
               ) : (
                 <>
                   {isForgot

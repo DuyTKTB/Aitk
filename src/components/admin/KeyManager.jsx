@@ -1,8 +1,9 @@
 /* ============================================================
    KeyManager.jsx — Quản lý Key PRO cho giáo viên (Compact + Bulk + Profile Lookup)
    ============================================================ */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.jsx';
+import { useSettings } from '../../contexts/SettingsContext.jsx';
 import { supabase } from '../../lib/supabase.js';
 import {
   adminCreateProKey,
@@ -14,9 +15,12 @@ import {
   adminRevokeKeysBatch,
   adminFetchMergedUsers,
 } from '../../lib/proKeyApi.js';
+import { getTeacherVipPrice, getStudentVipPrice, formatVnd } from '../../lib/entitlements.js';
+import { formatShortK } from '../../lib/monetizationConfig.js';
 import { adminCreateDiscountKey, DISCOUNT_PERCENT_PRESETS, DISCOUNT_AMOUNT_PRESETS } from '../../lib/discountService.js';
+import { logAdminAction } from '../../lib/adminAuditService.js';
 import AdminShell, { Topbar, Avatar, downloadCsv, setGlobalAdminBadges } from './AdminShell.jsx';
-import { Modal, ConfirmDialog } from './AdminUI.jsx';
+import { Modal, ConfirmDialog, useToast } from './AdminUI.jsx';
 import {
   IconKey, IconPlus, IconTrash, IconCopy, IconCheck,
   IconRefresh, IconRevoke, IconClose, IconDownload, IconCrown, IconSparkle,
@@ -77,17 +81,19 @@ export function getKeyMeta(k) {
       badgeBg: 'rgba(2, 132, 199, 0.16)',
     };
   }
+  const teacherPriceShort = formatShortK(getTeacherVipPrice());
+  const studentPriceShort = formatShortK(getStudentVipPrice());
   if (note.includes('[STUDENT_VIP') || code.startsWith('VIP-')) {
     return {
       type: 'student',
-      label: `⭐ HS VIP (299k) · ${k?.duration_days}d`,
+      label: `HS VIP (${studentPriceShort}) · ${k?.duration_days}d`,
       badgeColor: '#a78bfa',
       badgeBg: 'rgba(124, 58, 237, 0.16)',
     };
   }
   return {
     type: 'teacher',
-    label: `🎓 GV PRO (999k) · ${k?.duration_days}d`,
+    label: `GV PRO (${teacherPriceShort}) · ${k?.duration_days}d`,
     badgeColor: '#f59e0b',
     badgeBg: 'rgba(217, 119, 6, 0.16)',
   };
@@ -122,6 +128,12 @@ const copyToClipboard = async (text) => {
 };
 
 export default function KeyManager() {
+  const { user: adminUser } = useAuth();
+  const { settings } = useSettings();
+  const toast = useToast();
+  const teacherPriceShort = useMemo(() => formatShortK(getTeacherVipPrice()), [settings?.monetization]);
+  const studentPriceShort = useMemo(() => formatShortK(getStudentVipPrice()), [settings?.monetization]);
+
   const [tab, setTab] = useState('all');
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
@@ -132,19 +144,12 @@ export default function KeyManager() {
   const [selected, setSelected] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
 
-  const [toast, setToast] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
   const [createCategory, setCreateCategory] = useState('teacher');
   const [showBatch, setShowBatch] = useState(false);
   const [confirm, setConfirm] = useState(null);
-  const toastTimer = useRef(null);
 
-  const say = useCallback((text) => {
-    clearTimeout(toastTimer.current);
-    setToast(text);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((text) => toast.info(text), [toast]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -282,10 +287,17 @@ export default function KeyManager() {
       onOk: async () => {
         try {
           await adminRevokeKey(key.id, 'Thu hồi bởi admin');
-          say('Đã thu hồi key');
+          logAdminAction({
+            actor: adminUser,
+            action: 'revoke_key',
+            target: String(key.code || key.id),
+            targetLabel: key.code,
+            summary: `Thu hồi mã key ${key.code}`,
+          });
+          toast.success('Đã thu hồi key');
           await load();
         } catch (e) {
-          say('Lỗi: ' + e.message);
+          toast.error('Lỗi: ' + e.message);
         }
       },
     });
@@ -300,10 +312,17 @@ export default function KeyManager() {
       onOk: async () => {
         try {
           await adminDeleteKey(key.id);
-          say('Đã xóa key');
+          logAdminAction({
+            actor: adminUser,
+            action: 'delete_key',
+            target: String(key.code || key.id),
+            targetLabel: key.code,
+            summary: `Xóa vĩnh viễn mã key ${key.code}`,
+          });
+          toast.success('Đã xóa key');
           await load();
         } catch (e) {
-          say('Lỗi: ' + e.message);
+          toast.error('Lỗi: ' + e.message);
         }
       },
     });
@@ -321,10 +340,17 @@ export default function KeyManager() {
         setBusy(true);
         try {
           await adminRevokeKeysBatch(ids);
-          say(`Đã thu hồi ${ids.length} key`);
+          logAdminAction({
+            actor: adminUser,
+            action: 'revoke_key',
+            target: `batch:${ids.length}`,
+            targetLabel: `${ids.length} key`,
+            summary: `Thu hồi hàng loạt ${ids.length} mã key`,
+          });
+          toast.success(`Đã thu hồi ${ids.length} key`);
           await load();
         } catch (e) {
-          say('Lỗi: ' + e.message);
+          toast.error('Lỗi: ' + e.message);
         } finally {
           setBusy(false);
         }
@@ -344,10 +370,17 @@ export default function KeyManager() {
         setBusy(true);
         try {
           await adminDeleteKeysBatch(ids);
-          say(`Đã xóa ${ids.length} key`);
+          logAdminAction({
+            actor: adminUser,
+            action: 'delete_key',
+            target: `batch:${ids.length}`,
+            targetLabel: `${ids.length} key`,
+            summary: `Xóa hàng loạt ${ids.length} mã key`,
+          });
+          toast.success(`Đã xóa ${ids.length} key`);
           await load();
         } catch (e) {
-          say('Lỗi: ' + e.message);
+          toast.error('Lỗi: ' + e.message);
         } finally {
           setBusy(false);
         }
@@ -433,10 +466,10 @@ export default function KeyManager() {
           <div className="vt-pills" style={{ margin: 0 }}>
             {[
               { id: 'all',      label: `Tất cả (${stats.total})` },
-              { id: 'discount', label: `🏷️ Mã giảm giá / Voucher (${categoryCounts.discount})` },
-              { id: 'teacher',  label: `🎓 GV PRO 999k (${categoryCounts.teacher})` },
-              { id: 'student',  label: `⭐ HS VIP 299k (${categoryCounts.student})` },
-              { id: 'credit',   label: `⚡ Thẻ Credit AI (${categoryCounts.credit})` },
+              { id: 'discount', label: `Mã giảm giá / Voucher (${categoryCounts.discount})` },
+              { id: 'teacher',  label: `GV PRO ${teacherPriceShort} (${categoryCounts.teacher})` },
+              { id: 'student',  label: `HS VIP ${studentPriceShort} (${categoryCounts.student})` },
+              { id: 'credit',   label: `Thẻ Credit AI (${categoryCounts.credit})` },
             ].map((c) => (
               <button
                 key={c.id}
@@ -671,10 +704,19 @@ export default function KeyManager() {
       {showCreate && (
         <CreateKeyModal
           initialCategory={createCategory}
+          teacherPriceShort={teacherPriceShort}
+          studentPriceShort={studentPriceShort}
           onClose={() => setShowCreate(false)}
           onDone={(key) => {
             setShowCreate(false);
-            say('Đã tạo key ' + key.code);
+            logAdminAction({
+              actor: adminUser,
+              action: 'create_key',
+              target: String(key?.code || ''),
+              targetLabel: key?.code || 'Key mới',
+              summary: `Phát hành mã ${key?.code || ''} (${key?.duration_days || 0} ngày)`,
+            });
+            toast.success('Đã tạo key ' + key.code);
             load();
           }}
         />
@@ -683,10 +725,19 @@ export default function KeyManager() {
       {showBatch && (
         <CreateBatchModal
           initialCategory={createCategory}
+          teacherPriceShort={teacherPriceShort}
+          studentPriceShort={studentPriceShort}
           onClose={() => setShowBatch(false)}
           onDone={(list) => {
             setShowBatch(false);
-            say(`Đã tạo ${list.length} key`);
+            logAdminAction({
+              actor: adminUser,
+              action: 'create_key',
+              target: `batch:${list.length}`,
+              targetLabel: `${list.length} mã key`,
+              summary: `Phát hành hàng loạt ${list.length} mã key (${list[0]?.code?.split('-')[0] || 'KEY'})`,
+            });
+            toast.success(`Đã tạo ${list.length} key`);
             load();
           }}
         />
@@ -705,8 +756,6 @@ export default function KeyManager() {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }
@@ -714,7 +763,7 @@ export default function KeyManager() {
 /* ============================================================
    MODAL TẠO 1 KEY (Đa năng: Mã Giảm Giá / Teacher PRO / Student VIP / Credit)
    ============================================================ */
-function CreateKeyModal({ initialCategory = 'discount', onClose, onDone }) {
+function CreateKeyModal({ initialCategory = 'discount', teacherPriceShort = '999k', studentPriceShort = '299k', onClose, onDone }) {
   const { user } = useAuth();
   const [cat, setCat] = useState(initialCategory);
   const [days, setDays] = useState(30);
@@ -770,9 +819,6 @@ function CreateKeyModal({ initialCategory = 'discount', onClose, onDone }) {
       } else if (cat === 'student') {
         prefix = 'VIP';
         finalNote = `[STUDENT_VIP:${payloadDays}] ${finalNote || 'Gói VIP Học sinh'}`.trim();
-      } else if (cat === 'discount') {
-        prefix = 'DISC';
-        finalNote = `[DISCOUNT:percent:30:max:1] ${finalNote || 'Mã giảm giá 30%'}`.trim();
       }
 
       const key = await adminCreateProKey({
@@ -823,10 +869,10 @@ function CreateKeyModal({ initialCategory = 'discount', onClose, onDone }) {
           <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Loại Key / Gói dịch vụ</label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
             {[
-              { id: 'discount', label: '🏷️ Mã giảm giá / Voucher', color: '#ec4899' },
-              { id: 'teacher',  label: '🎓 GV PRO (999k/năm)', color: '#d97706' },
-              { id: 'student',  label: '⭐ HS VIP (299k/năm)', color: '#7c3aed' },
-              { id: 'credit',   label: '⚡ Nạp Credit AI', color: '#0284c7' },
+              { id: 'discount', label: 'Mã giảm giá / Voucher', color: '#ec4899' },
+              { id: 'teacher',  label: `GV PRO (${teacherPriceShort}/năm)`, color: '#d97706' },
+              { id: 'student',  label: `HS VIP (${studentPriceShort}/năm)`, color: '#7c3aed' },
+              { id: 'credit',   label: 'Nạp Credit AI', color: '#0284c7' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -1049,8 +1095,8 @@ function CreateKeyModal({ initialCategory = 'discount', onClose, onDone }) {
             : cat === 'credit'
               ? `Thẻ sinh ra dạng CREDIT-XXXX-XXXX, cộng +${credits} điểm AI khi kích hoạt.`
               : cat === 'student'
-                ? `Key sinh ra dạng VIP-XXXX-XXXX (gói chuẩn 299.000đ/năm), có hiệu lực ${finalDays} ngày.`
-                : `Key sinh ra dạng PRO-XXXX-XXXX (gói chuẩn 999.000đ/năm), có hiệu lực ${finalDays} ngày.`}
+                ? `Key sinh ra dạng VIP-XXXX-XXXX (gói chuẩn ${formatVnd(getStudentVipPrice())}/năm), có hiệu lực ${finalDays} ngày.`
+                : `Key sinh ra dạng PRO-XXXX-XXXX (gói chuẩn ${formatVnd(getTeacherVipPrice())}/năm), có hiệu lực ${finalDays} ngày.`}
         </p>
       </div>
     </Modal>
@@ -1060,12 +1106,13 @@ function CreateKeyModal({ initialCategory = 'discount', onClose, onDone }) {
 /* ============================================================
    MODAL TẠO HÀNG LOẠT
    ============================================================ */
-function CreateBatchModal({ initialCategory = 'teacher', onClose, onDone }) {
+function CreateBatchModal({ initialCategory = 'teacher', teacherPriceShort = '999k', studentPriceShort = '299k', onClose, onDone }) {
   const { user } = useAuth();
   const [cat, setCat] = useState(initialCategory);
   const [count, setCount] = useState(5);
   const [days, setDays] = useState(30);
   const [credits, setCredits] = useState(500);
+  const [discountPct, setDiscountPct] = useState(30);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState('');
@@ -1094,7 +1141,8 @@ function CreateBatchModal({ initialCategory = 'teacher', onClose, onDone }) {
         finalNote = `[STUDENT_VIP:${payloadDays}] ${finalNote || 'Gói VIP Học sinh'}`.trim();
       } else if (cat === 'discount') {
         prefix = 'DISC';
-        finalNote = `[DISCOUNT:percent:30:max:1] ${finalNote || 'Mã giảm giá 30%'}`.trim();
+        const pct = Math.max(1, Math.min(100, Number(discountPct) || 30));
+        finalNote = `[DISCOUNT:percent:${pct}:max:1] ${finalNote || `Mã giảm giá ${pct}%`}`.trim();
       }
 
       const list = await adminCreateProKeyBatch({
@@ -1126,11 +1174,13 @@ function CreateBatchModal({ initialCategory = 'teacher', onClose, onDone }) {
             onClick={submit}
             disabled={saving}
             style={{
-              background: cat === 'student'
-                ? 'linear-gradient(135deg, #7c3aed, #4f46e5)'
-                : cat === 'credit'
-                  ? 'linear-gradient(135deg, #0284c7, #2563eb)'
-                  : undefined,
+              background: cat === 'discount'
+                ? 'linear-gradient(135deg, #ec4899, #db2777)'
+                : cat === 'student'
+                  ? 'linear-gradient(135deg, #7c3aed, #4f46e5)'
+                  : cat === 'credit'
+                    ? 'linear-gradient(135deg, #0284c7, #2563eb)'
+                    : undefined,
               border: 0,
             }}
           >
@@ -1148,10 +1198,10 @@ function CreateBatchModal({ initialCategory = 'teacher', onClose, onDone }) {
           <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Loại Key / Gói dịch vụ</label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
             {[
-              { id: 'discount', label: '🏷️ Mã giảm giá', color: '#ec4899' },
-              { id: 'teacher',  label: '🎓 GV PRO (999k)', color: '#d97706' },
-              { id: 'student',  label: '⭐ HS VIP (299k)', color: '#7c3aed' },
-              { id: 'credit',   label: '⚡ Nạp Credit AI', color: '#0284c7' },
+              { id: 'discount', label: 'Mã giảm giá', color: '#ec4899' },
+              { id: 'teacher',  label: `GV PRO (${teacherPriceShort})`, color: '#d97706' },
+              { id: 'student',  label: `HS VIP (${studentPriceShort})`, color: '#7c3aed' },
+              { id: 'credit',   label: 'Nạp Credit AI', color: '#0284c7' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -1184,6 +1234,24 @@ function CreateBatchModal({ initialCategory = 'teacher', onClose, onDone }) {
             onChange={(e) => setCount(e.target.value)}
           />
         </div>
+
+        {cat === 'discount' && (
+          <div>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Mức giảm mỗi mã (%)</label>
+            <div className="vt-pills">
+              {DISCOUNT_PERCENT_PRESETS.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  className={'vt-pill sm' + (discountPct === p ? ' on' : '')}
+                  onClick={() => setDiscountPct(p)}
+                >
+                  -{p}%
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {cat === 'credit' ? (
           <div>

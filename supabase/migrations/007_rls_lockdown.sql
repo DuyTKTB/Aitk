@@ -6,29 +6,31 @@
 -- TRƯỚC KHI bật client: KHÔNG chạy file này (app sẽ gãy).
 -- ============================================================
 
--- ===== 1. NỘI DUNG CÔNG KHAI — ai cũng đọc được =====
+-- ===== 1. NỘI DUNG CÔNG KHAI — ai cũng đọc được, CHỈ ADMIN mới được ghi =====
 -- (Đề thi, câu hỏi, đáp án, môn, khối, chủ đề: nội dung học công khai)
 ALTER TABLE public.exams ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS exams_read ON public.exams;
 CREATE POLICY exams_read ON public.exams FOR SELECT USING (true);
--- Ghi đề chỉ dành cho giáo viên đã đăng nhập Supabase
 DROP POLICY IF EXISTS exams_write ON public.exams;
 CREATE POLICY exams_write ON public.exams FOR ALL
-  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+  USING (COALESCE((auth.jwt() ->> 'admin')::boolean, false) = true)
+  WITH CHECK (COALESCE((auth.jwt() ->> 'admin')::boolean, false) = true);
 
 ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS questions_read ON public.questions;
 CREATE POLICY questions_read ON public.questions FOR SELECT USING (true);
 DROP POLICY IF EXISTS questions_write ON public.questions;
 CREATE POLICY questions_write ON public.questions FOR ALL
-  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+  USING (COALESCE((auth.jwt() ->> 'admin')::boolean, false) = true)
+  WITH CHECK (COALESCE((auth.jwt() ->> 'admin')::boolean, false) = true);
 
 ALTER TABLE public.answers ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS answers_read ON public.answers;
 CREATE POLICY answers_read ON public.answers FOR SELECT USING (true);
 DROP POLICY IF EXISTS answers_write ON public.answers;
 CREATE POLICY answers_write ON public.answers FOR ALL
-  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+  USING (COALESCE((auth.jwt() ->> 'admin')::boolean, false) = true)
+  WITH CHECK (COALESCE((auth.jwt() ->> 'admin')::boolean, false) = true);
 
 -- Bảng danh mục (nếu có): subjects, grades, topics — chỉ đọc
 DO $$
@@ -79,17 +81,17 @@ CREATE POLICY user_answers_owner ON public.user_answers FOR ALL
     )
   );
 
--- ===== 3. BẢNG TÍN DỤNG / VIP — CHỈ ĐỌC, GHI QUA ADMIN =====
+-- ===== 3. BẢNG TÍN DỤNG / VIP — CHỈ CHỦ SỞ HỮU ĐỌC, CHỈ ADMIN/SERVICE_ROLE GHI =====
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['credits','credit_orders','pro_users'] LOOP
+  FOREACH t IN ARRAY ARRAY['credits','credit_orders','pro_users','user_credits','credit_transactions','payment_orders'] LOOP
     IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = t AND table_schema = 'public') THEN
       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
       EXECUTE format('DROP POLICY IF EXISTS %I_read ON public.%I', t, t);
-      EXECUTE format('CREATE POLICY %I_read ON public.%I FOR SELECT USING (auth.uid() = user_id OR auth.role() = ''authenticated'')', t, t);
+      EXECUTE format('CREATE POLICY %I_read ON public.%I FOR SELECT USING (auth.uid()::text = user_id::text OR COALESCE((auth.jwt() ->> ''admin'')::boolean, false) = true)', t, t);
       EXECUTE format('DROP POLICY IF EXISTS %I_write ON public.%I', t, t);
-      EXECUTE format('CREATE POLICY %I_write ON public.%I FOR ALL USING (auth.role() = ''authenticated'') WITH CHECK (auth.role() = ''authenticated'')', t, t);
+      EXECUTE format('CREATE POLICY %I_write ON public.%I FOR ALL USING (COALESCE((auth.jwt() ->> ''admin'')::boolean, false) = true) WITH CHECK (COALESCE((auth.jwt() ->> ''admin'')::boolean, false) = true)', t, t);
     END IF;
   END LOOP;
 END $$;

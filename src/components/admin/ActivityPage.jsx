@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import AdminShell, { Topbar, Avatar, downloadCsv } from './AdminShell.jsx';
-import { Modal } from './AdminUI.jsx';
+import { Modal, useToast } from './AdminUI.jsx';
 import {
   IconActivity, IconClock, IconEye, IconRefresh,
   IconCheck, IconClose, IconChart, IconWarning, IconDownload,
@@ -37,14 +37,8 @@ export default function ActivityPage() {
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(null);
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const toast = useToast();
+  const say = useCallback((t) => toast.info(t), [toast]);
 
   const reqId = useRef(0);
 
@@ -456,8 +450,6 @@ export default function ActivityPage() {
           )}
         </Modal>
       )}
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }

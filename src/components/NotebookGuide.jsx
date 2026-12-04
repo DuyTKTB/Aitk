@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { sanitizeHtml } from '../lib/htmlSanitizer.js';
 import {
   IcoBookOpen, IcoBookMark, IcoX, IcoCheck, IcoCheckCircle, IcoStar,
   IcoPlay, IcoSearch, IcoFilter, IcoSort, IcoShuffle, IcoCopy,
@@ -96,7 +97,7 @@ export default function NotebookGuide({ forceOpen = false, onClose }) {
                   <span className="nb-guide-point-ico">
                     <IcoCheck size={12} />
                   </span>
-                  <span dangerouslySetInnerHTML={{ __html: p }} />
+                  <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(p) }} />
                 </li>
               ))}
             </ul>
@@ -105,7 +106,7 @@ export default function NotebookGuide({ forceOpen = false, onClose }) {
           {Current.tip && (
             <div className="nb-guide-tip">
               <IcoBulb size={16} />
-              <span dangerouslySetInnerHTML={{ __html: Current.tip }} />
+              <span dangerouslySetInnerHTML={{ __html: sanitizeHtml(Current.tip) }} />
             </div>
           )}
         </div>

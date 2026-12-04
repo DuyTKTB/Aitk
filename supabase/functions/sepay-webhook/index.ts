@@ -25,22 +25,49 @@ function calculateCredits(amountVnd) {
   return Math.floor(amountVnd)
 }
 
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder()
+  const ab = enc.encode(a)
+  const bb = enc.encode(b)
+  if (ab.length !== bb.length) return false
+  let diff = 0
+  for (let i = 0; i < ab.length; i += 1) {
+    diff |= ab[i] ^ bb[i]
+  }
+  return diff === 0
+}
+
 Deno.serve(async (req) => {
   // CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response('ok', {
       headers: {
-        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Origin': 'https://www.elecai.id.vn',
         'Access-Control-Allow-Methods': 'POST',
         'Access-Control-Allow-Headers': 'Authorization, Content-Type',
       },
     })
   }
 
-  // ========== 1. Xác thực API Key từ SePay ==========
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ success: false, message: 'Method Not Allowed' }),
+      { status: 405, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+
+  // ========== 1. Xác thực API Key từ SePay (FAIL-CLOSED bắt buộc!) ==========
+  if (!SEPAY_API_KEY) {
+    console.error('[webhook] SEPAY_API_KEY chưa được cấu hình — từ chối toàn bộ request!')
+    return new Response(
+      JSON.stringify({ success: false, message: 'Webhook secret not configured' }),
+      { status: 503, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+
   const authHeader = req.headers.get('Authorization') || ''
-  if (SEPAY_API_KEY && authHeader !== `Apikey ${SEPAY_API_KEY}`) {
-    console.warn('[webhook] Unauthorized:', authHeader.slice(0, 20))
+  if (!constantTimeEqual(authHeader, `Apikey ${SEPAY_API_KEY}`)) {
+    console.warn('[webhook] Unauthorized request')
     return new Response(
       JSON.stringify({ success: false, message: 'Unauthorized' }),
       { status: 401, headers: { 'Content-Type': 'application/json' } }
@@ -119,8 +146,9 @@ Deno.serve(async (req) => {
     )
   }
 
-  // Kiểm tra số tiền (cho phép chênh 1.000đ do phí CK)
-  if (transferAmount < order.amount_vnd - 1000) {
+  // Kiểm tra số tiền hợp lệ (cho phép chênh 1.000đ do phí CK)
+  const numericAmount = Number(transferAmount)
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount < order.amount_vnd - 1000) {
     console.warn(`[webhook] Số tiền không khớp: nhận ${transferAmount}, cần ${order.amount_vnd}`)
     return new Response(
       JSON.stringify({ success: true }),
@@ -128,27 +156,8 @@ Deno.serve(async (req) => {
     )
   }
 
-  // ========== 5. Cộng credits (atomic) ==========
-  const creditsToAdd = order.credits || calculateCredits(transferAmount)
-
-  const { error: creditErr } = await supabase.rpc('add_credits', {
-    p_user_id: order.user_id,
-    p_amount: creditsToAdd,
-    p_type: 'purchase',
-    p_description: `Nạp ${transferAmount.toLocaleString()}đ → +${creditsToAdd} điểm`,
-    p_order_id: order.id,
-  })
-
-  if (creditErr) {
-    console.error('[webhook] Lỗi cộng credits:', creditErr)
-    return new Response(
-      JSON.stringify({ success: false }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    )
-  }
-
-  // ========== 6. Đánh dấu đơn đã thanh toán ==========
-  await supabase
+  // ========== 5. Khóa đơn nguyên tử TRƯỚC khi cộng credits (chống race-condition cộng 2 lần) ==========
+  const { data: claimedOrder, error: claimErr } = await supabase
     .from('payment_orders')
     .update({
       status: 'paid',
@@ -156,8 +165,42 @@ Deno.serve(async (req) => {
       sepay_tx_id: String(sepayTxId || ''),
     })
     .eq('id', order.id)
+    .eq('status', 'pending')
+    .select('id, user_id, amount_vnd')
+    .maybeSingle()
 
-  console.log(`[webhook] ✅ Thành công: user=${order.user_id}, +${creditsToAdd} credits`)
+  if (claimErr || !claimedOrder) {
+    console.log('[webhook] Order đã được xử lý bởi request khác, bỏ qua:', orderCode)
+    return new Response(
+      JSON.stringify({ success: true }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+
+  // ========== 6. Tính credits ĐỘC LẬP từ số tiền thực nhận trên server (không tin order.credits từ client) ==========
+  const creditsToAdd = calculateCredits(Math.round(numericAmount))
+
+  const { error: creditErr } = await supabase.rpc('add_credits', {
+    p_user_id: claimedOrder.user_id,
+    p_amount: creditsToAdd,
+    p_type: 'purchase',
+    p_description: `Nạp ${Math.round(numericAmount).toLocaleString()}đ → +${creditsToAdd} điểm`,
+    p_order_id: claimedOrder.id,
+  })
+
+  if (creditErr) {
+    console.error('[webhook] Lỗi cộng credits, hoàn trạng thái pending:', creditErr)
+    await supabase
+      .from('payment_orders')
+      .update({ status: 'pending', paid_at: null, sepay_tx_id: null })
+      .eq('id', claimedOrder.id)
+    return new Response(
+      JSON.stringify({ success: false }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    )
+  }
+
+  console.log(`[webhook] ✅ Thành công: user=${claimedOrder.user_id}, +${creditsToAdd} credits`)
 
   return new Response(
     JSON.stringify({ success: true }),

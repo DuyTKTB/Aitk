@@ -25,6 +25,7 @@ import {
   serverTimestamp, increment, arrayUnion, arrayRemove, writeBatch, Timestamp,
 } from 'firebase/firestore';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { validatePassword } from './authValidation.js';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -360,6 +361,13 @@ export async function changePassword(oldPassword, newPassword) {
   const user = auth.currentUser;
   if (!user) throw new Error('Chưa đăng nhập.');
   if (!user.email) throw new Error('Tài khoản không có email.');
+  if (String(oldPassword || '') === String(newPassword || '')) {
+    throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.');
+  }
+  const pwCheck = validatePassword(newPassword, { email: user.email, name: user.displayName || '' });
+  if (!pwCheck.ok) {
+    throw new Error(pwCheck.errors[0] || 'Mật khẩu mới chưa đủ mạnh.');
+  }
   const cred = EmailAuthProvider.credential(user.email, oldPassword);
   await reauthenticateWithCredential(user, cred);
   await updatePassword(user, newPassword);
@@ -408,17 +416,55 @@ export async function setRememberMe(remember) {
 /* ============================================================
    UPLOAD AVATAR
    ============================================================ */
+const ALLOWED_AVATAR_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+]);
+
+const AVATAR_EXT_MAP = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+};
+
+export function validateAvatarFile(file) {
+  if (!file) return { ok: false, error: 'Không có file' };
+  const mime = String(file.type || '').toLowerCase().trim();
+  if (!ALLOWED_AVATAR_TYPES.has(mime)) {
+    return {
+      ok: false,
+      error: 'Chỉ chấp nhận ảnh định dạng JPG, PNG, WebP, GIF hoặc AVIF (không hỗ trợ SVG).',
+    };
+  }
+  const size = Number(file.size || 0);
+  if (!Number.isFinite(size) || size <= 0) {
+    return { ok: false, error: 'File ảnh không hợp lệ.' };
+  }
+  if (size > 2 * 1024 * 1024) {
+    return { ok: false, error: 'Ảnh phải nhỏ hơn 2MB' };
+  }
+  return { ok: true, mime, ext: AVATAR_EXT_MAP[mime] || 'jpg' };
+}
+
 export async function uploadAvatar(file) {
   if (!auth.currentUser) throw new Error('Chưa đăng nhập');
-  if (!file) throw new Error('Không có file');
-  if (!file.type.startsWith('image/')) throw new Error('Chỉ chấp nhận file ảnh');
-  if (file.size > 2 * 1024 * 1024) throw new Error('Ảnh phải nhỏ hơn 2MB');
+  const check = validateAvatarFile(file);
+  if (!check.ok) throw new Error(check.error);
 
   const uid = auth.currentUser.uid;
-  const path = `avatars/${uid}/${Date.now()}_${file.name}`;
+  const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${check.ext}`;
+  const path = `avatars/${uid}/${safeName}`;
   const ref = storageRef(storage, path);
 
-  await uploadBytes(ref, file);
+  await uploadBytes(ref, file, {
+    contentType: check.mime,
+    cacheControl: 'public, max-age=31536000',
+  });
   const url = await getDownloadURL(ref);
 
   await updateProfile(auth.currentUser, { photoURL: url });

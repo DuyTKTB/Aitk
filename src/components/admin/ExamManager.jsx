@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import ExamEditor from './ExamEditor.jsx';
 import AdminShell, { Topbar, downloadCsv } from './AdminShell.jsx';
-import { Modal, ConfirmDialog } from './AdminUI.jsx';
+import { Modal, ConfirmDialog, useToast } from './AdminUI.jsx';
 import {
   IconEdit, IconTrash, IconEye, IconEyeOff, IconPlus, IconExam, IconRefresh,
   IconClock, IconTrophy, IconQuestion, IconGrid, IconList, IconCopy, IconExternal,
@@ -66,15 +66,9 @@ function ExamList({ onEdit, onCreate }) {
   const quickRef = useRef(null);
   const cancelQuick = useRef(false);
 
-  const [toast, setToast] = useState(null);
+  const toast = useToast();
   const [confirm, setConfirm] = useState(null);
-  const toastTimer = useRef(null);
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((t) => toast.info(t), [toast]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -607,8 +601,6 @@ function ExamList({ onEdit, onCreate }) {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
 
       {publishModalExam && (
         <PublishToVirtualModal

@@ -6,9 +6,10 @@
    • Cập nhật trạng thái & gửi phản hồi ngược về trang Hồ sơ của người dùng
    • Xuất CSV & xóa báo cáo rác/spam
    ============================================================ */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import AdminShell, { Topbar, downloadCsv, setGlobalAdminBadges } from './AdminShell.jsx';
+import { useToast } from './AdminUI.jsx';
 import {
   IconBell, IconRefresh, IconDownload, IconSearch,
   IconCheck, IconCheckCircle, IconTrash, IconWarning, IconClock, IconMail, IconStar,
@@ -40,6 +41,7 @@ const QUICK_REPLIES = [
 
 export default function ReportManager() {
   const { user } = useAuth();
+  const toast = useToast();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -49,15 +51,8 @@ export default function ReportManager() {
   const [drafts, setDrafts] = useState({}); // { [id]: { status, adminReply } }
   const [savingId, setSavingId] = useState(null);
   const [delArmId, setDelArmId] = useState(null);
-  const [toast, setToast] = useState('');
-  const toastTimer = useRef(null);
 
-  const say = useCallback((msg) => {
-    clearTimeout(toastTimer.current);
-    setToast(msg);
-    toastTimer.current = setTimeout(() => setToast(''), 2800);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((msg) => toast.success(msg), [toast]);
 
   const applyList = useCallback((list) => {
     setReports(list);
@@ -230,36 +225,28 @@ export default function ReportManager() {
         )}
       />
 
-      {toast && (
-        <div className="vt-card" style={{ padding: '10px 16px', marginBottom: 14, border: '1px solid color-mix(in srgb, #16a34a 26%, rgba(15, 23, 42, 0.1))', fontWeight: 700, color: '#15803d' }}>
-          {toast}
-        </div>
-      )}
-
       {error && (
-        <div className="vt-card" style={{ padding: '12px 16px', marginBottom: 14, border: '1px solid color-mix(in srgb, #dc2626 26%, rgba(15, 23, 42, 0.1))', color: '#dc2626', fontSize: '0.88rem' }}>
-          <b><IconWarning size={15} /> Lưu ý đồng bộ Firestore:</b> {error}
+        <div className="adl-alert error" role="alert">
+          <span className="adl-alert-ico"><IconWarning size={16} /></span>
+          <div><b>Lưu ý đồng bộ Firestore:</b> {error}</div>
         </div>
       )}
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 16 }}>
+      <div className="ad-kpi-strip ad-kpi-strip--4">
         {[
-          { label: 'Tổng báo lỗi / góp ý', val: stats.total, color: '#2563eb', Icon: IconBell },
-          { label: 'Chờ tiếp nhận xử lý', val: stats.pending, color: '#d97706', Icon: IconClock },
-          { label: 'Đang kiểm tra / sửa', val: stats.inProgress, color: '#6366f1', Icon: IconWarning },
-          { label: 'Đã giải quyết xong', val: stats.resolved, color: '#16a34a', Icon: IconCheckCircle },
+          { label: 'Tổng báo lỗi / góp ý', val: stats.total, tone: 'blue', Icon: IconBell },
+          { label: 'Chờ tiếp nhận xử lý', val: stats.pending, tone: 'amber', Icon: IconClock },
+          { label: 'Đang kiểm tra / sửa', val: stats.inProgress, tone: 'indigo', Icon: IconWarning },
+          { label: 'Đã giải quyết xong', val: stats.resolved, tone: 'green', Icon: IconCheckCircle },
         ].map((k) => (
-          <div key={k.label} className="vt-card" style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span style={{
-              width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center',
-              background: `${k.color}18`, color: k.color, flex: 'none',
-            }}>
-              <k.Icon size={19} />
+          <div key={k.label} className="vt-card ad-mini-kpi" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <span className={`ad-kpi-ico ad-kpi-ico--${k.tone}`} style={{ width: 38, height: 38, borderRadius: 11 }}>
+              <k.Icon size={18} />
             </span>
             <div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, lineHeight: 1.1 }}>{k.val}</div>
-              <div className="vt-muted" style={{ fontSize: '0.76rem', marginTop: 2 }}>{k.label}</div>
+              <b style={{ fontSize: '1.35rem', lineHeight: 1.1 }}>{k.val}</b>
+              <small style={{ display: 'block', marginTop: 2 }}>{k.label}</small>
             </div>
           </div>
         ))}
@@ -272,8 +259,7 @@ export default function ReportManager() {
             <button
               key={st}
               type="button"
-              className={`vt-btn ${statusFilter === st ? 'primary' : ''}`}
-              style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+              className={`vt-btn sm ${statusFilter === st ? 'primary' : ''}`}
               onClick={() => setStatusFilter(st)}
             >
               {st === 'all' ? `Tất cả (${reports.length})` : st}
@@ -281,29 +267,24 @@ export default function ReportManager() {
           ))}
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="ad-filter-controls">
           <select
+            className="ad-filter-select"
             value={kindFilter}
             onChange={(e) => setKindFilter(e.target.value)}
-            style={{ padding: '7px 10px', borderRadius: 10, border: '1px solid var(--line, #cbd5e1)', background: 'var(--panel, #fff)', color: 'inherit', fontSize: '0.82rem' }}
           >
             <option value="all">Mọi phân loại</option>
             <option value="report">Chỉ Báo lỗi</option>
             <option value="feedback">Chỉ Góp ý / Đánh giá</option>
           </select>
 
-          <div style={{ position: 'relative', minWidth: 220 }}>
-            <span style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', opacity: 0.5, display: 'grid' }}>
-              <IconSearch size={14} />
-            </span>
+          <div className="ad-filter-search" style={{ minWidth: 220 }}>
+            <span className="ad-filter-search-ico"><IconSearch size={14} /></span>
             <input
+              className="ad-filter-input"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm nội dung, email, trang…"
-              style={{
-                width: '100%', padding: '7px 10px 7px 30px', borderRadius: 10,
-                border: '1px solid var(--line, #cbd5e1)', background: 'var(--panel, #fff)', color: 'inherit', fontSize: '0.82rem',
-              }}
             />
           </div>
         </div>

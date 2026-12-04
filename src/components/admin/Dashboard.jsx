@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
+import { useAuth } from '../../hooks/useAuth.jsx';
 import {
-  IconExam, IconQuestion, IconTrophy, IconUsers, IconTrendUp, IconPlus,
-  IconClock, IconBook, IconWarning, IconRefresh, IconEdit,
-  IconKey, IconCrown, IconHourglass, IconExtend, IconCheckCircle, IconShield,
+  IconExam, IconQuestion, IconTrophy, IconUsers,
+  IconWarning, IconCrown,
 } from './AdminIcons.jsx';
 import ApiUsagePanel from './ApiUsagePanel.jsx';
-import AdminShell, { Topbar, Donut, setGlobalAdminBadges } from './AdminShell.jsx';
+import AdminShell, { Topbar, setGlobalAdminBadges } from './AdminShell.jsx';
+import { useToast } from './AdminUI.jsx';
 import { isProActive, daysLeft, adminExtendProUser, isStudentVipRecord, adminFetchMergedUsers } from '../../lib/proKeyApi.js';
+import { getTeacherVipPrice, getStudentVipPrice } from '../../lib/entitlements.js';
+import { formatShortK } from '../../lib/monetizationConfig.js';
 import { bucketAttemptsByVietnamDay } from '../../lib/adminAnalyticsEngine.js';
-import { friendlyError, formatDate } from './adminUtils.js';
+import { logAdminAction } from '../../lib/adminAuditService.js';
+import { fetchAllRows, friendlyError, formatDate } from './adminUtils.js';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -27,34 +31,39 @@ async function safeCount(query) {
 const countOf = (table) => supabase.from(table).select('*', { count: 'exact', head: true });
 
 export default function Dashboard({ onNavigate }) {
+  const { user: adminUser } = useAuth();
+  const toast = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [partial, setPartial] = useState(false);
   const [keyStats, setKeyStats] = useState(null);
   const [extendingId, setExtendingId] = useState(null);
-  const [toast, setToast] = useState(null);
-  const toastTimer = useRef(null);
-
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const loadKeyStats = useCallback(async () => {
     try {
-      const [keysRes, proRes, creditsRes, mergedUsers] = await Promise.all([
-        supabase.from('pro_keys').select('id, code, used_by, revoked, created_at, used_at, duration_days'),
-        supabase.from('pro_users').select('user_id, key_code, expiry, activated_at, duration_days, note'),
-        supabase.from('user_credits').select('balance'),
+      const [keys, proUsers, creditsData, mergedUsers] = await Promise.all([
+        fetchAllRows(() =>
+          supabase.from('pro_keys').select('id, code, used_by, revoked, created_at, used_at, duration_days').order('id', { ascending: true })
+        ).catch(async () => {
+          const r = await supabase.from('pro_keys').select('id, code, used_by, revoked, created_at, used_at, duration_days');
+          return r.data || [];
+        }),
+        fetchAllRows(() =>
+          supabase.from('pro_users').select('user_id, key_code, expiry, activated_at, duration_days, note').order('user_id', { ascending: true })
+        ).catch(async () => {
+          const r = await supabase.from('pro_users').select('user_id, key_code, expiry, activated_at, duration_days, note');
+          return r.data || [];
+        }),
+        fetchAllRows(() =>
+          supabase.from('user_credits').select('balance').order('user_id', { ascending: true })
+        ).catch(async () => {
+          const r = await supabase.from('user_credits').select('balance');
+          return r.data || [];
+        }),
         adminFetchMergedUsers({ limit: 500 }).catch(() => []),
       ]);
 
-      const keys = keysRes.data || [];
-      const proUsers = proRes.data || [];
-      const creditsData = creditsRes.data || [];
       const totalCredits = creditsData.reduce((acc, c) => acc + (Number(c.balance) || 0), 0);
       const userWithCredits = creditsData.filter((c) => (Number(c.balance) || 0) > 0).length;
 
@@ -152,6 +161,7 @@ export default function Dashboard({ onNavigate }) {
 
       // Tính biểu đồ 7 ngày gần nhất chuẩn múi giờ Việt Nam (UTC+7), không cắt ngọn ngày mới nhất
       const dayBuckets = bucketAttemptsByVietnamDay(recentAttemptsRes.data || [], 7, Date.now(), 'started_at');
+      const allEmptyExams = (emptyRes.data || []).filter((e) => !e.questions?.[0]?.count);
 
       setData({
         stats: { exams, questions, attempts, users, noExplainCount: noExplainCount ?? 0 },
@@ -159,7 +169,8 @@ export default function Dashboard({ onNavigate }) {
         dailyAttempts: dayBuckets,
         top: topRes.data || [],
         recent: recentRes.data || [],
-        emptyExams: (emptyRes.data || []).filter((e) => !e.questions?.[0]?.count).slice(0, 5),
+        emptyExamsTotal: allEmptyExams.length,
+        emptyExams: allEmptyExams.slice(0, 5),
       });
 
       await loadKeyStats();
@@ -177,18 +188,30 @@ export default function Dashboard({ onNavigate }) {
     setExtendingId(u.user_id);
     try {
       await adminExtendProUser(u.user_id, days);
-      say(`Đã gia hạn +${days} ngày cho ${u.name}`);
+      logAdminAction({
+        actor: adminUser,
+        action: 'extend_pro',
+        target: u.user_id,
+        targetLabel: `${u.name} (${u.email})`,
+        summary: `Gia hạn nhanh +${days} ngày (${u.isStudentVip ? 'HS VIP' : 'GV PRO'}) từ Tổng quan Admin`,
+      });
+      toast.success(`Đã gia hạn +${days} ngày cho ${u.name}`);
       await loadKeyStats();
     } catch (e) {
-      say('Không gia hạn được: ' + friendlyError(e));
+      toast.error('Không gia hạn được: ' + friendlyError(e));
     } finally {
       setExtendingId(null);
     }
   };
 
+  const navChange = useCallback((k) => {
+    if (onNavigate) onNavigate(k);
+    else window.location.hash = k === 'dashboard' ? 'admin' : `admin/${k}`;
+  }, [onNavigate]);
+
   if (loading && !data) {
     return (
-      <AdminShell active="dashboard" onChange={(k) => { window.location.hash = `admin/${k}`; }}>
+      <AdminShell active="dashboard" onChange={navChange}>
         <div className="vt-loading">
           <div className="page-loader-spinner" />
           <p>Đang tải tổng quan…</p>
@@ -199,7 +222,7 @@ export default function Dashboard({ onNavigate }) {
 
   if (error && !data) {
     return (
-      <AdminShell active="dashboard" onChange={(k) => { window.location.hash = `admin/${k}`; }}>
+      <AdminShell active="dashboard" onChange={navChange}>
         <div className="vt-empty">
           <span><IconWarning size={30} /></span>
           <h3>Không tải được dữ liệu</h3>
@@ -210,18 +233,21 @@ export default function Dashboard({ onNavigate }) {
     );
   }
 
-  const { stats, week, dailyAttempts = [], top, recent, emptyExams } = data;
+  const { stats, week, dailyAttempts = [], top, recent, emptyExams, emptyExamsTotal = emptyExams.length } = data;
   const maxDaily = Math.max(1, ...dailyAttempts.map((d) => d.count));
+  const soonTotal = keyStats?.soonTotal ?? keyStats?.soon?.length ?? 0;
+  const teacherPriceShort = formatShortK(getTeacherVipPrice());
+  const studentPriceShort = formatShortK(getStudentVipPrice());
 
   const badges = {
     key: keyStats?.unused > 0 ? keyStats.unused : null,
-    pro: keyStats?.soon?.length > 0 ? keyStats.soon.length : null,
+    pro: soonTotal > 0 ? soonTotal : null,
   };
 
   return (
     <AdminShell
       active="dashboard"
-      onChange={(k) => { window.location.hash = `admin/${k}`; }}
+      onChange={navChange}
       badges={badges}
     >
       <Topbar
@@ -286,13 +312,13 @@ export default function Dashboard({ onNavigate }) {
         />
         <StatCard
           Icon={IconCrown}
-          tone={keyStats?.soon?.length > 0 ? 'danger' : 'amber'}
+          tone={soonTotal > 0 ? 'danger' : 'amber'}
           label="Thuê bao VIP / PRO"
           value={keyStats?.proActive ?? 0}
           sub={`${keyStats?.teacherProActive ?? 0} GV PRO · ${keyStats?.studentVipActive ?? 0} HS VIP`}
-          subTitle={`${keyStats?.teacherProActive ?? 0} GV (999k/năm) · ${keyStats?.studentVipActive ?? 0} HS (299k/năm)`}
+          subTitle={`${keyStats?.teacherProActive ?? 0} GV (${teacherPriceShort}/năm) · ${keyStats?.studentVipActive ?? 0} HS (${studentPriceShort}/năm)`}
           onClick={() => onNavigate('pro-users')}
-          danger={keyStats?.soon?.length > 0}
+          danger={soonTotal > 0}
         />
       </div>
 
@@ -339,11 +365,11 @@ export default function Dashboard({ onNavigate }) {
           </header>
 
           <div className="ad-health-grid">
-            <div className={'ad-health-item' + (emptyExams.length > 0 ? ' warn' : ' ok')}>
+            <div className={'ad-health-item' + (emptyExamsTotal > 0 ? ' warn' : ' ok')}>
               <span className="ad-status-dot" aria-hidden="true" />
               <div className="ad-health-info">
-                <b>{emptyExams.length} đề đang hiện bị trống</b>
-                <small>{emptyExams.length > 0 ? 'Học sinh vào sẽ không thấy câu hỏi' : 'Mọi đề công khai đều có câu hỏi'}</small>
+                <b>{emptyExamsTotal} đề đang hiện bị trống</b>
+                <small>{emptyExamsTotal > 0 ? 'Học sinh vào sẽ không thấy câu hỏi' : 'Mọi đề công khai đều có câu hỏi'}</small>
               </div>
               <button type="button" className="vt-btn sm" onClick={() => onNavigate('exams')}>
                 Kiểm tra
@@ -361,14 +387,14 @@ export default function Dashboard({ onNavigate }) {
               </button>
             </div>
 
-            <div className={'ad-health-item' + ((keyStats?.soon?.length || 0) > 0 ? ' warn' : ' ok')}>
+            <div className={'ad-health-item' + (soonTotal > 0 ? ' warn' : ' ok')}>
               <span className="ad-status-dot" aria-hidden="true" />
               <div className="ad-health-info">
-                <b>{keyStats?.soon?.length || 0} giáo viên PRO sắp hết hạn (≤7 ngày)</b>
+                <b>{soonTotal} thuê bao VIP / PRO sắp hết hạn (≤7 ngày)</b>
                 <small>Đang hoạt động: {keyStats?.proActive ?? 0} · Đã hết hạn: {keyStats?.proExpired ?? 0}</small>
               </div>
               <button type="button" className="vt-btn sm" onClick={() => onNavigate('pro-users')}>
-                Xem PRO
+                Xem VIP/PRO
               </button>
             </div>
 
@@ -391,7 +417,7 @@ export default function Dashboard({ onNavigate }) {
         <div className="vt-card ad-expiring-card">
           <header className="vt-card-head">
             <h3 className="vt-card-title">
-              Giáo viên PRO sắp hết hạn (≤7 ngày) — Gia hạn nhanh 1 chạm
+              Thuê bao VIP / PRO sắp hết hạn ({soonTotal}) — Gia hạn nhanh 1 chạm
             </h3>
             <button type="button" className="vt-link" onClick={() => onNavigate('pro-users')}>
               Xem tất cả →
@@ -402,7 +428,12 @@ export default function Dashboard({ onNavigate }) {
               <li key={u.user_id}>
                 <span className={'ad-status-dot ' + (u.left <= 3 ? 'is-danger' : 'is-warn')} aria-hidden="true" />
                 <div className="vt-list-main">
-                  <b>{u.name}</b>
+                  <b style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    {u.name}
+                    <span className={`ad-tone-badge ad-tone-badge--${u.isStudentVip ? 'indigo' : 'warn'}`}>
+                      {u.isStudentVip ? 'HS VIP' : 'GV PRO'}
+                    </span>
+                  </b>
                   <small>{u.email} · mã <code>{u.key_code}</code> · còn <b>{u.left}</b> ngày</small>
                 </div>
                 <div className="ad-inline-actions">
@@ -434,7 +465,7 @@ export default function Dashboard({ onNavigate }) {
         <div className="vt-card soft">
           <header className="vt-card-head">
             <h3 className="vt-card-title">
-              Đề đang hiện nhưng chưa có câu hỏi ({emptyExams.length})
+              Đề đang hiện nhưng chưa có câu hỏi ({emptyExamsTotal})
             </h3>
           </header>
           <ul className="vt-list">
@@ -493,8 +524,6 @@ export default function Dashboard({ onNavigate }) {
 
       {/* ===== API USAGE ===== */}
       <ApiUsagePanel />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }
@@ -502,7 +531,7 @@ export default function Dashboard({ onNavigate }) {
 /* ============================================================
    SUB-COMPONENTS
    ============================================================ */
-function StatCard({ tone = 'blue', label, value, delta, sub, subTitle, onClick, danger }) {
+function StatCard({ Icon, tone = 'blue', label, value, delta, sub, subTitle, onClick, danger }) {
   return (
     <button
       type="button"
@@ -512,7 +541,14 @@ function StatCard({ tone = 'blue', label, value, delta, sub, subTitle, onClick, 
     >
       <div className="ad-kpi-top">
         <small className="vt-stat-label">{label}</small>
-        {danger && <span className="ad-kpi-alert-dot" aria-label="Cần chú ý" />}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {danger && <span className="ad-kpi-alert-dot" aria-label="Cần chú ý" />}
+          {Icon && (
+            <span className={`ad-kpi-ico ad-kpi-ico--${tone}`} aria-hidden="true">
+              <Icon size={15} />
+            </span>
+          )}
+        </div>
       </div>
       <div className="vt-stat-body">
         <div className="vt-stat-value">

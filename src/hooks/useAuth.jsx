@@ -21,7 +21,7 @@ import { supabase } from '../lib/supabase.js';
 import { getTier, clearTierCache } from '../lib/tier.js';
 import { invalidateVipCache } from '../lib/vipService.js';
 import { saveUserProfile, syncUserProfileFromCloud } from '../lib/userProfileService.js';
-import { canonicalizeEmail } from '../lib/authValidation.js';
+import { canonicalizeEmail, validatePassword } from '../lib/authValidation.js';
 import {
   setUserRole,
   setPostAuthRedirect,
@@ -56,9 +56,6 @@ async function syncGoogleUserDocument(firebaseUser, opts = {}) {
     const snap = await getDoc(userRef);
     const existingData = snap.exists() ? (snap.data() || {}) : null;
     const existingRole = existingData?.role;
-    const shouldWriteTeacherProfile = !snap.exists()
-      ? requestedRole === 'teacher'
-      : (forceTeacherRole && existingRole !== 'admin' && existingRole !== 'teacher');
 
     if (!snap.exists()) {
       await setDoc(userRef, {
@@ -80,21 +77,9 @@ async function syncGoogleUserDocument(firebaseUser, opts = {}) {
           ? { grade: 'Sinh viên / Giáo viên', survey: { role: 'teacher', goal: 'giang_day' } }
           : { survey: { role: 'student' } }),
       });
-    } else if (shouldWriteTeacherProfile) {
-      await setDoc(userRef, {
-        role: 'teacher',
-        lastLoginAt: nowIso,
-        ...(cleanSchool ? { school: cleanSchool } : {}),
-        ...(firebaseUser.photoURL ? { photoURL: firebaseUser.photoURL } : {}),
-      }, { merge: true });
-      saveUserProfile(firebaseUser.uid, {
-        fullName: firebaseUser.displayName || '',
-        ...(cleanSchool ? { highSchool: cleanSchool } : {}),
-        grade: 'Sinh viên / Giáo viên',
-        survey: { role: 'teacher', goal: 'giang_day' },
-      });
     } else {
-      // Cập nhật thông tin xác thực mới nhất từ Google nhưng không ghi đè hồ sơ đã chỉnh tay hay role
+      // Tài khoản đã tồn tại: Firestore Rules bảo vệ role không cho client tự leo thang.
+      // Chỉ cập nhật thời gian đăng nhập & avatar mới nhất, giữ đúng role thật trên Firestore.
       setDoc(userRef, {
         lastLoginAt: nowIso,
         ...(firebaseUser.photoURL ? { photoURL: firebaseUser.photoURL } : {}),
@@ -103,9 +88,7 @@ async function syncGoogleUserDocument(firebaseUser, opts = {}) {
 
     const role = !snap.exists()
       ? requestedRole
-      : shouldWriteTeacherProfile
-        ? 'teacher'
-        : (existingRole || 'student');
+      : (existingRole || 'student');
 
     if (role === 'teacher' && firebaseUser.email) {
       supabase
@@ -572,6 +555,13 @@ export function AuthProvider({ children }) {
   const changePassword = useCallback(async (oldPassword, newPassword) => {
     const u = auth.currentUser;
     if (!u || !u.email) throw new Error('Chưa đăng nhập');
+    if (String(oldPassword || '') === String(newPassword || '')) {
+      throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.');
+    }
+    const pwCheck = validatePassword(newPassword, { email: u.email, name: u.displayName || '' });
+    if (!pwCheck.ok) {
+      throw new Error(pwCheck.errors[0] || 'Mật khẩu mới chưa đủ mạnh.');
+    }
     const cred = EmailAuthProvider.credential(u.email, oldPassword);
     await reauthenticateWithCredential(u, cred);
     await updatePassword(u, newPassword);

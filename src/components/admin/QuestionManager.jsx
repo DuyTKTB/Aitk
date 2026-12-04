@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import AdminShell, { Topbar, downloadCsv } from './AdminShell.jsx';
-import { Modal, ConfirmDialog, useDebounced } from './AdminUI.jsx';
+import { Modal, ConfirmDialog, useDebounced, useToast } from './AdminUI.jsx';
 import {
   IconQuestion, IconRefresh, IconTrash, IconEye, IconEdit,
   IconChevron, IconBack, IconClose, IconCheck, IconSave, IconDownload,
@@ -44,15 +44,9 @@ export default function QuestionManager({ onOpenExam }) {
   const [savingDetail, setSavingDetail] = useState(false);
   const [deleting, setDeleting] = useState(null);
 
-  const [toast, setToast] = useState(null);
+  const toast = useToast();
   const [confirm, setConfirm] = useState(null);
-  const toastTimer = useRef(null);
-  const say = useCallback((t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
-  useEffect(() => () => clearTimeout(toastTimer.current), []);
+  const say = useCallback((t) => toast.info(t), [toast]);
 
   const term = useDebounced(search.trim(), 350);
   const reqId = useRef(0);
@@ -629,8 +623,6 @@ export default function QuestionManager({ onOpenExam }) {
           fn?.();
         }}
       />
-
-      {toast && <div className="vt-toast" role="status">{toast}</div>}
     </AdminShell>
   );
 }

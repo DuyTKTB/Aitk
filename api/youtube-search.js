@@ -7,13 +7,28 @@
    - Cache RAM toàn cục 15 phút
    ============================================================ */
 
+import {
+  applyCors,
+  checkMemoryRateLimit,
+  getClientIp,
+  isAllowedOrigin,
+} from './_security.js';
+
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 200;
+const MAX_QUERY_LEN = 200;
+const YT_RATE_WINDOW_MS = 5 * 60 * 1000;
+const YT_MAX_REQ_PER_IP = 30;
+const UPSTREAM_TIMEOUT_MS = 12000;
 
 if (!globalThis.__elecYtSearchCache) {
   globalThis.__elecYtSearchCache = new Map();
 }
+if (!globalThis.__elecYtRateStore) {
+  globalThis.__elecYtRateStore = new Map();
+}
 const searchCache = globalThis.__elecYtSearchCache;
+const ytRateStore = globalThis.__elecYtRateStore;
 
 function extractYouTubeId(raw) {
   if (!raw) return null;
@@ -59,6 +74,7 @@ async function fetchDirectVideoMeta(videoId) {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
     if (!r.ok) return fallback;
     const data = await r.json();
@@ -151,6 +167,7 @@ async function fetchInnerTubeSearch(query, limit = 14) {
       query,
       params: 'EgIQAQ%3D%3D',
     }),
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`InnerTube HTTP ${res.status}`);
   const json = await res.json();
@@ -164,6 +181,7 @@ async function fetchHtmlSearch(query, limit = 14) {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7',
     },
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`YouTube HTTP ${res.status}`);
   const html = await res.text();
@@ -173,14 +191,35 @@ async function fetchHtmlSearch(query, limit = 14) {
 }
 
 export default async function handler(req, res) {
+  applyCors(req, res, { methods: 'GET, OPTIONS' });
   if (typeof res.setHeader === 'function') {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
   }
 
   if (req.method === 'OPTIONS') {
+    if (!isAllowedOrigin(req)) {
+      return res.status(403).json({ ok: false, results: [], error: 'Origin không được cấp phép' });
+    }
     return res.status(200).json({ ok: true });
+  }
+
+  if (req.method && req.method !== 'GET') {
+    return res.status(405).json({ ok: false, results: [], error: 'Method Not Allowed' });
+  }
+
+  if (!isAllowedOrigin(req)) {
+    return res.status(403).json({ ok: false, results: [], error: 'Yêu cầu từ nguồn không được cấp phép' });
+  }
+
+  const clientIp = getClientIp(req);
+  const rl = checkMemoryRateLimit(ytRateStore, `yt:${clientIp}`, YT_MAX_REQ_PER_IP, YT_RATE_WINDOW_MS);
+  if (!rl.allowed) {
+    res.setHeader?.('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({
+      ok: false,
+      results: [],
+      error: `Quá nhiều lượt tìm kiếm. Thử lại sau ${rl.retryAfterSec} giây.`,
+    });
   }
 
   try {
@@ -192,6 +231,13 @@ export default async function handler(req, res) {
     const query = String(rawQ || '').trim();
     if (!query) {
       return res.status(200).json({ ok: true, results: [] });
+    }
+    if (query.length > MAX_QUERY_LEN) {
+      return res.status(400).json({
+        ok: false,
+        results: [],
+        error: `Từ khóa tìm kiếm quá dài (tối đa ${MAX_QUERY_LEN} ký tự).`,
+      });
     }
 
     const cacheKey = query.toLowerCase();

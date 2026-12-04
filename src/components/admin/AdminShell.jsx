@@ -6,6 +6,9 @@
    ============================================================ */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth.jsx';
+import { useSettings } from '../../contexts/SettingsContext.jsx';
+import { getTeacherVipPrice, getStudentVipPrice } from '../../lib/entitlements.js';
+import { formatShortK } from '../../lib/monetizationConfig.js';
 import { DashFrame, Topbar, Donut, TrendChart, Avatar, tsMs, fmtMMSS, fmtClock, downloadCsv } from '../DashShell.jsx';
 import {
   IconDashboard, IconExam, IconQuestion, IconUsers, IconActivity, IconSettings,
@@ -74,13 +77,21 @@ export function setGlobalAdminBadges(next) {
    ============================================================ */
 export default function AdminShell({ active, onChange, badges = {}, sideNote, children }) {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
   const [cmdIdx, setCmdIdx] = useState(0);
   const [liveBadges, setLiveBadges] = useState(() => cachedBadges);
   const cmdInputRef = useRef(null);
+  const cmdItemRefs = useRef([]);
 
   useEffect(() => { setCmdIdx(0); }, [cmdQuery, cmdOpen]);
+
+  useEffect(() => {
+    if (cmdOpen) {
+      cmdItemRefs.current[cmdIdx]?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [cmdIdx, cmdOpen]);
 
   useEffect(() => {
     const onBadge = (next) => setLiveBadges({ ...next });
@@ -134,14 +145,21 @@ export default function AdminShell({ active, onChange, badges = {}, sideNote, ch
   };
 
   const cmdActions = useMemo(() => {
-    const base = ADMIN_MENU.map((m) => ({
-      id: `nav-${m.key}`,
-      label: m.label,
-      sub: m.desc,
-      Icon: m.Icon,
-      badge: m.badge ? mergedBadges[m.badge] : null,
-      run: () => navigateTo(m.key),
-    }));
+    const tPrice = formatShortK(getTeacherVipPrice());
+    const sPrice = formatShortK(getStudentVipPrice());
+    const base = ADMIN_MENU.map((m) => {
+      let sub = m.desc;
+      if (m.key === 'keys') sub = `Phát hành Key GV PRO (${tPrice}/năm), HS VIP (${sPrice}/năm), Voucher & Credit`;
+      else if (m.key === 'pro-users') sub = `Quản lý Giáo viên PRO (${tPrice}/năm) & Học sinh VIP (${sPrice}/năm)`;
+      return {
+        id: `nav-${m.key}`,
+        label: m.label,
+        sub,
+        Icon: m.Icon,
+        badge: m.badge ? mergedBadges[m.badge] : null,
+        run: () => navigateTo(m.key),
+      };
+    });
     base.push(
       {
         id: 'act-classroom',
@@ -154,7 +172,7 @@ export default function AdminShell({ active, onChange, badges = {}, sideNote, ch
     const q = cmdQuery.trim().toLowerCase();
     if (!q) return base;
     return base.filter((a) => a.label.toLowerCase().includes(q) || (a.sub || '').toLowerCase().includes(q));
-  }, [cmdQuery, mergedBadges]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cmdQuery, mergedBadges, settings?.monetization]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const extraNav = (
     <div className="ad-extra-nav">
@@ -187,7 +205,7 @@ export default function AdminShell({ active, onChange, badges = {}, sideNote, ch
       className="ad-scope"
       items={items}
       active={active}
-      onChange={onChange}
+      onChange={(k) => navigateTo(k)}
       onExit={() => { window.location.hash = ''; }}
       exitLabel="Về trang chủ"
       sideNote={sideNote}
@@ -264,7 +282,7 @@ export default function AdminShell({ active, onChange, badges = {}, sideNote, ch
                 <IconClose size={14} />
               </button>
             </div>
-            <div className="ad-cmd-list">
+            <div className="ad-cmd-list" role="listbox">
               {cmdActions.length === 0 ? (
                 <p className="vt-muted" style={{ padding: '1.2rem', textAlign: 'center', margin: 0 }}>
                   Không tìm thấy lệnh phù hợp.
@@ -273,7 +291,10 @@ export default function AdminShell({ active, onChange, badges = {}, sideNote, ch
                 cmdActions.map((a, idx) => (
                   <button
                     key={a.id}
+                    ref={(el) => { cmdItemRefs.current[idx] = el; }}
                     type="button"
+                    role="option"
+                    aria-selected={idx === cmdIdx}
                     className={'ad-cmd-item' + (idx === cmdIdx ? ' first' : '')}
                     onMouseEnter={() => setCmdIdx(idx)}
                     onClick={a.run}
@@ -289,7 +310,7 @@ export default function AdminShell({ active, onChange, badges = {}, sideNote, ch
               )}
             </div>
             <footer className="ad-cmd-foot">
-              <span><IconKeyboard size={13} /> Nhấn <kbd>Enter</kbd> để mở mục đầu tiên · <kbd>Esc</kbd> để đóng</span>
+              <span><IconKeyboard size={13} /> Nhấn <kbd>↑</kbd><kbd>↓</kbd> chọn · <kbd>Enter</kbd> mở · <kbd>Esc</kbd> đóng</span>
             </footer>
           </div>
         </div>
