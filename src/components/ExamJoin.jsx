@@ -736,6 +736,10 @@ export default function ExamJoin({ token, onExit }) {
   const [permitChecked, setPermitChecked] = useState(false);
   const [retryModalOpen, setRetryModalOpen] = useState(false);
   const [sendingRetry, setSendingRetry] = useState(false);
+  const [guestAuthRequired, setGuestAuthRequired] = useState(false);
+  const [guestName, setGuestName] = useState(() => {
+    try { return localStorage.getItem('cs_guest_name') || ''; } catch { return ''; }
+  });
 
   const startTimeRef = useRef(null);
   const submittedRef = useRef(false);
@@ -786,10 +790,33 @@ export default function ExamJoin({ token, onExit }) {
   const order = layout.order;
 
   useEffect(() => {
+    if (!ready) return;
+    let cancelled = false;
     (async () => {
+      setLoading(true);
+      setGuestAuthRequired(false);
       try {
         const cleanToken = String(token || '').split('?')[0].trim();
+
+        if (!user?.uid) {
+          const resp = await fetch(`/api/public-exam?token=${encodeURIComponent(cleanToken)}`);
+          const data = await resp.json().catch(() => ({}));
+          if (cancelled) return;
+          if (resp.status === 403 && data?.requiresAuth) {
+            setGuestAuthRequired(true);
+            setExam(null);
+          } else if (resp.ok && data?.exam) {
+            setExam(data.exam);
+            setTimeLeft((Number(data.exam.duration) || 45) * 60);
+          } else {
+            setExam(null);
+          }
+          setPermitChecked(true);
+          return;
+        }
+
         const ex = await getExamByToken(cleanToken);
+        if (cancelled) return;
         setExam(ex);
         if (ex) {
           setTimeLeft(ex.duration * 60);
@@ -854,14 +881,15 @@ export default function ExamJoin({ token, onExit }) {
       } catch (e) {
         console.error('[ExamJoin] Lỗi load exam:', e);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     })();
-  }, [token, user?.uid]);
+    return () => { cancelled = true; };
+  }, [token, user?.uid, ready]);
 
   /* Giáo viên mở phòng thi SAU khi học sinh đã tải đề → vẫn tự nhận phòng theo thời gian thực (không cần F5) */
   useEffect(() => {
-    if ((!exam?.id && !exam?.classId) || session || submittedRef.current) return undefined;
+    if (!user?.uid || (!exam?.id && !exam?.classId) || session || submittedRef.current) return undefined;
     if (stage !== 'confirm' && stage !== 'exam') return undefined;
 
     // Ưu tiên 1: Lắng nghe chính xác theo mã đề thi (Realtime trực tiếp)
@@ -887,7 +915,7 @@ export default function ExamJoin({ token, onExit }) {
 
   const finishExam = useCallback(async (opts = {}) => {
     if (!exam || submittedRef.current) return;
-    if (!user) {
+    if (!user && exam.visibility !== 'public') {
       alert('Phiên đăng nhập đã hết hạn hoặc bạn chưa đăng nhập. Vui lòng đăng nhập lại để nộp bài.');
       return;
     }
@@ -897,6 +925,71 @@ export default function ExamJoin({ token, onExit }) {
     if (opts.auto) console.warn('[ExamJoin] TỰ ĐỘNG NỘP — lý do:', opts.reason || 'violation', opts);
 
     const arr = packAnswers(exam.questions, answersRef.current);
+
+    if (!user && exam.visibility === 'public') {
+      const timeSpent = Math.round((serverNow() - (startTimeRef.current || serverNow())) / 1000);
+      try {
+        const cleanToken = String(token || '').split('?')[0].trim();
+        const resp = await fetch('/api/public-exam', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token: cleanToken,
+            examId: exam.id,
+            guestName: guestName.trim() || 'Học sinh (Khách)',
+            answers: arr,
+            timeSpent,
+            attemptMeta: {
+              autoSubmitted: !!opts.auto,
+              violationCount: opts.violationCount || 0,
+            },
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        guardRef.current?.exitFullscreen?.();
+        setConfirmOpen(false);
+        if (resp.ok && data?.ok) {
+          setResult({
+            ...data,
+            answers: arr,
+            isGuest: true,
+            autoSubmitted: !!opts.auto,
+            autoReason: opts.auto ? (opts.reason || 'violation') : '',
+          });
+        } else {
+          setResult({
+            score: null,
+            totalPoints: exam.totalPoints,
+            correct: 0,
+            total: exam.questions.length,
+            detail: [],
+            answers: arr,
+            isGuest: true,
+            saveError: data?.error || 'Không nộp được bài công khai.',
+            autoSubmitted: !!opts.auto,
+            autoReason: opts.auto ? (opts.reason || 'violation') : '',
+          });
+        }
+        setStage('result');
+      } catch (e) {
+        guardRef.current?.exitFullscreen?.();
+        setConfirmOpen(false);
+        setResult({
+          score: null,
+          totalPoints: exam.totalPoints,
+          correct: 0,
+          total: exam.questions.length,
+          detail: [],
+          answers: arr,
+          isGuest: true,
+          saveError: e?.message || 'Lỗi mạng khi nộp bài.',
+        });
+        setStage('result');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     /* Luyện tập: đề Mức 2 (secureAnswerKey) chấm trên server để không lộ đáp án; đề cũ chấm tại chỗ */
     if (practiceMode) {
@@ -1000,6 +1093,22 @@ export default function ExamJoin({ token, onExit }) {
           autoReason: opts.auto ? (opts.reason || 'violation') : ''
         });
         setStage('result');
+      } else if (res.queued) {
+        // Đã lưu vào hàng đợi localStorage (mất mạng hoặc server quá tải / hết quota)
+        setResult({
+          score: res.score ?? null,
+          totalPoints: exam.totalPoints,
+          correct: res.correct ?? 0,
+          total: exam.questions.length,
+          detail: res.detail || [],
+          answers: arr,
+          rawPayload: payload,
+          queued: true,
+          saveError: null,
+          autoSubmitted: !!opts.auto,
+          autoReason: opts.auto ? (opts.reason || 'violation') : '',
+        });
+        setStage('result');
       } else {
         // Lưu thất bại nhưng vẫn có kết quả điểm để xem và có nút Nộp lại
         setResult({
@@ -1035,7 +1144,7 @@ export default function ExamJoin({ token, onExit }) {
     } finally {
       setSubmitting(false);
     }
-  }, [exam, user, sessionId, session, retryPermit, prevSubmission, practiceMode]);
+  }, [exam, user, sessionId, session, retryPermit, prevSubmission, practiceMode, token, guestName]);
 
   const handleRetrySubmit = useCallback(async () => {
     if (!result?.rawPayload || submitting) return;
@@ -1516,30 +1625,13 @@ export default function ExamJoin({ token, onExit }) {
     };
 
     send();
-    heartbeatTimerRef.current = setInterval(send, 15000);
+    heartbeatTimerRef.current = setInterval(send, 45000);
 
     return () => {
       clearInterval(heartbeatTimerRef.current);
       heartbeatTimerRef.current = null;
     };
   }, [stage, sessionId, user?.uid, paused, joinReady, tabLockToken, multiDeviceLocked]);
-
-  useEffect(() => {
-    if (stage !== 'exam' || sessionId == null || !user?.uid) return undefined;
-    if (!joinReady || multiDeviceLocked) return undefined;
-    const timer = setTimeout(() => {
-      heartbeat({
-        sessionId,
-        studentId: user.uid,
-        studentName: user.displayName || user.email,
-        currentQuestion: currentQ,
-        answered: countAnswered(exam?.questions, answers),
-        status: paused ? 'paused' : 'examining',
-        lockToken: tabLockToken,
-      }).catch(() => {});
-    }, 8000);
-    return () => clearTimeout(timer);
-  }, [currentQ, answers, stage, sessionId, user?.uid, paused, joinReady, tabLockToken, multiDeviceLocked, exam?.questions]);
 
   useEffect(() => {
     if (stage !== 'exam' || paused) return;
@@ -1743,6 +1835,13 @@ export default function ExamJoin({ token, onExit }) {
     joinStartedRef.current = false;
     multiDeviceReportedRef.current = false;
     setMultiDeviceLocked(false);
+
+    if (!user?.uid) {
+      guard.reset();
+      pendingHydrateRef.current = null;
+      setStage('exam');
+      return;
+    }
 
     try {
       const att = await startAttempt({
@@ -2028,13 +2127,13 @@ export default function ExamJoin({ token, onExit }) {
     );
   }
 
-  if (ready && !user) {
+  if (ready && !user && (guestAuthRequired || (exam && exam.visibility !== 'public'))) {
     return (
       <div className="ej-notfound">
         <IcoWarning size={56} />
         <h2>Yêu cầu đăng nhập</h2>
         <p>
-          Bạn cần đăng nhập tài khoản học sinh để làm bài và nộp bài kiểm tra này.
+          Đề thi này đang ở chế độ riêng tư. Bạn cần đăng nhập tài khoản học sinh để làm bài và nộp bài kiểm tra này.
         </p>
         <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '1rem' }}>
           <button
@@ -2258,6 +2357,49 @@ export default function ExamJoin({ token, onExit }) {
             <p className="ej-session-note" style={{ borderLeftColor: '#16a34a', background: 'color-mix(in srgb, #16a34a 10%, var(--bg))', borderColor: 'color-mix(in srgb, #16a34a 35%, var(--bg))' }}>
               <IcoCheck size={14} /> Bạn đã được giáo viên duyệt cho phép thi lại bài này.
             </p>
+          )}
+
+          {!user && exam?.visibility === 'public' && (
+            <div style={{
+              marginBottom: '1rem',
+              padding: '0.9rem 1rem',
+              borderRadius: 14,
+              background: 'color-mix(in srgb, var(--acc) 7%, var(--bg))',
+              border: '1px solid color-mix(in srgb, var(--acc) 28%, var(--bg))',
+              display: 'grid',
+              gap: '0.45rem',
+            }}>
+              <label htmlFor="ej-guest-name" style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--txt)' }}>
+                Họ và tên của bạn (chế độ làm bài công khai)
+              </label>
+              <input
+                id="ej-guest-name"
+                type="text"
+                className="td-input"
+                value={guestName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setGuestName(val);
+                  try { localStorage.setItem('cs_guest_name', val); } catch { /* */ }
+                }}
+                placeholder="Nhập họ tên để giáo viên ghi nhận kết quả..."
+                maxLength={80}
+              />
+              <span style={{ fontSize: '0.8rem', color: 'var(--mut)' }}>
+                Không cần đăng nhập vẫn làm bài được. Hoặc{' '}
+                <button
+                  type="button"
+                  onClick={() => {
+                    sessionStorage.setItem('cs_auth_redirect', `exam/${token}`);
+                    window.location.hash = 'login';
+                  }}
+                  style={{ background: 'none', border: 'none', padding: 0, color: 'var(--acc)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                >
+                  đăng nhập
+                </button>{' '}
+                để lưu kết quả vào hồ sơ học tập.
+              </span>
+            </div>
           )}
 
           {session && (

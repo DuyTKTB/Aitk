@@ -243,10 +243,21 @@ export default function ExamResult({ exam, result, showAnswer, onExit, onRetrySu
 
             {queued ? (
               <div className="erx-notice warn" role="status">
-                <IcoCloud />
+                <IcoCloud size={20} />
                 <div>
-                  <b>Bài đã được lưu trên máy</b>
-                  <span>Mất kết nối mạng. Bài sẽ tự động nộp khi có mạng — đừng xóa dữ liệu trình duyệt.</span>
+                  <b>Bài làm đã được lưu an toàn trên máy</b>
+                  <span>
+                    Máy chủ đang quá tải hoặc mất kết nối mạng. Bài sẽ tự động nộp lại khi hệ thống sẵn sàng — đừng xóa dữ liệu trình duyệt.
+                  </span>
+                  {onRetrySubmit && (
+                    <button
+                      type="button"
+                      className="erx-retry-btn"
+                      onClick={onRetrySubmit}
+                    >
+                      <IcoRefresh size={14} /> Thử nộp lại bài ngay
+                    </button>
+                  )}
                 </div>
               </div>
             ) : hasSaveError ? (

@@ -13,6 +13,7 @@ import {
   validateExamWindow,
   computeAuthoritativeViolations,
   computeAuthoritativeTimeSpent,
+  classifyServerSubmitError,
 } from '../api/submit-exam.js';
 import { VIOLATION_META } from '../src/lib/sessionIcons.jsx';
 
@@ -215,5 +216,24 @@ describe('Exam Anti-Cheat Level 2 — Firestore Rules Security Invariants', () =
 
     const siteBlock = rulesText.slice(rulesText.indexOf('match /siteConfig/{docId}'));
     expect(siteBlock).toMatch(/allow write:\s*if isAdmin\(\);/);
+  });
+
+  it('classifies Firestore RESOURCE_EXHAUSTED / UNAVAILABLE as 503 so client queues submission', () => {
+    const quotaErr = Object.assign(new Error('8 RESOURCE_EXHAUSTED: Quota exceeded.'), { code: 8 });
+    const res1 = classifyServerSubmitError(quotaErr);
+    expect(res1.status).toBe(503);
+    expect(res1.code).toBe('quota_exceeded');
+    expect(res1.error).toMatch(/quota|exceeded/i);
+
+    const unavailableErr = Object.assign(new Error('14 UNAVAILABLE: Connection reset'), { code: 14 });
+    const res2 = classifyServerSubmitError(unavailableErr);
+    expect(res2.status).toBe(503);
+    expect(res2.code).toBe('service_unavailable');
+    expect(res2.error).toMatch(/unavailable/i);
+
+    const unknownErr = new Error('Unexpected bug');
+    const res3 = classifyServerSubmitError(unknownErr);
+    expect(res3.status).toBe(500);
+    expect(res3.code).toBeNull();
   });
 });

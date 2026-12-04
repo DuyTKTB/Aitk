@@ -187,6 +187,38 @@ function readJsonBody(req) {
   return typeof req.body === 'object' ? req.body : {};
 }
 
+export function classifyServerSubmitError(err) {
+  const errMsg = String(err?.message || err || '');
+  const errCode = err?.code;
+  const isQuotaError =
+    errCode === 8 ||
+    errCode === 'resource-exhausted' ||
+    /RESOURCE_EXHAUSTED|Quota exceeded|resource-exhausted/i.test(errMsg);
+  if (isQuotaError) {
+    return {
+      status: 503,
+      code: 'quota_exceeded',
+      error: 'Hệ thống cơ sở dữ liệu đang quá tải (Firestore quota exceeded). Bài làm của bạn sẽ được lưu tạm trên máy và tự động nộp lại.',
+    };
+  }
+  const isTransientError =
+    errCode === 14 ||
+    errCode === 4 ||
+    /UNAVAILABLE|DEADLINE_EXCEEDED/i.test(errMsg);
+  if (isTransientError) {
+    return {
+      status: 503,
+      code: 'service_unavailable',
+      error: 'Máy chủ chấm thi tạm thời gián đoạn (unavailable). Vui lòng thử nộp lại sau ít phút.',
+    };
+  }
+  return {
+    status: 500,
+    code: null,
+    error: 'Lỗi máy chủ khi chấm bài. Vui lòng thử nộp lại.',
+  };
+}
+
 export default async function handler(req, res) {
   res.setHeader?.('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') {
@@ -247,10 +279,9 @@ export default async function handler(req, res) {
 
   try {
     const examRef = db.collection('exams').doc(examId);
-    const [examSnap, keySnap, userSnap] = await Promise.all([
+    const [examSnap, keySnap] = await Promise.all([
       examRef.get(),
       examRef.collection('private').doc('answerKey').get(),
-      db.collection('users').doc(uid).get().catch(() => null),
     ]);
 
     if (!examSnap.exists) {
@@ -258,8 +289,14 @@ export default async function handler(req, res) {
     }
 
     const exam = { id: examSnap.id, ...examSnap.data() };
-    const isAdminUser = decoded.admin === true || userSnap?.data()?.role === 'admin';
     const isTeacherOfExam = exam.teacherId === uid;
+    const needsRoleCheck = !isTeacherOfExam && decoded.admin !== true && (
+      mode === 'practice' || (exam.visibility !== 'public' && Boolean(exam.classId))
+    );
+    const userSnap = needsRoleCheck
+      ? await db.collection('users').doc(uid).get().catch(() => null)
+      : null;
+    const isAdminUser = decoded.admin === true || userSnap?.data()?.role === 'admin';
 
     // 1. Kiểm tra quyền truy cập đề riêng tư của lớp (chống người ngoài nộp bài / dò đáp án)
     if (exam.visibility !== 'public' && exam.classId && !isTeacherOfExam && !isAdminUser) {
@@ -365,7 +402,7 @@ export default async function handler(req, res) {
     let approvedPermitDoc = null;
     let retryAllowedByServer = Boolean(exam.allowRetry);
 
-    if (!retryAllowedByServer) {
+    if (!retryAllowedByServer && (hasPrevSub || attemptMeta.isRetry)) {
       const permitSnap = await db.collection('examRetryPermits')
         .where('examId', '==', examId)
         .where('studentId', '==', uid)
@@ -436,7 +473,8 @@ export default async function handler(req, res) {
       nowMs,
     });
 
-    const subId = `${examId}_${uid}_${attemptData?.startedAt || nowMs}`;
+    const attemptStartedMs = parseTimestampMs(attemptData?.startedAt);
+    const subId = `${examId}_${uid}_${attemptStartedMs || nowMs}`;
     const submissionDoc = stripUndefined({
       examId,
       classId: exam.classId || '',
@@ -503,10 +541,13 @@ export default async function handler(req, res) {
       gradedByServer: true,
     });
   } catch (err) {
-    console.error('[/api/submit-exam] Lỗi:', err?.message || err);
-    return res.status(500).json({
+    const errMsg = String(err?.message || err || '');
+    console.error('[/api/submit-exam] Lỗi:', errMsg);
+    const classified = classifyServerSubmitError(err);
+    return res.status(classified.status).json({
       ok: false,
-      error: 'Lỗi máy chủ khi chấm bài. Vui lòng thử nộp lại.',
+      ...(classified.code ? { code: classified.code } : {}),
+      error: classified.error,
     });
   }
 }
