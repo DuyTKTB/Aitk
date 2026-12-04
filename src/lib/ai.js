@@ -28,7 +28,7 @@ import {
 import { buildSystemPrompt, VERIFY_SYSTEM_PROMPT } from './aiPrompts.js';
 import { runTools, verifyToolResults } from './aiTools.js';
 import { retrieve, formatContext, citationsOf } from './aiKnowledge.js';
-import { loadProfile, buildMemoryBlock, compressHistory } from './aiMemory.js';
+import { loadProfile, buildMemoryBlock, compressHistory, extractAndRememberFromText } from './aiMemory.js';
 import { ocrImages } from './aiOcr.js';
 import { findAppGuideAnswer } from './appGuideKnowledge.js';
 
@@ -99,8 +99,15 @@ function persistCache() {
 }
 
 function hashForCache(history, systemPrompt, requestType) {
+  let sysHash = 0;
+  const sp = String(systemPrompt || '');
+  for (let i = 0; i < sp.length; i++) {
+    sysHash = ((sysHash << 5) - sysHash) + sp.charCodeAt(i);
+    sysHash |= 0;
+  }
   const str = JSON.stringify({
-    s: (systemPrompt || '').length,
+    s: sp.length,
+    sh: sysHash,
     t: requestType,
     h: history.map((m) => {
       const text = m.parts?.filter((p) => p.text).map((p) => p.text).join(' ') || m.text || m.content || '';
@@ -709,7 +716,11 @@ export function buildRequestPlan(history, opts = {}) {
     toolBlock = r.summary;
   }
 
-  const profile = opts.uid ? loadProfile(opts.uid) : null;
+  const memUid = opts.uid || 'guest';
+  if (useContext && lastText && opts.noMemory !== true) {
+    extractAndRememberFromText(memUid, lastText);
+  }
+  const profile = opts.noMemory === true ? null : loadProfile(memUid);
   const keep = opts.keepTurns || 8;
   const { recent, olderSummary } = compressHistory(historyArr, { keep });
   const memoryBlock = buildMemoryBlock({ profile, olderSummary });
@@ -862,8 +873,9 @@ export function askAI(history, onChunk, onReasoning, systemPromptOrOptions = nul
     }
   }
 
-  /* ---- Cache tức thời (bỏ qua cache khi bật DeepThink hoặc chọn đích danh 1 AI provider) ---- */
-  if (CACHE_ENABLED && !hasImg && !options.deepThink && options.noCache !== true && (!options.preferredProvider || options.preferredProvider === 'auto')) {
+  /* ---- Cache tức thời (bỏ qua cache khi bật DeepThink, hỏi thông tin cá nhân/bộ nhớ, hoặc chọn đích danh 1 AI provider) ---- */
+  const isMemoryAsk = /(tên\s+(?:của\s+)?(?:tôi|mình|em|tớ)\s+là\s+gì|nhớ\s+gì\s+về|bạn\s+biết\s+gì\s+về\s+(?:tôi|mình)|nhớ\s+là\s+(?:tôi|mình))/i.test(rawLastUser);
+  if (CACHE_ENABLED && !hasImg && !isMemoryAsk && !options.deepThink && options.noCache !== true && (!options.preferredProvider || options.preferredProvider === 'auto')) {
     const cached = getCached(plan.recentHistory, systemPrompt, task.kind);
     if (cached) {
       console.log(`[ELEC AI] ✓ Cache hit (${cached.model})`);

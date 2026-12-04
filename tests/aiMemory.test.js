@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   summarizeMessages, compressHistory, buildMemoryBlock, loadProfile, saveProfile, noteWeakTopic,
+  extractAndRememberFromText,
 } from '../src/lib/aiMemory.js';
 
 // Giả lập localStorage cho môi trường node
@@ -99,5 +100,20 @@ describe('buildMemoryBlock', () => {
     expect(block).toContain('Ôn thi THPT Quốc gia');
     expect(block).toContain('Hóa học, Vật lí (Khối A00)');
     expect(block).toContain('Socratic');
+  });
+
+  it('tự động ghi nhớ tên và thông tin xuyên suốt các cuộc trò chuyện mới', () => {
+    extractAndRememberFromText('guest', 'nhớ là tôi tên là vịt nhé');
+    extractAndRememberFromText('guest', 'nhớ rằng mình thích giải ngắn gọn dễ hiểu');
+    const p = loadProfile('guest');
+    expect(p.displayName).toBe('vịt');
+    expect(p.memories.some((m) => m.text.includes('thích giải ngắn gọn'))).toBe(true);
+
+    const block = buildMemoryBlock({ profile: p });
+    expect(block).toContain('vịt');
+    expect(block).toContain('thích giải ngắn gọn');
+
+    extractAndRememberFromText('guest', 'quên tên tôi đi');
+    expect(loadProfile('guest').displayName).toBe('');
   });
 });

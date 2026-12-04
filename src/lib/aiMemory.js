@@ -11,6 +11,8 @@ import { extractFormulas } from './aiTools.js';
 
 const PROFILE_PREFIX = 'cs-ai-memory:';
 const MAX_WEAK_TOPICS = 8;
+const MAX_MEMORIES = 15;
+const MAX_RECENT_TOPICS = 4;
 
 /* ============ HỒ SƠ HỌC TẬP ============ */
 const safeParse = (raw, fallback) => {
@@ -24,6 +26,9 @@ const hasStorage = () => {
 export function loadProfile(uid) {
   if (!uid || !hasStorage()) {
     return {
+      displayName: '',
+      memories: [],
+      recentTopics: [],
       grade: '',
       weakTopics: [],
       lastSeen: 0,
@@ -39,6 +44,9 @@ export function loadProfile(uid) {
   }
   const p = safeParse(localStorage.getItem(PROFILE_PREFIX + uid), null);
   return {
+    displayName: p?.displayName || '',
+    memories: Array.isArray(p?.memories) ? p.memories : [],
+    recentTopics: Array.isArray(p?.recentTopics) ? p.recentTopics : [],
     grade: p?.grade || '',
     weakTopics: Array.isArray(p?.weakTopics) ? p.weakTopics : [],
     notes: p?.notes || '',
@@ -74,6 +82,116 @@ export function noteWeakTopic(uid, topic) {
   const list = p.weakTopics.filter((t) => t.topic !== name);
   list.unshift({ topic: name, count: (p.weakTopics.find((t) => t.topic === name)?.count || 0) + 1, at: Date.now() });
   return saveProfile(uid, { weakTopics: list.slice(0, MAX_WEAK_TOPICS) });
+}
+
+function cleanCapturedName(raw = '') {
+  let s = String(raw)
+    .replace(/^(?:là|tên\s+là|bằng)\s+/i, '')
+    .replace(/\s+(?:nhé|nha|nhá|nhe|ạ|ơi|đấy|nhỉ|đi|nào|ok|được\s+không|hộ\s+(?:tôi|mình|em)|giúp\s+(?:tôi|mình|em))+$/gi, '')
+    .replace(/["'`.!?]+$/g, '')
+    .trim();
+  if (!s || s.length > 28) return '';
+  if (/^(?:gì|nào|ai|sao|đâu|như\s+thế\s+nào|bao\s+nhiêu)$/i.test(s)) return '';
+  if (/(?:gì\b|nào\b|chất|nguyên\s*tố|công\s*thức|phương\s*trình|bài\s*tập)/i.test(s)) return '';
+  return s;
+}
+
+/**
+ * extractAndRememberFromText(uid, rawText)
+ * Tự động trích xuất và lưu bền vững (cross-chat):
+ *   - Tên / biệt danh người dùng ("nhớ là tôi tên là vịt nhé", "gọi mình là...")
+ *   - Thông tin/sở thích người dùng dặn nhớ ("nhớ rằng...", "từ giờ hãy...", "mình thích...")
+ *   - Chủ đề học tập gần đây để giữ mạch giữa các cuộc trò chuyện mới
+ *   - Lệnh quên/xóa ký ức ("quên tên tôi đi", "xóa bộ nhớ")
+ */
+export function extractAndRememberFromText(uid, rawText) {
+  if (!uid || !hasStorage()) return null;
+  const text = String(rawText || '')
+    .replace(/Trình độ:[^.\n]*\.?/gi, ' ')
+    .replace(/KHÔNG dùng LaTeX\.?/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text || text.length < 3) return null;
+
+  const p = loadProfile(uid);
+  const patch = {};
+  let changed = false;
+
+  // 1. Lệnh xóa ký ức
+  if (/(?:quên|xóa|xoá|đừng\s+nhớ)\s+(?:hết\s+)?(?:tên|thông\s+tin|bộ\s+nhớ|những\s+gì\s+đã\s+nhớ)/i.test(text)) {
+    if (/bộ\s+nhớ|hết|tất\s+cả/i.test(text)) {
+      patch.displayName = '';
+      patch.memories = [];
+      patch.recentTopics = [];
+    } else {
+      patch.displayName = '';
+    }
+    return saveProfile(uid, patch);
+  }
+
+  // 2. Bắt tên / biệt danh người dùng
+  const namePatterns = [
+    /(?:nhớ(?:\s+rằng|\s+là)?\s+)?(?:tôi|mình|em|tớ|anh|chị)\s+(?:tên\s+là|tên|là)\s+([^\n,.!?]{1,36})/i,
+    /tên\s+(?:của\s+)?(?:tôi|mình|em|tớ)\s+là\s+([^\n,.!?]{1,36})/i,
+    /(?:hãy\s+)?gọi\s+(?:tôi|mình|em|tớ)\s+(?:là|bằng)\s+([^\n,.!?]{1,36})/i,
+    /(?:my\s+name\s+is|call\s+me)\s+([a-zA-ZÀ-ỹ0-9 _-]{1,30})/i,
+  ];
+  for (const re of namePatterns) {
+    const m = re.exec(text);
+    if (m) {
+      const candidate = cleanCapturedName(m[1]);
+      if (candidate && candidate !== p.displayName) {
+        patch.displayName = candidate;
+        changed = true;
+      }
+      if (candidate) break;
+    }
+  }
+
+  // 3. Bắt thông tin người dùng chủ động dặn nhớ hoặc chia sẻ sở thích / mục tiêu
+  const memories = [...(p.memories || [])];
+  const pushMemory = (item) => {
+    const clean = String(item || '')
+      .replace(/\s+(?:nhé|nha|nhá|nhe|ạ)$/gi, '')
+      .trim();
+    if (clean.length < 5 || clean.length > 160) return;
+    if (/\?$/.test(clean)) return; // Không lưu câu hỏi thành ký ức
+    const normNew = clean.toLowerCase();
+    const filtered = memories.filter((x) => String(x?.text || '').toLowerCase() !== normNew);
+    filtered.unshift({ text: clean, at: Date.now() });
+    memories.length = 0;
+    memories.push(...filtered.slice(0, MAX_MEMORIES));
+    patch.memories = memories;
+    changed = true;
+  };
+
+  const explicitMem = /(?:hãy\s+)?nhớ(?:\s+giúp\s+(?:tôi|mình|em))?(?:\s+rằng|\s+là)?\s+([^\n.!?]{5,140})/i.exec(text);
+  if (explicitMem && !/tên\s+(?:của\s+)?(?:tôi|mình|em|tớ)\s+là\s+gì/i.test(text)) {
+    const fact = explicitMem[1].trim();
+    if (!patch.displayName || !/(?:tên\s+là|gọi\s+là)/i.test(fact)) {
+      pushMemory(fact);
+    }
+  }
+
+  const prefMem = /(?:từ\s+giờ|lần\s+sau|mỗi\s+khi\s+(?:trả\s+lời|giải)|(?:tôi|mình|em)\s+(?:thích|muốn\s+bạn|đang\s+ôn|mục\s+tiêu|yếu\s+phần|bị\s+mất\s+gốc))\s+([^\n.!?]{4,120})/i.exec(text);
+  if (prefMem) {
+    pushMemory(prefMem[0].trim());
+  }
+
+  // 4. Lưu chủ đề vừa hỏi (nếu mang tính học tập/nội dung dài >= 18 ký tự và không phải câu hỏi về tên)
+  const isMemoryQuery = /(tên\s+(?:tôi|mình|em)\s+là\s+gì|nhớ\s+gì\s+về|bạn\s+biết\s+gì\s+về\s+(?:tôi|mình))/i.test(text);
+  if (!isMemoryQuery && text.length >= 18 && !patch.displayName) {
+    const snippet = text.length > 90 ? `${text.slice(0, 87).trimEnd()}…` : text;
+    const prevTopics = Array.isArray(p.recentTopics) ? p.recentTopics : [];
+    const nextTopics = [
+      { text: snippet, at: Date.now() },
+      ...prevTopics.filter((t) => t?.text !== snippet),
+    ].slice(0, MAX_RECENT_TOPICS);
+    patch.recentTopics = nextTopics;
+    changed = true;
+  }
+
+  return changed ? saveProfile(uid, patch) : p;
 }
 
 /* ============ NÉN NGỮ CẢNH HỘI THOẠI ============ */
@@ -170,6 +288,9 @@ const SUBJECT_LABELS = {
 /* ============ KHỐI NGỮ CẢNH CHO PROMPT ============ */
 export function buildMemoryBlock({ profile, olderSummary } = {}) {
   const parts = [];
+  if (profile?.displayName) {
+    parts.push(`Tên / biệt danh của người dùng: "${profile.displayName}" (hãy xưng hô thân thiện bằng tên này và trả lời chính xác khi người dùng hỏi tên của họ).`);
+  }
   if (profile?.role === 'teacher') parts.push('Vai trò người dùng: Giáo viên.');
   if (profile?.grade) parts.push(`Người học đang ở ${profile.grade}.`);
   if (profile?.goal) {
@@ -186,6 +307,10 @@ export function buildMemoryBlock({ profile, olderSummary } = {}) {
   if (profile?.aiStyle) {
     parts.push(`Phong cách hướng dẫn mong muốn: ${AI_STYLE_LABELS[profile.aiStyle] || profile.aiStyle}.`);
   }
+  if (profile?.memories?.length) {
+    const memList = profile.memories.slice(0, 8).map((m) => m.text || m).filter(Boolean).join('; ');
+    if (memList) parts.push(`Những điều người dùng đã dặn ghi nhớ lâu dài: ${memList}.`);
+  }
   if (profile?.weakTopics?.length) {
     parts.push(
       `Chủ đề người học còn yếu (cần chú ý, giải thích kỹ hơn): ${profile.weakTopics
@@ -193,7 +318,11 @@ export function buildMemoryBlock({ profile, olderSummary } = {}) {
     );
   }
   if (profile?.notes) parts.push(`Ghi chú về người học: ${clip(profile.notes, 200)}`);
+  if (profile?.recentTopics?.length) {
+    const topicText = profile.recentTopics.slice(0, 3).map((t) => `"${t.text || t}"`).join(', ');
+    if (topicText) parts.push(`Chủ đề người dùng vừa hỏi ở các phiên trước: ${topicText}.`);
+  }
   if (olderSummary) parts.push(`Ngữ cảnh cuộc trò chuyện trước đó: ${olderSummary}`);
   if (!parts.length) return '';
-  return `HỒ SƠ & NGỮ CẢNH NGƯỜI HỌC (dùng để cá nhân hóa, không nhắc lại máy móc)\n- ${parts.join('\n- ')}`;
+  return `HỒ SƠ & BỘ NHỚ DÀI HẠN CỦA NGƯỜI DÙNG (dùng tự nhiên như ChatGPT/Claude/Gemini để hiểu và nhớ người dùng xuyên suốt các cuộc trò chuyện)\n- ${parts.join('\n- ')}`;
 }
