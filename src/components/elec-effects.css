@@ -867,21 +867,62 @@
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 2px;
   overflow: hidden;
   border-radius: 12px;
   padding: 2px;
 }
 
+.efx-otp-boxes.is-interactive {
+  cursor: text;
+}
+
+.efx-otp-native-input {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 0 !important;
+  z-index: 2;
+  cursor: text;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  font-size: 16px !important;
+  caret-color: transparent;
+}
+
 .efx-otp-cell {
-  height: 44px;
-  border-radius: 10px;
-  border: 1.5px solid rgba(148, 163, 184, 0.32);
+  height: 46px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(148, 163, 184, 0.34);
   background: rgba(148, 163, 184, 0.08);
   display: grid;
   place-items: center;
-  font: 800 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  transition: border-color 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+  font: 800 19px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: inherit;
+  transition: border-color 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.efx-otp-cell.is-active {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.12);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+}
+
+.efx-otp-caret {
+  display: inline-block;
+  width: 2px;
+  height: 20px;
+  border-radius: 2px;
+  background: #60a5fa;
+  animation: efxOtpBlink 1s steps(2, start) infinite;
+}
+
+@keyframes efxOtpBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 .efx-otp-cell.filled {

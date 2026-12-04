@@ -668,16 +668,69 @@ export function PipLoginMascot({ email = '', focusField = 'idle', showPass = fal
 }
 export const ElecLoginMascot = PipLoginMascot;
 
-export function OtpVerifySweep({ value = '' }) {
+export function OtpVerifySweep({
+  value = '',
+  onChange,
+  inputRef,
+  onFocus,
+  onBlur,
+  disabled = false,
+  id = 'lg-otp-input',
+}) {
+  const [focused, setFocused] = useState(false);
   const digits = String(value || '').replace(/\D/g, '').slice(0, 6);
   const complete = digits.length === 6;
+  const activeIdx = Math.min(digits.length, 5);
+  const interactive = typeof onChange === 'function';
+
+  const handleFocus = (e) => {
+    setFocused(true);
+    onFocus?.(e);
+  };
+  const handleBlur = (e) => {
+    setFocused(false);
+    onBlur?.(e);
+  };
+  const handleBoxClick = () => {
+    if (!interactive) return;
+    inputRef?.current?.focus();
+  };
+
   return (
-    <div className={`efx-otp-boxes ${complete ? 'is-complete' : ''}`} aria-hidden="true">
-      {Array.from({ length: 6 }, (_, i) => (
-        <span key={i} className={`efx-otp-cell ${digits[i] ? 'filled' : ''}`}>
-          {digits[i] || '·'}
-        </span>
-      ))}
+    <div
+      className={`efx-otp-boxes ${complete ? 'is-complete' : ''} ${focused ? 'is-focused' : ''} ${interactive ? 'is-interactive' : ''}`}
+      onClick={handleBoxClick}
+    >
+      {interactive && (
+        <input
+          id={id}
+          ref={inputRef}
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete="one-time-code"
+          maxLength={6}
+          value={digits}
+          disabled={disabled}
+          aria-label="Mã OTP 6 chữ số"
+          className="efx-otp-native-input"
+          onChange={(e) => onChange(String(e.target.value || '').replace(/\D/g, '').slice(0, 6))}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+        />
+      )}
+      {Array.from({ length: 6 }, (_, i) => {
+        const isCurrent = interactive && focused && i === activeIdx && !disabled;
+        return (
+          <span
+            key={i}
+            aria-hidden="true"
+            className={`efx-otp-cell ${digits[i] ? 'filled' : ''} ${isCurrent ? 'is-active' : ''}`}
+          >
+            {digits[i] || (isCurrent ? <i className="efx-otp-caret" /> : '·')}
+          </span>
+        );
+      })}
     </div>
   );
 }

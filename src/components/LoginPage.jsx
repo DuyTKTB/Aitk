@@ -128,6 +128,8 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
   const [loginOk, setLoginOk] = useState(false);
   const [loginLock, setLoginLock] = useState(readLoginLock);
   const [nowMs, setNowMs] = useState(Date.now());
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [resendingOtp, setResendingOtp] = useState(false);
   const firstRef = useRef(null);
 
   const loginLockedMs = lockRemaining(loginLock, nowMs);
@@ -137,6 +139,12 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
   }, [loginLockedMs]);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return undefined;
+    const t = setTimeout(() => setOtpCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [otpCooldown]);
 
   useEffect(() => {
     setMode(initialMode);
@@ -156,27 +164,60 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
   }, [mode, forgotStep]);
 
   const isForgot = mode === 'forgot';
+  const newPassCheck = newPass ? validatePassword(newPass, { email }) : null;
+
+  const resendOtp = async () => {
+    if (otpCooldown > 0 || resendingOtp || busy) return;
+    setErr(''); setInfo(''); setResendingOtp(true);
+    try {
+      await requestResetPasswordOtp(email.trim());
+      setOtpCode('');
+      setOtpCooldown(60);
+      setInfo(`Đã gửi lại mã OTP 6 số mới tới ${email.trim()}. Kiểm tra hộp thư (cả mục Spam).`);
+      firstRef.current?.focus();
+    } catch (otpErr) {
+      if (otpErr?.retryAfterSec) setOtpCooldown(Number(otpErr.retryAfterSec) || 60);
+      setErr(otpErr?.message || 'Không gửi lại được mã lúc này. Thử lại sau.');
+    } finally {
+      setResendingOtp(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     setErr(''); setInfo(''); setBusy(true);
     try {
       if (isForgot && forgotStep === 'email') {
+        const cleanEmail = email.trim();
         try {
-          await requestResetPasswordOtp(email);
+          await requestResetPasswordOtp(cleanEmail);
+          setOtpCode('');
+          setNewPass('');
+          setConfirmNewPass('');
           setForgotStep('otp');
-          setInfo(`Đã gửi mã OTP 6 số từ ${BRAND_EMAIL} tới ${email}. Kiểm tra hộp thư (cả mục Spam).`);
+          setOtpCooldown(60);
+          setInfo(`Đã gửi mã OTP 6 số từ ${BRAND_EMAIL} tới ${cleanEmail}. Kiểm tra hộp thư (cả mục Spam).`);
         } catch (otpErr) {
           const code = String(otpErr?.code || '');
+          if (code === 'OTP_COOLDOWN' && otpErr?.retryAfterSec) {
+            setOtpCooldown(Number(otpErr.retryAfterSec) || 60);
+          }
           if (code === 'HTTP_404' || code === 'OTP_PROVIDER_NOT_CONFIGURED') {
             // Dự phòng chỉ khi môi trường chưa có route/provider /api/email-otp
-            await resetPassword(email);
+            await resetPassword(cleanEmail);
             setInfo('Đã gửi liên kết đặt lại mật khẩu tới email của bạn.');
           } else {
             throw otpErr;
           }
         }
       } else if (isForgot && forgotStep === 'otp') {
+        const cleanOtp = sanitizeOtpInput(otpCode);
+        if (cleanOtp.length !== 6) {
+          setErr('Vui lòng nhập đủ 6 chữ số mã OTP đã gửi về email.');
+          firstRef.current?.focus();
+          setBusy(false);
+          return;
+        }
         const check = validatePassword(newPass, { email });
         if (!check.ok) {
           setErr(check.errors[0]);
@@ -188,13 +229,14 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
           setBusy(false);
           return;
         }
-        await verifyResetPasswordOtp({ email, code: otpCode, newPassword: newPass });
+        await verifyResetPasswordOtp({ email: email.trim(), code: cleanOtp, newPassword: newPass });
         setMode('login');
         setForgotStep('email');
         setOtpCode('');
         setNewPass('');
         setConfirmNewPass('');
         setPass('');
+        setOtpCooldown(0);
         setInfo('Đổi mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');
       } else {
         if (loginLockedMs > 0) {
@@ -354,24 +396,48 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
 
             {isForgot && forgotStep === 'otp' && (
               <>
-                <label className="lg-field">
-                  <span className="lg-field-ic"><IcoMail /></span>
-                  <input
-                    ref={firstRef}
-                    type="text"
-                    inputMode="numeric"
+                <div className="lg-otp-block">
+                  <div className="lg-otp-label-row">
+                    <label htmlFor="lg-otp-input">Mã OTP 6 chữ số</label>
+                    <span>{otpCode.length}/6 số</span>
+                  </div>
+                  <OtpVerifySweep
+                    id="lg-otp-input"
                     value={otpCode}
-                    onChange={(e) => setOtpCode(sanitizeOtpInput(e.target.value))}
+                    onChange={(val) => setOtpCode(sanitizeOtpInput(val))}
+                    inputRef={firstRef}
                     onFocus={() => setFocusField('otp')}
                     onBlur={() => setFocusField('idle')}
-                    placeholder="Mã OTP 6 chữ số"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    required
-                    style={{ letterSpacing: '0.2em', fontWeight: 700, fontFamily: 'monospace' }}
+                    disabled={busy}
                   />
-                </label>
-                <OtpVerifySweep value={otpCode} />
+                  <div className="lg-otp-actions">
+                    <button
+                      type="button"
+                      className="lg-otp-link"
+                      onClick={() => {
+                        setForgotStep('email');
+                        setOtpCode('');
+                        setErr('');
+                        setInfo('');
+                      }}
+                      disabled={busy || resendingOtp}
+                    >
+                      ← Đổi email
+                    </button>
+                    <button
+                      type="button"
+                      className="lg-otp-link"
+                      onClick={resendOtp}
+                      disabled={busy || resendingOtp || otpCooldown > 0}
+                    >
+                      {resendingOtp
+                        ? 'Đang gửi lại…'
+                        : otpCooldown > 0
+                          ? `Gửi lại mã (${otpCooldown}s)`
+                          : 'Gửi lại mã OTP'}
+                    </button>
+                  </div>
+                </div>
 
                 <label className="lg-field">
                   <span className="lg-field-ic"><IcoLock /></span>
@@ -395,6 +461,11 @@ export default function LoginPage({ initialMode = 'login', onDone }) {
                     {showPass ? <IcoEyeOff /> : <IcoEye />}
                   </button>
                 </label>
+                <p className={`lg-pw-hint ${newPassCheck?.ok ? 'ok' : ''}`}>
+                  {newPassCheck
+                    ? (newPassCheck.ok ? '✓ Mật khẩu mới đạt chuẩn bảo mật.' : newPassCheck.errors[0])
+                    : 'Gồm ≥ 8 ký tự và ít nhất 3 nhóm: chữ thường, chữ HOA, số, ký tự đặc biệt.'}
+                </p>
 
                 <label className="lg-field">
                   <span className="lg-field-ic"><IcoLock /></span>
