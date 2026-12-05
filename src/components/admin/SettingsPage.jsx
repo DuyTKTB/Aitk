@@ -76,7 +76,7 @@ export default function SettingsPage() {
     announcementImage: settings.announcementImage ?? '',
     announcementImageFit: settings.announcementImageFit ?? 'cover',
     promoBannerEnabled: settings.promoBannerEnabled !== false,
-    promoBannerImage: settings.promoBannerImage ?? '/img/showcase/light-exam-live.jpg',
+    promoBannerImage: settings.promoBannerImage ?? '/img/promo-banner-default.svg',
     promoBannerLink: settings.promoBannerLink ?? '#virtual-exams',
     promoBannerAlt: settings.promoBannerAlt ?? 'Phòng thi ảo Khoa học Tự nhiên ELEC AI 2026',
     promoBannerHeight: Number(settings.promoBannerHeight) || 126,
@@ -996,7 +996,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 className="vt-btn"
-                onClick={() => set('promoBannerImage', '/img/showcase/light-exam-live.jpg')}
+                onClick={() => set('promoBannerImage', '/img/promo-banner-default.svg')}
               >
                 Dùng ảnh mẫu mặc định
               </button>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 240" width="1600" height="240" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="48%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="0.18" cy="0.5" r="0.38">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="0.86" cy="0.4" r="0.34">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="240" fill="url(#bg)"/>
+  <rect width="1600" height="240" fill="url(#grid)"/>
+  <rect width="1600" height="240" fill="url(#glowL)"/>
+  <rect width="1600" height="240" fill="url(#glowR)"/>
+
+  <!-- Decorative subtle orbital rings -->
+  <circle cx="130" cy="120" r="140" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="1.5"/>
+  <circle cx="130" cy="120" r="95" fill="none" stroke="#93c5fd" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="6 8"/>
+  <circle cx="1470" cy="120" r="150" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.5"/>
+  <circle cx="1470" cy="120" r="102" fill="none" stroke="#7dd3fc" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="5 7"/>
+
+  <!-- Left pill badge -->
+  <rect x="112" y="54" width="246" height="32" rx="16" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.26"/>
+  <circle cx="132" cy="70" r="4.5" fill="#93c5fd"/>
+  <text x="146" y="75" fill="#ffffff" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="13" font-weight="800" letter-spacing="0.06em">ELEC SCIENCE AI · GDPT 2018</text>
+
+  <!-- Main Headline -->
+  <text x="112" y="132" fill="#ffffff" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="38" font-weight="900" letter-spacing="-0.02em">Đấu Trường Thi Thử THPTQG 2026–2027</text>
+
+  <!-- Subtitle -->
+  <text x="112" y="168" fill="#dbeafe" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="17" font-weight="500">50 phút chuẩn cấu trúc 3 phần Bộ GD&amp;ĐT · Vật lí · Hóa học · Sinh học · AI chấm điểm &amp; giải chi tiết tức thì</text>
+
+  <!-- Right CTA Pill -->
+  <rect x="1220" y="90" width="256" height="60" rx="30" fill="#ffffff"/>
+  <text x="1348" y="127" text-anchor="middle" fill="#1d4ed8" font-family="'Be Vietnam Pro', 'Inter', system-ui, sans-serif" font-size="18" font-weight="800">Vào phòng thi ngay →</text>
+</svg>

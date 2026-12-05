@@ -944,46 +944,40 @@ export default function DesktopNav({
           <NavNotchEar side="right" />
         </div>
 
-        {/* ============ CỤM PHẢI: CUTOUT CẮT GÓC PHẢI — METRIC · ICON TRÒN · AVATAR ============ */}
+        {/* ============ CỤM PHẢI TỐI GIẢN (1 MÀU CHỦ ĐẠO ROYAL COBALT) ============ */}
         <div className="nav-actions nav-right-cutout">
           <NavNotchEar side="left" />
           <div className="nav-status-hud">
-            <NavStreakPopover
-              userId={user?.uid}
-              streakCount={streakCount}
-              hasStreakToday={hasStreakToday}
-            />
-
             {credits != null && (
               <NavCreditPopover userId={user?.uid} credits={credits} />
             )}
           </div>
 
-          <span className="nav-zone-divider" aria-hidden="true" />
-
-          {/* Cụm 3 nút icon phẳng tối giản chuẩn Apple / Vercel */}
           <div className="nav-actions-icons-cluster">
-            {/* 1. Nút Tìm kiếm nhanh (Ctrl K) */}
+            {/* 1. Nút Đổi Sáng / Tối tối giản chuẩn Apple / Linear */}
             <button
               type="button"
-              className="nav-action-icon-btn nav-search-btn"
-              onClick={onSearch}
-              aria-label="Tìm nhanh toàn hệ thống (Ctrl K)"
-              title="Tìm nhanh câu hỏi [ELEC-ID], công thức, phòng lab (Ctrl K)"
+              className="nav-action-icon-btn nav-theme-clean-btn"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+              title={theme === 'dark' ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối'}
             >
-              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true" className="nav-svg-pro">
-                <circle cx="8.8" cy="8.8" r="5.3" stroke="currentColor" strokeWidth="1.65" />
-                <path d="m12.8 12.8 3.9 3.9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-              </svg>
+              {theme === 'dark' ? (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
             </button>
 
-            {/* 2. Nút Đổi giao diện Sáng / Tối (Aquarium Lens Toggle) */}
-            <AquariumThemeToggle theme={theme} onToggle={onToggleTheme} />
-
-            {/* 3. Trung tâm Thông báo ELEC AI (Admin · Chuỗi · Học chung · Mẹo KHTN) */}
+            {/* 2. Trung tâm Thông báo */}
             <NavNotificationPopover />
 
-            {/* 4. Nút bật / tắt thanh Trợ lý ELEC AI Agent */}
+            {/* 3. Nút bật / tắt thanh Trợ lý ELEC AI Agent */}
             {onToggleAgent && (
               <button
                 type="button"
@@ -998,7 +992,7 @@ export default function DesktopNav({
             )}
           </div>
 
-          {/* 4. Avatar cá nhân tròn tối giản */}
+          {/* 4. Avatar cá nhân */}
           <UserProfileNavDropdown
             user={user}
             page={page}

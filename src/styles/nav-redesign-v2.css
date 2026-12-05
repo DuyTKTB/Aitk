@@ -1023,3 +1023,102 @@
   background: linear-gradient(135deg, #1d4ed8, #2563eb);
   border-color: transparent;
 }
+
+/* ── TỐI GIẢN 1 MÀU CHỦ ĐẠO ROYAL COBALT CHO TOÀN BỘ DESKTOP NAV ── */
+.nav-apple .nav-links > a,
+.nav-apple .nav-links > button,
+.nav-apple .nav-tools-btn {
+  color: #334155 !important;
+  font-weight: 700 !important;
+  font-size: 0.84rem !important;
+  border-radius: 999px !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+[data-theme="dark"] .nav-apple .nav-links > a,
+[data-theme="dark"] .nav-apple .nav-links > button,
+[data-theme="dark"] .nav-apple .nav-tools-btn {
+  color: #cbd5e1 !important;
+}
+
+.nav-apple .nav-links > a:hover,
+.nav-apple .nav-links > button:hover,
+.nav-apple .nav-tools-btn:hover {
+  background: rgba(37, 99, 235, 0.08) !important;
+  color: #1d4ed8 !important;
+}
+
+/* Tab đang chọn: phẳng, gọn, đúng 1 màu Royal Cobalt (bỏ viền neon cầu vồng) */
+.nav-apple .nav-links > a.active,
+.nav-apple .nav-links > a.on,
+.nav-apple .nav-tools-btn.active,
+.nav-apple .nav-tools-btn.on {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.65) !important;
+  border: none !important;
+}
+
+.nav-apple .nav-links > a.active::before,
+.nav-apple .nav-links > a.active::after,
+.nav-apple .nav-links > a.on::before,
+.nav-apple .nav-links > a.on::after {
+  display: none !important;
+}
+
+.nav-apple .nav-links > a.active svg,
+.nav-apple .nav-links > a.on svg,
+.nav-apple .nav-tools-btn.active svg,
+.nav-apple .nav-tools-btn.on svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+/* Ẩn chấm cam rực & hiệu ứng thừa trên tab Phòng thi ảo */
+.nav-apple .nav-live-dot,
+.nav-apple .nav-hot-dot,
+.nav-apple .nav-pulse-dot {
+  display: none !important;
+}
+
+/* Khoảng cách cụm phải rộng rãi, không bao giờ đè badge thông báo */
+.nav-apple .nav-actions.nav-right-cutout {
+  gap: 10px !important;
+}
+
+.nav-apple .nav-actions-icons-cluster {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+/* Nút Đổi Sáng / Tối tròn tối giản (thay thế hoàn toàn Aquarium pill cũ) */
+.nav-theme-clean-btn {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  background: #f8fafd !important;
+  color: #334155 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  cursor: pointer !important;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.nav-theme-clean-btn:hover {
+  background: rgba(37, 99, 235, 0.09) !important;
+  border-color: rgba(37, 99, 235, 0.28) !important;
+  color: #1d4ed8 !important;
+}
+
+[data-theme="dark"] .nav-theme-clean-btn {
+  background: rgba(30, 41, 59, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme="dark"] .nav-theme-clean-btn:hover {
+  background: rgba(59, 130, 246, 0.22) !important;
+  color: #93c5fd !important;
+}
