@@ -338,6 +338,75 @@
     font-size: 0.84rem !important;
   }
 
+  /* Tab Đề thi trong Chi tiết lớp: sửa ô tìm kiếm bị kéo cao & thẻ đề tràn lề phải */
+  .cd-exams,
+  .cd-exam-list {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .cd-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .cd-toolbar .cd-search {
+    flex: 0 0 auto !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 48px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 14px !important;
+  }
+
+  .cd-toolbar .cd-btn-primary {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+    white-space: normal !important;
+    line-height: 1.3 !important;
+    padding: 10px 14px !important;
+  }
+
+  .cd-exam-card,
+  .cd-exam-card-pro {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    padding: 14px !important;
+    gap: 12px !important;
+  }
+
+  .cd-exam-main {
+    flex: 1 1 180px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .cd-exam-main h4 {
+    font-size: 0.96rem !important;
+    line-height: 1.35 !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    white-space: normal !important;
+  }
+
+  .cd-exam-stats {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
   /* 3. LIVE PROCTOR VIEW (CAMERA HỌC SINH + CẦN CHÚ Ý) */
   .vt-cols.cams,
   .vt-cols.cams.lp-workspace {
