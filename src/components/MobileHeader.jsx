@@ -3,7 +3,6 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { useLiveStreak } from '../hooks.js';
 import UserProfileNavDropdown from './UserProfileNavDropdown.jsx';
 import NavNotificationPopover from './NavNotificationPopover.jsx';
-import SubjectSwitcher from './SubjectSwitcher.jsx';
 import { LOGO_GLIDE_TRANSITION, useElecIntro } from './ElecIntroLoader.jsx';
 import '../styles/nav-dropdowns.css';
 
@@ -162,20 +161,6 @@ export default function MobileHeader({ page, theme, userRole = 'student', isPro 
               </button>
             )}
 
-            {/* Nút tìm kiếm nhanh mở Command Palette toàn màn hình */}
-            <button
-              type="button"
-              className="mhead-btn mhead-icon-circle mhead-search-btn"
-              onClick={onSearch}
-              aria-label="Tìm kiếm nhanh toàn hệ thống"
-              title="Tìm kiếm nhanh toàn hệ thống"
-            >
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="anim-ico-svg anim-ico-search" aria-hidden="true">
-                <circle cx="8.8" cy="8.8" r="5.3" />
-                <path d="m12.8 12.8 3.9 3.9" />
-              </svg>
-            </button>
-
             {/* Avatar Profile Dropdown */}
             <UserProfileNavDropdown
               user={user}
@@ -203,12 +188,24 @@ export default function MobileHeader({ page, theme, userRole = 'student', isPro 
           <h1 className="mhead-subpage-title">{subpageTitle}</h1>
 
           <div className="mhead-subpage-actions">
-            <a href="#ai" className="mhead-subpage-ico-btn is-ai" aria-label="Hỏi Gia sư AI" title="Mở Gia sư AI">
-              <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 2.3C9.45 6.35 11.65 8.55 15.7 9C11.65 9.45 9.45 11.65 9 15.7C8.55 11.65 6.35 9.45 2.3 9C6.35 8.55 8.55 6.35 9 2.3Z" />
-                <path d="M15.7 12.6C15.95 14.05 16.75 14.85 18.2 15.1C16.75 15.35 15.95 16.15 15.7 17.6C15.45 16.15 14.65 15.35 13.2 15.1C14.65 14.85 15.45 14.05 15.7 12.6Z" fill="currentColor" stroke="none" />
-              </svg>
-            </a>
+            {onToggleAgent ? (
+              <button
+                type="button"
+                className={`mhead-subpage-ico-btn is-ai ${agentOpen ? 'is-open' : ''}`}
+                onClick={onToggleAgent}
+                aria-label="Mở trợ lý ELEC AI Agent"
+                title="Mở trợ lý ELEC AI Agent"
+              >
+                <img src="/img/elec/elec-happy.png" alt="ELEC AI" width={20} height={20} style={{ width: 20, height: 20, objectFit: 'contain' }} draggable={false} />
+              </button>
+            ) : (
+              <a href="#ai" className="mhead-subpage-ico-btn is-ai" aria-label="Hỏi Gia sư AI" title="Mở Gia sư AI">
+                <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 2.3C9.45 6.35 11.65 8.55 15.7 9C11.65 9.45 9.45 11.65 9 15.7C8.55 11.65 6.35 9.45 2.3 9C6.35 8.55 8.55 6.35 9 2.3Z" />
+                  <path d="M15.7 12.6C15.95 14.05 16.75 14.85 18.2 15.1C16.75 15.35 15.95 16.15 15.7 17.6C15.45 16.15 14.65 15.35 13.2 15.1C14.65 14.85 15.45 14.05 15.7 12.6Z" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+            )}
             {typeof onMenu === 'function' && (
               <button
                 type="button"
@@ -227,13 +224,6 @@ export default function MobileHeader({ page, theme, userRole = 'student', isPro 
             )}
           </div>
         </header>
-      )}
-
-      {/* Dải chọn môn KHTN trên mobile (chỉ hiện ở các màn hình học tập KHTN) */}
-      {showSubjectStrip && (
-        <div className="mhead-subject-strip">
-          <SubjectSwitcher compact />
-        </div>
       )}
     </div>
   );
