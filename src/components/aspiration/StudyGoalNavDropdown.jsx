@@ -422,20 +422,11 @@ export default function StudyGoalNavDropdown({ uid, autoOpenForNewStudent = fals
 
           <div className="sg-panel-head">
             <div className="sg-head-row-top">
-              <h3>Mục tiêu &amp; Nguyện vọng</h3>
+              <div className="sg-head-title-group">
+                <h3>Mục tiêu học tập</h3>
+                <p className="sg-head-subtitle">Chọn kỳ thi và theo dõi các trường em đang hướng tới</p>
+              </div>
               <div className="sg-head-actions">
-                <button
-                  type="button"
-                  className="sg-ref-badge sg-ref-badge-btn"
-                  onClick={() => {
-                    setPanelOpen(false);
-                    window.location.hash = '#truong';
-                  }}
-                  title="Xem toàn bộ đề án tuyển sinh các trường đại học năm 2026"
-                >
-                  <span>Đề án 2026</span>
-                  <IcoArrowRight size={11} />
-                </button>
                 <button
                   type="button"
                   className="sg-close-btn"
@@ -522,29 +513,33 @@ export default function StudyGoalNavDropdown({ uid, autoOpenForNewStudent = fals
 
             {/* CỘT PHẢI: TRƯỜNG ĐANG HƯỚNG TỚI (1-2-3) */}
             <div className="sg-col-schools">
-              <div className="sg-schools-top">
-                <div>
-                  <span className="sg-col-title">Trường đang hướng tới</span>
-                  <small className="sg-via-exam">Qua kỳ thi {activeExam.name.replace(/^Thi\s+/i, '')}</small>
+              <div className="sg-schools-hero-card">
+                <div className="sg-schools-top">
+                  <div>
+                    <span className="sg-col-title sg-col-title-card">Trường đang hướng tới</span>
+                    <small className="sg-via-exam">Qua kỳ thi {activeExam.name}</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="sg-add-school-btn"
+                    disabled={isMax}
+                    onClick={handleOpenAddSchool}
+                  >
+                    <IcoPlus size={14} />
+                    <span>Thêm trường</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="sg-add-school-btn"
-                  disabled={isMax}
-                  onClick={handleOpenAddSchool}
-                >
-                  <IcoPlus size={14} />
-                  <span>Thêm trường</span>
-                </button>
-              </div>
 
-              <div className="sg-schools-counter">
-                <b>{count} trường</b>
-                <span className="sg-ratio-pill">{count}/3</span>
-                <div className="sg-dots" aria-hidden="true">
-                  {[1, 2, 3].map((n) => (
-                    <i key={n} className={n <= count ? 'on' : ''} />
-                  ))}
+                <div className="sg-schools-counter">
+                  <div className="sg-schools-counter-left">
+                    <b>{count} trường</b>
+                    <span className="sg-ratio-pill">{count}/3</span>
+                  </div>
+                  <div className="sg-dots" aria-hidden="true">
+                    {[1, 2, 3].map((n) => (
+                      <i key={n} className={n <= count ? 'on' : ''} />
+                    ))}
+                  </div>
                 </div>
               </div>
 
