@@ -524,6 +524,9 @@ export default function AuthenticatedAppShell({
         onClose={() => setMenu(false)}
         theme={theme}
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        credits={credits}
+        isAdmin={isAdmin(user)}
+        isTeacher={effectiveRole === 'teacher'}
       />
 
       <main id="main" tabIndex={-1}>

@@ -1,258 +1,228 @@
+/* ============================================================
+   StudySheet.jsx — Ngăn kéo Menu 3 gạch chuẩn Mobile App (ELEC AI)
+   Chứa đầy đủ: Hồ sơ & Mục tiêu NV1 · Chuỗi & Credit · Khám phá ·
+   Toàn bộ Tiện ích & Công cụ KHTN · Tài khoản (Đổi Sáng/Tối, Cài đặt, Đăng xuất)
+   ============================================================ */
+
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import '../styles/study-sheet.css';
 import { useAuth } from '../hooks/useAuth.jsx';
-import { useTeacherPro } from '../hooks/useTeacherPro.js';
 import { useLiveStreak } from '../hooks.js';
-import { resolveEntitlements } from '../lib/entitlements.js';
+import { loadTargetUniversity } from '../lib/studentAnalytics.js';
 import {
-  IconMicroscope, IconScale, IconTimer,
-  IconCalendar, IconNote, IconTarget, IconQuiz,
-  IconGamepad, IconCalc,
-  IconAtom, IconChart, IconClose, IconLogout,
-  IconRobot,
+  IconHome, IconMicroscope, IconScale, IconTimer, IconCalendar,
+  IconNote, IconTarget, IconQuiz, IconGamepad, IconCalc,
+  IconAtom, IconChart, IconClose, IconLogout, IconRobot,
 } from './Icons.jsx';
 import UserAvatar from './UserAvatar.jsx';
+import '../styles/mobile-drawer-v2.css';
 
-const IconNotebook = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M9 3v18" />
-    <path d="M12 8h4M12 12h4" />
-  </svg>
-);
-
-const IconSettings = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-  </svg>
-);
-
-const IconChatHeart = ({ size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    <path d="M12 12.5c-1.5-1.2-2.5-2.2-2.5-3.2A1.5 1.5 0 0 1 12 8.2a1.5 1.5 0 0 1 2.5 1.1c0 1-1 2-2.5 3.2z" />
-  </svg>
-);
-
-const IconFlame = ({ size = 13 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2c1.5 3.5 4 5.5 4 9a4 4 0 0 1-8 0c0-1.5.5-3 1.2-4.2C8 8.5 6 11 6 14a6 6 0 0 0 12 0c0-5-3.5-8.5-6-12z" />
-  </svg>
-);
-
-const IconSun = ({ size = 17 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-  </svg>
-);
-
-const IconMoon = ({ size = 17 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-  </svg>
-);
-
-const CORE_TOOLS = [
-  { id: 'sim-lab', name: 'Mô phỏng Lý & Sinh', desc: 'Mạch RLC, Y-âng, Đột biến ADN', Icon: IconMicroscope },
-  { id: 'chalkboard', name: 'Bảng phấn 3D', desc: 'Hình không gian & Voice Tutor', Icon: IconScale },
-  { id: 'table', name: 'Bảng tuần hoàn', desc: '118 nguyên tố tương tác IUPAC', Icon: IconAtom },
-  { id: 'notebook', name: 'Sổ tay lỗi sai', desc: 'Luyện câu sai & Đề 5 Phút', Icon: IconNotebook },
-  { id: 'admission', name: 'Điểm chuẩn & Năng lực', desc: 'Đo độ vừa sức vào trường ĐH', Icon: IconTarget },
-  { id: 'career', name: 'Hướng nghiệp AI', desc: 'Test RIASEC & định hướng ngành', Icon: IconNotebook },
-  { id: 'doc-studio', name: 'AI Doc Studio', desc: 'Tạo quiz & học từ tài liệu', Icon: IconNote },
-  { id: 'formulas', name: 'Công thức KHTN', desc: 'Sổ tay công thức Lý · Hóa · Sinh', Icon: IconCalc },
-  { id: 'balance', name: 'Cân bằng PTHH', desc: 'Cân bằng phương trình đại số', Icon: IconScale },
-  { id: 'analyze', name: 'Phân tích hợp chất', desc: 'Nhận diện chất & phản ứng', Icon: IconMicroscope },
-  { id: 'pomodoro', name: 'Clock Hub', desc: 'Pomodoro & đồng hồ thi', Icon: IconTimer },
-  { id: 'schedule', name: 'Thời khóa biểu', desc: 'Lịch học KHTN thông minh', Icon: IconCalendar },
-  { id: 'stats', name: 'Thống kê năng lực', desc: 'Điểm Elo & tiến độ 3 môn', Icon: IconChart },
-  { id: 'grade', name: 'Tính điểm xét tuyển', desc: 'Tính GPA & điểm khối A, B, D', Icon: IconTarget },
-  { id: 'notes', name: 'Ghi chú', desc: 'Note dán học tập', Icon: IconNote },
-  { id: 'games', name: 'Trò chơi Khoa học', desc: 'Mini game & Lab ảo 3D', Icon: IconGamepad },
+const MAIN_LINKS = [
+  { id: 'home', label: 'Trang chủ', Icon: IconHome },
+  { id: 'virtual-exams', label: 'Phòng thi ảo', Icon: IconQuiz },
+  { id: 'ai', label: 'ELEC AI Studio', Icon: IconRobot },
+  { id: 'roadmap', label: 'Lộ trình KHTN', Icon: IconTarget },
 ];
 
-export default function StudySheet({ open, onClose, theme = 'dark', onToggleTheme }) {
-  const { user, tier, logout } = useAuth();
-  const pro = useTeacherPro();
-  const { count: streakDays, isToday: hasStreakToday } = useLiveStreak();
+const TOOL_LINKS = [
+  { id: 'doc-studio', label: 'AI Doc Studio', Icon: IconNote },
+  { id: 'notebook', label: 'Sổ tay lỗi sai', Icon: IconNote },
+  { id: 'table', label: 'Bảng tuần hoàn 118 NT', Icon: IconAtom },
+  { id: 'formulas', label: 'Công thức KHTN', Icon: IconCalc },
+  { id: 'balance', label: 'Cân bằng PTHH', Icon: IconScale },
+  { id: 'analyze', label: 'Phân tích hợp chất', Icon: IconMicroscope },
+  { id: 'casio', label: 'Máy tính fx-580VN X', Icon: IconCalc },
+  { id: 'physics-lab', label: 'Phòng Lab Vật lí Ảo', Icon: IconMicroscope },
+  { id: 'biology-lab', label: 'Phòng Lab Sinh học 3D', Icon: IconMicroscope },
+  { id: 'sim-lab', label: 'Mô phỏng Lý & Sinh', Icon: IconMicroscope },
+  { id: 'chalkboard', label: 'Bảng phấn 3D', Icon: IconScale },
+  { id: 'admission', label: 'Tra cứu điểm chuẩn ĐH', Icon: IconTarget },
+  { id: 'career', label: 'Hướng nghiệp AI', Icon: IconTarget },
+  { id: 'grade', label: 'Tính điểm xét tuyển', Icon: IconCalc },
+  { id: 'pomodoro', label: 'Clock Hub · Pomodoro', Icon: IconTimer },
+  { id: 'schedule', label: 'Thời khóa biểu', Icon: IconCalendar },
+  { id: 'stats', label: 'Thống kê năng lực', Icon: IconChart },
+  { id: 'leaderboard', label: 'Bảng xếp hạng', Icon: IconChart },
+  { id: 'games', label: 'Trò chơi Khoa học', Icon: IconGamepad },
+];
+
+function fmtCredit(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '—';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  return n.toLocaleString('vi-VN');
+}
+
+export default function StudySheet({
+  open,
+  onClose,
+  theme = 'light',
+  onToggleTheme,
+  credits = null,
+  isAdmin = false,
+  isTeacher = false,
+}) {
+  const { user, logout } = useAuth();
+  const { count: streakDays = 0 } = useLiveStreak() || {};
 
   useEffect(() => {
     if (!open) return undefined;
-    const prevOverflow = document.body.style.overflow;
+    const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
+  const uid = user?.uid || 'guest';
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'Học sinh ELEC AI';
-  const ent = resolveEntitlements({ user, pro, tier });
-  const isVip = ent.hasVipAccess;
-  const isTeacherOrVip = ent.hasVipAccess;
-  const planBadgeText = ent.planLabel;
+  const nv1 = loadTargetUniversity(uid);
+
+  const go = (hash) => {
+    window.location.hash = hash;
+    onClose();
+  };
 
   return createPortal(
-    <>
-      <div className="ss-backdrop" onClick={onClose} aria-hidden="true" />
-
-      <div className="ss-sheet" role="dialog" aria-modal="true" aria-label="Menu chức năng ELEC AI">
-        <div className="ss-grabber" aria-hidden="true" />
-
-        <header className="ss-head">
-          <div className="ss-head-brand">
-            <img
-              src="/img/elec/elec-cool.png"
-              alt="Bé Elec"
-              width="38"
-              height="38"
-              className="ss-head-mascot"
-            />
-            <div className="ss-head-title-wrap">
-              <h2>Khám phá &amp; Tiện ích KHTN</h2>
-              <span className="ss-head-subtitle">Hệ sinh thái Vật lí · Hóa học · Sinh học cùng Bé Elec</span>
-            </div>
-          </div>
-          <button type="button" className="ss-close" onClick={onClose} aria-label="Đóng menu">
+    <div className="mdr-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Menu điều hướng ELEC AI">
+      <aside className="mdr-drawer" onClick={(e) => e.stopPropagation()}>
+        {/* 1. HEADER: Logo ELEC AI + Nút đóng X */}
+        <header className="mdr-head">
+          <a href="#home" className="mdr-brand" onClick={onClose}>
+            <img src="/img/logo.png" alt="ELEC AI" className="mdr-logo" />
+            <span className="mdr-wordmark">
+              <b>ELEC</b>
+              <i>AI</i>
+            </span>
+          </a>
+          <button type="button" className="mdr-close" onClick={onClose} aria-label="Đóng menu">
             <IconClose size={18} />
           </button>
         </header>
 
-        <div className="ss-content-scroll">
-          {/* ----- 1. THẺ HỒ SƠ NGƯỜI DÙNG NHANH ----- */}
-          <div className="ss-profile-card">
-            <div className="ss-avatar">
-              <UserAvatar user={user} size={42} title={displayName} />
-            </div>
-            <div className="ss-profile-meta">
-              <div className="ss-profile-name-row">
-                <b>{displayName}</b>
-                <span className={`ss-vip-badge ${isVip ? 'vip' : 'free'}`}>
-                  {planBadgeText}
+        {/* 2. BODY CUỘN MƯỢT */}
+        <div className="mdr-body">
+          {/* Hồ sơ người dùng + Mục tiêu */}
+          <div className="mdr-profile" onClick={() => go('profile')}>
+            <UserAvatar user={user} size={46} />
+            <div className="mdr-profile-info">
+              <strong>{displayName}</strong>
+              <small>{user?.email || 'Tài khoản ELEC AI'}</small>
+              {nv1 && (
+                <span className="mdr-nv1-pill">
+                  Mục tiêu: {nv1.code} · {nv1.major}
                 </span>
-              </div>
-              <div className="ss-profile-sub">
-                <span className={`ss-streak-tag ${hasStreakToday ? 'active' : 'idle'}`}>
-                  <IconFlame size={13} />
-                  <span>{streakDays} ngày</span>
-                </span>
-                <span className="ss-dot">•</span>
-                <a href="#profile" className="ss-profile-link" onClick={onClose}>
-                  Xem hồ sơ đầy đủ
-                </a>
-              </div>
+              )}
             </div>
           </div>
 
-          {/* ----- 2. LỐI VÀO NỔI BẬT (2×2 BENTO): AI, SỔ TAY, LỚP HỌC, BẢNG XẾP HẠNG ----- */}
-          <div className="ss-highlights-grid">
-            <a href="#ai" className="ss-hl-card ss-hl-ai" onClick={onClose}>
-              <div className="ss-hl-icon ai">
-                <IconRobot size={19} />
-              </div>
-              <div className="ss-hl-info">
-                <b>Trợ lý ELEC AI</b>
-                <small>Giải Lý · Hóa · Sinh &amp; Chấm nháp</small>
-              </div>
-            </a>
-
+          {/* Thanh chỉ số Chuỗi + Credit */}
+          <div className="mdr-stats-pill">
             <button
               type="button"
-              className="ss-hl-card ss-hl-companion"
               onClick={() => {
                 onClose();
-                window.dispatchEvent(new CustomEvent('elec-open-companion'));
+                window.dispatchEvent(new CustomEvent('elec-open-streak-modal'));
               }}
             >
-              <div className="ss-hl-icon companion">
-                <IconCalendar size={19} />
-              </div>
-              <div className="ss-hl-info">
-                <b>Sổ tay &amp; Kế hoạch AI</b>
-                <small>Pomodoro, Lofi &amp; mục tiêu tuần</small>
-              </div>
+              <span className="mdr-stat-val">{streakDays}</span>
+              <span className="mdr-stat-lbl">Chuỗi ngày</span>
             </button>
-
-            <a href={isTeacherOrVip ? '#classroom' : '#my-classes'} className="ss-hl-card ss-hl-class" onClick={onClose}>
-              <div className="ss-hl-icon classroom">
-                <IconNotebook size={20} />
-              </div>
-              <div className="ss-hl-info">
-                <b>Lớp học &amp; Phòng thi</b>
-                <small>Bài tập thầy cô giao &amp; Quản lý lớp</small>
-              </div>
-            </a>
-
-            <a href="#leaderboard" className="ss-hl-card ss-hl-lb" onClick={onClose}>
-              <div className="ss-hl-icon lb">
-                <IconChart size={20} />
-              </div>
-              <div className="ss-hl-info">
-                <b>Bảng xếp hạng</b>
-                <small>Đua chuỗi lớp &amp; toàn quốc</small>
-              </div>
-            </a>
+            <i className="mdr-stat-div" />
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                window.dispatchEvent(new CustomEvent('elec-open-credit-topup'));
+              }}
+            >
+              <span className="mdr-stat-val is-cobalt">{fmtCredit(credits)}</span>
+              <span className="mdr-stat-lbl">ELEC Credit</span>
+            </button>
           </div>
 
-          {/* ----- 3. LƯỚI CÔNG CỤ HỌC TẬP ----- */}
-          <div className="ss-section-label">Công cụ Khoa học Tự nhiên &amp; AI</div>
-          <nav className="ss-list">
-            {CORE_TOOLS.map(({ id, name, desc, Icon }) => (
-              <a key={id} href={'#' + id} className="ss-item" onClick={onClose}>
-                <span className="ss-item-ico"><Icon size={20} /></span>
-                <div className="ss-item-text">
-                  <span className="ss-item-name">{name}</span>
-                  <span className="ss-item-desc">{desc}</span>
-                </div>
-              </a>
-            ))}
-          </nav>
-
-          {/* ----- 4. HÀNG THAO TÁC HỆ THỐNG ----- */}
-          <div className="ss-section-label">Giao diện &amp; Hệ thống</div>
-          <div className="ss-system-row">
-            {typeof onToggleTheme === 'function' && (
-              <button
-                type="button"
-                className="ss-sys-btn"
-                onClick={onToggleTheme}
-              >
-                {theme === 'dark' ? <IconSun size={17} /> : <IconMoon size={17} />}
-                <span>{theme === 'dark' ? 'Giao diện Sáng' : 'Giao diện Tối'}</span>
+          {/* Mục KHÁM PHÁ */}
+          <div className="mdr-section">
+            <div className="mdr-kicker">KHÁM PHÁ</div>
+            {MAIN_LINKS.map(({ id, label, Icon }) => (
+              <button key={id} type="button" className="mdr-item" onClick={() => go(id)}>
+                <Icon size={18} />
+                <span>{label}</span>
               </button>
-            )}
-            <a href="#settings" className="ss-sys-btn" onClick={onClose}>
-              <IconSettings size={17} />
-              <span>Cài đặt</span>
-            </a>
-            <a href="#feedback" className="ss-sys-btn" onClick={onClose}>
-              <IconChatHeart size={17} />
-              <span>Góp ý &amp; Báo lỗi</span>
-            </a>
-            {user && (
-              <button
-                type="button"
-                className="ss-sys-btn ss-logout-btn"
-                onClick={() => {
-                  onClose();
-                  logout();
-                }}
-              >
-                <IconLogout size={17} />
-                <span>Đăng xuất</span>
+            ))}
+            <button
+              type="button"
+              className="mdr-item"
+              onClick={() => go(isTeacher ? 'classroom' : 'my-classes')}
+            >
+              <IconQuiz size={18} />
+              <span>{isTeacher ? 'Quản lý lớp (GV)' : 'Lớp học của tôi'}</span>
+            </button>
+          </div>
+
+          {/* Mục TIỆN ÍCH & CÔNG CỤ */}
+          <div className="mdr-section">
+            <div className="mdr-kicker">TIỆN ÍCH & CÔNG CỤ</div>
+            {TOOL_LINKS.map(({ id, label, Icon }) => (
+              <button key={id} type="button" className="mdr-item" onClick={() => go(id)}>
+                <Icon size={17} />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Mục TÀI KHOẢN */}
+          <div className="mdr-section">
+            <div className="mdr-kicker">TÀI KHOẢN</div>
+            <button type="button" className="mdr-item" onClick={() => go('profile')}>
+              <IconTarget size={17} />
+              <span>Hồ sơ cá nhân</span>
+            </button>
+            <button
+              type="button"
+              className="mdr-item"
+              onClick={() => {
+                onToggleTheme?.();
+              }}
+            >
+              <IconTimer size={17} />
+              <span>Giao diện: {theme === 'dark' ? 'Tối (nhấn đổi Sáng)' : 'Sáng (nhấn đổi Tối)'}</span>
+            </button>
+            <button type="button" className="mdr-item" onClick={() => go('settings')}>
+              <IconScale size={17} />
+              <span>Cài đặt ứng dụng</span>
+            </button>
+            {isAdmin && (
+              <button type="button" className="mdr-item is-accent" onClick={() => go('admin')}>
+                <IconChart size={17} />
+                <span>Trang Quản trị (Admin)</span>
               </button>
             )}
           </div>
         </div>
-      </div>
-    </>,
-    document.body
+
+        {/* 3. FOOTER CỐ ĐỊNH: Chuỗi + Đăng xuất */}
+        <footer className="mdr-foot">
+          <span className="mdr-foot-streak">Chuỗi: {streakDays} ngày</span>
+          <button
+            type="button"
+            className="mdr-logout-btn"
+            onClick={() => {
+              onClose();
+              logout?.();
+            }}
+          >
+            <IconLogout size={16} />
+            <span>Đăng xuất</span>
+          </button>
+        </footer>
+      </aside>
+    </div>,
+    document.body,
   );
 }

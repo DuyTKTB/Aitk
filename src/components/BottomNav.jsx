@@ -33,18 +33,18 @@ const IconRoadmap = ({ size = 20, className = '' }) => (
   </svg>
 );
 
-const IconGridMore = ({ size = 20, className = '' }) => (
+const IconClassroom = ({ size = 20, className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 20 20" fill="none"
     stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"
     className={`nav-svg-pro ${className}`} aria-hidden="true">
-    <rect x="3" y="3" width="5.6" height="5.6" rx="1.6" />
-    <rect x="11.4" y="3" width="5.6" height="5.6" rx="1.6" />
-    <rect x="3" y="11.4" width="5.6" height="5.6" rx="1.6" />
-    <rect x="11.4" y="11.4" width="5.6" height="5.6" rx="1.6" />
+    <path d="M2.5 7.5 10 4l7.5 3.5L10 11 2.5 7.5Z" />
+    <path d="M5.5 9.2v4.3c0 1.2 2 2.3 4.5 2.3s4.5-1.1 4.5-2.3V9.2" />
+    <path d="M17.5 7.5v4.5" />
   </svg>
 );
 
 const EXAM_PAGES = new Set(['virtual-exams', 'quiz', 'exam']);
+const CLASS_PAGES = new Set(['my-classes', 'classroom']);
 
 const idOf = (page) => {
   const clean = (page || 'home').split('?')[0];
@@ -52,7 +52,8 @@ const idOf = (page) => {
   if (EXAM_PAGES.has(clean) || clean.startsWith('exam/')) return 'virtual-exams';
   if (clean === 'ai') return 'ai';
   if (clean === 'roadmap') return 'roadmap';
-  return 'more';
+  if (CLASS_PAGES.has(clean)) return 'classroom';
+  return 'classroom';
 };
 
 const NON_TEXT = /^(checkbox|radio|file|button|submit|reset|range|color|image)$/;
@@ -62,7 +63,8 @@ const isTextField = (el) => Boolean(el) && (
   || el.isContentEditable
 );
 
-export default function BottomNav({ page, onOpenMore }) {
+export default function BottomNav({ page, userRole = 'student', isPro = false }) {
+  const isTeacher = Boolean(isPro || userRole === 'teacher');
   const ITEMS = [
     { id: 'home', label: 'Trang chủ', href: '#home', icon: <IconHomeBar size={19} /> },
     {
@@ -70,7 +72,6 @@ export default function BottomNav({ page, onOpenMore }) {
       label: 'Phòng thi',
       href: '#virtual-exams',
       icon: <IconGradCap size={19} />,
-      liveDot: true,
     },
     {
       id: 'ai',
@@ -93,11 +94,10 @@ export default function BottomNav({ page, onOpenMore }) {
       icon: <IconRoadmap size={19} />,
     },
     {
-      id: 'more',
-      label: 'Tiện ích',
-      href: '#more',
-      icon: <IconGridMore size={19} />,
-      isAction: true,
+      id: 'classroom',
+      label: 'Lớp học',
+      href: isTeacher ? '#classroom' : '#my-classes',
+      icon: <IconClassroom size={19} />,
     },
   ];
 
@@ -138,13 +138,9 @@ export default function BottomNav({ page, onOpenMore }) {
             className={'bn-item' + (isCenterAi ? ' bn-ai' : '') + (on ? ' on' : '')}
             aria-label={label}
             aria-current={on ? 'page' : undefined}
-            onClick={(e) => {
+            onClick={() => {
               buzz();
               window.dispatchEvent(new CustomEvent('elec-close-nav-dropdowns'));
-              if (isAction && onOpenMore) {
-                e.preventDefault();
-                onOpenMore();
-              }
             }}
           >
             <span className="bn-ico">

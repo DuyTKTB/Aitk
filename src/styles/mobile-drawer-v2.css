@@ -1,0 +1,350 @@
+/* ============================================================
+   mobile-drawer-v2.css — Ngăn kéo 3 gạch & MobileHeader to rõ, gọn đẹp
+   ============================================================ */
+
+.mhead-logo-rich {
+  display: inline-flex !important;
+  align-items: center !important;
+  text-decoration: none !important;
+  gap: 8px !important;
+}
+
+.mhead-logo-img {
+  height: 36px !important;
+  width: 36px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+.mhead-brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.08rem;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+[data-theme="dark"] .mhead-brand-wordmark {
+  color: #f8fafc;
+}
+
+.mhead-brand-wordmark i {
+  font-style: normal;
+  font-weight: 850;
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: #2563eb;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.mhead-hamburger-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #0f172a;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.mhead-hamburger-btn:active {
+  transform: scale(0.95);
+}
+
+[data-theme="dark"] .mhead-hamburger-btn {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #f1f5f9;
+}
+
+/* ── NGĂN KÉO 3 GẠCH (DRAWER) ── */
+.mdr-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10080;
+  background: rgba(15, 23, 42, 0.52);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mdr-drawer {
+  width: min(332px, 88vw);
+  height: 100dvh;
+  background: #ffffff;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -16px 0 42px rgba(15, 23, 42, 0.22);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+[data-theme="dark"] .mdr-drawer {
+  background: #0b162e;
+  color: #f1f5f9;
+}
+
+.mdr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .mdr-head {
+  border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+.mdr-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.mdr-logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.mdr-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.02rem;
+}
+
+.mdr-wordmark i {
+  font-style: normal;
+  font-weight: 850;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.mdr-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.mdr-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mdr-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.mdr-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mdr-profile-info strong {
+  font-size: 0.96rem;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.mdr-profile-info small {
+  font-size: 0.76rem;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mdr-nv1-pill {
+  margin-top: 4px;
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+[data-theme="dark"] .mdr-nv1-pill {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+.mdr-stats-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  background: #f8fafd;
+}
+
+[data-theme="dark"] .mdr-stats-pill {
+  background: #101e3c;
+  border-color: rgba(96, 165, 250, 0.2);
+}
+
+.mdr-stats-pill > button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.mdr-stat-val {
+  font-size: 0.92rem;
+  font-weight: 850;
+}
+
+.mdr-stat-val.is-cobalt {
+  color: #2563eb;
+}
+
+[data-theme="dark"] .mdr-stat-val.is-cobalt {
+  color: #60a5fa;
+}
+
+.mdr-stat-lbl {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.mdr-stat-div {
+  width: 1px;
+  height: 26px;
+  background: rgba(15, 23, 42, 0.1);
+}
+
+[data-theme="dark"] .mdr-stat-div {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.mdr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mdr-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  padding: 6px 8px 4px;
+}
+
+.mdr-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 10px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.mdr-item svg {
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.mdr-item:hover,
+.mdr-item:active {
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+}
+
+[data-theme="dark"] .mdr-item:hover,
+[data-theme="dark"] .mdr-item:active {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+.mdr-item.is-accent {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.mdr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px max(14px, env(safe-area-inset-bottom, 14px));
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .mdr-foot {
+  border-top-color: rgba(148, 163, 184, 0.16);
+}
+
+.mdr-foot-streak {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.09);
+  color: #1d4ed8;
+}
+
+[data-theme="dark"] .mdr-foot-streak {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+
+.mdr-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
