@@ -83,7 +83,8 @@ const Casio580Widget = forwardRef(function Casio580Widget(
     const el = mountRef.current;
     if (!el) return undefined;
 
-    const app = new CalculatorApp(el, {
+    let app = null;
+    app = new CalculatorApp(el, {
       captureKeyboard,
       lcdTheme: skin,
       soundEnabled: soundOn,
@@ -98,7 +99,9 @@ const Casio580Widget = forwardRef(function Casio580Widget(
           cbRef.current.onAngleChange?.(u);
         }
         setLastResult(st?.result ? String(st.result) : '');
-        cbRef.current.onHistoryChange?.(app.getHistory());
+        if (app) {
+          cbRef.current.onHistoryChange?.(app.getHistory());
+        }
       },
     });
     appRef.current = app;

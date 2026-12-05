@@ -53,7 +53,7 @@ const idOf = (page) => {
   if (clean === 'ai') return 'ai';
   if (clean === 'roadmap') return 'roadmap';
   if (CLASS_PAGES.has(clean)) return 'classroom';
-  return 'classroom';
+  return '';
 };
 
 const NON_TEXT = /^(checkbox|radio|file|button|submit|reset|range|color|image)$/;

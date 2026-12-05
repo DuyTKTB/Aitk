@@ -40,6 +40,9 @@ const SUBPAGE_TITLES = {
   'feedback': 'Góp ý & Báo lỗi',
   'tools': 'Kho công cụ KHTN',
   'exam': 'Đếm ngược Kỳ thi THPT',
+  'casio': 'Máy tính Casio 580',
+  'casio580': 'Máy tính Casio 580',
+  'my-classes': 'Lớp học của tôi',
 };
 
 const MAIN_TAB_PAGES = new Set([

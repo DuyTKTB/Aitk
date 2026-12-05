@@ -14,9 +14,19 @@ import '../styles/teacher-studio-v2.css';
 import '../styles/teacher-quantum-polish.css';
 import '../styles/teacher-clarity-polish.css';
 import '../styles/teacher-calm-unified.css';
+import '../styles/teacher-mobile-polish.css';
 
 /* ---------- LOGOMARK SVG CỦA APP ---------- */
 import { ElecFlaskBrandSvg } from './teacher/ElecBrandMark.jsx';
+
+const IcoMenu = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="4" y1="6.5" x2="20" y2="6.5" />
+    <line x1="4" y1="12" x2="20" y2="12" />
+    <line x1="4" y1="17.5" x2="20" y2="17.5" />
+  </svg>
+);
 
 const IcoSun = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -295,7 +305,7 @@ export function Topbar({
   onOpenCommandPalette, onOpenAiCopilot,
   user = null, roleLabel = '', quickAction = null,
   onGoOverview = null, isOverview = false, onOpenProfile = null,
-  appleMode = false, accountMenuItems = [],
+  appleMode = false, accountMenuItems = [], onOpenMobileMenu = null,
 }) {
   const searchInputRef = useRef(null);
   const accountMenuRef = useRef(null);
@@ -329,6 +339,17 @@ export function Topbar({
     return (
       <header className="t-topbar-slim">
         <div className="t-top-left">
+          {onOpenMobileMenu && (
+            <button
+              type="button"
+              className="t-top-hamburger"
+              onClick={onOpenMobileMenu}
+              aria-label="Mở menu điều hướng"
+              title="Menu điều hướng"
+            >
+              <IcoMenu size={20} />
+            </button>
+          )}
           {title && (
             <div className="t-top-heading">
               <h1 className="t-top-title">{title}</h1>
@@ -442,6 +463,17 @@ export function Topbar({
   return (
     <header className="t-topbar-slim">
       <div className={`t-top-left${title && tabs && tabs.length > 0 ? ' has-both' : ''}`}>
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            className="t-top-hamburger"
+            onClick={onOpenMobileMenu}
+            aria-label="Mở menu điều hướng"
+            title="Menu điều hướng"
+          >
+            <IcoMenu size={20} />
+          </button>
+        )}
         {(title || subtitle) && (
           <div className="t-top-heading">
             {title && <h1 className="t-top-title">{title}</h1>}
@@ -826,6 +858,7 @@ export function DashFrame({
               onOpenProfile: onOpenProfile || (() => onChange('profile')),
               appleMode,
               accountMenuItems,
+              onOpenMobileMenu: () => setMobileMenuOpen(true),
             });
           }
           return null;
@@ -840,50 +873,7 @@ export function DashFrame({
         </div>
       </section>
 
-      {/* Thanh Điều Hướng Đáy Di Động (< 768px) kiểu Apple Floating Pill */}
-      <nav className="t-mobile-bottom-nav" aria-label="Điều hướng nhanh trên di động">
-        {mobilePrimaryItems.map((it) => {
-          const I = it.Icon;
-          const on = it.matchKeys ? it.matchKeys.includes(active) : (active === it.key);
-          return (
-            <button
-              key={it.key}
-              type="button"
-              className={`t-mobile-nav-btn ${on ? 'active' : ''}`}
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onChange(it.key);
-              }}
-              aria-current={on ? 'page' : undefined}
-            >
-              <span className="t-mobile-nav-icon">
-                <I size={19} />
-                {it.badge ? <span className="t-mobile-nav-badge">{it.badge}</span> : null}
-              </span>
-              <span className="t-mobile-nav-label">{it.shortLabel || it.label}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          className={`t-mobile-nav-btn ${mobileMenuOpen ? 'active' : ''}`}
-          onClick={() => setMobileMenuOpen((v) => !v)}
-          aria-expanded={mobileMenuOpen}
-          aria-label="Xem tất cả chức năng"
-        >
-          <span className="t-mobile-nav-icon">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="2" />
-              <rect x="14" y="3.5" width="6.5" height="6.5" rx="2" />
-              <rect x="14" y="14" width="6.5" height="6.5" rx="2" />
-              <rect x="3.5" y="14" width="6.5" height="6.5" rx="2" />
-            </svg>
-          </span>
-          <span className="t-mobile-nav-label">Thêm</span>
-        </button>
-      </nav>
-
-      {/* Bottom Sheet Menu Giáo viên trên Di Động */}
+      {/* Drawer / Sheet Menu Giáo viên trên Di Động (mở bằng nút 3 gạch trên topbar) */}
       {mobileMenuOpen && (
         <div className="t-mobile-sheet-backdrop" onClick={() => setMobileMenuOpen(false)}>
           <div

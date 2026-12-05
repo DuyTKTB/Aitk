@@ -1,0 +1,527 @@
+/* ============================================================
+   teacher-mobile-polish.css
+   - Chuyển điều hướng Giáo viên trên di động sang nút 3 gạch (☰)
+     trên thanh đầu trang, loại bỏ thanh bottom nav rườm rà.
+   - Tối ưu hiển thị & sửa lỗi tràn/chồng lớp trên điện thoại cho:
+     1) DashShell Topbar & Drawer Giáo viên
+     2) ClassDetailModal (header 11A7, mã lớp, nút hành động)
+     3) LiveProctorView (Camera học sinh + Cần chú ý 1 cột)
+     4) ClassAnalytics (Thống kê xu hướng & Câu hỏi hay sai nhất)
+     5) ExamPreviewSimulator (thanh tab ELEC AI Exam Studio)
+   ============================================================ */
+
+/* Nút 3 gạch mặc định ẩn trên desktop */
+.t-top-hamburger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.t-top-hamburger:active {
+  transform: scale(0.95);
+  background: #f1f5f9;
+}
+
+.t-shell[data-theme='dark'] .t-top-hamburger,
+[data-theme='dark'] .t-top-hamburger {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+}
+
+/* Luôn ẩn thanh bottom nav cũ của giáo viên */
+.t-mobile-bottom-nav {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  /* 1. TOPBAR & SHELL GIÁO VIÊN */
+  .t-shell,
+  .t-main-area,
+  .t-viewport {
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+  }
+
+  .t-viewport {
+    padding-bottom: 28px !important;
+  }
+
+  .t-top-hamburger {
+    display: inline-flex !important;
+  }
+
+  .t-topbar-slim {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+    min-height: 56px !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .t-top-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .t-top-heading {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .t-top-title {
+    font-size: 1rem !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    margin: 0 !important;
+  }
+
+  .t-top-sub {
+    display: none !important;
+  }
+
+  .t-top-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .t-top-action-btn {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 10px !important;
+  }
+
+  .t-top-seg-pill {
+    padding: 2px !important;
+  }
+
+  .t-top-seg-btn {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+  }
+
+  .ta-account-name {
+    display: none !important;
+  }
+
+  .ta-account-btn {
+    padding: 2px !important;
+    border-radius: 999px !important;
+  }
+
+  /* Drawer / Sheet Menu Giáo viên (mở từ nút 3 gạch) */
+  .t-mobile-sheet-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 1200 !important;
+    background: rgba(15, 23, 42, 0.45) !important;
+    backdrop-filter: blur(4px) !important;
+    display: flex !important;
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+
+  .t-mobile-sheet {
+    width: 100% !important;
+    max-width: 520px !important;
+    max-height: 86dvh !important;
+    overflow-y: auto !important;
+    background: #ffffff !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    box-shadow: 0 -14px 40px rgba(15, 23, 42, 0.18) !important;
+  }
+
+  .t-shell[data-theme='dark'] .t-mobile-sheet,
+  [data-theme='dark'] .t-mobile-sheet {
+    background: #0f172a !important;
+    border-top: 1px solid rgba(148, 163, 184, 0.18) !important;
+    color: #f8fafc !important;
+  }
+
+  .t-mobile-sheet-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin: 12px 0 14px !important;
+  }
+
+  .t-sheet-item {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 11px 12px !important;
+    border-radius: 13px !important;
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    text-align: left !important;
+    min-width: 0 !important;
+  }
+
+  .t-sheet-item.active {
+    background: #eff6ff !important;
+    border-color: #2563eb !important;
+    color: #1d4ed8 !important;
+    font-weight: 700 !important;
+  }
+
+  .t-shell[data-theme='dark'] .t-sheet-item,
+  [data-theme='dark'] .t-sheet-item {
+    background: #1e293b !important;
+    border-color: rgba(148, 163, 184, 0.15) !important;
+    color: #e2e8f0 !important;
+  }
+
+  .t-shell[data-theme='dark'] .t-sheet-item.active,
+  [data-theme='dark'] .t-sheet-item.active {
+    background: rgba(37, 99, 235, 0.22) !important;
+    border-color: #3b82f6 !important;
+    color: #93c5fd !important;
+  }
+
+  .t-sheet-item-label {
+    font-size: 0.84rem !important;
+    line-height: 1.25 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  .t-sheet-quick-banner {
+    width: 100% !important;
+    border-radius: 13px !important;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    padding: 12px 14px !important;
+    margin-top: 10px !important;
+  }
+
+  /* 2. CLASS DETAIL MODAL (11A7 HEADER TRÊN ĐIỆN THOẠI) */
+  .cd-head {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 12px 14px !important;
+    position: relative !important;
+  }
+
+  .cd-back-btn {
+    flex-shrink: 0 !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .cd-head-avatar {
+    flex-shrink: 0 !important;
+    width: 42px !important;
+    height: 42px !important;
+    font-size: 0.88rem !important;
+  }
+
+  .cd-head-info {
+    flex: 1 1 calc(100% - 140px) !important;
+    min-width: 160px !important;
+    max-width: 100% !important;
+  }
+
+  .cd-head-title-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  .cd-head-title-row h2 {
+    font-size: 1.05rem !important;
+    line-height: 1.25 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  .cd-subject-pill {
+    font-size: 0.74rem !important;
+    padding: 2px 8px !important;
+    white-space: nowrap !important;
+  }
+
+  .cd-key-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    max-width: 100% !important;
+    padding: 4px 10px !important;
+    font-size: 0.76rem !important;
+    white-space: nowrap !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .cd-key-pill span,
+  .cd-key-pill small {
+    white-space: nowrap !important;
+  }
+
+  .cd-head-info p {
+    font-size: 0.78rem !important;
+    margin: 4px 0 0 !important;
+    white-space: normal !important;
+    line-height: 1.35 !important;
+  }
+
+  .cd-head-actions {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-left: 0 !important;
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.07) !important;
+  }
+
+  .cd-head-actions .cd-action-btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+  }
+
+  .cd-head-actions .cd-action-btn span {
+    display: inline !important;
+  }
+
+  .cd-head-actions .cd-close {
+    display: none !important;
+  }
+
+  .cd-tabs {
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    padding: 0 10px !important;
+  }
+
+  .cd-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .cd-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 10px 12px !important;
+    font-size: 0.84rem !important;
+  }
+
+  /* 3. LIVE PROCTOR VIEW (CAMERA HỌC SINH + CẦN CHÚ Ý) */
+  .vt-cols.cams,
+  .vt-cols.cams.lp-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .vt-cols.cams > *,
+  .lp-workspace > * {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .vt-cam-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .vt-cam-title {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .vt-cam-title h3,
+  .vt-cam-title h4 {
+    white-space: normal !important;
+    word-break: normal !important;
+  }
+
+  .vt-health {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .vt-cam-filters,
+  .vt-cam-controls,
+  .vt-cam-sort {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .vt-cam-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  /* 4. CLASS ANALYTICS / THỐNG KÊ (KHÔNG CẮT CHỮ LỀ PHẢI) */
+  .ta-overview-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .ta-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 14px !important;
+    overflow: hidden !important;
+  }
+
+  .ta-card-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  .ta-chart-controls {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .ta-chart-svg {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    display: block !important;
+  }
+
+  .ta-hardest {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .ta-hard-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    padding: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .ta-hard-badge-wrap {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .ta-hard-text {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .ta-hard-q-title {
+    font-size: 0.88rem !important;
+    line-height: 1.45 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    margin: 0 0 6px !important;
+  }
+
+  .ta-hard-meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    max-width: 100% !important;
+  }
+
+  .ta-hard-exam-tag,
+  .ta-hard-topic-tag {
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  /* 5. EXAM PREVIEW SIMULATOR (ELEC AI EXAM STUDIO TABS) */
+  .eps-tabs,
+  .eps-shuffle-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    border-radius: 14px !important;
+    padding: 5px !important;
+    gap: 6px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .eps-tabs::-webkit-scrollbar,
+  .eps-shuffle-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .eps-tab,
+  .eps-shuffle-tab {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    border-radius: 10px !important;
+    padding: 8px 12px !important;
+    font-size: 0.8rem !important;
+  }
+}
