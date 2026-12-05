@@ -948,6 +948,12 @@ export default function DesktopNav({
         <div className="nav-actions nav-right-cutout">
           <NavNotchEar side="left" />
           <div className="nav-status-hud">
+            <NavStreakPopover
+              userId={user?.uid}
+              streakCount={streakCount}
+              hasStreakToday={hasStreakToday}
+            />
+
             {credits != null && (
               <NavCreditPopover userId={user?.uid} credits={credits} />
             )}

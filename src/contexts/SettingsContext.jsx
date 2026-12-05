@@ -54,7 +54,12 @@ export function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem(KEY);
-      return saved ? { ...DEFAULT, ...JSON.parse(saved) } : DEFAULT;
+      if (!saved) return DEFAULT;
+      const parsed = { ...DEFAULT, ...JSON.parse(saved) };
+      if (parsed.promoBannerImage === '/img/showcase/light-exam-live.jpg') {
+        parsed.promoBannerImage = DEFAULT.promoBannerImage;
+      }
+      return parsed;
     } catch {
       return DEFAULT;
     }

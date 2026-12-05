@@ -91,12 +91,14 @@
   padding-right: clamp(20px, 3vw, 48px) !important;
 }
 
-/* Bìa quảng cáo ảnh (PromoImageBanner) nằm ngay dưới thanh DesktopNav phẳng 58px */
+/* Bìa quảng cáo ảnh (PromoImageBanner) nằm sát gọn ngay dưới thanh Nav — không thừa khoảng trắng */
 @media (min-width: 769px) {
   [data-page] > main#main > .elec-promo-banner-wrap {
-    margin-top: 58px;
+    margin-top: 0 !important;
+    padding-top: 12px !important;
+    padding-bottom: 4px !important;
   }
   [data-page] > main#main > .elec-promo-banner-wrap + .db-bento-wrap.ns9-home-wrap {
-    padding-top: 16px !important;
+    padding-top: 14px !important;
   }
 }
