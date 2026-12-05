@@ -1,0 +1,148 @@
+/* ============================================================
+   exam-mobile-perf.css — Tối ưu chống lag 60FPS & giao diện gọn đẹp
+   cho Phòng thi ảo (VirtualExamRoom) & Phòng thi thật có Camera (ExamJoin)
+   trên điện thoại (≤ 768px)
+   ============================================================ */
+
+@media (max-width: 768px) {
+  /* 1. Tắt hoàn toàn hiệu ứng GPU nặng (backdrop-filter, ambient blur, shadow lớn) khi đang thi */
+  .is-virtual-exam-fullscreen *,
+  .ep-room *,
+  .ej-room *,
+  .ej-page * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .is-virtual-exam-fullscreen .db-bento-ambient,
+  .is-virtual-exam-fullscreen .db-aurora,
+  .is-virtual-exam-fullscreen .elec-global-bottom-blur {
+    display: none !important;
+  }
+
+  /* Cô lập render từng thẻ câu hỏi để chuyển câu & bấm đáp án mượt tức thì */
+  .ep-qcard,
+  .ep-question-card,
+  .ej-qcard,
+  .ej-q-item {
+    contain: layout style paint;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+    border-radius: 18px !important;
+  }
+
+  /* 2. SỬA TRIỆT ĐỂ LỖI CHỒNG CHỮ THANH TRÊN CÙNG PHÒNG THI TRÊN ĐIỆN THOẠI */
+  .ep-topbar,
+  .ep-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 8px 10px !important;
+    height: 54px !important;
+    background: #ffffff !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.09) !important;
+    overflow: hidden !important;
+  }
+
+  [data-theme="dark"] .ep-topbar,
+  [data-theme="dark"] .ep-header {
+    background: #0b162e !important;
+    border-bottom-color: rgba(148, 163, 184, 0.16) !important;
+  }
+
+  /* Ẩn tiêu đề dài + badge phụ gây đè lên nút Casio & đồng hồ trên điện thoại nhỏ */
+  .ep-topbar .ep-title-meta,
+  .ep-topbar .ep-exam-meta,
+  .ep-topbar .ep-title-wrap,
+  .ep-topbar .ep-top-title,
+  .ep-topbar .ep-pace-pill,
+  .ep-topbar .ep-proctor-pill span,
+  .ep-topbar .ep-casio-btn span,
+  .ep-topbar .ep-tool-group {
+    display: none !important;
+  }
+
+  .ep-topbar .ep-top-left,
+  .ep-topbar .ep-top-right {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .ep-topbar .ep-casio-btn,
+  .ep-topbar .ep-exit-icon-btn {
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .ep-topbar .ep-timer {
+    height: 34px !important;
+    padding: 0 11px !important;
+    border-radius: 999px !important;
+    font-size: 0.84rem !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  .ep-topbar .ep-submit-btn {
+    height: 34px !important;
+    padding: 0 13px !important;
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+    box-shadow: none !important;
+  }
+
+  /* 3. Tối ưu khung đáp án & thanh điều hướng đáy gọn, dễ chạm */
+  .ep-opt,
+  .ej-opt {
+    min-height: 48px !important;
+    border-radius: 14px !important;
+    transition: background 0.1s ease, border-color 0.1s ease !important;
+  }
+
+  .ep-bottom-nav,
+  .ep-footer-bar {
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom, 12px)) !important;
+    background: #ffffff !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  }
+
+  [data-theme="dark"] .ep-bottom-nav,
+  [data-theme="dark"] .ep-footer-bar {
+    background: #0b162e !important;
+    border-top-color: rgba(148, 163, 184, 0.16) !important;
+  }
+
+  /* 4. Khung Camera Giám thị nhỏ gọn, mượt GPU trên điện thoại khi thi thật */
+  .proctor-pip,
+  .ej-proctor-pip,
+  .ej-cam-preview {
+    width: 86px !important;
+    height: 64px !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    border: 1.5px solid rgba(37, 99, 235, 0.45) !important;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2) !important;
+    contain: strict;
+    will-change: auto !important;
+  }
+
+  .proctor-pip video,
+  .ej-proctor-pip video,
+  .ej-cam-preview video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+}

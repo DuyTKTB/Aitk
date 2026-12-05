@@ -23,7 +23,22 @@ const MULTI_FACE_MS = 3000;
 const LOOK_AWAY_MS = 5000;
 const HAND_RAISE_MS = 1500;
 const PHONE_LIKE_MS = 2000;
-const DETECT_INTERVAL_MS = 600;
+/* Tối ưu hiệu năng cho điện thoại & máy yếu:
+   - Điện thoại: quét AI mỗi 1400ms (giảm 57% tải CPU/GPU so với 600ms), camera 320×240 @ 12fps
+   - Máy tính: quét AI mỗi 900ms, camera 480×360 @ 15fps */
+const isMobileOrLowEnd = () => {
+  if (typeof window === 'undefined') return false;
+  const smallScreen = window.innerWidth <= 900 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  const lowCores = (navigator.hardwareConcurrency || 8) <= 4;
+  const lowRam = (navigator.deviceMemory || 8) <= 4;
+  return smallScreen || (lowCores && lowRam);
+};
+const DETECT_INTERVAL_MS = isMobileOrLowEnd() ? 1400 : 900;
+const getOptimalVideoConstraints = () => (
+  isMobileOrLowEnd()
+    ? { width: { ideal: 320, max: 360 }, height: { ideal: 240, max: 270 }, frameRate: { ideal: 12, max: 15 }, facingMode: 'user' }
+    : { width: { ideal: 480, max: 640 }, height: { ideal: 360, max: 480 }, frameRate: { ideal: 15, max: 20 }, facingMode: 'user' }
+);
 const COOLDOWN_MS = 15000;
 const CAMERA_GRACE_MS = 12000;
 const UPLOAD_TIMEOUT_MS = 6000;
@@ -101,8 +116,8 @@ function ensureModels() {
       );
       console.log('[proctor] FaceLandmarker OK');
     }
-    if (!sharedHandDetector) {
-      // Tay là tính năng phụ: lỗi thì vẫn chạy phần mặt
+    if (!sharedHandDetector && !isMobileOrLowEnd()) {
+      // Tay là tính năng phụ: bỏ qua trên điện thoại yếu để tránh đóng băng khung hình thi
       try {
         sharedHandDetector = await createWithFallback(
           HandLandmarker, fileset, '/models/hand_landmarker.task', { numHands: 2 }
@@ -112,8 +127,8 @@ function ensureModels() {
         console.warn('[proctor] Không load được HandLandmarker, bỏ qua check tay:', e?.message);
       }
     }
-    // Nhận diện điện thoại bằng mô hình vật thể — tuỳ chọn: thiếu file model thì bỏ qua, không ảnh hưởng phần còn lại
-    if (!sharedObjectDetector && !objectTried && ObjectDetector) {
+    // Nhận diện điện thoại bằng mô hình vật thể — bỏ qua trên thiết bị di động/RAM thấp để chống lag
+    if (!sharedObjectDetector && !objectTried && ObjectDetector && !isMobileOrLowEnd()) {
       objectTried = true;
       try {
         sharedObjectDetector = await createWithFallback(
@@ -321,7 +336,7 @@ export function useProctorCamera({ active, examId, studentId, config, onEvent })
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: 'user' },
+        video: getOptimalVideoConstraints(),
         audio: false,
       });
 
@@ -465,7 +480,8 @@ export function useProctorCamera({ active, examId, studentId, config, onEvent })
         try {
           const res = sharedFaceDetector.detectForVideo(v, now);
           faceCount = res?.faceLandmarks?.length || 0;
-          if (mountedRef.current) setFaces(faceCount);
+          /* Chỉ setState khi số khuôn mặt thực sự thay đổi — tránh re-render toàn bộ trang thi mỗi giây */
+          if (mountedRef.current) setFaces((prev) => (prev === faceCount ? prev : faceCount));
           if (faceCount > 0) everSawFaceRef.current = true;
           if (faceCount >= 1) faceRawBox = rawBoxOf(res.faceLandmarks[0]);
           if (faceCount === 1) {
@@ -835,7 +851,7 @@ export function useCameraPreflight({ active, requireAiModel = false }) {
     setStatus('starting');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 640, height: 480, facingMode: 'user' }, audio: false,
+        video: getOptimalVideoConstraints(), audio: false,
       });
       if (myRun !== runRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       streamRef.current = stream;

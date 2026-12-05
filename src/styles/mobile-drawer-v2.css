@@ -2,27 +2,37 @@
    mobile-drawer-v2.css — Ngăn kéo 3 gạch & MobileHeader to rõ, gọn đẹp
    ============================================================ */
 
-.mhead-logo-rich {
+.mhead-logo-rich,
+.mhead-logo-rich .nav-logo-motion-wrap {
   display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
   text-decoration: none !important;
   gap: 8px !important;
+  width: auto !important;
+  min-width: 0 !important;
 }
 
 .mhead-logo-img {
-  height: 36px !important;
-  width: 36px !important;
+  height: 32px !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  flex-shrink: 0 !important;
   object-fit: contain !important;
   display: block !important;
 }
 
 .mhead-brand-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 1.08rem;
-  letter-spacing: -0.02em;
-  color: #0f172a;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  font-size: 1.06rem !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+  color: #0f172a !important;
 }
 
 [data-theme="dark"] .mhead-brand-wordmark {

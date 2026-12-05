@@ -20,5 +20,7 @@ import './app-fullwidth.css';
 import './roadmap-monochrome-cobalt.css';
 /* Sửa tràn ngang & nâng cấp thẩm mỹ chuẩn Native Mobile (≤ 768px) */
 import './mobile-polish-v2.css';
+/* Tối ưu chống lag 60FPS & giao diện gọn cho Phòng thi & Camera trên điện thoại */
+import './exam-mobile-perf.css';
 /* Chế độ nhẹ luôn đặt cuối để ghi đè hiệu ứng GPU nặng */
 import '../perf-lite.css';
