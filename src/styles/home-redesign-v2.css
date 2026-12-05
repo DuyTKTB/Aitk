@@ -337,3 +337,165 @@
     gap: 10px !important;
   }
 }
+
+
+/* ── 4. STATUS PILLS TRÊN FOCUS COMMAND BAR + 4 LỐI TẮT NHANH (HOME V3) ── */
+.ns9-ch-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  white-space: nowrap;
+}
+
+.ns9-ch-stat-pill b {
+  color: var(--home-cobalt-deep);
+  font-weight: 800;
+}
+
+[data-theme="dark"] .ns9-ch-stat-pill {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
+/* Dải 4 lối tắt nhanh chuẩn Apple Bento */
+.ns9-home-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.ns9-sc-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: var(--home-card-bg);
+  border: 1px solid var(--home-card-border);
+  box-shadow: var(--home-card-shadow);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  min-width: 0;
+}
+
+.ns9-sc-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(37, 99, 235, 0.34);
+  box-shadow: 0 12px 24px -14px rgba(37, 99, 235, 0.28);
+}
+
+.ns9-sc-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--home-cobalt-soft);
+  color: var(--home-cobalt-deep);
+  border: 1px solid var(--home-cobalt-border);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ns9-sc-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ns9-sc-body strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="dark"] .ns9-sc-body strong {
+  color: #f8fafc;
+}
+
+.ns9-sc-body span {
+  font-size: 0.77rem;
+  color: #64748b;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="dark"] .ns9-sc-body span {
+  color: #94a3b8;
+}
+
+.ns9-sc-arrow {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--home-cobalt);
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.ns9-sc-card:hover .ns9-sc-arrow {
+  transform: translateX(3px);
+}
+
+/* Hero Bento 2 cột chuẩn tỉ lệ 1.6fr / 1fr trên Desktop */
+@media (min-width: 1025px) {
+  .ns9-home-wrap .ns9-unified-hero {
+    grid-template-columns: minmax(0, 1.62fr) minmax(300px, 1fr) !important;
+    gap: 18px !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ns9-home-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ns9-ch-stat-pill {
+    display: none;
+  }
+
+  .ns9-sc-card {
+    padding: 11px 12px;
+    border-radius: 15px;
+    gap: 10px;
+  }
+
+  .ns9-sc-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .ns9-sc-body strong {
+    font-size: 0.84rem;
+  }
+
+  .ns9-sc-body span {
+    font-size: 0.72rem;
+  }
+
+  .ns9-sc-arrow {
+    display: none;
+  }
+}

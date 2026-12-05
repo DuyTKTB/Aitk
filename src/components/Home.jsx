@@ -1385,7 +1385,7 @@ function parseExamToken(raw) {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
-function ClassroomAndJoinBar() {
+function ClassroomAndJoinBar({ countdown, elo, eloRank, completedCount = 0, totalCount = 3 }) {
   const [val, setVal] = useState('');
   const [err, setErr] = useState('');
 
@@ -1410,6 +1410,13 @@ function ClassroomAndJoinBar() {
           <div className="ns9-ch-title-row">
             <h3>Vào phòng thi của giáo viên</h3>
             <span className="ns9-ch-live-pill">LIVE</span>
+            {countdown?.days != null && (
+              <span className="ns9-ch-stat-pill">Còn <b>{countdown.days}</b> ngày · THPTQG {countdown.targetYear}</span>
+            )}
+            {elo != null && (
+              <span className="ns9-ch-stat-pill">ELO <b>{elo.toLocaleString('vi-VN')}</b>{eloRank?.label ? ` · ${eloRank.label}` : ''}</span>
+            )}
+            <span className="ns9-ch-stat-pill">Nhiệm vụ <b>{completedCount}/{totalCount}</b></span>
           </div>
           <p>Dán link hoặc mã đề thầy/cô gửi để vào làm bài ngay.</p>
         </div>
@@ -1435,6 +1442,49 @@ function ClassroomAndJoinBar() {
         </div>
         {err && <p className="bento-err" style={{ margin: '6px 0 0 12px' }}>{err}</p>}
       </form>
+    </section>
+  );
+}
+
+/* ── 4 LỐI TẮT NHANH CHUẨN APPLE BENTO + AI-FIRST ── */
+function HomeQuickShortcuts({ wrongCount = 0, onOpenDuel }) {
+  return (
+    <section className="ns9-home-shortcuts" aria-label="Lối tắt học tập nhanh">
+      <a href="#virtual-exams" className="ns9-sc-card">
+        <span className="ns9-sc-ico"><IcoExam size={19} /></span>
+        <div className="ns9-sc-body">
+          <strong>Phòng thi ảo</strong>
+          <span>Đề chuẩn GDPT 2025</span>
+        </div>
+        <span className="ns9-sc-arrow" aria-hidden="true">→</span>
+      </a>
+
+      <a href="#notebook" className="ns9-sc-card">
+        <span className="ns9-sc-ico"><IcoNotebook size={19} /></span>
+        <div className="ns9-sc-body">
+          <strong>Vá lỗ hổng 5 phút</strong>
+          <span>{wrongCount > 0 ? `${wrongCount} câu sai cần ôn` : 'Sổ tay lỗi sai thông minh'}</span>
+        </div>
+        <span className="ns9-sc-arrow" aria-hidden="true">→</span>
+      </a>
+
+      <button type="button" className="ns9-sc-card" onClick={onOpenDuel}>
+        <span className="ns9-sc-ico"><IcoGame size={19} /></span>
+        <div className="ns9-sc-body">
+          <strong>Đấu 1v1 Boss AI</strong>
+          <span>Thử thách tốc độ 90s</span>
+        </div>
+        <span className="ns9-sc-arrow" aria-hidden="true">→</span>
+      </button>
+
+      <a href="#table" className="ns9-sc-card">
+        <span className="ns9-sc-ico"><IcoTable size={19} /></span>
+        <div className="ns9-sc-body">
+          <strong>Bảng tuần hoàn 3D</strong>
+          <span>118 nguyên tố &amp; WebGL</span>
+        </div>
+        <span className="ns9-sc-arrow" aria-hidden="true">→</span>
+      </a>
     </section>
   );
 }
@@ -1568,15 +1618,27 @@ export default function Home() {
       <div className="db-bento-ambient" aria-hidden="true" />
 
       <div className="ns9-home-container">
-        {/* 0. THANH VÀO PHÒNG THI CỦA GIÁO VIÊN — ĐƯA LÊN ĐẦU TRANG HOME */}
-        <ClassroomAndJoinBar />
+        {/* 0. FOCUS COMMAND BAR: VÀO PHÒNG THI GV + CHỈ SỐ HỌC TẬP TRÊN CÙNG */}
+        <ClassroomAndJoinBar
+          countdown={countdown}
+          elo={roadmapSnapshot.elo}
+          eloRank={roadmapSnapshot.eloRank}
+          completedCount={roadmapSnapshot.dailyMissions.completedCount}
+          totalCount={roadmapSnapshot.dailyMissions.totalCount}
+        />
 
-        {/* 1. UNIFIED AI CAMPUS HERO: AI CHÍNH + THẺ MỤC TIÊU NGUYỆN VỌNG 1 */}
+        {/* 1. UNIFIED AI CAMPUS HERO: AI-FIRST COMPOSER + POSTER NGUYỆN VỌNG 1 */}
         <UnifiedAiCampusHero
           hello={hello}
           name={name}
           activeAsp={roadmapSnapshot.activeAsp}
           onOpenWishHero={handleOpenWishHero}
+        />
+
+        {/* 1B. DẢI 4 LỐI TẮT NHANH CHUẨN APPLE BENTO */}
+        <HomeQuickShortcuts
+          wrongCount={roadmapSnapshot.wrongCount}
+          onOpenDuel={() => setDuelOpen(true)}
         />
 
         {/* 2. BẢNG LAUNCHPAD 8 ICON CHUẨN NATIVE SUPER-APP TRÊN ĐIỆN THOẠI */}
