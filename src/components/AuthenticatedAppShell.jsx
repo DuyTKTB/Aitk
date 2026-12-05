@@ -3,6 +3,7 @@ import '../styles/app-shell-styles.js';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import PetWidget from './PetWidget.jsx';
 import ElecAiAgentSidebar from './ElecAiAgentSidebar.jsx';
+import PromoImageBanner from './PromoImageBanner.jsx';
 import ChatWidget from './ChatWidget.jsx';
 import MobileHeader from './MobileHeader.jsx';
 import BottomNav from './BottomNav.jsx';
@@ -489,6 +490,8 @@ export default function AuthenticatedAppShell({
           isPro={Boolean(pro.isPro && pro.isTeacherPro !== false)}
           userRole={effectiveRole}
           credits={credits}
+          agentOpen={agentSidebarOpen}
+          onToggleAgent={showAgentSidebar ? () => handleToggleAgentSidebar() : undefined}
           onSearch={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
           onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           onMenu={() => setMenu(true)}
@@ -508,6 +511,8 @@ export default function AuthenticatedAppShell({
           onToolOpen={setToolOpen}
           tools={NAV_TOOLS_GROUPS}
           navRef={navRef}
+          agentOpen={agentSidebarOpen}
+          onToggleAgent={showAgentSidebar ? () => handleToggleAgentSidebar() : undefined}
           onSearch={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
           onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
           onLogout={() => setAskLogout(true)}
@@ -522,6 +527,7 @@ export default function AuthenticatedAppShell({
       />
 
       <main id="main" tabIndex={-1}>
+        {!hidePageChrome && <PromoImageBanner page={page} />}
         <ErrorBoundary resetKey={hashTick}>
           <Suspense fallback={<PageLoader />}>
             {featureDisabledLabel ? (

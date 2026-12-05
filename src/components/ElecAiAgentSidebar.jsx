@@ -920,23 +920,6 @@ QUY TẮC TRÌNH BÀY:
 
   return (
     <>
-      {/* Nút tab nổi bên mép phải khi đang thu gọn */}
-      {!isOpen && (
-        <button
-          type="button"
-          className="eag-reopen-tab"
-          onClick={() => onToggle?.(true)}
-          title="Mở trợ lý ELEC AI Agent"
-          aria-label="Mở thanh trợ lý ELEC AI Agent"
-        >
-          <img src={ELEC_SRC.happy} alt="ELEC AI" className="eag-reopen-avatar" draggable={false} />
-          <span className="eag-reopen-label">ELEC AI</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-      )}
-
       {/* Nền mờ khi mở dạng drawer trên mobile/tablet */}
       {isOpen && isMobileScreen && (
         <div className="eag-mobile-backdrop" onClick={() => onToggle?.(false)} aria-hidden="true" />

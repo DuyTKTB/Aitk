@@ -70,7 +70,7 @@ const SUBJECT_STRIP_PAGES = new Set([
      - Màn hình con (Sub-screens): [< Quay lại]   [Tên màn hình]   [Tiện ích] [AI]
      - Thanh chọn môn Segmented Control: chỉ hiện ở các màn hình học tập KHTN
    ============================================================ */
-export default function MobileHeader({ page, theme, userRole = 'student', isPro = false, credits, onSearch, onToggleTheme, onMenu }) {
+export default function MobileHeader({ page, theme, userRole = 'student', isPro = false, credits, onSearch, onToggleTheme, onMenu, agentOpen = false, onToggleAgent }) {
   const { user, logout } = useAuth();
   const { count: streakCount, isToday: hasStreakToday } = useLiveStreak();
   const { playing: introPlaying } = useElecIntro();
@@ -148,6 +148,19 @@ export default function MobileHeader({ page, theme, userRole = 'student', isPro 
 
             {/* Trung tâm Thông báo ELEC AI trên Mobile */}
             <NavNotificationPopover compact />
+
+            {/* Nút bật/tắt ELEC AI Agent trên Mobile Header */}
+            {onToggleAgent && (
+              <button
+                type="button"
+                className={`mhead-btn mhead-agent-btn ${agentOpen ? 'is-open' : ''}`}
+                onClick={onToggleAgent}
+                aria-label="Mở trợ lý ELEC AI Agent"
+                title="Mở trợ lý ELEC AI Agent"
+              >
+                <img src="/img/elec/elec-happy.png" alt="ELEC AI" width={20} height={20} style={{ width: 20, height: 20, objectFit: 'contain' }} draggable={false} />
+              </button>
+            )}
 
             {/* Nút tìm kiếm nhanh mở Command Palette toàn màn hình */}
             <button

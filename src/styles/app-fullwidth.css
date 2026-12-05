@@ -90,3 +90,13 @@
   padding-left: clamp(20px, 3vw, 48px) !important;
   padding-right: clamp(20px, 3vw, 48px) !important;
 }
+
+/* Bìa quảng cáo ảnh (PromoImageBanner) nằm ngay dưới thanh DesktopNav phẳng 58px */
+@media (min-width: 769px) {
+  [data-page] > main#main > .elec-promo-banner-wrap {
+    margin-top: 58px;
+  }
+  [data-page] > main#main > .elec-promo-banner-wrap + .db-bento-wrap.ns9-home-wrap {
+    padding-top: 16px !important;
+  }
+}

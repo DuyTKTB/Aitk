@@ -33,6 +33,14 @@ const DEFAULT = {
   announcementVersion: 1,
   announcementImage: '',
   announcementImageFit: 'cover',
+  promoBannerEnabled: true,
+  promoBannerImage: '/img/showcase/light-exam-live.jpg',
+  promoBannerLink: '#virtual-exams',
+  promoBannerAlt: 'Phòng thi ảo Khoa học Tự nhiên ELEC AI 2026',
+  promoBannerHeight: 126,
+  promoBannerScope: 'all',
+  promoBannerFit: 'cover',
+  promoBannerDismissible: true,
   monetization: DEFAULT_MONETIZATION_CONFIG,
 };
 

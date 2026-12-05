@@ -25,6 +25,7 @@ import {
 import AdminShell, { Topbar } from './AdminShell.jsx';
 import { ConfirmDialog, useToast, useUnsavedWarning } from './AdminUI.jsx';
 import SystemAnnouncementBanner from '../SystemAnnouncementBanner.jsx';
+import PromoImageBanner from '../PromoImageBanner.jsx';
 import {
   IconSettings, IconTrash, IconSave, IconRefresh, IconDownload, IconUpload,
   IconDatabase, IconShield, IconWarning, IconInfo, IconCheck, IconCrown, IconKey,
@@ -74,6 +75,14 @@ export default function SettingsPage() {
     announcementVersion: Number(settings.announcementVersion) || 1,
     announcementImage: settings.announcementImage ?? '',
     announcementImageFit: settings.announcementImageFit ?? 'cover',
+    promoBannerEnabled: settings.promoBannerEnabled !== false,
+    promoBannerImage: settings.promoBannerImage ?? '/img/showcase/light-exam-live.jpg',
+    promoBannerLink: settings.promoBannerLink ?? '#virtual-exams',
+    promoBannerAlt: settings.promoBannerAlt ?? 'Phòng thi ảo Khoa học Tự nhiên ELEC AI 2026',
+    promoBannerHeight: Number(settings.promoBannerHeight) || 126,
+    promoBannerScope: settings.promoBannerScope ?? 'all',
+    promoBannerFit: settings.promoBannerFit ?? 'cover',
+    promoBannerDismissible: settings.promoBannerDismissible !== false,
   }), [settings]);
 
   const [form, setForm] = useState(initial);
@@ -942,6 +951,195 @@ export default function SettingsPage() {
           </div>
         );
       })()}
+
+      <div className="vt-card">
+        <header className="vt-card-head">
+          <div>
+            <h3 className="vt-card-title">Bìa quảng cáo bằng ảnh (Promo Banner)</h3>
+            <p style={{ margin: '4px 0 0', fontSize: '.78rem', opacity: 0.72 }}>
+              Hiển thị ảnh bìa ngang ngay dưới thanh điều hướng. Admin tự do thay ảnh (tải từ máy hoặc dán URL), đổi link, chiều cao và bật/tắt bất kỳ lúc nào.
+            </p>
+          </div>
+        </header>
+
+        <div style={{ display: 'grid', gap: '.85rem' }}>
+          <ToggleRow
+            label="Hiển thị bìa quảng cáo bằng ảnh"
+            desc="Bật để hiển thị bìa ảnh quảng cáo cho học sinh ngay dưới thanh Nav"
+            checked={!!form.promoBannerEnabled}
+            onChange={(v) => set('promoBannerEnabled', v)}
+          />
+
+          <div style={{ display: 'grid', gap: '.7rem' }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <label className="vt-btn" style={{ cursor: 'pointer' }}>
+                <IconUpload size={14} /> Tải ảnh bìa từ máy
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    try {
+                      const dataUrl = await fileToCompressedDataUrl(f, { maxWidth: 1600, maxHeight: 520, quality: 0.84 });
+                      set('promoBannerImage', dataUrl);
+                      say('Đã nạp ảnh bìa mới! Nhấn "Lưu bìa quảng cáo" để áp dụng toàn hệ thống.');
+                    } catch (err) {
+                      say('Không đọc được ảnh: ' + friendlyError(err));
+                    }
+                  }}
+                />
+              </label>
+
+              <button
+                type="button"
+                className="vt-btn"
+                onClick={() => set('promoBannerImage', '/img/showcase/light-exam-live.jpg')}
+              >
+                Dùng ảnh mẫu mặc định
+              </button>
+
+              {form.promoBannerImage && (
+                <button
+                  type="button"
+                  className="vt-btn"
+                  onClick={() => set('promoBannerImage', '')}
+                >
+                  Xóa ảnh
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '.65rem' }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '.78rem', fontWeight: 700 }}>
+                <span>URL ảnh bìa (hoặc DataURL sau khi tải lên)</span>
+                <input
+                  className="vt-in"
+                  type="text"
+                  value={form.promoBannerImage}
+                  onChange={(e) => set('promoBannerImage', e.target.value)}
+                  placeholder="https://... hoặc /img/..."
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: 4, fontSize: '.78rem', fontWeight: 700 }}>
+                <span>Link khi bấm vào bìa</span>
+                <input
+                  className="vt-in"
+                  type="text"
+                  value={form.promoBannerLink}
+                  onChange={(e) => set('promoBannerLink', e.target.value)}
+                  placeholder="#virtual-exams hoặc https://..."
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: 4, fontSize: '.78rem', fontWeight: 700 }}>
+                <span>Mô tả ảnh (Alt / Tooltip)</span>
+                <input
+                  className="vt-in"
+                  type="text"
+                  value={form.promoBannerAlt}
+                  onChange={(e) => set('promoBannerAlt', e.target.value)}
+                  placeholder="VD: Thi thử miễn phí THPTQG 2027"
+                />
+              </label>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '.65rem' }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '.78rem', fontWeight: 700 }}>
+                <span>Phạm vi hiển thị</span>
+                <select
+                  className="vt-in"
+                  value={form.promoBannerScope}
+                  onChange={(e) => set('promoBannerScope', e.target.value)}
+                >
+                  <option value="all">Tất cả các trang</option>
+                  <option value="home">Chỉ Trang chủ (#home)</option>
+                </select>
+              </label>
+
+              <label style={{ display: 'grid', gap: 4, fontSize: '.78rem', fontWeight: 700 }}>
+                <span>Kiểu hiển thị ảnh</span>
+                <select
+                  className="vt-in"
+                  value={form.promoBannerFit}
+                  onChange={(e) => set('promoBannerFit', e.target.value)}
+                >
+                  <option value="cover">Phủ kín khung (cover)</option>
+                  <option value="contain">Giữ nguyên tỉ lệ (contain)</option>
+                </select>
+              </label>
+
+              <label style={{ display: 'grid', gap: 4, fontSize: '.78rem', fontWeight: 700 }}>
+                <span>Chiều cao Desktop ({form.promoBannerHeight}px)</span>
+                <input
+                  type="range"
+                  min={72}
+                  max={260}
+                  step={4}
+                  value={Number(form.promoBannerHeight) || 126}
+                  onChange={(e) => set('promoBannerHeight', Number(e.target.value))}
+                />
+              </label>
+            </div>
+
+            <ToggleRow
+              label="Cho phép học sinh bấm nút × để đóng tạm"
+              desc="Tắt nếu muốn ghim cố định bìa quảng cáo không cho đóng"
+              checked={form.promoBannerDismissible !== false}
+              onChange={(v) => set('promoBannerDismissible', v)}
+            />
+
+            {/* Xem trước trực tiếp */}
+            <div style={{ display: 'grid', gap: 6 }}>
+              <span style={{ fontSize: '.75rem', fontWeight: 800, opacity: 0.7 }}>XEM TRƯỚC TRỰC TIẾP:</span>
+              {form.promoBannerImage ? (
+                <PromoImageBanner previewOverride={{ ...form, promoBannerEnabled: true }} />
+              ) : (
+                <div style={{ padding: 18, borderRadius: 14, border: '1px dashed var(--line, #cbd5e1)', fontSize: '.8rem', opacity: 0.7, textAlign: 'center' }}>
+                  Chưa có ảnh bìa — hãy tải ảnh từ máy hoặc dán URL ảnh ở trên.
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="vt-btn primary"
+                disabled={working}
+                onClick={async () => {
+                  try {
+                    await updateSettings({
+                      promoBannerEnabled: !!form.promoBannerEnabled,
+                      promoBannerImage: String(form.promoBannerImage || '').trim(),
+                      promoBannerLink: String(form.promoBannerLink || '').trim(),
+                      promoBannerAlt: String(form.promoBannerAlt || '').trim(),
+                      promoBannerHeight: Number(form.promoBannerHeight) || 126,
+                      promoBannerScope: form.promoBannerScope || 'all',
+                      promoBannerFit: form.promoBannerFit || 'cover',
+                      promoBannerDismissible: form.promoBannerDismissible !== false,
+                    });
+                    logAdminAction({
+                      actor: user,
+                      action: 'update_promo_banner',
+                      target: 'siteConfig/global',
+                      targetLabel: 'Bìa quảng cáo ảnh',
+                      summary: `${form.promoBannerEnabled ? 'BẬT' : 'TẮT'} bìa quảng cáo (${form.promoBannerScope})`,
+                    });
+                    say('Đã lưu bìa quảng cáo lên Cloud & áp dụng ngay cho toàn hệ thống!');
+                  } catch (err) {
+                    say('Không lưu được bìa quảng cáo: ' + friendlyError(err));
+                  }
+                }}
+              >
+                <IconSave size={14} /> Lưu bìa quảng cáo lên Cloud
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div className="vt-card">
         <header className="vt-card-head">

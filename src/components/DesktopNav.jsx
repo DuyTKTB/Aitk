@@ -556,6 +556,8 @@ export default function DesktopNav({
   onSearch,
   onToggleTheme,
   onLogout,
+  agentOpen = false,
+  onToggleAgent,
 }) {
   const [localToolOpen, setLocalToolOpen] = useState(false);
   const [toolFolder, setToolFolder] = useState('suite');
@@ -980,6 +982,20 @@ export default function DesktopNav({
 
             {/* 3. Trung tâm Thông báo ELEC AI (Admin · Chuỗi · Học chung · Mẹo KHTN) */}
             <NavNotificationPopover />
+
+            {/* 4. Nút bật / tắt thanh Trợ lý ELEC AI Agent */}
+            {onToggleAgent && (
+              <button
+                type="button"
+                className={`nav-elec-agent-btn ${agentOpen ? 'is-open' : ''}`}
+                onClick={onToggleAgent}
+                aria-pressed={agentOpen}
+                title={agentOpen ? 'Thu gọn thanh ELEC AI Agent' : 'Mở thanh trợ lý ELEC AI Agent'}
+              >
+                <img src="/img/elec/elec-happy.png" alt="" className="nav-elec-agent-ico" draggable={false} />
+                <span>ELEC AI</span>
+              </button>
+            )}
           </div>
 
           {/* 4. Avatar cá nhân tròn tối giản */}
