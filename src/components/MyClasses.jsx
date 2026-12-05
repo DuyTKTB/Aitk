@@ -37,6 +37,7 @@ import { scoreQuestion } from '../lib/examScoring.js';
 import { recordGamificationResult } from '../hooks/useGamification.js';
 import { recordActivity } from '../lib/progress.js';
 import '../styles/class-apple.css';
+import '../styles/my-classes-redesign.css';
 
 /* ============ ICONS (100% SVG NÉT MẢNH) ============ */
 const Svg = ({ size = 18, sw = 1.8, children, title }) => (
