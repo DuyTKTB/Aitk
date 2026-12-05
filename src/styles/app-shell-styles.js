@@ -16,6 +16,8 @@ import './teacher-pro.css';
 import './typography.css';
 /* Full-screen fluid layout toàn bộ trang sau đăng nhập + chừa không gian thanh AI Agent */
 import './app-fullwidth.css';
+/* Trang Lộ trình (#roadmap) đồng bộ 1 màu chủ đạo Royal Cobalt tinh gọn */
+import './roadmap-monochrome-cobalt.css';
 /* Sửa tràn ngang & nâng cấp thẩm mỹ chuẩn Native Mobile (≤ 768px) */
 import './mobile-polish-v2.css';
 /* Chế độ nhẹ luôn đặt cuối để ghi đè hiệu ứng GPU nặng */

@@ -1,0 +1,263 @@
+/* ============================================================
+   roadmap-monochrome-cobalt.css — Tái thiết kế Trang Lộ trình (#roadmap)
+   1 MÀU CHỦ ĐẠO DUY NHẤT: Electric Royal Cobalt (#2563eb / #1d4ed8)
+   + Porcelain White (#ffffff) & Cool Slate Neutrals (#0f172a / #475569)
+   Loại bỏ hoàn toàn cam/vàng/xanh lá rối mắt — tinh gọn chuẩn Apple/Linear
+   ============================================================ */
+
+.rm.rm-pro-page {
+  --rmp-cobalt: #2563eb !important;
+  --rmp-cobalt-deep: #1d4ed8 !important;
+  --rmp-cobalt-soft: rgba(37, 99, 235, 0.085) !important;
+  --rmp-cobalt-border: rgba(37, 99, 235, 0.16) !important;
+  --rmp-cobalt-grad: linear-gradient(135deg, #1d4ed8 0%, #2563eb 60%, #3b82f6 100%) !important;
+  /* Quy toàn bộ màu trạng thái phụ về 1 dải Royal Cobalt thống nhất */
+  --rmp-amber: #2563eb !important;
+  --rmp-amber-soft: rgba(37, 99, 235, 0.085) !important;
+  --rmp-emerald: #1d4ed8 !important;
+  --rmp-emerald-soft: rgba(29, 78, 216, 0.09) !important;
+  --rmp-red: #1e40af !important;
+  --rmp-red-soft: rgba(30, 64, 175, 0.09) !important;
+  --rmp-line: rgba(15, 23, 42, 0.08) !important;
+  --rmp-shadow: 0 14px 36px -22px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(37, 99, 235, 0.06) !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page {
+  --rmp-cobalt: #3b82f6 !important;
+  --rmp-cobalt-deep: #60a5fa !important;
+  --rmp-cobalt-soft: rgba(59, 130, 246, 0.16) !important;
+  --rmp-cobalt-border: rgba(96, 165, 250, 0.24) !important;
+  --rmp-amber: #60a5fa !important;
+  --rmp-amber-soft: rgba(59, 130, 246, 0.16) !important;
+  --rmp-emerald: #60a5fa !important;
+  --rmp-emerald-soft: rgba(59, 130, 246, 0.16) !important;
+  --rmp-red: #93c5fd !important;
+  --rmp-red-soft: rgba(59, 130, 246, 0.16) !important;
+  --rmp-line: rgba(148, 163, 184, 0.14) !important;
+}
+
+/* ── 1. KHỐI COMMAND DECK TRÊN CÙNG (2 THẺ BENTO ĐỒNG BỘ 1 MÀU COBALT) ── */
+.rm.rm-pro-page .rm-pro-score-card,
+.rm.rm-pro-page .rm-pro-mission-card {
+  background: #ffffff !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--rmp-shadow) !important;
+}
+
+.rm.rm-pro-page .rm-pro-score-card {
+  background:
+    radial-gradient(480px 220px at 100% 0%, rgba(37, 99, 235, 0.075), transparent 68%),
+    #ffffff !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-score-card,
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-mission-card {
+  background: #0b162e !important;
+  border-color: var(--rmp-cobalt-border) !important;
+}
+
+/* Cả 3 thanh tiến độ Phần I / II / III đồng nhất 1 dải xanh Cobalt tinh tế */
+.rm.rm-pro-page .rm-pro-part-bar i,
+.rm.rm-pro-page .rm-pro-part-bar i.p1,
+.rm.rm-pro-page .rm-pro-part-bar i.p2,
+.rm.rm-pro-page .rm-pro-part-bar i.p3 {
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6) !important;
+}
+
+.rm.rm-pro-page .rm-pro-pace,
+.rm.rm-pro-page .rm-pro-pace.tone-warn,
+.rm.rm-pro-page .rm-pro-pace.tone-ok {
+  color: var(--rmp-cobalt) !important;
+  font-weight: 700 !important;
+}
+
+/* Thẻ Nhiệm vụ ưu tiên: chuyển toàn bộ cam/vàng sang xanh Cobalt sạch đẹp */
+.rm.rm-pro-page .rm-pro-mission-due,
+.rm.rm-pro-page .rm-pro-mission-badge,
+.rm.rm-pro-page .rm-pro-mission-detour,
+.rm.rm-pro-page .rm-pro-prereq-pill {
+  background: var(--rmp-cobalt-soft) !important;
+  color: var(--rmp-cobalt-deep) !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+  border-style: solid !important;
+  border-radius: 14px !important;
+}
+
+.rm.rm-pro-page .rm-pro-mission-cta,
+.rm.rm-pro-page .rm-pro-btn-primary {
+  background: var(--rmp-cobalt-grad) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: 0 12px 24px -10px rgba(37, 99, 235, 0.52) !important;
+}
+
+.rm.rm-pro-page .rm-pro-mission-cta:hover,
+.rm.rm-pro-page .rm-pro-btn-primary:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 16px 28px -10px rgba(37, 99, 235, 0.62) !important;
+}
+
+/* ── 2. THANH TOOLBAR & TABS (SẠCH, ĐỒNG NHẤT 1 MÀU COBALT) ── */
+.rm.rm-pro-page .rm-pro-toolbar {
+  background: #ffffff !important;
+  border: 1px solid var(--rmp-line) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--rmp-shadow) !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-toolbar {
+  background: #0b162e !important;
+}
+
+/* Badge số lượng (vd: "80" ở Sổ sai) chuyển từ vàng sang xanh Cobalt nhạt */
+.rm.rm-pro-page .rm-pro-mode-tabs .rm-badge,
+.rm.rm-pro-page .rm-pro-mode-tabs span[class*="badge"],
+.rm.rm-pro-page .rm-pro-mode-tabs em,
+.rm.rm-pro-page .rm-pro-mode-tabs .count {
+  background: var(--rmp-cobalt-soft) !important;
+  color: var(--rmp-cobalt-deep) !important;
+}
+
+/* ── 3. STAGE PILLS (C1..C5) & STAGE HEADER BANNER ── */
+.rm.rm-pro-page .rm-pro-stage-pill {
+  background: #ffffff !important;
+  border: 1px solid var(--rmp-line) !important;
+  border-radius: 16px !important;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.rm.rm-pro-page .rm-pro-stage-pill:hover,
+.rm.rm-pro-page .rm-pro-stage-pill.is-active {
+  border-color: var(--rmp-cobalt) !important;
+  box-shadow: 0 8px 20px -12px rgba(37, 99, 235, 0.35) !important;
+  transform: translateY(-1px) !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-stage-pill {
+  background: #0b162e !important;
+}
+
+.rm.rm-pro-page .rm-pro-stage.tone-gold .rm-pro-stage-head,
+.rm.rm-pro-page .rm-pro-stage.tone-super .rm-pro-stage-head,
+.rm.rm-pro-page .rm-pro-stage-head {
+  background:
+    radial-gradient(circle at 8% 20%, rgba(37, 99, 235, 0.1), transparent 50%),
+    linear-gradient(135deg, #f3f7ff 0%, #ffffff 100%) !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+  border-radius: 20px !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-stage.tone-gold .rm-pro-stage-head,
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-stage.tone-super .rm-pro-stage-head,
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-stage-head {
+  background:
+    radial-gradient(circle at 8% 20%, rgba(59, 130, 246, 0.18), transparent 52%),
+    #0c1936 !important;
+  border-color: var(--rmp-cobalt-border) !important;
+}
+
+/* ── 4. THẺ CHƯƠNG HỌC (CHAPTER NODES) — SẠCH SẼ, TINH TẾ ── */
+.rm.rm-pro-page .rm-pro-node-card {
+  background: #ffffff !important;
+  border: 1px solid var(--rmp-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.1) !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.rm.rm-pro-page .rm-pro-node-card:hover,
+.rm.rm-pro-page .rm-pro-node-card.is-selected {
+  border-color: var(--rmp-cobalt) !important;
+  box-shadow: 0 12px 28px -14px rgba(37, 99, 235, 0.24) !important;
+  transform: translateY(-2px) !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-node-card {
+  background: #0b162e !important;
+}
+
+/* Đưa toàn bộ tag phụ ("Casio", "Quá hạn ôn 7 ngày", "3-4 câu", sao đánh giá) về 1 tông Cobalt */
+.rm.rm-pro-page .st-pill,
+.rm.rm-pro-page .st-pill.is-decay,
+.rm.rm-pro-page .st-pill.is-detour,
+.rm.rm-pro-page .st-pill.is-mastered,
+.rm.rm-pro-page .rm-pro-chip-casio,
+.rm.rm-pro-page .rm-pro-tag-amber,
+.rm.rm-pro-page .rm-pro-tag-cyan,
+.rm.rm-pro-page .rm-pro-tag-green {
+  background: var(--rmp-cobalt-soft) !important;
+  color: var(--rmp-cobalt-deep) !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+}
+
+.rm.rm-pro-page .rm-pro-stars,
+.rm.rm-pro-page .rm-pro-stars svg {
+  color: var(--rmp-cobalt) !important;
+}
+
+/* ── 5. THẺ INSPECTOR CỘT PHẢI — LOẠI BỎ HỘP CAM CHÓI, ĐỔI SANG COBALT SANG TRỌNG ── */
+.rm.rm-pro-page .rm-pro-inspector,
+.rm.rm-pro-page .rm-pro-insp-card {
+  background: #ffffff !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--rmp-shadow) !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-inspector,
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-insp-card {
+  background: #0b162e !important;
+}
+
+.rm.rm-pro-page .rm-pro-insp-badges > span {
+  background: var(--rmp-cobalt-soft) !important;
+  color: var(--rmp-cobalt-deep) !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+}
+
+.rm.rm-pro-page .rm-pro-insp-detour,
+.rm.rm-pro-page .rm-pro-insp-warn,
+.rm.rm-pro-page .rm-pro-insp-alert {
+  background: linear-gradient(145deg, #f3f7ff 0%, #ffffff 100%) !important;
+  border: 1px solid var(--rmp-cobalt-border) !important;
+  border-radius: 16px !important;
+  color: #0f172a !important;
+}
+
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-insp-detour,
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-insp-warn,
+[data-theme="dark"] .rm.rm-pro-page .rm-pro-insp-alert {
+  background: rgba(30, 58, 138, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+
+.rm.rm-pro-page .rm-pro-insp-detour strong,
+.rm.rm-pro-page .rm-pro-insp-detour b,
+.rm.rm-pro-page .rm-pro-insp-warn strong,
+.rm.rm-pro-page .rm-pro-insp-alert strong {
+  color: var(--rmp-cobalt-deep) !important;
+}
+
+.rm.rm-pro-page .rm-pro-insp-detour button,
+.rm.rm-pro-page .rm-pro-insp-warn button,
+.rm.rm-pro-page .rm-pro-insp-alert button {
+  background: var(--rmp-cobalt-grad) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.5) !important;
+}
+
+/* Chấm & vòng tiến độ SVG đồng nhất Royal Cobalt */
+.rm.rm-pro-page .rm-pro-node-orb.st-mastered .ring-fill,
+.rm.rm-pro-page .rm-pro-node-orb.st-decay .ring-fill,
+.rm.rm-pro-page .rm-pro-node-orb.st-weak .ring-fill {
+  stroke: var(--rmp-cobalt) !important;
+}
+
+.rm.rm-pro-page .rm-pro-node-orb.st-mastered .rm-pro-orb-core,
+.rm.rm-pro-page .rm-pro-node-orb.st-decay .rm-pro-orb-core {
+  color: var(--rmp-cobalt-deep) !important;
+}
