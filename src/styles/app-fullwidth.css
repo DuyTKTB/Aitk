@@ -143,3 +143,17 @@
 .pl-missions-grid {
   padding-bottom: 96px !important;
 }
+
+
+/* Xóa khoảng hở giữa thanh điều hướng và Banner quảng cáo full-bleed */
+@media (min-width: 769px) {
+  main#main:has(> .elec-promo-banner-wrap) {
+    padding-top: var(--nav-h, 58px) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  main#main:has(> .elec-promo-banner-wrap) {
+    padding-top: 0 !important;
+  }
+}
