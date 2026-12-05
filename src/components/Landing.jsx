@@ -58,6 +58,7 @@ const IcoVolOff = (p) => <Ico solid {...p}><path d="M16.5 12c0-1.77-1.02-3.29-2.
 const TOP_NAV = [
   { label: 'Nổi bật', id: 'el-winners' },
   { label: 'Công cụ', id: 'el-tools', badge: 'Mới' },
+  { label: 'Báo Tuyển sinh', href: '/baoelec/' },
   { label: 'Giáo viên', id: 'el-teacher' },
   { label: 'Dấu ấn', id: 'el-proof' },
   { label: 'Video', id: 'lp-video' },
@@ -385,7 +386,7 @@ function useElecScrollChoreography(rootRef, setActiveSection, setDockVisible) {
     reveals.forEach((el) => io.observe(el));
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sectionIds = TOP_NAV.map((n) => n.id);
+    const sectionIds = TOP_NAV.filter((n) => n.id).map((n) => n.id);
     const bar = root.querySelector('.el-progress-bar > i');
     const stageEl = root.querySelector('.el-hero-stage');
     let raf = 0;
@@ -722,17 +723,24 @@ export default function Landing({ theme, onToggleTheme, authOpen, authMode }) {
           </a>
 
           <nav className="el-nav" aria-label="Điều hướng chính">
-            {TOP_NAV.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={activeSection === item.id ? 'is-on' : ''}
-                onClick={() => go(item.id)}
-              >
-                <span>{item.label}</span>
-                {item.badge && <em className="el-nav-badge">{item.badge}</em>}
-              </button>
-            ))}
+            {TOP_NAV.map((item) =>
+              item.href ? (
+                <a key={item.href} href={item.href}>
+                  <span>{item.label}</span>
+                  {item.badge && <em className="el-nav-badge">{item.badge}</em>}
+                </a>
+              ) : (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={activeSection === item.id ? 'is-on' : ''}
+                  onClick={() => go(item.id)}
+                >
+                  <span>{item.label}</span>
+                  {item.badge && <em className="el-nav-badge">{item.badge}</em>}
+                </button>
+              )
+            )}
           </nav>
 
           <div className="el-h-right">

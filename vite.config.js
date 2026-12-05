@@ -224,8 +224,62 @@ function devEmailOtpApiPlugin() {
   };
 }
 
+/* Phục vụ thư mục tĩnh `baoelec/` tại đường dẫn `/baoelec/` cả trong `vite dev` lẫn copy vào `dist/baoelec/` khi `vite build` */
+function baoelecPortalPlugin() {
+  const MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.svg': 'image/svg+xml',
+    '.ico': 'image/x-icon',
+  };
+
+  return {
+    name: 'baoelec-portal-plugin',
+    configureServer(server) {
+      server.middlewares.use('/baoelec', (req, res, next) => {
+        const rawUrl = (req.url || '/').split('?')[0];
+        if (req.originalUrl === '/baoelec') {
+          res.statusCode = 302;
+          res.setHeader('Location', '/baoelec/');
+          res.end();
+          return;
+        }
+        const relPath = rawUrl === '/' ? 'index.html' : rawUrl.replace(/^\/+/, '');
+        const absFile = path.resolve(process.cwd(), 'baoelec', decodeURIComponent(relPath));
+        const rootDir = path.resolve(process.cwd(), 'baoelec');
+        if (!absFile.startsWith(rootDir)) return next();
+
+        let target = absFile;
+        if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+          target = path.join(target, 'index.html');
+        }
+        if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+          return next();
+        }
+        const ext = path.extname(target).toLowerCase();
+        res.statusCode = 200;
+        res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+        fs.createReadStream(target).pipe(res);
+      });
+    },
+    closeBundle() {
+      const srcDir = path.resolve(process.cwd(), 'baoelec');
+      const outDir = path.resolve(process.cwd(), 'dist', 'baoelec');
+      if (fs.existsSync(srcDir) && fs.existsSync(path.resolve(process.cwd(), 'dist'))) {
+        fs.cpSync(srcDir, outDir, { recursive: true, force: true });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), devEmailOtpApiPlugin()],
+  plugins: [react(), devEmailOtpApiPlugin(), baoelecPortalPlugin()],
   worker: {
     format: 'es',
   },

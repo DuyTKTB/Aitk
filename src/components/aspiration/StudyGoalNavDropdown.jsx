@@ -21,7 +21,7 @@ import {
 } from '../../lib/aspirationService.js';
 import ElecTutorOnboardingModal from './ElecTutorOnboardingModal.jsx';
 import UniversityDetailModal from './UniversityDetailModal.jsx';
-import { getUniversityCover } from '../../data/universityCovers.js';
+import { getUniversityCover, getBaoElecUniversityUrl } from '../../data/universityCovers.js';
 import '../../styles/nav-dropdowns.css';
 
 /* ============================================================
@@ -580,7 +580,14 @@ export default function StudyGoalNavDropdown({ uid, autoOpenForNewStudent = fals
                           {asp.priority}
                         </span>
 
-                        <div className="sg-wish-thumb" aria-hidden="true">
+                        <a
+                          href={getBaoElecUniversityUrl(asp.school?.code || asp.school?.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="sg-wish-thumb"
+                          title={`Xem đề án tuyển sinh ${asp.school?.name || asp.school?.code} trên Báo ELEC AI`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {schoolCover ? (
                             <img
                               src={schoolCover}
@@ -597,7 +604,7 @@ export default function StudyGoalNavDropdown({ uid, autoOpenForNewStudent = fals
                               <small>{(asp.school?.code || 'NV' + asp.priority).slice(0, 4)}</small>
                             </div>
                           )}
-                        </div>
+                        </a>
 
                         <div className="sg-wish-body">
                           <div className="sg-wish-title">
@@ -724,17 +731,16 @@ export default function StudyGoalNavDropdown({ uid, autoOpenForNewStudent = fals
                     >
                       <span>Test 12 câu</span>
                     </button>
-                    <button
-                      type="button"
+                    <a
+                      href={getBaoElecUniversityUrl(activeAsp?.school?.code || activeAsp?.school?.id || 'NEU')}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="sg-ai-btn-secondary"
-                      onClick={() => {
-                        setSelectedSchoolId(activeAsp?.school?.code || activeAsp?.school?.id || 'NEU');
-                        setUniversityModalOpen(true);
-                        setPanelOpen(false);
-                      }}
+                      title={`Xem đề án & điểm chuẩn ${activeAsp?.school?.name || activeAsp?.school?.code || 'Đại học'} trên Báo ELEC AI`}
+                      onClick={() => setPanelOpen(false)}
                     >
                       <span>Đề án {activeAsp?.school?.code || 'ĐH'}</span>
-                    </button>
+                    </a>
                   </div>
                 </div>
               )}

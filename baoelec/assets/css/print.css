@@ -1,0 +1,9 @@
+/* ===== PRINT STYLES ===== */
+@media print {
+    header, footer, .search-box, .btn-primary, .menu-toggle, .read-more { display: none !important; }
+    body { background: white; color: black; font-size: 12pt; }
+    .featured-article, .uni-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc; }
+    a { text-decoration: underline; color: black; }
+    .hero { padding: 20px 0; background: none; }
+    .hero h1 { font-size: 24pt; }
+}

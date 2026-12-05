@@ -65,7 +65,8 @@
     { "source": "/ai-doc-studio.html", "destination": "/ai-doc-studio", "statusCode": 301 },
     { "source": "/bang-phan-tuong-tac.html", "destination": "/bang-phan-tuong-tac", "statusCode": 301 },
     { "source": "/quiz.html", "destination": "/quiz", "statusCode": 301 },
-    { "source": "/bang-xep-hang.html", "destination": "/bang-xep-hang", "statusCode": 301 }
+    { "source": "/bang-xep-hang.html", "destination": "/bang-xep-hang", "statusCode": 301 },
+    { "source": "/baoelec", "destination": "/baoelec/", "statusCode": 308 }
   ],
   "rewrites": [
     { "source": "/__/auth/(.*)", "destination": "https://duyheheh-2a269.firebaseapp.com/__/auth/$1" },

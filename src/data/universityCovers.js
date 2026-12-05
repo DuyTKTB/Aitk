@@ -9,6 +9,7 @@
    ============================================================ */
 
 import referenceData from './admissionsReference.json';
+import baoElecUniversities from '../../baoelec/data/universities.json';
 
 /* ── Hồ sơ chuyên sâu & Địa chỉ thực tế của các trường Đại học trọng điểm ── */
 export const UNIVERSITY_RICH_PROFILES = {
@@ -475,4 +476,25 @@ export function getUniversityInfo(schoolCode) {
   const aliasTarget = CODE_ALIASES[key];
   if (aliasTarget && UNIVERSITY_COVERS[aliasTarget]) return UNIVERSITY_COVERS[aliasTarget];
   return UNIVERSITY_COVERS.NEU || UNIVERSITY_COVERS.ANND;
+}
+
+const BAOELEC_SLUG_BY_CODE = Object.fromEntries(
+  (Array.isArray(baoElecUniversities) ? baoElecUniversities : []).map((u) => [
+    String(u.code || '').trim().toUpperCase(),
+    u.slug,
+  ]),
+);
+
+/**
+ * Lấy đường dẫn bài viết chi tiết trên Báo Tuyển sinh ELEC AI (`/baoelec/pages/chi-tiet/<slug>.html`).
+ */
+export function getBaoElecUniversityUrl(schoolCode) {
+  const info = getUniversityInfo(schoolCode);
+  const resolvedCode = String(info?.code || info?.id || schoolCode || 'NEU').trim().toUpperCase();
+  const rawKey = String(schoolCode || '').trim().toUpperCase();
+  const slug = BAOELEC_SLUG_BY_CODE[resolvedCode]
+    || BAOELEC_SLUG_BY_CODE[rawKey]
+    || BAOELEC_SLUG_BY_CODE[CODE_ALIASES[rawKey]]
+    || 'kinh-te-quoc-dan';
+  return `/baoelec/pages/chi-tiet/${slug}.html`;
 }

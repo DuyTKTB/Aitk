@@ -16,7 +16,7 @@ import ElecTutorOnboardingModal from './aspiration/ElecTutorOnboardingModal.jsx'
 import DiagnosticTestModal from './roadmap/DiagnosticTestModal.jsx';
 import SpeedDuelModal from './SpeedDuelModal.jsx';
 import { useCurrentSubject } from './SubjectSwitcher.jsx';
-import { getUniversityCover } from '../data/universityCovers.js';
+import { getUniversityCover, getBaoElecUniversityUrl } from '../data/universityCovers.js';
 import { getUserProfile, USER_PROFILE_CHANGE_EVENT } from '../lib/userProfileService.js';
 import { getVirtualExamHistory } from '../data/virtualExamsBank.js';
 import { getWrongQuestions, WRONG_UPDATE_EVENT } from '../lib/wrongQuestionService.js';
@@ -333,6 +333,7 @@ function UnifiedAiCampusHero({ hello, name, activeAsp, onOpenWishHero }) {
     ? (activeAsp?.major?.name || 'Ngành xét tuyển').replace(/^ngành\s+/i, '')
     : '';
   const coverUrl = hasAspiration ? getUniversityCover(schoolCode) : null;
+  const schoolArticleUrl = hasAspiration ? getBaoElecUniversityUrl(schoolCode) : '/baoelec/';
 
   return (
     <section className="ns9-unified-hero" aria-label="ELEC AI & Mục tiêu Đại học">
@@ -485,13 +486,23 @@ function UnifiedAiCampusHero({ hello, name, activeAsp, onOpenWishHero }) {
             title={`Bấm để xem phân tích chiến lược tuyển sinh ${schoolName}`}
           >
             <div className="ns9-uh-photo-stage">
-              <img
-                src={coverUrl}
-                alt={`Khuôn viên ${schoolName}`}
-                className="ns9-uh-cover-photo"
-                loading="eager"
-              />
-              <div className="ns9-uh-cover-vignette" />
+              <a
+                href={schoolArticleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title={`Xem đề án & điểm chuẩn ${schoolName} trên Báo ELEC AI`}
+                aria-label={`Xem đề án & điểm chuẩn ${schoolName} trên Báo ELEC AI`}
+                style={{ position: 'absolute', inset: 0, display: 'block', textDecoration: 'none' }}
+              >
+                <img
+                  src={coverUrl}
+                  alt={`Khuôn viên ${schoolName}`}
+                  className="ns9-uh-cover-photo"
+                  loading="eager"
+                />
+                <div className="ns9-uh-cover-vignette" />
+              </a>
 
               {/* Góc khoét trên-phải (Vespa Top-Right Cutout): Điểm mục tiêu */}
               <div className="ns9-uh-cutout-top">
@@ -520,9 +531,18 @@ function UnifiedAiCampusHero({ hello, name, activeAsp, onOpenWishHero }) {
                   <strong className="ns9-cb-school-title">{schoolName}</strong>
                   <span className="ns9-cb-sub-action">Chiến lược AI đỗ {schoolCode}</span>
                 </div>
-                <span className="ns9-cb-arrow-circle" aria-hidden="true">
+                <a
+                  href={schoolArticleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ns9-cb-arrow-circle"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`Mở bài Báo ELEC AI của ${schoolName}`}
+                  title={`Xem đề án ${schoolName} trên Báo ELEC AI`}
+                  style={{ textDecoration: 'none' }}
+                >
                   <IcoArrow size={14} />
-                </span>
+                </a>
                 <CutoutFillet corner="bl" size={20} className="is-right" />
               </div>
             </div>

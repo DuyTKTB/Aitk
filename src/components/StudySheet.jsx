@@ -37,6 +37,7 @@ const TOOL_LINKS = [
   { id: 'sim-lab', label: 'Mô phỏng Lý & Sinh', Icon: IconMicroscope },
   { id: 'chalkboard', label: 'Bảng phấn 3D', Icon: IconScale },
   { id: 'admission', label: 'Tra cứu điểm chuẩn ĐH', Icon: IconTarget },
+  { id: '/baoelec/', label: 'Báo Tuyển sinh (105 ĐH)', Icon: IconTarget },
   { id: 'career', label: 'Hướng nghiệp AI', Icon: IconTarget },
   { id: 'grade', label: 'Tính điểm xét tuyển', Icon: IconCalc },
   { id: 'pomodoro', label: 'Clock Hub · Pomodoro', Icon: IconTimer },
@@ -84,6 +85,11 @@ export default function StudySheet({
   const nv1 = loadTargetUniversity(uid);
 
   const go = (hash) => {
+    if (typeof hash === 'string' && hash.startsWith('/')) {
+      onClose();
+      window.location.href = hash;
+      return;
+    }
     window.location.hash = hash;
     onClose();
   };

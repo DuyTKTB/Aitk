@@ -191,7 +191,8 @@
   gap: 4px;
 }
 
-.el-nav button {
+.el-nav button,
+.el-nav a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -203,13 +204,17 @@
   padding: 0.44rem 0.92rem;
   border-radius: 999px;
   cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
   transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
 }
-.el-nav button:hover {
+.el-nav button:hover,
+.el-nav a:hover {
   color: var(--el-nav-ink-hi);
   background: var(--soft);
 }
-.el-nav button.is-on {
+.el-nav button.is-on,
+.el-nav a.is-on {
   color: var(--el-nav-pill-ink);
   background: var(--el-nav-pill-bg);
   border-color: var(--el-nav-pill-border);

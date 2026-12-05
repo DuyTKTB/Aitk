@@ -18,7 +18,7 @@ import {
   subscribeAspirationChanges,
 } from '../../lib/aspirationService.js';
 import { pinMajorToAspirationSlot } from '../../lib/admissionCareerEngine.js';
-import { getUniversityCover } from '../../data/universityCovers.js';
+import { getUniversityCover, getBaoElecUniversityUrl } from '../../data/universityCovers.js';
 import {
   DialogRoot,
   DialogPortal,
@@ -241,6 +241,20 @@ export default function UniversityDetailModal({
                   </option>
                 ))}
               </select>
+
+              <a
+                href={getBaoElecUniversityUrl(school?.code || currentSchoolId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="udm-web-btn"
+                title={`Xem bài chi tiết ${school?.name || ''} trên Báo ELEC AI`}
+              >
+                <span>Báo ELEC AI</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7" />
+                  <polyline points="7 7 17 7 17 17" />
+                </svg>
+              </a>
 
               {scheme.website && (
                 <a

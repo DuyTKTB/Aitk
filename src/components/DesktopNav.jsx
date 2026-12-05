@@ -495,6 +495,13 @@ export const SUBJECT_TOOL_GROUPS = [
         href: '#admission',
       },
       {
+        id: 'baoelec',
+        name: 'Báo Tuyển sinh (105 ĐH)',
+        desc: 'Điểm chuẩn, đề án & học phí đại học 2026',
+        Icon: IcoBook,
+        href: '/baoelec/',
+      },
+      {
         id: 'career',
         name: 'Hướng nghiệp AI (RIASEC)',
         desc: 'Trắc nghiệm tính cách & gợi ý ngành học',

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" data-base-path="../">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý dữ liệu | Admin Báo ELEC AI</title>
+    <link rel="icon" type="image/x-icon" href="../assets/images/logo/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/responsive.css">
+</head>
+<body>
+    <header class="el-nav-wrap">
+        <div class="el-nav-pill">
+            <a href="../index.html" class="el-brand">
+                <img src="../assets/images/logo/logo.png" alt="ELEC AI" width="34" height="34">
+                <span class="el-brand-word"><b>ELEC</b><em>AI</em></span>
+                <span class="el-brand-tag">Admin Báo</span>
+            </a>
+            <nav class="el-nav">
+                <a href="index.html">Dashboard</a>
+                <a href="quan-ly-bai-viet.html">Quản lý bài viết</a>
+                <a href="quan-ly-du-lieu.html" class="is-on">Quản lý dữ liệu</a>
+                <a href="../index.html">Xem trang chủ</a>
+            </nav>
+            <div class="el-h-right">
+                <button type="button" class="el-theme-btn" data-theme-toggle aria-label="Đổi giao diện Sáng/Tối"></button>
+            </div>
+        </div>
+    </header>
+    <section class="subpage-hero">
+        <div class="subpage-hero-inner">
+            <h1>Quản lý <span class="portal-hero-grad">Dữ liệu Trường ĐH</span></h1>
+            <p>Dữ liệu chuẩn lấy từ data/universities.json.</p>
+        </div>
+    </section>
+    <main class="main-container">
+        <div class="portal-table-card">
+            <div class="portal-table-scroll">
+                <table class="portal-table">
+                    <thead><tr><th>Trường Đại học</th><th>Nhóm ngành</th><th>Ngành hot</th><th>Điểm cao nhất</th><th>Chi tiết</th></tr></thead>
+                    <tbody id="score-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    <script src="../assets/js/main.js"></script>
+</body>
+</html>

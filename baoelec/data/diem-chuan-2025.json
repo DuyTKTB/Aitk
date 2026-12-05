@@ -1,0 +1,12 @@
+{
+  "bach-khoa-ha-noi": [
+    { "ma": "IT-E10", "ten": "Khoa học dữ liệu & Trí tuệ nhân tạo", "diem": 29.39 },
+    { "ma": "IT1", "ten": "Khoa học máy tính", "diem": 29.19 },
+    { "ma": "EE2", "ten": "Kỹ thuật Điều khiển - Tự động hoá", "diem": 28.48 }
+  ],
+  "kinh-te-quoc-dan": [
+    { "ma": "TMĐT", "ten": "Thương mại điện tử", "diem": 28.83 },
+    { "ma": "LOG", "ten": "Logistics", "diem": 28.61 },
+    { "ma": "KDQT", "ten": "Kinh doanh quốc tế", "diem": 28.6 }
+  ]
+}
