@@ -242,8 +242,27 @@ function baoelecPortalPlugin() {
   return {
     name: 'baoelec-portal-plugin',
     configureServer(server) {
-      server.middlewares.use('/baoelec', (req, res, next) => {
-        const rawUrl = (req.url || '/').split('?')[0];
+      server.middlewares.use('/baoelec', async (req, res, next) => {
+        const fullUrl = req.url || '/';
+        const [rawUrl, queryStr = ''] = fullUrl.split('?');
+        // Để Vite xử lý các module import (?import, ?raw, ?url)
+        if (/(^|&)(import|raw|url|inline)(&|=|$)/.test(queryStr)) {
+          return next();
+        }
+        // Phục vụ trực tiếp React App cho toàn bộ route /baoelec/admin/*
+        if (/^\/admin(\/|$)/.test(rawUrl)) {
+          try {
+            const rootHtmlPath = path.resolve(process.cwd(), 'index.html');
+            const rawHtml = fs.readFileSync(rootHtmlPath, 'utf-8');
+            const transformed = await server.transformIndexHtml(req.originalUrl || '/baoelec/admin/', rawHtml);
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.end(transformed);
+            return;
+          } catch (err) {
+            return next(err);
+          }
+        }
         if (req.originalUrl === '/baoelec') {
           res.statusCode = 302;
           res.setHeader('Location', '/baoelec/');
@@ -271,8 +290,16 @@ function baoelecPortalPlugin() {
     closeBundle() {
       const srcDir = path.resolve(process.cwd(), 'baoelec');
       const outDir = path.resolve(process.cwd(), 'dist', 'baoelec');
+      const adminDir = path.resolve(srcDir, 'admin');
       if (fs.existsSync(srcDir) && fs.existsSync(path.resolve(process.cwd(), 'dist'))) {
-        fs.cpSync(srcDir, outDir, { recursive: true, force: true });
+        fs.cpSync(srcDir, outDir, {
+          recursive: true,
+          force: true,
+          filter: (s) => {
+            const norm = path.resolve(s);
+            return norm !== adminDir && !norm.startsWith(adminDir + path.sep);
+          },
+        });
       }
     },
   };

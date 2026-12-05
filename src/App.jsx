@@ -76,6 +76,7 @@ const ExamJoin = lazy(() => import('./components/ExamJoin.jsx'));
 const StudentClass = lazy(() => import('./components/StudentClass.jsx'));
 const MyClasses = lazy(() => import('./components/MyClasses.jsx'));
 const AdminPanel = lazy(() => import('./components/admin/AdminPanel.jsx'));
+const BaoElecAdminPortal = lazy(() => import('./components/admin/BaoElecAdminPortal.jsx'));
 
 /* ============ ROUTES METADATA ============ */
 const VALID_PAGES = new Set([
@@ -148,7 +149,12 @@ const readPage = () => {
     return 'auth-action';
   }
 
-  const path = (window.location.pathname || '').replace(/^\/+/, '').split('/')[0];
+  const fullPath = (window.location.pathname || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (fullPath === 'baoelec/admin' || fullPath.startsWith('baoelec/admin/')) {
+    return 'baoelec-admin';
+  }
+
+  const path = fullPath.split('/')[0];
   if (CLEAN_PATH_MAP[path]) return CLEAN_PATH_MAP[path];
 
   if (!h || h === '' || h === 'home') return 'home';
@@ -379,10 +385,19 @@ export default function App() {
     page === 'home' ||
     page === 'login' ||
     page === 'register' ||
+    page.startsWith('exam/') ||
     PUBLIC_SEO_PAGES.includes(page);
 
   if (!ready && (hasLocalSessionHint || !isGuestImmediateRoute)) {
     return null;
+  }
+
+  if (page === 'baoelec-admin') {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <BaoElecAdminPortal />
+      </Suspense>
+    );
   }
 
   if (page === 'auth-action') {
@@ -394,6 +409,17 @@ export default function App() {
   }
 
   if (!isLoggedIn) {
+    if (page.startsWith('exam/')) {
+      return (
+        <Suspense fallback={<PageLoader />}>
+          <ExamJoin
+            token={page.replace('exam/', '')}
+            onExit={() => { window.location.hash = 'home'; }}
+          />
+        </Suspense>
+      );
+    }
+
     if (PUBLIC_SEO_PAGES.includes(page)) {
       return (
         <Suspense fallback={<PageLoader />}>
@@ -408,7 +434,7 @@ export default function App() {
         <Landing
           theme={theme}
           onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          authOpen={page === 'login' || page === 'register' || page === 'profile' || page.startsWith('exam/')}
+          authOpen={page === 'login' || page === 'register' || page === 'profile'}
           authMode={page === 'register' ? 'register' : 'login'}
         />
       </Suspense>

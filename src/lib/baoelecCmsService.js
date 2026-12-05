@@ -1,0 +1,570 @@
+/* ============================================================
+   baoelecCmsService.js — Dịch vụ CMS & Đồng bộ Thời gian thực Báo ELEC AI
+   ------------------------------------------------------------
+   • Lưu trữ & đồng bộ realtime qua Firebase Firestore `siteConfig/*`:
+     - `siteConfig/baoelec_articles`     : Danh sách bài viết / tin tức / cẩm nang
+     - `siteConfig/baoelec_universities` : Bản ghi đè nhanh dữ liệu 105 trường ĐH
+     - `siteConfig/baoelec_page_<slug>`  : Nội dung chi tiết đầy đủ từng bài / từng trường
+   • Bảo mật nhiều lớp: Giao diện Admin Gate + Firestore Rules (`allow write: if isAdmin()`).
+   • Hỗ trợ nạp nội dung thật từ `/baoelec/pages/chi-tiet/<slug>.html` khi Admin mở sửa lần đầu.
+   ============================================================ */
+
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db } from './firebase.js';
+import { supabase } from './supabase.js';
+import { isAdmin } from './isAdmin.js';
+import { sanitizeHtml } from './htmlSanitizer.js';
+import { logAdminAction } from './adminAuditService.js';
+import baseUniversities from '../../baoelec/data/universities.json';
+import baseArticles from '../../baoelec/data/articles.json';
+
+export const BAOELEC_CATEGORIES = [
+  'Điểm chuẩn',
+  'Đề án tuyển sinh',
+  'Học phí',
+  'Cẩm nang',
+  'ĐGNL / TSA',
+  'Tin nóng THPTQG',
+  'Hướng nghiệp AI',
+];
+
+export const BAOELEC_STATUS_META = {
+  published: { label: 'Đã xuất bản', tone: 'green' },
+  scheduled: { label: 'Hẹn giờ đăng', tone: 'blue' },
+  draft: { label: 'Bản nháp', tone: 'amber' },
+};
+
+const DOC_ARTICLES = 'baoelec_articles';
+const DOC_UNIVERSITIES = 'baoelec_universities';
+const DOC_PAGE_PREFIX = 'baoelec_page_';
+
+/** Chuyển chuỗi tiếng Việt thành URL slug sạch. */
+export function slugifyVietnamese(raw = '') {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 96);
+}
+
+/** Chuẩn hóa đường dẫn ảnh của baoelec để dùng được ở cả `/baoelec/` lẫn app chính (`/`). */
+export function resolveBaoElecMediaUrl(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return '/baoelec/assets/images/universities/hust-library.jpg';
+  if (/^(https?:|data:image\/|\/)/i.test(s)) return s;
+  const cleaned = s.replace(/^\.\.\//g, '').replace(/^\.\.\//g, '').replace(/^\.\//g, '');
+  return `/baoelec/${cleaned}`;
+}
+
+/** Rút gọn ảnh về dạng lưu chung (ưu tiên `/baoelec/...` hoặc URL/dataURI hợp lệ). */
+export function normalizeMediaForStorage(raw = '') {
+  const s = String(raw || '').trim();
+  if (!s) return '/baoelec/assets/images/universities/hust-library.jpg';
+  if (s.startsWith('assets/')) return `/baoelec/${s}`;
+  if (s.startsWith('../../assets/')) return `/baoelec/${s.slice(6)}`;
+  return s;
+}
+
+/** Đếm số từ & ước tính phút đọc từ HTML. */
+export function measureArticleStats(html = '') {
+  const plain = String(html || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words = plain ? plain.split(' ').length : 0;
+  const readMinutes = Math.max(1, Math.ceil(words / 210));
+  return { words, readMinutes, plain };
+}
+
+/** Format thời gian theo múi giờ Việt Nam (HH:mm · DD/MM/YYYY). */
+export function formatVnDateTime(input) {
+  if (!input) return '—';
+  const d = typeof input === 'number' ? new Date(input) : new Date(input);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+/** Chuyển timestamp ms/ISO sang giá trị `datetime-local` (`YYYY-MM-DDTHH:mm`). */
+export function toDatetimeLocalValue(msOrIso) {
+  const d = msOrIso ? new Date(msOrIso) : new Date();
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * Kiểm tra quyền Admin thực sự cho cổng CMS Báo ELEC AI.
+ * Chấp nhận: Firebase Custom Claim `admin === true`, Firestore `users/{uid}.role === 'admin'`,
+ * hoặc Supabase `profiles.role === 'admin'`.
+ */
+export async function verifyBaoElecAdminAccess(user) {
+  if (!user) return { ok: false, reason: 'unauthenticated' };
+  if (isAdmin(user)) return { ok: true, via: 'custom_claim' };
+
+  const uid = user.uid || user.id;
+  if (!uid) return { ok: false, reason: 'denied' };
+
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (snap.exists() && snap.data()?.role === 'admin') {
+      return { ok: true, via: 'firestore_role' };
+    }
+  } catch { /* check supabase next */ }
+
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', uid)
+      .maybeSingle();
+    if (!error && data?.role === 'admin') {
+      return { ok: true, via: 'supabase_role' };
+    }
+  } catch { /* fallback below */ }
+
+  return { ok: false, reason: 'denied' };
+}
+
+/** Lấy danh sách gốc 105 trường ĐH + ảnh bìa có sẵn để chọn nhanh. */
+export function getBaseUniversities() {
+  return Array.isArray(baseUniversities) ? baseUniversities : [];
+}
+
+/** Danh sách các ảnh bìa trường có sẵn trong thư viện Báo ELEC AI. */
+export function getAvailableCampusCovers() {
+  const seen = new Set();
+  const out = [];
+  for (const u of getBaseUniversities()) {
+    const src = resolveBaoElecMediaUrl(u.image);
+    if (!src || seen.has(src)) continue;
+    seen.add(src);
+    out.push({ code: u.code, name: u.name, src });
+  }
+  return out;
+}
+
+function normalizeArticleRecord(art = {}, idx = 0) {
+  const slug = slugifyVietnamese(art.slug || art.title || `bai-viet-${idx + 1}`) || `bai-viet-${idx + 1}`;
+  const publishedAtMs = Number(art.publishedAtMs) || (art.date ? Date.parse(art.date) : Date.now()) || Date.now();
+  const updatedAtMs = Number(art.updatedAtMs) || publishedAtMs;
+  return {
+    id: String(art.id || slug),
+    slug,
+    title: String(art.title || 'Bài viết tuyển sinh').trim(),
+    subtitle: String(art.subtitle || '').trim(),
+    category: String(art.category || 'Cẩm nang').trim(),
+    schoolCode: String(art.schoolCode || '').trim().toUpperCase(),
+    thumbnail: normalizeMediaForStorage(art.thumbnail || art.coverImage),
+    excerpt: String(art.excerpt || '').trim(),
+    content: sanitizeHtml(art.content || art.contentHtml || ''),
+    author: String(art.author || 'Ban biên tập ELEC AI').trim(),
+    authorEmail: String(art.authorEmail || '').trim(),
+    tags: Array.isArray(art.tags) ? art.tags.map((t) => String(t).trim()).filter(Boolean) : [],
+    status: ['published', 'draft', 'scheduled'].includes(art.status) ? art.status : 'published',
+    featured: Boolean(art.featured),
+    publishedAtMs,
+    publishedAt: art.publishedAt || new Date(publishedAtMs).toISOString(),
+    updatedAtMs,
+    updatedAt: art.updatedAt || new Date(updatedAtMs).toISOString(),
+    seoTitle: String(art.seoTitle || '').trim(),
+    seoDesc: String(art.seoDesc || '').trim(),
+    kpis: Array.isArray(art.kpis) ? art.kpis.slice(0, 4) : [],
+    date: new Date(publishedAtMs).toISOString().slice(0, 10),
+  };
+}
+
+/** Hợp nhất bài viết mặc định (`articles.json`) với dữ liệu realtime từ Firestore. */
+export function mergeArticlesList(remoteDoc) {
+  const map = new Map();
+  const deleted = new Set(Array.isArray(remoteDoc?.deletedSlugs) ? remoteDoc.deletedSlugs : []);
+  (Array.isArray(baseArticles) ? baseArticles : []).forEach((item, idx) => {
+    const norm = normalizeArticleRecord(item, idx);
+    if (!deleted.has(norm.slug)) map.set(norm.slug, { ...norm, isSeed: true });
+  });
+  (Array.isArray(remoteDoc?.articles) ? remoteDoc.articles : []).forEach((item, idx) => {
+    const norm = normalizeArticleRecord(item, idx);
+    map.set(norm.slug, { ...norm, isSeed: false });
+  });
+  return Array.from(map.values()).sort((a, b) => (b.publishedAtMs || 0) - (a.publishedAtMs || 0));
+}
+
+/** Hợp nhất danh sách 105 trường ĐH với bản ghi đè realtime từ Firestore. */
+export function mergeUniversitiesList(remoteDoc) {
+  const overrides = (remoteDoc && typeof remoteDoc.overrides === 'object' && remoteDoc.overrides) || {};
+  return getBaseUniversities().map((u) => {
+    const ov = overrides[u.slug];
+    if (!ov) return { ...u, isEdited: false };
+    return {
+      ...u,
+      ...ov,
+      slug: u.slug,
+      isEdited: true,
+    };
+  });
+}
+
+/** Đăng ký lắng nghe realtime danh sách bài viết. */
+export function subscribeBaoElecArticles(onData, onError) {
+  if (!db) {
+    onData?.(mergeArticlesList(null), null);
+    return () => {};
+  }
+  const ref = doc(db, 'siteConfig', DOC_ARTICLES);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      const data = snap.exists() ? snap.data() : null;
+      onData?.(mergeArticlesList(data), data);
+    },
+    (err) => {
+      onData?.(mergeArticlesList(null), null);
+      onError?.(err);
+    }
+  );
+}
+
+/** Đăng ký lắng nghe realtime danh sách 105 trường ĐH. */
+export function subscribeBaoElecUniversities(onData, onError) {
+  if (!db) {
+    onData?.(mergeUniversitiesList(null), {});
+    return () => {};
+  }
+  const ref = doc(db, 'siteConfig', DOC_UNIVERSITIES);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      const data = snap.exists() ? snap.data() : null;
+      onData?.(mergeUniversitiesList(data), data?.overrides || {});
+    },
+    (err) => {
+      onData?.(mergeUniversitiesList(null), {});
+      onError?.(err);
+    }
+  );
+}
+
+/**
+ * Tách nội dung HTML thật của `/baoelec/pages/chi-tiet/<slug>.html` để Admin sửa trực tiếp
+ * mọi bài viết chi tiết đã có trên web.
+ */
+async function parseStaticUniversityPageHtml(slug, fallbackUni = null) {
+  try {
+    const res = await fetch(`/baoelec/pages/chi-tiet/${encodeURIComponent(slug)}.html`, { cache: 'no-cache' });
+    if (!res.ok) throw new Error('Không tải được HTML tĩnh');
+    const htmlText = await res.text();
+    const parser = new DOMParser();
+    const docEl = parser.parseFromString(htmlText, 'text/html');
+
+    const h1 = docEl.querySelector('.post-header h1')?.textContent?.trim()
+      || fallbackUni?.name
+      || slug;
+    const coverSrc = docEl.querySelector('img.post-cover')?.getAttribute('src')
+      || fallbackUni?.image
+      || '';
+    const metaDesc = docEl.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+    const kpiNodes = Array.from(docEl.querySelectorAll('.uni-kpi-strip .uni-kpi-box'));
+    const kpis = kpiNodes.slice(0, 4).map((box) => ({
+      label: box.querySelector('span')?.textContent?.trim() || '',
+      value: box.querySelector('strong')?.textContent?.trim() || '',
+      note: box.querySelector('small')?.textContent?.trim() || '',
+    }));
+
+    const bodyEl = docEl.querySelector('.post-body');
+    let contentHtml = bodyEl ? bodyEl.innerHTML.trim() : '';
+    // Bỏ khối CTA cố định cuối bài nếu trùng khi preview/chỉnh sửa sẽ dễ nhìn hơn
+    contentHtml = sanitizeHtml(contentHtml);
+
+    return {
+      slug,
+      kind: 'university',
+      title: h1,
+      subtitle: metaDesc,
+      category: fallbackUni?.tag || 'Đề án tuyển sinh',
+      schoolCode: fallbackUni?.code || '',
+      coverImage: normalizeMediaForStorage(coverSrc),
+      excerpt: metaDesc || `${fallbackUni?.hotMajors || ''} · ${fallbackUni?.tuition || ''}`.trim(),
+      kpis: kpis.length ? kpis : [
+        { label: 'Mã xét tuyển', value: fallbackUni?.code || 'ĐH', note: fallbackUni?.city || 'Việt Nam' },
+        { label: 'Điểm cao nhất', value: fallbackUni?.maxScore ? `${fallbackUni.maxScore} đ` : 'Đang cập nhật', note: 'Tham khảo mới nhất' },
+        { label: 'Học phí', value: fallbackUni?.tuition || 'Theo đề án', note: 'Mỗi năm' },
+        { label: 'Nhóm ngành', value: fallbackUni?.tag || 'Đa ngành', note: fallbackUni?.methods || 'THPTQG / ĐGNL' },
+      ],
+      contentHtml,
+      status: 'published',
+      author: 'Ban biên tập ELEC AI',
+      tags: [fallbackUni?.code, fallbackUni?.tag, fallbackUni?.city].filter(Boolean),
+      seoTitle: docEl.querySelector('title')?.textContent?.trim() || h1,
+      seoDesc: metaDesc,
+      fromStaticFallback: true,
+    };
+  } catch {
+    return {
+      slug,
+      kind: 'university',
+      title: fallbackUni?.name || slug,
+      subtitle: fallbackUni?.methods || '',
+      category: fallbackUni?.tag || 'Đề án tuyển sinh',
+      schoolCode: fallbackUni?.code || '',
+      coverImage: normalizeMediaForStorage(fallbackUni?.image || ''),
+      excerpt: `${fallbackUni?.hotMajors || ''} · ${fallbackUni?.tuition || ''}`,
+      kpis: [
+        { label: 'Mã trường', value: fallbackUni?.code || 'ĐH', note: fallbackUni?.city || '' },
+        { label: 'Điểm chuẩn', value: fallbackUni?.maxScore || '—', note: 'Tham khảo' },
+        { label: 'Học phí', value: fallbackUni?.tuition || '—', note: 'Tham khảo' },
+        { label: 'Phương thức', value: fallbackUni?.methods?.split(',')[0] || 'THPTQG', note: '2026' },
+      ],
+      contentHtml: `<h2>Tổng quan ${fallbackUni?.name || slug}</h2><p><strong>Ngành nổi bật:</strong> ${fallbackUni?.hotMajors || 'Đa ngành'}</p>`,
+      status: 'published',
+      author: 'Ban biên tập ELEC AI',
+      tags: [fallbackUni?.code, fallbackUni?.tag].filter(Boolean),
+      seoTitle: fallbackUni?.name || slug,
+      seoDesc: '',
+      fromStaticFallback: true,
+    };
+  }
+}
+
+/** Tải chi tiết bài viết hoặc hồ sơ trường từ Firestore (`siteConfig/baoelec_page_<slug>`), fallback HTML tĩnh. */
+export async function loadBaoElecPageDetail(slug, { kind = 'article', baseEntry = null } = {}) {
+  const cleanSlug = slugifyVietnamese(slug);
+  if (db && cleanSlug) {
+    try {
+      const snap = await getDoc(doc(db, 'siteConfig', `${DOC_PAGE_PREFIX}${cleanSlug}`));
+      if (snap.exists()) {
+        const remote = snap.data() || {};
+        return {
+          ...remote,
+          slug: cleanSlug,
+          kind: remote.kind || kind,
+          coverImage: normalizeMediaForStorage(remote.coverImage || baseEntry?.thumbnail || baseEntry?.image),
+          contentHtml: sanitizeHtml(remote.contentHtml || remote.content || ''),
+          fromStaticFallback: false,
+        };
+      }
+    } catch { /* fallback below */ }
+  }
+
+  if (kind === 'university') {
+    return parseStaticUniversityPageHtml(cleanSlug, baseEntry);
+  }
+
+  const art = baseEntry ? normalizeArticleRecord(baseEntry) : normalizeArticleRecord({ slug: cleanSlug });
+  return {
+    slug: cleanSlug,
+    kind: 'article',
+    title: art.title,
+    subtitle: art.subtitle,
+    category: art.category,
+    schoolCode: art.schoolCode,
+    coverImage: art.thumbnail,
+    excerpt: art.excerpt,
+    kpis: art.kpis || [],
+    contentHtml: art.content || `<p>${art.excerpt || 'Nội dung chi tiết bài viết...'}</p>`,
+    status: art.status,
+    publishedAt: art.publishedAt,
+    publishedAtMs: art.publishedAtMs,
+    updatedAt: art.updatedAt,
+    updatedAtMs: art.updatedAtMs,
+    author: art.author,
+    tags: art.tags,
+    seoTitle: art.seoTitle || art.title,
+    seoDesc: art.seoDesc || art.excerpt,
+    featured: art.featured,
+    fromStaticFallback: true,
+  };
+}
+
+/**
+ * Lưu / Xuất bản bài viết tin tức hoặc cẩm nang lên Firestore (`baoelec_articles` + `baoelec_page_<slug>`).
+ */
+export async function saveBaoElecArticle(payload, adminUser) {
+  if (!db) throw new Error('Chưa kết nối được Firebase Firestore.');
+  const nowMs = Date.now();
+  const slug = slugifyVietnamese(payload.slug || payload.title) || `bai-viet-${nowMs}`;
+  const cleanHtml = sanitizeHtml(payload.contentHtml || payload.content || '');
+  const publishedAtMs = Number(payload.publishedAtMs) || nowMs;
+  const coverImage = normalizeMediaForStorage(payload.coverImage || payload.thumbnail);
+
+  const summaryRecord = normalizeArticleRecord({
+    id: payload.id || slug,
+    slug,
+    title: payload.title,
+    subtitle: payload.subtitle || '',
+    category: payload.category || 'Cẩm nang',
+    schoolCode: payload.schoolCode || '',
+    thumbnail: coverImage,
+    excerpt: payload.excerpt || measureArticleStats(cleanHtml).plain.slice(0, 180),
+    content: '',
+    author: payload.author || adminUser?.displayName || adminUser?.email?.split('@')[0] || 'Admin ELEC AI',
+    authorEmail: adminUser?.email || '',
+    tags: Array.isArray(payload.tags) ? payload.tags : [],
+    status: payload.status || 'published',
+    featured: Boolean(payload.featured),
+    publishedAtMs,
+    publishedAt: new Date(publishedAtMs).toISOString(),
+    updatedAtMs: nowMs,
+    updatedAt: new Date(nowMs).toISOString(),
+    seoTitle: payload.seoTitle || payload.title,
+    seoDesc: payload.seoDesc || payload.excerpt || '',
+    kpis: Array.isArray(payload.kpis) ? payload.kpis.slice(0, 4) : [],
+  });
+
+  const articlesRef = doc(db, 'siteConfig', DOC_ARTICLES);
+  const existingSnap = await getDoc(articlesRef);
+  const existingData = existingSnap.exists() ? (existingSnap.data() || {}) : {};
+  const prevList = Array.isArray(existingData.articles) ? existingData.articles : [];
+  const nextList = [
+    summaryRecord,
+    ...prevList.filter((item) => item && item.slug !== slug && (!payload.previousSlug || item.slug !== payload.previousSlug)),
+  ].sort((a, b) => (Number(b.publishedAtMs) || 0) - (Number(a.publishedAtMs) || 0));
+
+  const deletedSlugs = Array.isArray(existingData.deletedSlugs)
+    ? existingData.deletedSlugs.filter((s) => s !== slug)
+    : [];
+
+  await setDoc(articlesRef, {
+    articles: nextList,
+    deletedSlugs,
+    updatedAtMs: nowMs,
+    updatedAt: new Date(nowMs).toISOString(),
+    updatedBy: adminUser?.email || adminUser?.uid || 'admin',
+  });
+
+  await setDoc(doc(db, 'siteConfig', `${DOC_PAGE_PREFIX}${slug}`), {
+    ...summaryRecord,
+    kind: 'article',
+    coverImage,
+    contentHtml: cleanHtml,
+  });
+
+  logAdminAction({
+    actor: adminUser,
+    action: payload.previousSlug ? 'baoelec_update_article' : 'baoelec_publish_article',
+    target: `siteConfig/${DOC_PAGE_PREFIX}${slug}`,
+    targetLabel: summaryRecord.title,
+    summary: `[${summaryRecord.status}] ${summaryRecord.title} (${summaryRecord.category})`,
+  });
+
+  return summaryRecord;
+}
+
+/** Xóa bài viết khỏi danh sách công khai. */
+export async function deleteBaoElecArticle(slug, adminUser) {
+  if (!db) throw new Error('Chưa kết nối được Firebase Firestore.');
+  const cleanSlug = slugifyVietnamese(slug);
+  const nowMs = Date.now();
+  const articlesRef = doc(db, 'siteConfig', DOC_ARTICLES);
+  const snap = await getDoc(articlesRef);
+  const data = snap.exists() ? (snap.data() || {}) : {};
+  const prevList = Array.isArray(data.articles) ? data.articles : [];
+  const nextList = prevList.filter((a) => a && a.slug !== cleanSlug);
+  const deletedSlugs = Array.from(new Set([...(Array.isArray(data.deletedSlugs) ? data.deletedSlugs : []), cleanSlug]));
+
+  await setDoc(articlesRef, {
+    articles: nextList,
+    deletedSlugs,
+    updatedAtMs: nowMs,
+    updatedAt: new Date(nowMs).toISOString(),
+    updatedBy: adminUser?.email || adminUser?.uid || 'admin',
+  });
+
+  logAdminAction({
+    actor: adminUser,
+    action: 'baoelec_delete_article',
+    target: `siteConfig/${DOC_PAGE_PREFIX}${cleanSlug}`,
+    targetLabel: cleanSlug,
+    summary: `Xóa bài viết Báo ELEC AI (${cleanSlug})`,
+  });
+}
+
+/**
+ * Lưu chỉnh sửa hồ sơ & bài viết chi tiết của 1 trong 105 Trường Đại học.
+ * Tự động đồng bộ cả bảng tóm tắt (`baoelec_universities`) và nội dung bài chi tiết (`baoelec_page_<slug>`).
+ */
+export async function saveBaoElecUniversityPage(payload, adminUser) {
+  if (!db) throw new Error('Chưa kết nối được Firebase Firestore.');
+  const cleanSlug = slugifyVietnamese(payload.slug);
+  if (!cleanSlug) throw new Error('Thiếu slug trường đại học.');
+  const nowMs = Date.now();
+  const publishedAtMs = Number(payload.publishedAtMs) || nowMs;
+  const cleanHtml = sanitizeHtml(payload.contentHtml || '');
+  const coverImage = normalizeMediaForStorage(payload.coverImage || payload.image);
+
+  const baseUni = getBaseUniversities().find((u) => u.slug === cleanSlug) || {};
+  const summaryPatch = {
+    name: String(payload.uniName || baseUni.name || payload.title || '').trim(),
+    code: String(payload.schoolCode || baseUni.code || '').trim().toUpperCase(),
+    city: String(payload.city || baseUni.city || '').trim(),
+    tag: String(payload.category || baseUni.tag || '').trim(),
+    hotMajors: String(payload.hotMajors || baseUni.hotMajors || '').trim(),
+    maxScore: String(payload.maxScore || baseUni.maxScore || '').trim(),
+    tuition: String(payload.tuition || baseUni.tuition || '').trim(),
+    methods: String(payload.methods || baseUni.methods || '').trim(),
+    image: coverImage,
+    updatedAtMs: nowMs,
+    updatedAt: new Date(nowMs).toISOString(),
+  };
+
+  const uniRef = doc(db, 'siteConfig', DOC_UNIVERSITIES);
+  const uniSnap = await getDoc(uniRef);
+  const prevDoc = uniSnap.exists() ? (uniSnap.data() || {}) : {};
+  const prevOverrides = (typeof prevDoc.overrides === 'object' && prevDoc.overrides) || {};
+
+  await setDoc(uniRef, {
+    overrides: {
+      ...prevOverrides,
+      [cleanSlug]: summaryPatch,
+    },
+    updatedAtMs: nowMs,
+    updatedAt: new Date(nowMs).toISOString(),
+    updatedBy: adminUser?.email || adminUser?.uid || 'admin',
+  });
+
+  if (cleanHtml || payload.title) {
+    await setDoc(doc(db, 'siteConfig', `${DOC_PAGE_PREFIX}${cleanSlug}`), {
+      slug: cleanSlug,
+      kind: 'university',
+      title: String(payload.title || summaryPatch.name).trim(),
+      subtitle: String(payload.subtitle || payload.seoDesc || '').trim(),
+      category: summaryPatch.tag,
+      schoolCode: summaryPatch.code,
+      coverImage,
+      excerpt: String(payload.excerpt || payload.seoDesc || '').trim(),
+      kpis: Array.isArray(payload.kpis) ? payload.kpis.slice(0, 4) : [],
+      contentHtml: cleanHtml,
+      status: payload.status || 'published',
+      publishedAtMs,
+      publishedAt: new Date(publishedAtMs).toISOString(),
+      updatedAtMs: nowMs,
+      updatedAt: new Date(nowMs).toISOString(),
+      author: String(payload.author || adminUser?.displayName || 'Ban biên tập ELEC AI').trim(),
+      authorEmail: adminUser?.email || '',
+      tags: Array.isArray(payload.tags) ? payload.tags : [],
+      seoTitle: String(payload.seoTitle || payload.title || summaryPatch.name).trim(),
+      seoDesc: String(payload.seoDesc || payload.excerpt || '').trim(),
+      summary: summaryPatch,
+    });
+  }
+
+  logAdminAction({
+    actor: adminUser,
+    action: 'baoelec_update_university',
+    target: `siteConfig/${DOC_PAGE_PREFIX}${cleanSlug}`,
+    targetLabel: summaryPatch.name,
+    summary: `Cập nhật hồ sơ & bài viết trường ${summaryPatch.code || cleanSlug}: ${summaryPatch.name}`,
+  });
+
+  return summaryPatch;
+}

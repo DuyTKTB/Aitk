@@ -33,11 +33,12 @@ const ReportManager           = lazy(() => import('./ReportManager.jsx'));
 const FinanceHealthPage       = lazy(() => import('./FinanceHealthPage.jsx'));
 const MonetizationControlPage = lazy(() => import('./MonetizationControlPage.jsx'));
 const AuditLogPage            = lazy(() => import('./AuditLogPage.jsx'));
+const BaoElecManager          = lazy(() => import('./BaoElecManager.jsx'));
 
 /* ============================================================
    ROUTING: hash = #admin/<sub>
    ============================================================ */
-const VIEWS = ['dashboard', 'exams', 'create', 'questions', 'keys', 'pro-users', 'users', 'finance', 'monetization', 'reports', 'audit', 'activity', 'settings', 'guide'];
+const VIEWS = ['dashboard', 'exams', 'create', 'questions', 'baoelec', 'keys', 'pro-users', 'users', 'finance', 'monetization', 'reports', 'audit', 'activity', 'settings', 'guide'];
 
 function parseHash() {
   const h = (window.location.hash || '').replace(/^#/, '');
@@ -183,6 +184,7 @@ function AdminApp() {
           {view === 'exams'        && <ExamManager key={editId || 'list'} initialEditId={editId} onCreate={() => navigate('create')} />}
           {view === 'create'       && <CreateExamWithShell grades={grades} subjects={subjects} onNavigate={navigate} onDone={(id) => (id ? openExam(id) : navigate('exams'))} />}
           {view === 'questions'    && <QuestionManager onOpenExam={openExam} />}
+          {view === 'baoelec'      && <BaoElecManager onNavigate={navigate} />}
           {view === 'keys'         && <KeyManager />}
           {view === 'pro-users'    && <ProUserManager />}
           {view === 'users'        && <UserManager />}

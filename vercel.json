@@ -69,6 +69,8 @@
     { "source": "/baoelec", "destination": "/baoelec/", "statusCode": 308 }
   ],
   "rewrites": [
+    { "source": "/baoelec/admin", "destination": "/index.html" },
+    { "source": "/baoelec/admin/(.*)", "destination": "/index.html" },
     { "source": "/__/auth/(.*)", "destination": "https://duyheheh-2a269.firebaseapp.com/__/auth/$1" },
     { "source": "/__/firebase/(.*)", "destination": "https://duyheheh-2a269.firebaseapp.com/__/firebase/$1" },
     { "source": "/nha-sang-lap", "destination": "/nha-sang-lap.html" },

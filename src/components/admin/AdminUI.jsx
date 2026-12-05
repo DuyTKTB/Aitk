@@ -172,11 +172,12 @@ function ConfirmDialogInner({ title, message, okLabel, cancelLabel = 'Hủy', da
 /* ============================================================
    MODAL
    ============================================================ */
-export function Modal({ title, subtitle, onClose, children, size, wide = false, foot }) {
+export function Modal({ open = true, title, subtitle, onClose, children, size, wide = false, foot }) {
   const boxRef = useRef(null);
   const isWide = wide || size === 'lg';
 
   useEffect(() => {
+    if (!open) return undefined;
     const prev = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -188,7 +189,9 @@ export function Modal({ title, subtitle, onClose, children, size, wide = false, 
       window.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [onClose]);
+  }, [open, onClose]);
+
+  if (!open) return null;
 
   return (
     <div className="adl-modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
