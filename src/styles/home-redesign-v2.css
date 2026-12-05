@@ -1,0 +1,339 @@
+/* ============================================================
+   home-redesign-v2.css
+   Thiết kế lại bố cục Trang chủ (#home) theo chuẩn Apple / Linear:
+   - Đưa thanh "Vào phòng thi của giáo viên" lên đầu trang, bỏ
+     khoảng trống thừa giữa icon và tiêu đề.
+   - Nhịp khoảng cách dọc đồng nhất (18px), bo góc thống nhất (22px),
+     đổ bóng tinh tế và 1 màu chủ đạo Royal Cobalt (#2563eb).
+   - Tối ưu hiển thị gọn gàng, dễ thao tác trên cả Desktop & Mobile.
+   ============================================================ */
+
+.ns9-home-wrap {
+  --home-cobalt: #2563eb;
+  --home-cobalt-deep: #1d4ed8;
+  --home-cobalt-soft: #eff6ff;
+  --home-cobalt-border: rgba(37, 99, 235, 0.16);
+  --home-card-bg: #ffffff;
+  --home-card-border: rgba(15, 23, 42, 0.08);
+  --home-card-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.14), 0 2px 8px -2px rgba(37, 99, 235, 0.05);
+}
+
+[data-theme="dark"] .ns9-home-wrap {
+  --home-cobalt: #3b82f6;
+  --home-cobalt-deep: #60a5fa;
+  --home-cobalt-soft: rgba(59, 130, 246, 0.15);
+  --home-cobalt-border: rgba(96, 165, 250, 0.24);
+  --home-card-bg: #0f172a;
+  --home-card-border: rgba(148, 163, 184, 0.15);
+  --home-card-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.55);
+}
+
+/* Nhịp dọc đồng bộ toàn bộ trang Home */
+.ns9-home-wrap .ns9-home-container {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+  padding-top: 14px !important;
+  padding-bottom: 36px !important;
+}
+
+/* ── 1. THANH VÀO PHÒNG THI CỦA GIÁO VIÊN (TRÊN CÙNG) ── */
+.ns9-home-wrap .ns9-classroom-hub-card.ns9-join-top-bar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  padding: 14px 18px !important;
+  margin: 0 !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(380px 140px at 0% 0%, rgba(37, 99, 235, 0.07), transparent 72%),
+    var(--home-card-bg) !important;
+  border: 1px solid var(--home-cobalt-border) !important;
+  box-shadow: var(--home-card-shadow) !important;
+}
+
+.ns9-join-top-bar .ns9-ch-brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 13px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.ns9-join-top-bar .ns9-ch-icon-badge {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
+}
+
+.ns9-join-top-bar .ns9-ch-left {
+  min-width: 0 !important;
+  text-align: left !important;
+  flex: 1 1 auto !important;
+}
+
+.ns9-join-top-bar .ns9-ch-title-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.ns9-join-top-bar .ns9-ch-left h3 {
+  margin: 0 !important;
+  font-size: 1rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: #0f172a !important;
+}
+
+[data-theme="dark"] .ns9-join-top-bar .ns9-ch-left h3 {
+  color: #f8fafc !important;
+}
+
+.ns9-ch-live-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: var(--home-cobalt-soft);
+  color: var(--home-cobalt-deep);
+  border: 1px solid var(--home-cobalt-border);
+}
+
+.ns9-join-top-bar .ns9-ch-left p {
+  margin: 2px 0 0 !important;
+  font-size: 0.84rem !important;
+  color: #64748b !important;
+  line-height: 1.35 !important;
+}
+
+[data-theme="dark"] .ns9-join-top-bar .ns9-ch-left p {
+  color: #94a3b8 !important;
+}
+
+.ns9-join-top-bar .ns9-ch-form {
+  flex: 0 1 480px !important;
+  width: 100% !important;
+  min-width: 280px !important;
+  margin: 0 !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 5px 5px 5px 14px !important;
+  border-radius: 14px !important;
+  background: #f8fafc !important;
+  border: 1.5px solid rgba(37, 99, 235, 0.18) !important;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill:focus-within {
+  border-color: #2563eb !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+[data-theme="dark"] .ns9-join-top-bar .ns9-ch-pill {
+  background: #1e293b !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill svg {
+  color: var(--home-cobalt) !important;
+  flex-shrink: 0 !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  font-size: 0.88rem !important;
+  color: #0f172a !important;
+  outline: none !important;
+  padding: 6px 0 !important;
+}
+
+[data-theme="dark"] .ns9-join-top-bar .ns9-ch-pill input {
+  color: #f8fafc !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill button {
+  flex-shrink: 0 !important;
+  padding: 9px 16px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  font-size: 0.85rem !important;
+  font-weight: 750 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.55) !important;
+  transition: transform 0.14s ease, opacity 0.14s ease !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill button:hover:not(:disabled) {
+  transform: translateY(-1px) !important;
+}
+
+.ns9-join-top-bar .ns9-ch-pill button:disabled {
+  opacity: 0.52 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+}
+
+/* ── 2. HERO + NHIỆM VỤ HÔM NAY + CÁC KHỐI BENTO ĐỒNG BỘ ── */
+.ns9-home-wrap .s9-home-mission {
+  background: var(--home-card-bg) !important;
+  border: 1px solid var(--home-card-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--home-card-shadow) !important;
+  padding: 18px 20px !important;
+  margin: 0 !important;
+}
+
+.ns9-home-wrap .s9-hm-eyebrow {
+  color: var(--home-cobalt-deep) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+}
+
+.ns9-home-wrap .s9-hm-pill,
+.ns9-home-wrap .s9-hm-pill.is-elo,
+.ns9-home-wrap .s9-hm-pill.is-countdown,
+.ns9-home-wrap .s9-hm-pill.is-target {
+  background: var(--home-cobalt-soft) !important;
+  color: var(--home-cobalt-deep) !important;
+  border: 1px solid var(--home-cobalt-border) !important;
+  border-radius: 999px !important;
+}
+
+.ns9-home-wrap .s9-hm-ai-plan-btn {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.52) !important;
+}
+
+.ns9-home-wrap .s9-hm-duel-btn {
+  background: var(--home-cobalt-soft) !important;
+  color: var(--home-cobalt-deep) !important;
+  border: 1px solid var(--home-cobalt-border) !important;
+  border-radius: 12px !important;
+  font-weight: 750 !important;
+}
+
+.ns9-home-wrap .s9-hm-card {
+  background: #f8fafc !important;
+  border: 1px solid rgba(15, 23, 42, 0.07) !important;
+  border-radius: 16px !important;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.ns9-home-wrap .s9-hm-card:hover {
+  transform: translateY(-2px) !important;
+  border-color: rgba(37, 99, 235, 0.35) !important;
+  box-shadow: 0 10px 22px -14px rgba(37, 99, 235, 0.28) !important;
+}
+
+[data-theme="dark"] .ns9-home-wrap .s9-hm-card {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+.ns9-home-wrap .s9-hm-step {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+}
+
+.ns9-home-wrap .s9-hm-cta {
+  color: var(--home-cobalt) !important;
+  font-weight: 750 !important;
+}
+
+/* ── 3. RESPONSIVE MOBILE (<= 768px) ── */
+@media (max-width: 768px) {
+  .ns9-home-wrap .ns9-home-container {
+    gap: 14px !important;
+    padding-top: 10px !important;
+    padding-bottom: 92px !important;
+  }
+
+  .ns9-home-wrap .ns9-classroom-hub-card.ns9-join-top-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-icon-badge {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-left h3 {
+    font-size: 0.94rem !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-left p {
+    font-size: 0.78rem !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-form {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-pill {
+    padding: 4px 4px 4px 10px !important;
+    border-radius: 12px !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-pill input {
+    font-size: 0.84rem !important;
+  }
+
+  .ns9-join-top-bar .ns9-ch-pill button {
+    padding: 8px 12px !important;
+    font-size: 0.8rem !important;
+    border-radius: 9px !important;
+  }
+
+  .ns9-home-wrap .s9-home-mission {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .ns9-home-wrap .s9-hm-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .ns9-home-wrap .s9-hm-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+}

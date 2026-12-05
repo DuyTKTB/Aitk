@@ -33,6 +33,7 @@ import '../styles/roadmap-upgrade.css';
 import '../styles/student-v9-upgrades.css';
 import '../styles/apple-cobalt-polish.css';
 import '../styles/home-lite.css';
+import '../styles/home-redesign-v2.css';
 
 /* ============================================================
    Home.jsx — TRANG CHỦ HỌC SINH THPT CHUẨN KHOA HỌC & HIỆN ĐẠI
@@ -1400,25 +1401,29 @@ function ClassroomAndJoinBar() {
   };
 
   return (
-    <section className="ns9-classroom-hub-card" aria-label="Phòng thi và lớp học trực tuyến">
-      <div className="ns9-ch-icon-badge" aria-hidden="true">
-        <IcoUsers size={22} />
-      </div>
-
-      <div className="ns9-ch-left">
-        <h3>Vào phòng thi của giáo viên</h3>
-        <p>Dán link hoặc mã đề cô gửi để vào làm bài ngay.</p>
+    <section className="ns9-classroom-hub-card ns9-join-top-bar" aria-label="Phòng thi và lớp học trực tuyến">
+      <div className="ns9-ch-brand">
+        <div className="ns9-ch-icon-badge" aria-hidden="true">
+          <IcoUsers size={20} />
+        </div>
+        <div className="ns9-ch-left">
+          <div className="ns9-ch-title-row">
+            <h3>Vào phòng thi của giáo viên</h3>
+            <span className="ns9-ch-live-pill">LIVE</span>
+          </div>
+          <p>Dán link hoặc mã đề thầy/cô gửi để vào làm bài ngay.</p>
+        </div>
       </div>
 
       <form className="ns9-ch-form" onSubmit={submit}>
         <div className="ns9-ch-pill">
-          <IcoLink size={18} />
+          <IcoLink size={17} />
           <input
             type="text"
             inputMode="url"
             autoComplete="off"
             value={val}
-            placeholder="Dán link đề cô gửi (VD: https://.../#exam/xyz) hoặc nhập mã đề..."
+            placeholder="Dán link đề hoặc nhập mã phòng thi..."
             onChange={(e) => {
               setVal(e.target.value);
               if (err) setErr('');
@@ -1428,7 +1433,7 @@ function ClassroomAndJoinBar() {
             Vào thi ngay
           </button>
         </div>
-        {err && <p className="bento-err" style={{ margin: '6px 0 0 14px' }}>{err}</p>}
+        {err && <p className="bento-err" style={{ margin: '6px 0 0 12px' }}>{err}</p>}
       </form>
     </section>
   );
@@ -1563,7 +1568,10 @@ export default function Home() {
       <div className="db-bento-ambient" aria-hidden="true" />
 
       <div className="ns9-home-container">
-        {/* 1. UNIFIED AI CAMPUS HERO: AI CHÍNH LÊN ĐẦU, BÊN CẠNH LÀ HÌNH ẢNH (CHỈ HIỆN ẢNH KHI ĐÃ CHỌN TRƯỜNG) */}
+        {/* 0. THANH VÀO PHÒNG THI CỦA GIÁO VIÊN — ĐƯA LÊN ĐẦU TRANG HOME */}
+        <ClassroomAndJoinBar />
+
+        {/* 1. UNIFIED AI CAMPUS HERO: AI CHÍNH + THẺ MỤC TIÊU NGUYỆN VỌNG 1 */}
         <UnifiedAiCampusHero
           hello={hello}
           name={name}
@@ -1658,9 +1666,6 @@ export default function Home() {
 
         {/* 5. ÔN NHANH MỖI NGÀY (DẠNG TAB GỌN) */}
         <DailyDiscoverySection />
-
-        {/* 6. PHÒNG THI & LỚP HỌC TRỰC TUYẾN */}
-        <ClassroomAndJoinBar />
       </div>
 
       {/* Modal AI Chiến lược khi bấm vào thẻ Nguyện vọng 1 ở Hero */}
