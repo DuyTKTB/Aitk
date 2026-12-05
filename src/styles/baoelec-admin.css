@@ -743,3 +743,365 @@
   border-color: rgba(96, 165, 250, 0.22);
   color: #f8fafc;
 }
+
+
+/* ============================================================================
+   PRO STUDIO EDITOR UPGRADE (Structured Dossier + Table Builder + Live Preview)
+   ============================================================================ */
+
+.becms-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+[data-theme='dark'] .becms-subtabs {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.becms-subtab {
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.becms-subtab:hover {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.becms-subtab.is-active {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+[data-theme='dark'] .becms-subtab {
+  background: #111624;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+[data-theme='dark'] .becms-subtab.is-active {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+  border-color: #60a5fa;
+}
+
+.becms-ai-menu-wrap {
+  position: relative;
+}
+.becms-ai-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 280px;
+  padding: 8px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.25);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[data-theme='dark'] .becms-ai-menu {
+  background: #161b28;
+  border-color: rgba(96, 165, 250, 0.25);
+}
+.becms-ai-menu button {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.becms-ai-menu button:hover {
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+}
+[data-theme='dark'] .becms-ai-menu button {
+  color: #e2e8f0;
+}
+
+.becms-rte-canvas .post-cta {
+  background: linear-gradient(120deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 14px 0;
+}
+.becms-rte-canvas .post-cta h3 { color: #ffffff; margin: 0 0 4px; }
+.becms-rte-canvas .post-cta-btn {
+  display: inline-block;
+  margin-top: 8px;
+  background: #ffffff;
+  color: #1d4ed8;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+/* ── Structured Table & FAQ Builder ── */
+.becms-builder-box {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 14px;
+  padding: 14px;
+  background: #f8fafc;
+}
+[data-theme='dark'] .becms-builder-box {
+  background: #111624;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.becms-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+.becms-mini-table th {
+  text-align: left;
+  padding: 7px 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+}
+.becms-mini-table td {
+  padding: 4px 4px;
+  vertical-align: top;
+}
+
+.becms-faq-editor-item {
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+[data-theme='dark'] .becms-faq-editor-item {
+  background: #181e2e;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.becms-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.becms-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.becms-chip button {
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+[data-theme='dark'] .becms-chip {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+.becms-seo-checklist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+.becms-seo-check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+.becms-seo-check-item.is-ok {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #047857;
+}
+.becms-seo-check-item.is-warn {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #b45309;
+}
+[data-theme='dark'] .becms-seo-check-item.is-ok { color: #34d399; }
+[data-theme='dark'] .becms-seo-check-item.is-warn { color: #fbbf24; }
+
+/* ── Authentic Báo ELEC AI Live Preview ── */
+.becms-preview-real {
+  background: #f4f8ff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 18px;
+  padding: 18px;
+  max-height: 84vh;
+  overflow-y: auto;
+}
+[data-theme='dark'] .becms-preview-real {
+  background: #0a0f1c;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.becms-preview-shell {
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 16px;
+  align-items: start;
+}
+.becms-preview-shell.is-tablet,
+.becms-preview-shell.is-mobile {
+  grid-template-columns: 1fr;
+}
+.becms-preview-shell.is-tablet { max-width: 760px; }
+.becms-preview-shell.is-mobile { max-width: 390px; }
+
+.becms-prev-main {
+  background: #ffffff;
+  border: 1px solid rgba(29, 107, 243, 0.12);
+  border-radius: 20px;
+  padding: 22px;
+}
+[data-theme='dark'] .becms-prev-main {
+  background: #131a2b;
+  border-color: rgba(96, 165, 250, 0.18);
+}
+
+.becms-prev-prose {
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: #334155;
+}
+[data-theme='dark'] .becms-prev-prose { color: #cbd5e1; }
+.becms-prev-prose h2 {
+  font-size: 1.24rem;
+  font-weight: 800;
+  margin: 22px 0 8px;
+  color: #0f172a;
+}
+[data-theme='dark'] .becms-prev-prose h2 { color: #f8fafc; }
+.becms-prev-prose h3 {
+  font-size: 1.04rem;
+  font-weight: 700;
+  margin: 16px 0 6px;
+}
+.becms-prev-prose .post-tldr {
+  background: #f5f9ff;
+  border: 1px solid rgba(29, 107, 243, 0.16);
+  padding: 14px 16px;
+  border-radius: 14px;
+  margin: 14px 0;
+}
+[data-theme='dark'] .becms-prev-prose .post-tldr {
+  background: rgba(37, 99, 235, 0.12);
+}
+.becms-prev-prose .post-table-wrapper {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  margin: 14px 0;
+}
+.becms-prev-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+.becms-prev-prose th {
+  background: #f5f9ff;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 700;
+}
+.becms-prev-prose td {
+  padding: 9px 12px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+[data-theme='dark'] .becms-prev-prose th { background: #1e293b; }
+[data-theme='dark'] .becms-prev-prose td { border-color: rgba(255, 255, 255, 0.08); }
+.becms-prev-prose .post-highlight { color: #1d4ed8; font-weight: 800; }
+.becms-prev-prose .post-cta {
+  background: linear-gradient(120deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 18px;
+  margin: 18px 0;
+}
+.becms-prev-prose .post-cta h3 { color: #ffffff; margin: 0 0 4px; }
+.becms-prev-prose .post-cta-btn {
+  display: inline-block;
+  margin-top: 8px;
+  background: #ffffff;
+  color: #1d4ed8;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.becms-prev-prose .faq-item {
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+.becms-prev-prose .faq-item summary { font-weight: 700; cursor: pointer; }
+.becms-prev-prose .faq-ans { margin-top: 6px; font-size: 0.86rem; opacity: 0.9; }
+
+.becms-prev-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.becms-prev-sidecard {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  padding: 14px;
+}
+[data-theme='dark'] .becms-prev-sidecard {
+  background: #131a2b;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.becms-prev-sidecard h4 {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+.becms-prev-sidecard ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

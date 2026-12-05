@@ -494,11 +494,18 @@
           rebuildTocFromBody(bodyEl, document.getElementById('article-toc-list'));
         }
         if (sideInfo) {
+          const customItems = (art.sidebarCard && Array.isArray(art.sidebarCard.items))
+            ? art.sidebarCard.items
+              .filter((it) => it && (it.label || it.value))
+              .map((it) => `<li><strong>${escapeHtml(it.label)}:</strong> ${escapeHtml(it.value)}</li>`)
+              .join('')
+            : '';
           sideInfo.innerHTML = `
             <li><strong>Chuyên mục:</strong> ${escapeHtml(art.category || 'Tuyển sinh')}</li>
             <li><strong>Tác giả:</strong> ${escapeHtml(art.author || 'ELEC AI')}</li>
             <li><strong>Cập nhật:</strong> ${escapeHtml(formatDateTimeVn(art.updatedAtMs || art.publishedAtMs))}</li>
             ${art.schoolCode ? `<li><strong>Mã ĐH:</strong> ${escapeHtml(art.schoolCode)}</li>` : ''}
+            ${customItems}
           `;
         }
       };
@@ -524,13 +531,26 @@
           const cover = document.querySelector('img.post-cover');
           if (cover && remote.coverImage) {
             cover.src = resolveImg(remote.coverImage);
+            if (remote.coverCaption) cover.alt = remote.coverCaption;
           }
           const metaEl = document.querySelector('.post-meta');
-          if (metaEl && remote.updatedAtMs) {
-            const existingLive = metaEl.querySelector('[data-live-updated]');
-            const txt = `Cập nhật: ${formatDateTimeVn(remote.updatedAtMs)}`;
-            if (existingLive) existingLive.textContent = txt;
-            else metaEl.insertAdjacentHTML('beforeend', `<span data-live-updated="1" style="color:var(--el-cobalt);font-weight:700;">${escapeHtml(txt)}</span>`);
+          if (metaEl) {
+            if (remote.updatedAtMs) {
+              const existingLive = metaEl.querySelector('[data-live-updated]');
+              const txt = `Cập nhật: ${formatDateTimeVn(remote.updatedAtMs)}`;
+              if (existingLive) existingLive.textContent = txt;
+              else metaEl.insertAdjacentHTML('beforeend', `<span data-live-updated="1" style="color:var(--el-cobalt);font-weight:700;">${escapeHtml(txt)}</span>`);
+            }
+          }
+          if (remote.sidebarCard && Array.isArray(remote.sidebarCard.items) && remote.sidebarCard.items.length > 0) {
+            const sideCard = document.querySelector('.post-sidebar .post-info-card');
+            if (sideCard) {
+              const itemsHtml = remote.sidebarCard.items
+                .filter((it) => it && (it.label || it.value))
+                .map((it) => `<li><strong>${escapeHtml(it.label)}:</strong> ${escapeHtml(it.value)}</li>`)
+                .join('');
+              sideCard.innerHTML = `<h4>${escapeHtml(remote.sidebarCard.title || 'Hồ sơ ngắn')}</h4><ul class="post-info-list">${itemsHtml}</ul>`;
+            }
           }
           const kpiStrip = document.querySelector('.uni-kpi-strip');
           if (kpiStrip && Array.isArray(remote.kpis) && remote.kpis.length > 0) {

@@ -255,6 +255,75 @@ export function subscribeBaoElecUniversities(onData, onError) {
   );
 }
 
+/** Chuyển HTML bảng điểm chuẩn thành HTML chuẩn Báo ELEC AI. */
+export function buildScoreTableHtml(rows = []) {
+  const safeRows = (Array.isArray(rows) ? rows : []).filter(
+    (r) => r && (r.majorCode || r.majorName || r.blocks || r.score)
+  );
+  if (!safeRows.length) return '';
+  const esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  const trs = safeRows
+    .map(
+      (r) =>
+        `<tr><td>${esc(r.majorCode || '—')}</td><td><strong>${esc(r.majorName || '')}</strong>${r.note ? `<br><small style="color:#64748b;">${esc(r.note)}</small>` : ''}</td><td>${esc(r.blocks || '—')}</td><td class="post-highlight">${esc(r.score || '—')}</td></tr>`
+    )
+    .join('');
+  return `<div class="post-table-wrapper"><table><thead><tr><th>Mã ngành</th><th>Tên ngành / Chương trình</th><th>Tổ hợp</th><th>Điểm chuẩn</th></tr></thead><tbody>${trs}</tbody></table></div>`;
+}
+
+/** Chuyển danh sách FAQ sang HTML chuẩn Báo ELEC AI. */
+export function buildFaqSectionHtml(faqs = []) {
+  const safeFaqs = (Array.isArray(faqs) ? faqs : []).filter(
+    (f) => f && (f.question || f.answer)
+  );
+  if (!safeFaqs.length) return '';
+  const esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  const items = safeFaqs
+    .map(
+      (f, i) =>
+        `<details class="faq-item"${i === 0 ? ' open' : ''}><summary>${esc(f.question || '')}</summary><div class="faq-ans">${esc(f.answer || '')}</div></details>`
+    )
+    .join('');
+  return `<h2 id="faq">Câu hỏi thường gặp (FAQ)</h2><div class="faq-list">${items}</div>`;
+}
+
+const LOCAL_DRAFT_PREFIX = 'baoelec_cms_draft_v2:';
+
+export function saveLocalCmsDraft(key, draftObj) {
+  if (!key || typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(`${LOCAL_DRAFT_PREFIX}${key}`, JSON.stringify({
+      savedAtMs: Date.now(),
+      draft: draftObj,
+    }));
+  } catch { /* ignore quota */ }
+}
+
+export function loadLocalCmsDraft(key) {
+  if (!key || typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`${LOCAL_DRAFT_PREFIX}${key}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearLocalCmsDraft(key) {
+  if (!key || typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(`${LOCAL_DRAFT_PREFIX}${key}`);
+  } catch { /* ignore */ }
+}
+
 /**
  * Tách nội dung HTML thật của `/baoelec/pages/chi-tiet/<slug>.html` để Admin sửa trực tiếp
  * mọi bài viết chi tiết đã có trên web.
@@ -270,10 +339,20 @@ async function parseStaticUniversityPageHtml(slug, fallbackUni = null) {
     const h1 = docEl.querySelector('.post-header h1')?.textContent?.trim()
       || fallbackUni?.name
       || slug;
-    const coverSrc = docEl.querySelector('img.post-cover')?.getAttribute('src')
+    const coverEl = docEl.querySelector('img.post-cover');
+    const coverSrc = coverEl?.getAttribute('src')
       || fallbackUni?.image
       || '';
+    const coverCaption = docEl.querySelector('.post-cover-caption')?.textContent?.trim()
+      || coverEl?.getAttribute('alt')
+      || '';
     const metaDesc = docEl.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+    const metaTexts = Array.from(docEl.querySelectorAll('.post-header .post-meta span'))
+      .map((s) => s.textContent?.trim() || '')
+      .filter(Boolean);
+    const establishedMeta = metaTexts.find((t) => /thành lập/i.test(t)) || '';
+    const addressMeta = metaTexts.find((t) => !/mã trường|hồ sơ|thành lập/i.test(t)) || fallbackUni?.city || '';
+
     const kpiNodes = Array.from(docEl.querySelectorAll('.uni-kpi-strip .uni-kpi-box'));
     const kpis = kpiNodes.slice(0, 4).map((box) => ({
       label: box.querySelector('span')?.textContent?.trim() || '',
@@ -281,9 +360,37 @@ async function parseStaticUniversityPageHtml(slug, fallbackUni = null) {
       note: box.querySelector('small')?.textContent?.trim() || '',
     }));
 
+    const sideCardEl = docEl.querySelector('.post-sidebar .post-info-card');
+    const sideTitle = sideCardEl?.querySelector('h4')?.textContent?.trim()
+      || `Hồ sơ ngắn ${fallbackUni?.code || ''}`.trim();
+    const sideItems = Array.from(sideCardEl?.querySelectorAll('.post-info-list li') || []).map((li) => {
+      const strong = li.querySelector('strong')?.textContent?.trim() || '';
+      const rawText = li.textContent?.trim() || '';
+      const val = strong ? rawText.replace(strong, '').trim() : rawText;
+      return {
+        label: strong.replace(/:$/, '') || 'Thông tin',
+        value: val.replace(/^:\s*/, ''),
+      };
+    });
+
     const bodyEl = docEl.querySelector('.post-body');
+    const scoreRows = Array.from(bodyEl?.querySelectorAll('.post-table-wrapper tbody tr') || []).map((tr) => {
+      const tds = Array.from(tr.querySelectorAll('td')).map((td) => td.textContent?.trim() || '');
+      return {
+        majorCode: tds[0] || '',
+        majorName: tds[1] || '',
+        blocks: tds[2] || '',
+        score: tds[3] || '',
+        note: tds[4] || '',
+      };
+    });
+
+    const faqs = Array.from(bodyEl?.querySelectorAll('.faq-item') || []).map((det) => ({
+      question: det.querySelector('summary')?.textContent?.trim() || '',
+      answer: det.querySelector('.faq-ans')?.textContent?.trim() || '',
+    }));
+
     let contentHtml = bodyEl ? bodyEl.innerHTML.trim() : '';
-    // Bỏ khối CTA cố định cuối bài nếu trùng khi preview/chỉnh sửa sẽ dễ nhìn hơn
     contentHtml = sanitizeHtml(contentHtml);
 
     return {
@@ -293,7 +400,10 @@ async function parseStaticUniversityPageHtml(slug, fallbackUni = null) {
       subtitle: metaDesc,
       category: fallbackUni?.tag || 'Đề án tuyển sinh',
       schoolCode: fallbackUni?.code || '',
+      established: establishedMeta.replace(/^Thành lập:\s*/i, ''),
+      address: addressMeta,
       coverImage: normalizeMediaForStorage(coverSrc),
+      coverCaption,
       excerpt: metaDesc || `${fallbackUni?.hotMajors || ''} · ${fallbackUni?.tuition || ''}`.trim(),
       kpis: kpis.length ? kpis : [
         { label: 'Mã xét tuyển', value: fallbackUni?.code || 'ĐH', note: fallbackUni?.city || 'Việt Nam' },
@@ -301,6 +411,17 @@ async function parseStaticUniversityPageHtml(slug, fallbackUni = null) {
         { label: 'Học phí', value: fallbackUni?.tuition || 'Theo đề án', note: 'Mỗi năm' },
         { label: 'Nhóm ngành', value: fallbackUni?.tag || 'Đa ngành', note: fallbackUni?.methods || 'THPTQG / ĐGNL' },
       ],
+      sidebarCard: {
+        title: sideTitle,
+        items: sideItems.length ? sideItems : [
+          { label: 'Trường', value: fallbackUni?.name || h1 },
+          { label: 'Khu vực', value: fallbackUni?.city || 'Việt Nam' },
+          { label: 'Nhóm ngành', value: fallbackUni?.tag || 'Đa ngành' },
+          { label: 'Học phí', value: fallbackUni?.tuition || 'Theo đề án' },
+        ],
+      },
+      scoreTableRows: scoreRows,
+      faqs,
       contentHtml,
       status: 'published',
       author: 'Ban biên tập ELEC AI',
@@ -446,6 +567,10 @@ export async function saveBaoElecArticle(payload, adminUser) {
     ...summaryRecord,
     kind: 'article',
     coverImage,
+    coverCaption: String(payload.coverCaption || '').trim(),
+    sidebarCard: payload.sidebarCard || null,
+    scoreTableRows: Array.isArray(payload.scoreTableRows) ? payload.scoreTableRows : [],
+    faqs: Array.isArray(payload.faqs) ? payload.faqs : [],
     contentHtml: cleanHtml,
   });
 
@@ -540,9 +665,15 @@ export async function saveBaoElecUniversityPage(payload, adminUser) {
       subtitle: String(payload.subtitle || payload.seoDesc || '').trim(),
       category: summaryPatch.tag,
       schoolCode: summaryPatch.code,
+      established: String(payload.established || '').trim(),
+      address: String(payload.address || summaryPatch.city || '').trim(),
       coverImage,
+      coverCaption: String(payload.coverCaption || '').trim(),
       excerpt: String(payload.excerpt || payload.seoDesc || '').trim(),
       kpis: Array.isArray(payload.kpis) ? payload.kpis.slice(0, 4) : [],
+      sidebarCard: payload.sidebarCard || null,
+      scoreTableRows: Array.isArray(payload.scoreTableRows) ? payload.scoreTableRows : [],
+      faqs: Array.isArray(payload.faqs) ? payload.faqs : [],
       contentHtml: cleanHtml,
       status: payload.status || 'published',
       publishedAtMs,
