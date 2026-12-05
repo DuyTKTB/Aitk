@@ -16,6 +16,7 @@
    ============================================================ */
 
 import { useEffect, useMemo, useState } from 'react';
+import '../../styles/roadmap-card-redesign.css';
 import {
   subscribeAspirationChanges,
 } from '../../lib/aspirationService.js';
@@ -193,11 +194,11 @@ function InteractiveProgressChart({
     );
   }
 
-  const W = 680;
-  const H = 195;
-  const PAD_L = 42;
-  const PAD_R = 20;
-  const PAD_T = 22;
+  const W = 920;
+  const H = 205;
+  const PAD_L = 44;
+  const PAD_R = 22;
+  const PAD_T = 24;
   const PAD_B = 30;
   const plotW = W - PAD_L - PAD_R;
   const plotH = H - PAD_T - PAD_B;
@@ -228,9 +229,13 @@ function InteractiveProgressChart({
     val: metricMode === 'score' ? s.score : s.elo,
   }));
 
-  const linePath = points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-    .join(' ');
+  /* Đường cong mượt Catmull-Rom / Cubic Bezier thay vì đường gấp khúc cứng */
+  const linePath = points.reduce((acc, p, i, arr) => {
+    if (i === 0) return `M${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    const prev = arr[i - 1];
+    const cx = ((prev.x + p.x) / 2).toFixed(1);
+    return `${acc} C${cx},${prev.y.toFixed(1)} ${cx},${p.y.toFixed(1)} ${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+  }, '');
   const areaPath = `${linePath} L${points[points.length - 1].x.toFixed(1)},${(PAD_T + plotH).toFixed(1)} L${points[0].x.toFixed(1)},${(PAD_T + plotH).toFixed(1)} Z`;
 
   const targetY = yOf(targetVal);
@@ -807,64 +812,67 @@ export default function AspirationRoadmapHub({
           elo={elo}
         />
 
-        {/* NHẬN XÉT TIẾN ĐỘ TỪ GIA SƯ AI (CÓ KIỂM TRA SCHEMA + FALLBACK CỤC BỘ) */}
-        <div className="ns9-ai-commentary" role="region" aria-label="Nhận xét tiến độ từ Gia sư AI">
-          <div className="ns9-ai-comm-head">
-            <span className="ns9-cta-badge">
-              <IcoSparkle />
-              <span>Gia sư ELEC AI nhận xét tiến độ</span>
-            </span>
-            <button
-              type="button"
-              className="ns9-pin-btn"
-              onClick={handleRefreshAiComment}
-              disabled={aiLoading}
-            >
-              <IcoSparkle />
-              <span>{aiLoading ? 'Đang phân tích...' : 'Làm mới bằng AI'}</span>
-            </button>
-          </div>
-          <p className="ns9-ai-comm-headline">{tutorComment.headline}</p>
-          <p className="ns9-ai-comm-next">{tutorComment.nextAction}</p>
-        </div>
-
-        {/* DÒNG GỢI Ý HÀNH ĐỘNG DUY NHẤT + NÚT "LUYỆN TẬP NGAY" */}
-        {primaryAction && (
-          <div className="ns9-primary-cta-bar">
-            <div className="ns9-cta-info">
+        {/* BENTO 2 CỘT DƯỚI: NHẬN XÉT GIA SƯ AI + THẺ SPOTLIGHT HÀNH ĐỘNG */}
+        <div className="ns9-bottom-bento">
+          {/* NHẬN XÉT TIẾN ĐỘ TỪ GIA SƯ AI (CÓ KIỂM TRA SCHEMA + FALLBACK CỤC BỘ) */}
+          <div className="ns9-ai-commentary" role="region" aria-label="Nhận xét tiến độ từ Gia sư AI">
+            <div className="ns9-ai-comm-head">
               <span className="ns9-cta-badge">
-                <IcoBolt />
-                <span>{!hasEvidence ? 'Bước khởi đầu đề xuất' : 'Đề xuất tiếp theo cho bạn'}</span>
+                <IcoSparkle />
+                <span>Gia sư ELEC AI nhận xét tiến độ</span>
               </span>
-              <b>
-                {!hasEvidence
-                  ? 'Làm 12 câu Đánh giá năng lực đầu vào để mở khóa Điểm dự đoán & Elo'
-                  : primaryAction.headline}
-              </b>
-              <small>{primaryAction.subline} · {paceAdvice}</small>
-            </div>
-            <div className="ns9-cta-btns-group">
-              {!hasEvidence && onOpenDiagnostic && (
-                <button
-                  type="button"
-                  className="ns9-primary-cta-btn"
-                  onClick={onOpenDiagnostic}
-                >
-                  <IcoPlay />
-                  <span>Đánh giá đầu vào (12 câu)</span>
-                </button>
-              )}
               <button
                 type="button"
-                className={!hasEvidence && onOpenDiagnostic ? 'ns9-btn-outline' : 'ns9-primary-cta-btn'}
-                onClick={handlePrimaryAction}
+                className="ns9-pin-btn"
+                onClick={handleRefreshAiComment}
+                disabled={aiLoading}
               >
-                <IcoPlay />
-                <span>{primaryAction.buttonLabel}</span>
+                <IcoSparkle />
+                <span>{aiLoading ? 'Đang phân tích...' : 'Làm mới bằng AI'}</span>
               </button>
             </div>
+            <p className="ns9-ai-comm-headline">{tutorComment.headline}</p>
+            <p className="ns9-ai-comm-next">{tutorComment.nextAction}</p>
           </div>
-        )}
+
+          {/* THẺ SPOTLIGHT GỢI Ý HÀNH ĐỘNG + NÚT "LUYỆN TẬP NGAY" */}
+          {primaryAction && (
+            <div className="ns9-primary-cta-bar">
+              <div className="ns9-cta-info">
+                <span className="ns9-cta-badge">
+                  <IcoBolt />
+                  <span>{!hasEvidence ? 'Bước khởi đầu đề xuất' : 'Đề xuất tiếp theo cho bạn'}</span>
+                </span>
+                <b>
+                  {!hasEvidence
+                    ? 'Làm 12 câu Đánh giá năng lực đầu vào để mở khóa Điểm dự đoán & Elo'
+                    : primaryAction.headline}
+                </b>
+                <small>{primaryAction.subline} · {paceAdvice}</small>
+              </div>
+              <div className="ns9-cta-btns-group">
+                {!hasEvidence && onOpenDiagnostic && (
+                  <button
+                    type="button"
+                    className="ns9-primary-cta-btn"
+                    onClick={onOpenDiagnostic}
+                  >
+                    <IcoPlay />
+                    <span>Đánh giá đầu vào (12 câu)</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={!hasEvidence && onOpenDiagnostic ? 'ns9-btn-outline' : 'ns9-primary-cta-btn'}
+                  onClick={handlePrimaryAction}
+                >
+                  <IcoPlay />
+                  <span>{primaryAction.buttonLabel}</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ── 3. HỆ THỐNG LỘ TRÌNH ADAPTIVE 4 CHẶNG + HÔM NAY HỌC GÌ (60/20/20) + BẢN ĐỒ 136 MICRO-SKILLS ── */}

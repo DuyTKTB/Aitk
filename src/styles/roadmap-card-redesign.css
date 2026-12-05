@@ -1,0 +1,528 @@
+/* ============================================================
+   roadmap-card-redesign.css — Thiết kế lại thẻ "Lộ trình của em"
+   Phong cách Apple / Linear Telemetry Bento:
+   - Header sắc nét, badge THPTQG Cobalt, pill đếm ngược tinh tế
+   - 4 KPI Cards với icon squircle màu, số tabular lớn, hover mượt
+   - Biểu đồ đường cong mượt mở rộng 100% chiều ngang (hết khoảng trắng 2 bên)
+   - Bento 2 cột dưới: Nhận xét Gia sư AI (Glass) + Spotlight Royal Cobalt CTA
+   ============================================================ */
+
+.ns9-roadmap-card {
+  position: relative !important;
+  padding: 24px 26px !important;
+  border-radius: 26px !important;
+  background:
+    radial-gradient(640px 260px at 100% 0%, rgba(37, 99, 235, 0.06), transparent 65%),
+    #ffffff !important;
+  border: 1px solid rgba(37, 99, 235, 0.12) !important;
+  box-shadow:
+    0 18px 42px -24px rgba(15, 23, 42, 0.14),
+    0 4px 12px -4px rgba(37, 99, 235, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card {
+  background:
+    radial-gradient(640px 260px at 100% 0%, rgba(59, 130, 246, 0.14), transparent 65%),
+    #0b162e !important;
+  border-color: rgba(96, 165, 250, 0.18) !important;
+  box-shadow: 0 22px 48px -22px rgba(2, 6, 23, 0.72) !important;
+}
+
+/* ── 1. HEADER ── */
+.ns9-roadmap-card .ns9-card-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  padding-bottom: 4px !important;
+}
+
+.ns9-roadmap-card .ns9-ct-title-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.ns9-roadmap-card .ns9-ct-title-row h3 {
+  margin: 0 !important;
+  font-size: 1.28rem !important;
+  font-weight: 850 !important;
+  letter-spacing: -0.02em !important;
+  color: #0f172a !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-ct-title-row h3 {
+  color: #f8fafc !important;
+}
+
+.ns9-roadmap-card .ns9-header-badge {
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+  color: #ffffff !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  box-shadow: 0 4px 12px -3px rgba(37, 99, 235, 0.45) !important;
+}
+
+.ns9-roadmap-card .ns9-ct-sub {
+  margin: 4px 0 0 !important;
+  font-size: 0.84rem !important;
+  color: #64748b !important;
+}
+
+.ns9-roadmap-card .ns9-ct-sub b {
+  color: #1d4ed8 !important;
+  font-weight: 800 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-ct-sub {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-ct-sub b {
+  color: #60a5fa !important;
+}
+
+.ns9-roadmap-card .ns9-countdown-pill-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(37, 99, 235, 0.16) !important;
+  background: rgba(239, 246, 255, 0.88) !important;
+  color: #1e3a8a !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease !important;
+}
+
+.ns9-roadmap-card .ns9-countdown-pill-btn:hover {
+  background: #dbeafe !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, 0.28) !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-countdown-pill-btn {
+  background: rgba(30, 58, 138, 0.35) !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+  color: #bfdbfe !important;
+}
+
+/* ── 2. 4 THẺ KPI HIỆN ĐẠI (BENTO TELEMETRY) ── */
+.ns9-roadmap-card .ns9-metrics-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box {
+  position: relative !important;
+  padding: 16px 18px !important;
+  border-radius: 20px !important;
+  background: #f8fafd !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:hover {
+  transform: translateY(-2px) !important;
+  background: #ffffff !important;
+  border-color: rgba(37, 99, 235, 0.22) !important;
+  box-shadow: 0 12px 26px -14px rgba(37, 99, 235, 0.22) !important;
+}
+
+/* Tông màu điểm nhấn nhẹ tinh tế cho từng KPI */
+.ns9-roadmap-card .ns9-metric-box:nth-child(1) {
+  background: linear-gradient(155deg, rgba(239, 246, 255, 0.9) 0%, #f8fafd 100%) !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(2) {
+  background: linear-gradient(155deg, rgba(240, 253, 250, 0.85) 0%, #f8fafd 100%) !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(3) {
+  background: linear-gradient(155deg, rgba(255, 251, 235, 0.85) 0%, #f8fafd 100%) !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(4) {
+  background: linear-gradient(155deg, rgba(245, 243, 255, 0.88) 0%, #f8fafd 100%) !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-box {
+  background: rgba(15, 28, 56, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-box:hover {
+  background: rgba(20, 36, 70, 0.92) !important;
+  border-color: rgba(96, 165, 250, 0.3) !important;
+}
+
+.ns9-roadmap-card .ns9-mb-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(4) .ns9-mb-head {
+  justify-content: space-between !important;
+}
+
+.ns9-roadmap-card .ns9-mb-head-left {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+
+/* Icon squircle gọn đẹp */
+.ns9-roadmap-card .ns9-mb-head > svg,
+.ns9-roadmap-card .ns9-mb-head-left > svg {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 6px !important;
+  border-radius: 9px !important;
+  box-sizing: border-box !important;
+  flex-shrink: 0 !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(1) .ns9-mb-head > svg {
+  background: rgba(37, 99, 235, 0.12) !important;
+  color: #2563eb !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(2) .ns9-mb-head > svg {
+  background: rgba(14, 165, 233, 0.14) !important;
+  color: #0284c7 !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(3) .ns9-mb-head > svg {
+  background: rgba(245, 158, 11, 0.14) !important;
+  color: #d97706 !important;
+}
+
+.ns9-roadmap-card .ns9-metric-box:nth-child(4) .ns9-mb-head-left > svg {
+  background: rgba(124, 58, 237, 0.13) !important;
+  color: #7c3aed !important;
+}
+
+.ns9-roadmap-card .ns9-metric-label {
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  color: #475569 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-label {
+  color: #cbd5e1 !important;
+}
+
+.ns9-roadmap-card .ns9-metric-value {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 5px !important;
+  margin-top: 2px !important;
+}
+
+.ns9-roadmap-card .ns9-metric-value strong {
+  font-size: 1.85rem !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1.05 !important;
+  color: #0f172a !important;
+}
+
+.ns9-roadmap-card .ns9-metric-value.target strong {
+  color: #1d4ed8 !important;
+}
+
+.ns9-roadmap-card .ns9-metric-value.elo strong {
+  color: #6d28d9 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-value strong {
+  color: #f8fafc !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-value.target strong {
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-value.elo strong {
+  color: #c4b5fd !important;
+}
+
+.ns9-roadmap-card .ns9-metric-value small {
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: #64748b !important;
+}
+
+.ns9-roadmap-card .ns9-metric-sub {
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  color: #64748b !important;
+  line-height: 1.35 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-metric-sub {
+  color: #94a3b8 !important;
+}
+
+.ns9-roadmap-card .ns9-mb-radar-btn {
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(124, 58, 237, 0.22) !important;
+  background: rgba(124, 58, 237, 0.08) !important;
+  color: #6d28d9 !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+}
+
+.ns9-roadmap-card .ns9-mb-radar-btn:hover {
+  background: #7c3aed !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-mb-radar-btn {
+  background: rgba(139, 92, 246, 0.18) !important;
+  color: #ddd6fe !important;
+}
+
+/* ── 3. BIỂU ĐỒ ĐƯỜNG CONG FULL-WIDTH (HẾT KHOẢNG TRẮNG THỪA 2 BÊN) ── */
+.ns9-roadmap-card .ns9-chart-block {
+  padding: 18px 20px 14px !important;
+  border-radius: 22px !important;
+  background: #f8fafd !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-chart-block {
+  background: rgba(12, 24, 48, 0.72) !important;
+  border-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+.ns9-roadmap-card .ns9-svg-wrap {
+  width: 100% !important;
+  display: block !important;
+}
+
+.ns9-roadmap-card .ns9-chart-svg {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: 235px !important;
+}
+
+.ns9-roadmap-card .ns9-chart-seg {
+  padding: 3px !important;
+  border-radius: 12px !important;
+  background: #e9eff8 !important;
+  border: none !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-chart-seg {
+  background: rgba(30, 41, 59, 0.85) !important;
+}
+
+.ns9-roadmap-card .ns9-chart-seg button {
+  border-radius: 9px !important;
+  font-weight: 700 !important;
+  font-size: 0.78rem !important;
+}
+
+.ns9-roadmap-card .ns9-chart-seg button.on {
+  background: #ffffff !important;
+  color: #1d4ed8 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09) !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-chart-seg button.on {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+/* ── 4. BENTO 2 CỘT DƯỚI: NHẬN XÉT AI + SPOTLIGHT ROYAL COBALT CTA ── */
+.ns9-roadmap-card .ns9-bottom-bento {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+}
+
+/* Cột trái: Nhận xét Gia sư AI */
+.ns9-roadmap-card .ns9-ai-commentary {
+  margin: 0 !important;
+  padding: 18px 20px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, #f3f7ff 0%, #ffffff 100%) !important;
+  border: 1px solid rgba(37, 99, 235, 0.14) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-ai-commentary {
+  background: linear-gradient(145deg, rgba(30, 58, 138, 0.28) 0%, rgba(15, 23, 42, 0.86) 100%) !important;
+  border-color: rgba(96, 165, 250, 0.22) !important;
+}
+
+.ns9-roadmap-card .ns9-ai-comm-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 4px !important;
+}
+
+.ns9-roadmap-card .ns9-ai-comm-headline {
+  margin: 0 !important;
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  color: #0f172a !important;
+  line-height: 1.42 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-ai-comm-headline {
+  color: #f8fafc !important;
+}
+
+.ns9-roadmap-card .ns9-ai-comm-next {
+  margin: 0 !important;
+  font-size: 0.8rem !important;
+  color: #475569 !important;
+  line-height: 1.5 !important;
+}
+
+[data-theme="dark"] .ns9-roadmap-card .ns9-ai-comm-next {
+  color: #94a3b8 !important;
+}
+
+/* Cột phải: Thẻ Spotlight Hành động Royal Cobalt nổi bật */
+.ns9-roadmap-card .ns9-primary-cta-bar {
+  margin: 0 !important;
+  padding: 18px 20px !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(320px 180px at 96% 12%, rgba(56, 189, 248, 0.32), transparent 65%),
+    linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 16px 34px -14px rgba(29, 78, 216, 0.58) !important;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+}
+
+.ns9-roadmap-card .ns9-primary-cta-bar .ns9-cta-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 3px 9px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  width: fit-content !important;
+  margin-bottom: 5px !important;
+}
+
+.ns9-roadmap-card .ns9-primary-cta-bar .ns9-cta-info b {
+  display: block !important;
+  font-size: 0.96rem !important;
+  font-weight: 850 !important;
+  color: #ffffff !important;
+  line-height: 1.35 !important;
+  margin-bottom: 4px !important;
+}
+
+.ns9-roadmap-card .ns9-primary-cta-bar .ns9-cta-info small {
+  display: block !important;
+  font-size: 0.77rem !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  line-height: 1.45 !important;
+}
+
+.ns9-roadmap-card .ns9-primary-cta-bar .ns9-primary-cta-btn {
+  background: #ffffff !important;
+  color: #1d4ed8 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  padding: 11px 18px !important;
+  font-size: 0.84rem !important;
+  font-weight: 850 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.36) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.ns9-roadmap-card .ns9-primary-cta-bar .ns9-primary-cta-btn:hover {
+  transform: translateY(-2px) scale(1.02) !important;
+  box-shadow: 0 14px 26px -8px rgba(15, 23, 42, 0.45) !important;
+}
+
+.ns9-roadmap-card .ns9-primary-cta-bar .ns9-btn-outline {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  border-radius: 999px !important;
+  padding: 10px 16px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+/* ── RESPONSIVE TABLET & MOBILE ── */
+@media (max-width: 1080px) {
+  .ns9-roadmap-card .ns9-metrics-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .ns9-roadmap-card .ns9-bottom-bento {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .ns9-roadmap-card {
+    padding: 16px 14px !important;
+    border-radius: 20px !important;
+    gap: 14px !important;
+  }
+  .ns9-roadmap-card .ns9-metrics-row {
+    gap: 10px !important;
+  }
+  .ns9-roadmap-card .ns9-metric-box {
+    padding: 13px 13px !important;
+    border-radius: 16px !important;
+  }
+  .ns9-roadmap-card .ns9-metric-value strong {
+    font-size: 1.48rem !important;
+  }
+  .ns9-roadmap-card .ns9-primary-cta-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .ns9-roadmap-card .ns9-primary-cta-bar .ns9-primary-cta-btn {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+}
