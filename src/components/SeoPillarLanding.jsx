@@ -173,9 +173,12 @@ function SeoDataTable({ table }) {
         background: 'var(--panel, rgba(255,255,255,0.85))',
         border: '1px solid var(--line, rgba(15,23,42,0.1))',
         borderRadius: 18,
-        padding: '20px 22px',
+        padding: '18px 16px',
         marginBottom: 20,
-        overflowX: 'auto',
+        maxWidth: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        overflow: 'hidden',
       }}
     >
       <h2 style={{ margin: '0 0 8px', fontSize: '1.14rem', fontWeight: 800, lineHeight: 1.35 }}>
@@ -186,7 +189,8 @@ function SeoDataTable({ table }) {
           {table.caption}
         </p>
       )}
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', minWidth: 520 }}>
+      <div style={{ width: '100%', maxWidth: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem', minWidth: 500 }}>
         <thead>
           <tr>
             {table.headers.map((h, i) => (
@@ -225,7 +229,8 @@ function SeoDataTable({ table }) {
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+      </div>
     </section>
   );
 }
@@ -240,7 +245,7 @@ function SeoDeepBlocks({ route }) {
   );
   if (!hasAny) return null;
   return (
-    <div id="route-deep-content">
+    <div id="route-deep-content" style={{ width: '100%', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box' }}>
       <SeoDataTable table={route.quickRefTable} />
       <SeoDataTable table={route.comparisonTable} />
       {Array.isArray(route.deepSections) && route.deepSections.map((sec, idx) => (

@@ -1,0 +1,273 @@
+/* ============================================================
+   mobile-polish-v2.css — Sửa triệt để lỗi tràn ngang & Nâng cấp giao diện Mobile (≤ 768px)
+   Phủ toàn bộ: Phòng thi ảo, Lộ trình KHTN, Bảng tuần hoàn, AI Doc Studio,
+   Trang chủ, Thanh AI Agent cạnh phải, Header & BottomNav
+   ============================================================ */
+
+/* 1. Khóa tràn ngang toàn cục (không ảnh hưởng position: sticky nhờ overflow-x: clip) */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* 2. FIX TRIỆT ĐỂ LỖI THẺ PHÒNG THI ẢO (.ns9-vex-card):
+   Đảm bảo ảnh bìa xanh trong .ns9-vex-banner KHÔNG BAO GIỜ tràn xuống đè nền .ns9-vex-body */
+.ns9-vex-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+}
+
+.ns9-vex-banner {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: 136px !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  z-index: 1 !important;
+}
+
+.ns9-vex-banner-cover-img {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+.ns9-vex-body {
+  position: relative !important;
+  z-index: 3 !important;
+  background: #ffffff !important;
+}
+
+[data-theme="dark"] .ns9-vex-body {
+  background: #0d152c !important;
+}
+
+/* 3. FIX TRÀN BẢNG SEO & BẢNG DỮ LIỆU TRÊN MOBILE (Bảng tuần hoàn, Doc Studio, Công thức...) */
+@media (max-width: 768px) {
+  [data-page] main#main,
+  .pub-shell main,
+  .pub-shell section,
+  .wrap,
+  .pt-page-wrap {
+    max-width: 100% !important;
+    overflow-x: clip;
+  }
+
+  /* Bọc cuộn ngang mượt cho mọi bảng rộng (không bao giờ đẩy vỡ 390px) */
+  main table,
+  section table {
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-collapse: collapse;
+  }
+
+  main table + *,
+  div:has(> table) {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── 4. FIX LỘ TRÌNH KHTN (#roadmap):
+     - Loại bỏ tràn +276px ở .rm-pro-mode-tabs (vuốt ngang mượt 1 hàng)
+     - Loại bỏ chữ đè lên nhau ở .rm-pro-stage-head (xếp 2 hàng rõ ràng) ── */
+  .rm-pro-tb-row,
+  .rm-pro-tb-row-bottom {
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .rm-pro-mode-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .rm-pro-mode-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rm-pro-mode-tabs > button,
+  .rm-pro-mode-tabs > a {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  .rm-pro-page .rm-pro-stage-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 14px 14px !important;
+  }
+
+  .rm-pro-stage-lead {
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+
+  .rm-pro-stage-meta {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .rm-pro-stage-mascot {
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  .rm-pro-stage-mascot img {
+    width: 46px !important;
+    height: 46px !important;
+  }
+
+  .rm-pro-stage-right,
+  .rm-pro-stage-actions {
+    position: static !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-left: 0 !important;
+  }
+
+  /* ── 5. FIX BẢNG TUẦN HOÀN (#table): không trùng mũi tên <select>, không gãy 2 dòng ── */
+  .pt-page-wrap select,
+  .pt-controls select,
+  .pt-toolbar select {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    padding-right: 28px !important;
+    min-height: 38px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* ── 6. FIX AI DOC STUDIO (#doc-studio) & SEO Spec List: tăng khoảng thở cột nhãn/giá trị ── */
+  .dst-page,
+  .dst-wrap {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  table th,
+  table td {
+    padding: 9px 12px !important;
+    line-height: 1.45 !important;
+  }
+
+  /* ── 7. NÂNG CẤP THẨM MỸ MOBILE CHO AI AGENT SIDEBAR & NÚT MỞ NHANH ── */
+  /* Đưa nút mở ELEC AI Agent xuống góc phải phía trên BottomNav — gọn, sang, không đè nội dung giữa màn */
+  .eag-reopen-tab {
+    top: auto !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
+    transform: none !important;
+    border-radius: 999px !important;
+    border-right: 1px solid var(--eag-border) !important;
+    padding: 7px 13px 7px 9px !important;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.55) !important;
+  }
+
+  .eag-reopen-tab:hover,
+  .eag-reopen-tab:active {
+    transform: scale(0.96) !important;
+    color: #ffffff !important;
+  }
+
+  /* Drawer AI Agent toàn màn hình mượt chuẩn native iOS sheet */
+  .eag-sidebar {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    border-left: none !important;
+    z-index: 9600 !important;
+  }
+
+  .eag-composer-wrap {
+    padding-bottom: max(14px, env(safe-area-inset-bottom, 14px)) !important;
+  }
+
+  /* ── 8. ĐỆM ĐÁY & KHOẢNG THỞ CHUNG CHO TẤT CẢ CÁC TRANG TRÊN ĐIỆN THOẠI ── */
+  [data-page] > main#main {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  [data-page] > main#main > .wrap,
+  [data-page] > main#main > section.wrap,
+  [data-page] > main#main .rm.rm-pro-page,
+  [data-page] > main#main .profile-page,
+  [data-page] > main#main .pt-page-wrap {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  /* Trang chủ (#home) trên mobile gọn đẹp, nút dễ chạm */
+  .db-bento-wrap.ns9-home-wrap {
+    padding: 12px 12px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .ns9-unified-hero {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .ns9-uh-ai-col,
+  .ns9-roadmap-card,
+  .s9-hm-card,
+  .ns9-matrix-lite,
+  .ns9-dl-card,
+  .ns9-classroom-hub-card {
+    border-radius: 20px !important;
+  }
+
+  /* Thẻ đề Phòng thi ảo 1 cột thoáng trên màn hình điện thoại */
+  .ns9-vex-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .ns9-vex-foot {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  /* Nút nổi góc dưới không chồng lên nút AI Agent hoặc BottomNav */
+  .ns9-mascot-fab-wrap {
+    bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
+  }
+
+  .ns9-fab-note-bubble {
+    display: none !important;
+  }
+}

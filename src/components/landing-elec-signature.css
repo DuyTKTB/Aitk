@@ -2684,6 +2684,13 @@ html.perf-lite .lp.lp-elec .el-rv-belt:hover {
 }
 
 @media (max-width: 820px) {
+  .lp.lp-elec {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+  .el-wrap {
+    width: calc(100% - 1.5rem);
+  }
   .el-h-link,
   .el-dock-shell,
   .el-hero-mascot { display: none; }
@@ -2691,16 +2698,114 @@ html.perf-lite .lp.lp-elec .el-rv-belt:hover {
   .el-grid-3,
   .el-exam-grid,
   .el-stage-tabs { grid-template-columns: 1fr; }
-  .el-review-card { width: 310px; }
-  .el-ctab-peek { width: 68px; height: 68px; top: -12px; left: -6px; }
-  .el-mock-head { padding-left: 44px; }
+
+  /* Hero Browser Bar: URL 1 dòng, nút "Mở trang này" không bị gãy 3 dòng */
+  .el-stage-chrome {
+    gap: 8px;
+    padding: 9px 11px;
+  }
+  .el-stage-chrome .el-dots {
+    display: none;
+  }
+  .el-chrome-url {
+    min-width: 0;
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.74rem;
+    padding: 5px 10px;
+  }
+  .el-chrome-open {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 11px;
+    font-size: 0.72rem;
+    border-radius: 999px;
+  }
+
+  /* Hero Feature Caption Row: xếp dọc gọn gàng thay vì bóp chữ 5-6 dòng */
+  .el-stage-command-deck {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 13px;
+  }
+  .el-deck-meta {
+    min-width: 0;
+    width: 100%;
+  }
+  .el-deck-meta strong {
+    font-size: 0.92rem;
+    line-height: 1.35;
+  }
+  .el-deck-cta {
+    width: 100%;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  /* Hero AI Chat Box: textarea rộng 100%, nút Gửi nằm gọn hàng dưới không bóp ô nhập còn 80px */
+  .el-chat-top {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .el-chat-top textarea {
+    flex: 1 1 calc(100% - 44px);
+    min-width: 180px;
+    min-height: 56px;
+    font-size: 0.88rem;
+  }
+  .el-chat-send {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
+  }
+  .el-chat-chips {
+    gap: 6px;
+    padding: 8px 12px 11px;
+  }
+
+  /* Review Marquee: khóa tràn ngang tuyệt đối, thẻ rộng vừa mắt */
+  #el-reviews,
+  .el-rv-belt {
+    overflow: hidden;
+    max-width: 100%;
+  }
+  .el-review-card {
+    width: min(300px, 82vw);
+    padding: 16px;
+  }
+
+  /* CTA Section Chat Preview Header: thoáng 1-2 dòng gọn gàng */
+  .el-cta-banner {
+    padding: 24px 18px;
+    border-radius: 24px;
+  }
+  .el-ctab-peek { width: 58px; height: 58px; top: -14px; left: 8px; }
+  .el-mock-head {
+    padding-left: 0;
+    padding-top: 26px;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    align-items: center;
+  }
+  .el-mock-head > * {
+    white-space: nowrap;
+  }
+
   .el-dir-head { display: none; }
   .el-dir-row { grid-template-columns: 1fr auto; }
   .el-dir-cat,
   .el-dir-badge { display: none; }
-  .el-giant-title { white-space: normal; font-size: clamp(2.2rem, 9.5vw, 3.4rem); }
-  .el-hero-stage { margin-top: 1rem; }
+  .el-giant-title { white-space: normal; font-size: clamp(2.1rem, 9.5vw, 3.2rem); }
+  .el-hero-stage { margin-top: 0.85rem; }
   .el-stage-frame { transform: none !important; }
+  .lp.lp-elec .el-fab {
+    bottom: 14px;
+    right: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
