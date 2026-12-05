@@ -670,7 +670,7 @@ export default function DiagnosticTestModal({
     'Áp dụng định luật bảo toàn hoặc công thức cơ bản của chuyên đề này, chú ý đổi đơn vị chuẩn GDPT 2018.';
 
   return (
-    <DialogRoot open={open} onOpenChange={onClose}>
+    <DialogRoot open={open} onOpenChange={(next) => { if (!next) onClose?.(); }}>
       <DialogPortal>
         <DialogBackdrop />
         <DialogPopup

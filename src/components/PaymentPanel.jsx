@@ -413,52 +413,58 @@ export default function PaymentPanel({ identCode, userId, onPaymentSuccess, onCh
                 ← Chọn gói khác
               </button>
             )}
-            <span style={{ fontWeight: 600, fontSize: '0.88rem', marginLeft: 'auto' }}>
+            <span className="apl-pay-qr-title">
               {pkg.label}
             </span>
           </div>
 
-          {renderDiscountSection()}
-
           {/* Nếu được miễn phí 100% qua mã ưu đãi */}
           {isFree ? (
-            <div className="apl-pay-qr-card" style={{ padding: '28px 16px', textAlign: 'center' }}>
-              <div style={{
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                background: 'rgba(16, 185, 129, 0.15)',
-                color: '#10b981',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 14,
-              }}>
-                <SvgCrown size={32} />
-              </div>
-              <h4 style={{ margin: '0 0 6px', fontSize: '1.1rem' }}>Mã đặc quyền miễn phí 100%</h4>
-              <p style={{ margin: '0 0 16px', fontSize: '0.85rem', color: 'var(--mut)' }}>
-                {appliedDiscount?.message || 'Bạn được kích hoạt miễn phí gói này.'}
-              </p>
-              <button
-                type="button"
-                className="apl-pay-btn-primary"
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', width: '100%' }}
-                onClick={handleFreeActivation}
-                disabled={activatingFree}
-              >
-                {activatingFree ? <SvgSpinner size={16} /> : <SvgCheck size={16} />}
-                {activatingFree ? 'Đang kích hoạt...' : 'Kích hoạt ngay không cần chuyển khoản'}
-              </button>
-            </div>
-          ) : (
             <>
+              {renderDiscountSection()}
+              <div className="apl-pay-qr-card" style={{ padding: '28px 16px', textAlign: 'center' }}>
+                <div style={{
+                  width: 64,
+                  height: 64,
+                  borderRadius: '50%',
+                  background: 'rgba(37, 99, 235, 0.12)',
+                  color: '#2563eb',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 14,
+                }}>
+                  <SvgCrown size={32} />
+                </div>
+                <h4 style={{ margin: '0 0 6px', fontSize: '1.1rem' }}>Mã đặc quyền miễn phí 100%</h4>
+                <p style={{ margin: '0 0 16px', fontSize: '0.85rem', color: 'var(--mut)' }}>
+                  {appliedDiscount?.message || 'Bạn được kích hoạt miễn phí gói này.'}
+                </p>
+                <button
+                  type="button"
+                  className="apl-pay-btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={handleFreeActivation}
+                  disabled={activatingFree}
+                >
+                  {activatingFree ? <SvgSpinner size={16} /> : <SvgCheck size={16} />}
+                  {activatingFree ? 'Đang kích hoạt...' : 'Kích hoạt ngay không cần chuyển khoản'}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="apl-pay-qr-split">
+              {/* CỘT TRÁI: MÃ VIETQR NỔI BẬT */}
               <div className="apl-pay-qr-card">
-                <img src={qrUrl} alt={`QR ${pkg.label}`} width={210} height={210} />
+                <span className="apl-pay-qr-kicker">QUÉT MÃ VIETQR · TỰ ĐỘNG 24/7</span>
+                <div className="apl-pay-qr-frame">
+                  <img src={qrUrl} alt={`QR ${pkg.label}`} width={232} height={232} />
+                </div>
                 <p className="apl-pay-qr-price">
-                  Số tiền cần chuyển: {appliedDiscount ? (
+                  Số tiền cần chuyển:{' '}
+                  {appliedDiscount ? (
                     <>
-                      <s style={{ opacity: 0.6, fontSize: '0.9em', marginRight: 6 }}>{rawPkg.amount.toLocaleString('vi-VN')}đ</s>
+                      <s style={{ opacity: 0.55, fontSize: '0.88em', marginRight: 6 }}>{rawPkg.amount.toLocaleString('vi-VN')}đ</s>
                       <b>{finalAmount.toLocaleString('vi-VN')}đ</b>
                     </>
                   ) : (
@@ -466,89 +472,95 @@ export default function PaymentPanel({ identCode, userId, onPaymentSuccess, onCh
                   )}
                 </p>
                 {appliedDiscount && (
-                  <span style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 600 }}>
-                    Tiết kiệm {appliedDiscount.discountAmount?.toLocaleString('vi-VN')}đ với mã {appliedDiscount.code}
+                  <span className="apl-pay-qr-saved">
+                    Tiết kiệm {appliedDiscount.discountAmount?.toLocaleString('vi-VN')}đ ({appliedDiscount.code})
                   </span>
                 )}
+                <span className="apl-pay-qr-hint">Mở app Ngân hàng hoặc MoMo để quét mã</span>
               </div>
 
-              <div className="apl-pay-inset-group">
-                <div className="apl-pay-row">
-                  <span className="apl-pay-label">Ngân hàng</span>
-                  <span className="apl-pay-val">{BANK_INFO.bankName}</span>
-                </div>
+              {/* CỘT PHẢI: VOUCHER + THÔNG TIN CHUYỂN KHOẢN + NÚT XÁC NHẬN */}
+              <div className="apl-pay-qr-info-col">
+                {renderDiscountSection()}
 
-                <div className="apl-pay-row">
-                  <span className="apl-pay-label">Số tài khoản</span>
-                  <div className="apl-pay-val-wrap">
-                    <span className="apl-pay-val">{BANK_INFO.accountNo}</span>
-                    <button
-                      type="button"
-                      className="apl-pay-copy-btn"
-                      onClick={() => copyToClipboard(BANK_INFO.accountNo, 'stk')}
-                    >
-                      <SvgCopy size={11} />
-                      {copiedField === 'stk' ? 'Đã sao chép' : 'Sao chép'}
-                    </button>
+                <div className="apl-pay-inset-group">
+                  <div className="apl-pay-row">
+                    <span className="apl-pay-label">Ngân hàng</span>
+                    <span className="apl-pay-val">{BANK_INFO.bankName}</span>
+                  </div>
+
+                  <div className="apl-pay-row">
+                    <span className="apl-pay-label">Số tài khoản</span>
+                    <div className="apl-pay-val-wrap">
+                      <span className="apl-pay-val">{BANK_INFO.accountNo}</span>
+                      <button
+                        type="button"
+                        className="apl-pay-copy-btn"
+                        onClick={() => copyToClipboard(BANK_INFO.accountNo, 'stk')}
+                      >
+                        <SvgCopy size={11} />
+                        {copiedField === 'stk' ? 'Đã chép' : 'Sao chép'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="apl-pay-row">
+                    <span className="apl-pay-label">Chủ tài khoản</span>
+                    <span className="apl-pay-val">{BANK_INFO.accountName}</span>
+                  </div>
+
+                  <div className="apl-pay-row">
+                    <span className="apl-pay-label">Nội dung chuyển khoản</span>
+                    <div className="apl-pay-val-wrap">
+                      <span className="apl-pay-val apl-pay-code">
+                        {transferContent}
+                      </span>
+                      <button
+                        type="button"
+                        className="apl-pay-copy-btn"
+                        onClick={() => copyToClipboard(transferContent, 'content')}
+                      >
+                        <SvgCopy size={11} />
+                        {copiedField === 'content' ? 'Đã chép' : 'Sao chép'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="apl-pay-row">
+                    <span className="apl-pay-label">Số tiền chính xác</span>
+                    <div className="apl-pay-val-wrap">
+                      <span className="apl-pay-val apl-pay-amount">
+                        {finalAmount.toLocaleString('vi-VN')}đ
+                      </span>
+                      <button
+                        type="button"
+                        className="apl-pay-copy-btn"
+                        onClick={() => copyToClipboard(String(finalAmount), 'amount')}
+                      >
+                        <SvgCopy size={11} />
+                        {copiedField === 'amount' ? 'Đã chép' : 'Sao chép'}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="apl-pay-row">
-                  <span className="apl-pay-label">Chủ tài khoản</span>
-                  <span className="apl-pay-val">{BANK_INFO.accountName}</span>
+                <div className="apl-pay-alert">
+                  <SvgAlert size={16} />
+                  <span>
+                    Ghi <b>chính xác nội dung chuyển khoản</b> để hệ thống tự động kích hoạt sau 30–60 giây.
+                  </span>
                 </div>
 
-                <div className="apl-pay-row">
-                  <span className="apl-pay-label">Nội dung chuyển khoản</span>
-                  <div className="apl-pay-val-wrap">
-                    <span className="apl-pay-val" style={{ fontFamily: 'monospace', color: '#0071e3' }}>
-                      {transferContent}
-                    </span>
-                    <button
-                      type="button"
-                      className="apl-pay-copy-btn"
-                      onClick={() => copyToClipboard(transferContent, 'content')}
-                    >
-                      <SvgCopy size={11} />
-                      {copiedField === 'content' ? 'Đã sao chép' : 'Sao chép'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="apl-pay-row">
-                  <span className="apl-pay-label">Số tiền chính xác</span>
-                  <div className="apl-pay-val-wrap">
-                    <span className="apl-pay-val" style={{ color: '#0071e3' }}>
-                      {finalAmount.toLocaleString('vi-VN')}đ
-                    </span>
-                    <button
-                      type="button"
-                      className="apl-pay-copy-btn"
-                      onClick={() => copyToClipboard(String(finalAmount), 'amount')}
-                    >
-                      <SvgCopy size={11} />
-                      {copiedField === 'amount' ? 'Đã sao chép' : 'Sao chép'}
-                    </button>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  className="apl-pay-btn-primary"
+                  onClick={() => setStep('waiting')}
+                >
+                  <SvgCheck size={16} />
+                  Tôi đã chuyển khoản
+                </button>
               </div>
-
-              <div className="apl-pay-alert">
-                <SvgAlert size={16} />
-                <span>
-                  Ghi <b>chính xác nội dung chuyển khoản</b> để hệ thống tự động kích hoạt tài khoản ngay lập tức sau 30-60 giây.
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className="apl-pay-btn-primary"
-                onClick={() => setStep('waiting')}
-              >
-                <SvgCheck size={16} />
-                Tôi đã chuyển khoản
-              </button>
-            </>
+            </div>
           )}
         </>
       )}

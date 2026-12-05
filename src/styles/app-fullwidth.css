@@ -102,3 +102,44 @@
     padding-top: 14px !important;
   }
 }
+
+/* ── Sửa nút thô chưa style trong Phòng Lab Vật lí (PhysicsInquiryWorkbench) & chừa khoảng cuộn cuối trang ── */
+.pl-mission-card .pl-btn-ghost {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 6px 11px !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  background: rgba(37, 99, 235, 0.065) !important;
+  color: #1d4ed8 !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease !important;
+}
+
+.pl-mission-card .pl-btn-ghost:hover {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+
+[data-theme="dark"] .pl-mission-card .pl-btn-ghost {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .pl-mission-card .pl-btn-ghost:hover {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.pl-inquiry-shell,
+.pl-missions-grid {
+  padding-bottom: 96px !important;
+}

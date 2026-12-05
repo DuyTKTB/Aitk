@@ -67,6 +67,13 @@
   opacity: 1;
 }
 
+/* Tự động ẩn thanh AI Agent khi bất kỳ hộp thoại / Modal nào đang mở để không bao giờ đè lên modal */
+html.elec-modal-open .eag-sidebar {
+  transform: translateX(calc(100% + 28px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* ── Tab nổi bên mép phải khi đang thu gọn ── */
 .eag-reopen-tab {
   position: fixed;
@@ -859,13 +866,13 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
-/* ── Responsive Mobile / Tablet (< 1100px: drawer nổi đè lên nội dung) ── */
+/* ── Responsive Mobile / Tablet (< 1100px: drawer nổi trên CẢ MobileHeader & BottomNav) ── */
 .eag-mobile-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.36);
+  background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(2px);
-  z-index: 8590;
+  z-index: 10040;
 }
 
 @media (max-width: 1099px) {
@@ -875,6 +882,6 @@
     bottom: 12px;
     width: min(380px, calc(100vw - 24px));
     border-radius: 22px;
-    z-index: 9500;
+    z-index: 10050;
   }
 }

@@ -1,0 +1,196 @@
+/* ============================================================
+   notebook-cobalt-redesign.css — Sổ lỗi sai (#notebook) 1 màu chủ đạo Royal Cobalt
+   Full màn hình · Loại bỏ đỏ/cam/hồng/xanh lá/vàng rối mắt
+   ============================================================ */
+
+.nb.nb-apple {
+  --nb-canvas: transparent !important;
+  --nb-surface: #ffffff !important;
+  --nb-surface-2: #f8fafd !important;
+  --nb-border: rgba(37, 99, 235, 0.13) !important;
+  --nb-border-strong: rgba(37, 99, 235, 0.24) !important;
+  --nb-ink: #0f172a !important;
+  --nb-ink-2: #334155 !important;
+  --nb-mut: #64748b !important;
+  --nb-acc: #2563eb !important;
+  --nb-acc-hover: #1d4ed8 !important;
+  --nb-acc-soft: rgba(37, 99, 235, 0.085) !important;
+  /* Quy toàn bộ màu trạng thái về 1 dải Royal Cobalt tinh gọn */
+  --nb-green: #2563eb !important;
+  --nb-green-ink: #1d4ed8 !important;
+  --nb-green-soft: rgba(37, 99, 235, 0.085) !important;
+  --nb-orange: #2563eb !important;
+  --nb-orange-ink: #1d4ed8 !important;
+  --nb-orange-soft: rgba(37, 99, 235, 0.085) !important;
+  --nb-red: #1d4ed8 !important;
+  --nb-red-ink: #1e40af !important;
+  --nb-red-soft: rgba(37, 99, 235, 0.09) !important;
+  --nb-purple: #2563eb !important;
+
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 18px clamp(16px, 2.2vw, 34px) 96px !important;
+  box-sizing: border-box !important;
+}
+
+[data-theme="dark"] .nb.nb-apple {
+  --nb-surface: #0b162e !important;
+  --nb-surface-2: #101e3c !important;
+  --nb-border: rgba(96, 165, 250, 0.18) !important;
+  --nb-border-strong: rgba(96, 165, 250, 0.3) !important;
+  --nb-ink: #f8fafc !important;
+  --nb-ink-2: #cbd5e1 !important;
+  --nb-mut: #94a3b8 !important;
+  --nb-acc: #3b82f6 !important;
+  --nb-acc-hover: #60a5fa !important;
+  --nb-acc-soft: rgba(59, 130, 246, 0.16) !important;
+  --nb-green: #60a5fa !important;
+  --nb-green-ink: #93c5fd !important;
+  --nb-green-soft: rgba(59, 130, 246, 0.16) !important;
+  --nb-orange: #60a5fa !important;
+  --nb-orange-ink: #93c5fd !important;
+  --nb-orange-soft: rgba(59, 130, 246, 0.16) !important;
+  --nb-red: #60a5fa !important;
+  --nb-red-ink: #93c5fd !important;
+  --nb-red-soft: rgba(59, 130, 246, 0.16) !important;
+  --nb-purple: #60a5fa !important;
+}
+
+/* Header & Action Buttons đồng bộ Royal Cobalt */
+.nb.nb-apple .nb-head {
+  padding: 18px 22px !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(520px 220px at 100% 0%, rgba(37, 99, 235, 0.08), transparent 68%),
+    var(--nb-surface) !important;
+  border: 1px solid var(--nb-border) !important;
+  box-shadow: 0 12px 30px -20px rgba(15, 23, 42, 0.14) !important;
+  margin-bottom: 18px !important;
+}
+
+.nb.nb-apple .nb-btn-primary,
+.nb.nb-apple .nb-btn.primary {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 999px !important;
+  box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.52) !important;
+}
+
+.nb.nb-apple .nb-btn-drill,
+.nb.nb-apple .s9-nb-drill-btn {
+  background: var(--nb-acc-soft) !important;
+  color: var(--nb-acc) !important;
+  border: 1px solid var(--nb-border-strong) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+.nb.nb-apple .nb-btn-drill:hover,
+.nb.nb-apple .s9-nb-drill-btn:hover {
+  background: #2563eb !important;
+  color: #ffffff !important;
+}
+
+/* 4 ô KPI bên trái: bỏ viền đỏ/cam/xanh lá chói, đồng bộ trắng sứ + Cobalt */
+.nb.nb-apple .nb-kpi,
+.nb.nb-apple .nb-stat-card,
+.nb.nb-apple .nb-metric {
+  background: var(--nb-surface) !important;
+  border: 1px solid var(--nb-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 26px -18px rgba(15, 23, 42, 0.12) !important;
+}
+
+.nb.nb-apple .nb-kpi-ico,
+.nb.nb-apple .nb-stat-ico {
+  background: var(--nb-acc-soft) !important;
+  color: var(--nb-acc) !important;
+  border-color: var(--nb-border) !important;
+}
+
+/* Bản đồ gốc rễ lỗi sai: tất cả thanh & chấm dùng 1 dải Royal Cobalt tinh tế */
+.nb.nb-apple .s9-cause-card,
+.nb.nb-apple .nb-cause-card {
+  background: var(--nb-surface) !important;
+  border: 1px solid var(--nb-border) !important;
+  border-radius: 20px !important;
+}
+
+.nb.nb-apple .s9-cause-card b,
+.nb.nb-apple .s9-cause-card strong,
+.nb.nb-apple .s9-cause-top-highlight {
+  color: var(--nb-acc) !important;
+}
+
+.nb.nb-apple .s9-cause-bar-fill,
+.nb.nb-apple [class*="cause"] [style*="background"] {
+  background: linear-gradient(90deg, #1d4ed8, #3b82f6) !important;
+}
+
+.nb.nb-apple .s9-cause-dot,
+.nb.nb-apple .nb-sub-dot {
+  background: var(--nb-acc) !important;
+}
+
+/* Thanh lọc môn: đổi nút đen thành Royal Cobalt */
+.nb.nb-apple .nb-sub-pill.on,
+.nb.nb-apple .nb-sub-pill.active,
+.nb.nb-apple .nb-pill.on,
+.nb.nb-apple .nb-pill.active {
+  background: linear-gradient(135deg, #1d4ed8, #2563eb) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
+.nb.nb-apple .nb-sub-pill.on .nb-sub-dot,
+.nb.nb-apple .nb-sub-pill.active .nb-sub-dot {
+  background: #ffffff !important;
+}
+
+/* Thẻ câu hỏi lỗi sai & khung Lời giải chi tiết (bỏ nền vàng/cam) */
+.nb.nb-apple .nb-item,
+.nb.nb-apple .nb-card {
+  background: var(--nb-surface) !important;
+  border: 1px solid var(--nb-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 26px -18px rgba(15, 23, 42, 0.12) !important;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.nb.nb-apple .nb-item:hover,
+.nb.nb-apple .nb-card:hover {
+  border-color: var(--nb-border-strong) !important;
+  transform: translateY(-1px) !important;
+}
+
+.nb.nb-apple .nb-explain,
+.nb.nb-apple .nb-solution,
+.nb.nb-apple .nb-note-box {
+  background: linear-gradient(145deg, #f3f7ff 0%, #f8fafd 100%) !important;
+  border: 1px solid var(--nb-border) !important;
+  border-radius: 14px !important;
+  color: var(--nb-ink-2) !important;
+}
+
+[data-theme="dark"] .nb.nb-apple .nb-explain,
+[data-theme="dark"] .nb.nb-apple .nb-solution,
+[data-theme="dark"] .nb.nb-apple .nb-note-box {
+  background: rgba(30, 58, 138, 0.22) !important;
+  border-color: var(--nb-border) !important;
+}
+
+.nb.nb-apple .nb-explain-title,
+.nb.nb-apple .nb-solution-title {
+  color: var(--nb-acc) !important;
+}
+
+/* Mọi tag phụ ("Sai 1 lần", "Trung bình", chủ đề) đồng nhất Cobalt mềm */
+.nb.nb-apple .nb-tag,
+.nb.nb-apple .nb-chip,
+.nb.nb-apple .nb-badge {
+  background: var(--nb-acc-soft) !important;
+  color: var(--nb-acc) !important;
+  border: 1px solid var(--nb-border) !important;
+}

@@ -391,6 +391,46 @@ export default function ElecAiAgentSidebar({
     };
   }, [loadSessions]);
 
+  /* Tự động ẩn thanh AI Agent khi bất kỳ hộp thoại / modal nào đang mở
+     (ElementModal Bảng tuần hoàn, modal Phòng thi, Hồ sơ, Tủ đồ, Đăng xuất...) để không đè lên modal */
+  const [modalOpen, setModalOpen] = useState(false);
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    let raf = 0;
+    const isVisible = (el) => {
+      if (!el || el.closest('.eag-sidebar')) return false;
+      if (el.getClientRects().length === 0) return false;
+      const cs = window.getComputedStyle(el);
+      return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.02;
+    };
+    const check = () => {
+      raf = 0;
+      const nodes = document.querySelectorAll('[aria-modal="true"], dialog[open], .backdrop > .emodal, .pay-overlay, .pp-overlay, .share-ach-backdrop');
+      let found = false;
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (isVisible(nodes[i])) { found = true; break; }
+      }
+      setModalOpen((prev) => (prev === found ? prev : found));
+      document.documentElement.classList.toggle('elec-modal-open', found);
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(check); };
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open', 'aria-modal', 'hidden'],
+    });
+    check();
+    return () => {
+      mo.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+      document.documentElement.classList.remove('elec-modal-open');
+    };
+  }, []);
+
+  const visibleOpen = isOpen && !modalOpen;
+
   /* Cuộn mượt xuống tin nhắn mới nhất */
   useEffect(() => {
     if (isOpen && messages.length > 0) {
@@ -921,15 +961,15 @@ QUY TẮC TRÌNH BÀY:
   return (
     <>
       {/* Nền mờ khi mở dạng drawer trên mobile/tablet */}
-      {isOpen && isMobileScreen && (
+      {visibleOpen && isMobileScreen && (
         <div className="eag-mobile-backdrop" onClick={() => onToggle?.(false)} aria-hidden="true" />
       )}
 
       {/* Thanh AI Agent gắn cạnh phải */}
       <aside
-        className={`eag-sidebar ${isOpen ? 'is-open' : 'is-closed'}`}
+        className={`eag-sidebar ${visibleOpen ? 'is-open' : 'is-closed'}`}
         aria-label="Trợ lý ELEC AI Agent"
-        aria-hidden={!isOpen}
+        aria-hidden={!visibleOpen}
       >
         {/* 1. HEADER: Avatar + ELEC AI + Đang xem: <Trang> + ... + >> */}
         <header className="eag-head">

@@ -206,8 +206,12 @@ export function DialogPortal({ children }) {
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <AnimatePresence mode="wait">
-      {open && children}
+    <AnimatePresence>
+      {open ? (
+        <div key="ad-portal-layer" className="ad-portal-layer" style={{ position: 'fixed', inset: 0, zIndex: 10060 }}>
+          {children}
+        </div>
+      ) : null}
     </AnimatePresence>,
     document.body,
   );

@@ -26,6 +26,7 @@ import { exportToAnkiDeckTsv } from '../lib/lmsQuizFormats.js';
 import './notebook-v2.css';
 import './notebook-guide.css';
 import '../styles/student-v9-upgrades.css';
+import '../styles/notebook-cobalt-redesign.css';
 
 const SUBJECT_TABS = [
   { id: 'all', label: 'Tất cả KHTN', color: '#0071e3' },
