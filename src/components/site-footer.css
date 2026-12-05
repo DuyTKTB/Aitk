@@ -1,184 +1,249 @@
 /* =========================================================================
-   site-footer.css — Footer dùng chung + banner riêng (banner.png)
-   Banner: 1200px trên desktop, thu nhỏ trên mobile
+   site-footer.css — Footer Xanh Royal Cobalt Bo Góc Trên + Watermark ELEC AI
    ========================================================================= */
 
 .sf {
   position: relative;
   width: 100%;
-  margin-top: 3rem;
-  padding: 2.5rem 0 0;
-  border-top: 1px solid rgba(30, 100, 180, .12);
-  background: transparent;
-  color: #5a7a99;
+  margin-top: 2.5rem;
+  padding: 4.2rem 0 2.6rem;
+  border-radius: 40px 40px 0 0;
+  background:
+    radial-gradient(640px 320px at 88% 8%, rgba(56, 189, 248, 0.24), transparent 65%),
+    radial-gradient(560px 280px at 12% 95%, rgba(79, 70, 229, 0.34), transparent 65%),
+    linear-gradient(135deg, #0d267a 0%, #1740b8 48%, #215ae0 100%);
+  color: rgba(226, 239, 255, 0.85);
+  overflow: hidden;
   font-family: var(--sans, 'Be Vietnam Pro', system-ui, sans-serif);
+  box-shadow: 0 -22px 60px -24px rgba(13, 38, 122, 0.32);
 }
+
 [data-theme='dark'] .sf {
-  border-top-color: rgba(120, 200, 255, .12);
-  color: #8fb0c8;
+  background:
+    radial-gradient(640px 320px at 88% 8%, rgba(56, 189, 248, 0.16), transparent 65%),
+    linear-gradient(135deg, #07153f 0%, #0d2670 54%, #133696 100%);
+  border-top: 1px solid rgba(96, 165, 250, 0.22);
 }
 
-/* ---------- TOP: brand + links ---------- */
-.sf-top {
-  width: min(1120px, 100% - 2rem);
+/* Chữ watermark ELEC AI cực lớn chìm mượt phía sau */
+.sf-watermark {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(7rem, 19vw, 17rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 0.9;
+  color: rgba(255, 255, 255, 0.045);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.sf-inner {
+  position: relative;
+  z-index: 1;
+  width: min(1340px, 100% - 3rem);
   margin: 0 auto;
+}
+
+/* ---------- GRID 6 CỘT: BRAND + 5 CỘT LIÊN KẾT TRÊN 1 HÀNG ---------- */
+.sf-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 2rem;
-  align-items: start;
-  padding-bottom: 2rem;
+  grid-template-columns: minmax(220px, 1.45fr) repeat(5, minmax(0, 1fr));
+  gap: 2rem 1.5rem;
+  padding-bottom: 3rem;
 }
 
-.sf-brand b {
-  display: block;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #0b1f3a;
-  margin-bottom: .4rem;
-  letter-spacing: -.02em;
-}
-[data-theme='dark'] .sf-brand b { color: #eaf4ff; }
-
-.sf-brand small {
-  display: block;
-  max-width: 28em;
-  line-height: 1.55;
-  font-size: .88rem;
-  opacity: .85;
-}
-
-.sf-links {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-}
-.sf-links > div {
+.sf-brand-col {
   display: flex;
   flex-direction: column;
-  gap: .4rem;
+  align-items: flex-start;
+  gap: 1rem;
 }
-.sf-links b {
-  font-size: .78rem;
-  font-weight: 600;
-  color: #0b1f3a;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  margin-bottom: .2rem;
-}
-[data-theme='dark'] .sf-links b { color: #eaf4ff; }
 
-.sf-links a {
-  color: inherit;
+.sf-brand-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   text-decoration: none;
-  font-size: .88rem;
-  transition: color .2s, transform .2s;
+}
+
+.sf-logo-wrap {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px -6px rgba(4, 16, 56, 0.45);
+}
+.sf-logo {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  display: block;
+}
+
+.sf-brand-name {
+  font-size: 1.24rem;
+  letter-spacing: -0.03em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.sf-brand-name b { font-weight: 900; color: #ffffff; }
+.sf-brand-name em { font-style: normal; font-weight: 900; color: #7dd3fc; }
+
+.sf-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: rgba(219, 234, 254, 0.84);
+}
+.sf-desc strong { color: #ffffff; font-weight: 700; }
+
+.sf-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.sf-connect > span {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: rgba(191, 219, 254, 0.82);
+}
+
+.sf-social-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sf-social-row a {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+.sf-social-row a:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #1340b8;
+  transform: translateY(-2px);
+}
+
+.sf-trust-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.18s ease;
+}
+.sf-trust-badge:hover { background: rgba(255, 255, 255, 0.22); }
+.sf-trust-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.28);
+}
+
+/* ---------- 5 CỘT LIÊN KẾT ---------- */
+.sf-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.sf-col h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.sf-col a {
+  color: rgba(219, 234, 254, 0.82);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.45;
   display: inline-block;
   width: fit-content;
+  transition: color 0.18s ease, transform 0.18s ease;
 }
-.sf-links a:hover {
-  color: #2f8bff;
+.sf-col a:hover {
+  color: #ffffff;
   transform: translateX(3px);
 }
 
-/* ---------- BOT: copyright ---------- */
+/* ---------- BOTTOM BAR ---------- */
 .sf-bot {
-  width: min(1120px, 100% - 2rem);
-  margin: 0 auto;
-  padding: 1.2rem 0;
-  border-top: 1px solid rgba(30, 100, 180, .1);
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
   display: flex;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: .5rem;
-  font-size: .85rem;
-  line-height: 1.55;
-  opacity: .88;
-}
-.sf-bot small {
-  font-size: 1em;
-}
-[data-theme='dark'] .sf-bot {
-  border-top-color: rgba(120, 200, 255, .1);
+  gap: 0.8rem;
+  font-size: 0.82rem;
+  color: rgba(219, 234, 254, 0.82);
 }
 
-/* ---------- BANNER: file banner.png riêng, 1200px ---------- */
-.sf-banner {
-  position: relative;
-  width: 100%;
-  margin-top: .5rem;
-  padding: 2rem 1rem 3rem;
-  display: flex;
-  justify-content: center;
+.sf-copy { font-size: 1em; }
+.sf-copy a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sf-copy a:hover { color: #bae6fd; }
+
+.sf-made {
+  display: inline-flex;
   align-items: center;
-  overflow: hidden;
-}
-
-.sf-banner::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    60% 100% at 50% 100%,
-    rgba(47, 139, 255, .18),
-    transparent 70%
-  );
-  opacity: .8;
-}
-[data-theme='dark'] .sf-banner::before {
-  background: radial-gradient(
-    60% 100% at 50% 100%,
-    rgba(120, 200, 255, .15),
-    transparent 70%
-  );
-}
-
-.sf-banner-img {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 1200px;             /* ✅ Cố định 1200px trên desktop */
-  max-width: 100%;           /* ✅ Không vượt quá màn hình */
-  height: auto;
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
-  filter: drop-shadow(0 20px 60px rgba(47, 139, 255, .25));
-  transition:
-    transform .6s cubic-bezier(.2, .7, .2, 1),
-    filter .6s cubic-bezier(.2, .7, .2, 1);
-}
-.sf-banner:hover .sf-banner-img {
-  transform: scale(1.02);
-  filter: drop-shadow(0 30px 80px rgba(47, 139, 255, .4));
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #e0f2fe;
 }
 
 /* =========================================================================
    RESPONSIVE
    ========================================================================= */
-@media (max-width: 900px) {
-  .sf { margin-top: 2rem; padding-top: 2rem; }
-  .sf-top { grid-template-columns: 1fr; gap: 1.4rem; }
-  .sf-links { gap: 1.2rem; }
-  .sf-banner { padding: 1.5rem .5rem 2rem; }
+@media (max-width: 1180px) {
+  .sf-inner { width: min(1340px, 100% - 2rem); }
+  .sf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2.2rem 1.8rem;
+  }
+  .sf-brand-col { grid-column: 1 / -1; max-width: 520px; }
 }
 
 @media (max-width: 640px) {
-  .sf { margin-top: 1.5rem; padding-top: 1.5rem; }
-  .sf-top,
-  .sf-bot {
-    width: calc(100% - 1.5rem);
+  .sf {
+    border-radius: 28px 28px 0 0;
+    padding: 3rem 0 2rem;
   }
-  .sf-top { padding-bottom: 1.4rem; }
-  .sf-bot { font-size: .75rem; }
-  .sf-links { grid-template-columns: 1fr 1fr; gap: 1rem; }
-  .sf-links a { font-size: .82rem; }
-  .sf-brand b { font-size: 1rem; }
-  .sf-brand small { font-size: .82rem; }
-  .sf-banner { padding: 1rem .25rem 1.5rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sf-banner-img { transition: none; filter: none; }
-  .sf-banner:hover .sf-banner-img { transform: none; }
+  .sf-inner { width: calc(100% - 1.5rem); }
+  .sf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1.2rem; }
+  .sf-col a { font-size: 0.82rem; }
+  .sf-bot { font-size: 0.76rem; }
 }

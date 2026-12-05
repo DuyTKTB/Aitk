@@ -28,11 +28,11 @@ import {
   buildDailyStudyMissions,
 } from '../lib/studentAnalytics.js';
 import UserAvatar from './UserAvatar.jsx';
-import '../styles/home-apple-bento.css';
 import '../styles/home-aurora.css';
 import '../styles/roadmap-upgrade.css';
 import '../styles/student-v9-upgrades.css';
 import '../styles/apple-cobalt-polish.css';
+import '../styles/home-lite.css';
 
 /* ============================================================
    Home.jsx — TRANG CHỦ HỌC SINH THPT CHUẨN KHOA HỌC & HIỆN ĐẠI
@@ -527,48 +527,41 @@ function UnifiedAiCampusHero({ hello, name, activeAsp, onOpenWishHero }) {
             </div>
           </div>
         ) : (
-          /* TRƯỜNG HỢP 2: CHƯA CHỌN TRƯỜNG -> SHOWCASE CÁNH CỔNG ĐẠI HỌC MƠ ƯỚC CAO CẤP */
+          /* TRƯỜNG HỢP 2: CHƯA CHỌN TRƯỜNG -> GỌN, ÍT CHỮ */
           <div
             className="ns9-uh-unselected-card"
             onClick={onOpenWishHero}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => e.key === 'Enter' && onOpenWishHero()}
-            title="Bấm để chọn trường Đại học mục tiêu và mở khóa lộ trình cá nhân hóa"
+            title="Bấm để chọn trường Đại học mục tiêu"
           >
-            <div className="ns9-uh-unsel-aurora" aria-hidden="true" />
-
             <div className="ns9-uh-unsel-main">
               <div className="ns9-uh-unsel-head">
                 <span className="ns9-uh-unsel-badge">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                    <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                  </svg>
-                  <span>Cánh Cổng Đại Học Mơ Ước</span>
+                  <span>Mục tiêu Đại học</span>
                 </span>
-                <span className="ns9-uh-unsel-tag">Xu hướng 2025 – 2027</span>
               </div>
 
-              <h3 className="ns9-uh-unsel-title">Mục tiêu Đại học của bạn là gì?</h3>
+              <h3 className="ns9-uh-unsel-title">Chọn trường mơ ước</h3>
               <p className="ns9-uh-unsel-desc">
-                Khóa trường mơ ước để ELEC AI tính điểm chuẩn 3 năm gần nhất, tỷ lệ chọi và cá nhân hóa lịch học 7 ngày đầu tiên.
+                Tra điểm chuẩn và nhận lộ trình ôn thi cá nhân hóa.
               </p>
 
-              <div className="ns9-uh-unsel-univ-chips" aria-label="Gợi ý trường mục tiêu tiêu biểu">
-                <span className="ns9-uh-univ-chip" title="Bách Khoa Hà Nội · Chuẩn 24.75đ">
+              <div className="ns9-uh-unsel-univ-chips" aria-label="Gợi ý trường mục tiêu">
+                <span className="ns9-uh-univ-chip">
                   <span className="ns9-uh-uc-code">BKA</span>
                   <span className="ns9-uh-uc-score">24.75đ</span>
                 </span>
-                <span className="ns9-uh-univ-chip" title="Đại học Ngoại Thương · Chuẩn 27.50đ">
+                <span className="ns9-uh-univ-chip">
                   <span className="ns9-uh-uc-code">FTU</span>
                   <span className="ns9-uh-uc-score">27.50đ</span>
                 </span>
-                <span className="ns9-uh-univ-chip" title="Đại học Y Hà Nội · Chuẩn 28.00đ">
+                <span className="ns9-uh-univ-chip">
                   <span className="ns9-uh-uc-code">HMU</span>
                   <span className="ns9-uh-uc-score">28.00đ</span>
                 </span>
-                <span className="ns9-uh-univ-chip" title="Đại học Kinh Tế Quốc Dân · Chuẩn 26.80đ">
+                <span className="ns9-uh-univ-chip">
                   <span className="ns9-uh-uc-code">NEU</span>
                   <span className="ns9-uh-uc-score">26.80đ</span>
                 </span>
@@ -576,34 +569,19 @@ function UnifiedAiCampusHero({ hello, name, activeAsp, onOpenWishHero }) {
 
               <div className="ns9-uh-unsel-action-row">
                 <button type="button" className="ns9-uh-choose-btn" tabIndex={-1}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <circle cx="12" cy="12" r="6" />
-                    <circle cx="12" cy="12" r="2" />
-                  </svg>
-                  <span>Đặt trường mục tiêu của bạn</span>
+                  <span>Đặt mục tiêu ngay</span>
                   <IcoArrow size={13} />
                 </button>
-                <span className="ns9-uh-unsel-subtip">Miễn phí · Đổi bất kỳ lúc nào</span>
               </div>
             </div>
 
             <div className="ns9-uh-unsel-mascot-box">
-              <div className="ns9-uh-unsel-speech">
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                  Cùng Elec đặt mục tiêu nào!
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8L4 8.8h6.1z" />
-                  </svg>
-                </span>
-              </div>
               <img
                 src="/img/elec/elec-hello.png"
                 alt="Linh vật ELEC AI"
                 className="ns9-uh-mascot-img"
-                loading="eager"
+                loading="lazy"
               />
-              <div className="ns9-uh-mascot-pedestal" aria-hidden="true" />
             </div>
           </div>
         )}
@@ -938,63 +916,67 @@ const MATRIX_GROUPS = [
 ];
 
 function ChemistryStudyMatrix() {
+  const [activeGroupId, setActiveGroupId] = useState('chemistry');
+  const activeGroup = MATRIX_GROUPS.find((g) => g.id === activeGroupId) || MATRIX_GROUPS[0];
+  const groupIcons = {
+    physics: IcoPhysics,
+    chemistry: IcoFlask,
+    biology: IcoBio,
+  };
+
   return (
-    <section className="ns9-matrix-wrap" aria-label="Ma trận Công cụ Khoa học Tự nhiên THPT">
+    <section className={`ns9-matrix-wrap ns9-matrix-lite tone-${activeGroup.tone}`} aria-label="Công cụ theo môn học">
       <div className="ns9-matrix-header">
         <div className="ns9-matrix-title-wrap">
-          <span className="ns9-matrix-badge">Hệ sinh thái KHTN toàn diện</span>
-          <h2>Ma trận học tập 3 môn Khoa học Tự nhiên</h2>
-          <p>
-            Bộ công cụ chuyên biệt hỗ trợ toàn diện: từ giải nhanh con lắc &amp; mạch điện (Vật lí), cân bằng PTHH &amp; bảng tuần hoàn (Hóa học) đến di truyền ADN &amp; quy luật Men-đen (Sinh học).
-          </p>
+          <span className="ns9-lite-kicker">HỆ SINH THÁI KHTN</span>
+          <h2>Công cụ theo môn · {activeGroup.title}</h2>
         </div>
-        <a href="#tools" className="ns9-matrix-all-btn">
-          <span>Tất cả công cụ</span>
-          <IcoArrow size={14} />
-        </a>
+
+        <div className="ns9-matrix-actions">
+          <div className="ns9-lite-tabs" role="tablist" aria-label="Chọn môn">
+            {MATRIX_GROUPS.map((g) => {
+              const TabIcon = groupIcons[g.id] || IcoSpark;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={g.id === activeGroup.id}
+                  className={`ns9-lite-tab tone-${g.tone} ${g.id === activeGroup.id ? 'is-active' : ''}`}
+                  onClick={() => setActiveGroupId(g.id)}
+                >
+                  <TabIcon size={14} />
+                  <span>{g.tag.replace(/^Môn\s+/i, '')}</span>
+                </button>
+              );
+            })}
+          </div>
+          <a href="#tools" className="ns9-matrix-all-btn">
+            <span>Tất cả 17+</span>
+            <IcoArrow size={14} />
+          </a>
+        </div>
       </div>
 
-      <div className="ns9-matrix-grid">
-        {MATRIX_GROUPS.map((group) => (
-          <div key={group.id} className={`ns9-matrix-col col-${group.id}`}>
-            <div className="ns9-col-head">
-              <div className="ns9-col-head-text">
-                <span className={`ns9-col-tag tone-${group.tone}`}>{group.tag}</span>
-                <h3>{group.title}</h3>
-              </div>
-              {group.mascot && (
-                <div className="ns9-col-mascot-wrap" title={group.mascotMood || `Elec ${group.tag}`}>
-                  <img
-                    src={group.mascot}
-                    alt={`Elec ${group.tag}`}
-                    className="ns9-col-mascot-img"
-                    loading="lazy"
-                  />
-                </div>
-              )}
+      <div className="ns9-matrix-lite-grid">
+        {activeGroup.items.map((item) => (
+          <a
+            key={item.title}
+            href={item.href}
+            className="ns9-matrix-item ns9-ml-card"
+            style={{ '--t': item.tone === 'blue' ? '37, 99, 235' : item.tone === 'purple' ? '139, 92, 246' : item.tone === 'orange' ? '245, 158, 11' : '16, 185, 129' }}
+          >
+            <span className="ns9-matrix-icon ns9-ml-ico">
+              <item.Icon size={20} />
+            </span>
+            <div className="ns9-matrix-info">
+              <b>{item.title}</b>
+              <small>{item.desc}</small>
             </div>
-            <div className="ns9-col-cards">
-              {group.items.map((item) => (
-                <a
-                  key={item.title}
-                  href={item.href}
-                  className="ns9-matrix-item"
-                  style={{ '--t': item.tone === 'blue' ? '10, 132, 255' : item.tone === 'purple' ? '175, 82, 222' : item.tone === 'orange' ? '255, 149, 0' : '48, 190, 85' }}
-                >
-                  <span className="ns9-matrix-icon">
-                    <item.Icon size={18} />
-                  </span>
-                  <div className="ns9-matrix-info">
-                    <b>{item.title}</b>
-                    <small>{item.desc}</small>
-                  </div>
-                  <span className="ns9-matrix-arr">
-                    <IcoArrow size={14} />
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
+            <span className="ns9-matrix-arr">
+              <IcoArrow size={14} />
+            </span>
+          </a>
         ))}
       </div>
     </section>
@@ -1247,7 +1229,7 @@ const DAILY_QUIZ_BANK = [
 ];
 
 function DailyDiscoverySection() {
-  // Widget A: Tri thức KHTN hôm nay
+  const [tab, setTab] = useState('quiz'); // 'quiz' | 'fact'
   const [elemIdx, setElemIdx] = useState(() => Math.floor(Math.random() * KHTN_DISCOVERY_BANK.length));
   const curElem = KHTN_DISCOVERY_BANK[elemIdx];
 
@@ -1255,11 +1237,9 @@ function DailyDiscoverySection() {
     setElemIdx((prev) => (prev + 1) % KHTN_DISCOVERY_BANK.length);
   };
 
-  // Widget B: Thử thách KHTN 10 giây
   const [qIdx, setQIdx] = useState(0);
   const [picked, setPicked] = useState(null);
   const [stats, setStats] = useState({ ok: 0, total: 0, streak: 0 });
-
   const curQ = DAILY_QUIZ_BANK[qIdx % DAILY_QUIZ_BANK.length];
 
   const handlePick = (idx) => {
@@ -1279,101 +1259,48 @@ function DailyDiscoverySection() {
   };
 
   return (
-    <section className="ns9-discovery-wrap" aria-label="Góc khám phá và micro-learning Khoa học Tự nhiên mỗi ngày">
-      <div className="ns9-discovery-grid">
-        {/* THẺ A: TRI THỨC KHTN HÔM NAY */}
-        <article className="ns9-disc-card ns9-elem-card">
-          {/* Linh vật trang trí góc thẻ */}
-          <div className="ns9-elem-mascot-sticker" title="Elec Khám phá KHTN">
-            <img src="/img/elec/elec-heart-eyes.png" alt="Elec Yêu KHTN" className="ns9-elem-sticker-img" />
+    <section className="ns9-discovery-wrap ns9-discovery-lite" aria-label="Ôn nhanh mỗi ngày">
+      <div className="ns9-disc-toolbar">
+        <div className="ns9-lite-tabs" role="tablist" aria-label="Chọn chế độ ôn nhanh">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'quiz'}
+            className={`ns9-lite-tab ${tab === 'quiz' ? 'is-active' : ''}`}
+            onClick={() => setTab('quiz')}
+          >
+            Thử sức 10 giây
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'fact'}
+            className={`ns9-lite-tab ${tab === 'fact' ? 'is-active' : ''}`}
+            onClick={() => setTab('fact')}
+          >
+            Tri thức hôm nay
+          </button>
+        </div>
+        {tab === 'quiz' ? (
+          <span className="ns9-quiz-score-tag">
+            Đúng <b>{stats.ok}/{stats.total}</b> · Chuỗi <b>{stats.streak}</b>
+          </span>
+        ) : (
+          <button type="button" className="ns9-disc-ghost" onClick={handleNextElem}>
+            <IcoRefresh size={14} />
+            <span>Đổi chủ đề</span>
+          </button>
+        )}
+      </div>
+
+      {tab === 'quiz' ? (
+        <article className="ns9-disc-card ns9-quiz-card ns9-dl-card">
+          <div className="ns9-dl-qhead">
+            <span className="ns9-dl-subj">{curQ.subject}</span>
+            <h3 className="ns9-quiz-qtext">{curQ.q}</h3>
           </div>
 
-          <div className="ns9-disc-head">
-            <span className="ns9-disc-badge">{curElem.badge} · {curElem.subject}</span>
-            <button
-              type="button"
-              className="ns9-disc-ghost"
-              onClick={handleNextElem}
-              title="Khám phá một tri thức KHTN ngẫu nhiên khác"
-            >
-              <IcoRefresh size={14} />
-              <span>Đổi chủ đề</span>
-            </button>
-          </div>
-
-          <div className="ns9-element-main">
-            <div className="ns9-element-tile" aria-hidden="true">
-              <small>{curElem.codeText}</small>
-              <b>{curElem.symbol}</b>
-              <span>{curElem.subject}</span>
-            </div>
-            <div className="ns9-element-title">
-              <h3>{curElem.name}</h3>
-              <p className="ns9-element-cat">{curElem.category}</p>
-            </div>
-          </div>
-
-          <dl className="ns9-element-specs">
-            <div>
-              <dt>{curElem.spec1Label}</dt>
-              <dd>{curElem.spec1Val}</dd>
-            </div>
-            <div>
-              <dt>{curElem.spec2Label}</dt>
-              <dd>{curElem.spec2Val}</dd>
-            </div>
-            <div className="full-width">
-              <dt>{curElem.spec3Label}</dt>
-              <dd>{curElem.spec3Val}</dd>
-            </div>
-          </dl>
-
-          <p className="ns9-element-fact">
-            <b>Bạn có biết?</b> {curElem.fact}
-          </p>
-
-          <a href={curElem.link} className="ns9-element-cta">
-            <span>{curElem.linkText}</span>
-            <IcoArrow size={14} />
-          </a>
-        </article>
-
-        {/* THẺ B: THỬ THÁCH KHTN 10 GIÂY */}
-        <article className="ns9-disc-card ns9-quiz-card">
-          <div className="ns9-disc-head">
-            <span className="ns9-disc-badge is-quiz">
-              Thử sức 10 giây · {curQ.subject}
-            </span>
-            <span className="ns9-quiz-score-tag">
-              Đúng: <b>{stats.ok}/{stats.total}</b> · Chuỗi: <b>{stats.streak}</b>
-            </span>
-          </div>
-
-          {/* Linh vật tương tác theo trạng thái trả lời trắc nghiệm */}
-          <div className="ns9-quiz-mascot-row">
-            {picked === null && (
-              <>
-                <img src="/img/elec/elec-suspicious.png" alt="Elec Soi Bẫy" className="ns9-quiz-mascot-img" />
-                <span className="ns9-quiz-speech-bubble">Coi chừng bị gài bẫy đó nha! Chọn nhanh xem nào!</span>
-              </>
-            )}
-            {picked !== null && picked === curQ.a && (
-              <>
-                <img src="/img/elec/elec-celebrate.png" alt="Elec Ăn Mừng" className="ns9-quiz-mascot-img" />
-                <span className="ns9-quiz-speech-bubble is-right">Chuẩn không cần chỉnh! +10 XP xuất sắc!</span>
-              </>
-            )}
-            {picked !== null && picked !== curQ.a && (
-              <>
-                <img src="/img/elec/elec-fighting.png" alt="Elec Cố Lên" className="ns9-quiz-mascot-img" />
-                <span className="ns9-quiz-speech-bubble is-wrong">Tiếc quá! Đọc giải thích bên dưới để nhớ dai nhé!</span>
-              </>
-            )}
-          </div>
-
-          <h3 className="ns9-quiz-qtext">{curQ.q}</h3>
-
-          <div className="ns9-quiz-options" role="group" aria-label="Đáp án trắc nghiệm">
+          <div className="ns9-quiz-options ns9-dl-opts-grid" role="group" aria-label="Đáp án trắc nghiệm">
             {curQ.o.map((optText, optIdx) => {
               let optClass = 'ns9-quiz-opt';
               if (picked !== null) {
@@ -1399,9 +1326,9 @@ function DailyDiscoverySection() {
           </div>
 
           {picked !== null && (
-            <div className="ns9-quiz-feedback">
+            <div className={`ns9-quiz-feedback ${picked === curQ.a ? 'is-ok' : 'is-err'}`}>
               <p style={{ margin: 0 }}>
-                <b>{picked === curQ.a ? 'Chính xác!' : 'Chưa chính xác.'}</b> {curQ.ex}
+                <b>{picked === curQ.a ? 'Chính xác! ' : 'Chưa đúng. '}</b>{curQ.ex}
               </p>
             </div>
           )}
@@ -1412,17 +1339,39 @@ function DailyDiscoverySection() {
                 Câu tiếp theo ›
               </button>
             ) : (
-              <span style={{ fontSize: '12px', color: 'var(--mut)' }}>
-                Chọn đáp án nhanh để kiểm tra phản xạ lý thuyết
-              </span>
+              <span style={{ fontSize: '12px', color: 'var(--mut)' }}>Chọn 1 đáp án để kiểm tra phản xạ</span>
             )}
             <a href="#quiz" className="ns9-quiz-more-link">
-              <span>Luyện thêm ở phòng Trắc nghiệm</span>
+              <span>Mở phòng trắc nghiệm</span>
               <IcoArrow size={13} />
             </a>
           </div>
         </article>
-      </div>
+      ) : (
+        <article className="ns9-disc-card ns9-elem-card ns9-dl-card ns9-dl-fact-layout">
+          <div className="ns9-element-tile ns9-dl-tile" aria-hidden="true">
+            <small>{curElem.codeText}</small>
+            <b>{curElem.symbol}</b>
+            <span>{curElem.subject}</span>
+          </div>
+          <div className="ns9-dl-fact-body">
+            <div className="ns9-dl-fact-top">
+              <h3>{curElem.name}</h3>
+              <span className="ns9-dl-subj">{curElem.category}</span>
+            </div>
+            <div className="ns9-dl-specs-row">
+              <span><b>{curElem.spec1Label}:</b> {curElem.spec1Val}</span>
+              <span><b>{curElem.spec2Label}:</b> {curElem.spec2Val}</span>
+              <span><b>{curElem.spec3Label}:</b> {curElem.spec3Val}</span>
+            </div>
+            <p className="ns9-element-fact">{curElem.fact}</p>
+            <a href={curElem.link} className="ns9-element-cta">
+              <span>{curElem.linkText}</span>
+              <IcoArrow size={14} />
+            </a>
+          </div>
+        </article>
+      )}
     </section>
   );
 }
@@ -1457,10 +1406,8 @@ function ClassroomAndJoinBar() {
       </div>
 
       <div className="ns9-ch-left">
-        <h3>Vào phòng thi &amp; Lớp học của giáo viên</h3>
-        <p>
-          Dán đường link đề thi hoặc nhập mã phòng thi do thầy cô giao để vào làm bài có bấm giờ ngay lập tức.
-        </p>
+        <h3>Vào phòng thi của giáo viên</h3>
+        <p>Dán link hoặc mã đề cô gửi để vào làm bài ngay.</p>
       </div>
 
       <form className="ns9-ch-form" onSubmit={submit}>
@@ -1706,16 +1653,13 @@ export default function Home() {
           onOpenDiagnostic={() => setHomeDiagOpen(true)}
         />
 
-        {/* 4. BA THẺ BENTO TRỌNG TÂM VỚI LINH VẬT ELEC 3 TƯ THẾ ĐẸP MẮT */}
-        <HomeBentoThreeCards />
-
-        {/* 6. MA TRẬN HỌC TẬP & THỰC HÀNH KHOA HỌC TỰ NHIÊN CHUYÊN SÂU */}
+        {/* 4. CÔNG CỤ THEO MÔN HỌC (DẠNG TAB GỌN) */}
         <ChemistryStudyMatrix />
 
-        {/* 7. GÓC KHÁM PHÁ & MICRO-LEARNING KHOA HỌC TỰ NHIÊN MỖI NGÀY */}
+        {/* 5. ÔN NHANH MỖI NGÀY (DẠNG TAB GỌN) */}
         <DailyDiscoverySection />
 
-        {/* 8. PHÒNG THI & LỚP HỌC TRỰC TUYẾN */}
+        {/* 6. PHÒNG THI & LỚP HỌC TRỰC TUYẾN */}
         <ClassroomAndJoinBar />
       </div>
 

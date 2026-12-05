@@ -160,7 +160,7 @@ export default function App() {
   const { ready, profileReady, isLoggedIn, user, logout } = useAuth();
   const { settings } = useSettings();
   const [hashTick, setHashTick] = useState(0);
-  const [theme, setTheme] = useLocalStorage('cs-theme-v2', 'dark');
+  const [theme, setTheme] = useLocalStorage('cs-theme-v3', 'light');
 
   const rawPage = useMemo(() => readPage(), [hashTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const page = !isLoggedIn && rawPage === '404' ? 'home' : rawPage;
