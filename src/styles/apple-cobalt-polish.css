@@ -2366,33 +2366,7 @@ section.wrap.tools-page .tools-tab.on .tn-side-mascot {
   box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25) !important;
 }
 
-body:not(.on-landing) .sf {
-  border-top: 1px solid rgba(15, 23, 42, 0.075) !important;
-  background: rgba(255, 255, 255, 0.62) !important;
-  color: #475569 !important;
-}
-
-body:not(.on-landing) .sf-links a:hover {
-  color: #2563eb !important;
-}
-
-body:not(.on-landing) .sf-bot {
-  border-top-color: rgba(15, 23, 42, 0.07) !important;
-}
-
-[data-theme='dark'] body:not(.on-landing) .sf {
-  border-top-color: rgba(255, 255, 255, 0.08) !important;
-  background: rgba(13, 21, 44, 0.62) !important;
-  color: #94a3b8 !important;
-}
-
-[data-theme='dark'] body:not(.on-landing) .sf-links a:hover {
-  color: #60a5fa !important;
-}
-
-[data-theme='dark'] body:not(.on-landing) .sf-bot {
-  border-top-color: rgba(255, 255, 255, 0.08) !important;
-}
+/* Footer (.sf) dùng thiết kế Royal Cobalt đồng nhất từ site-footer.css trên toàn ứng dụng */
 
 /* ============================================================================
    5. MOBILE POLISH CHO PHÒNG THI ẢO & KHO CÔNG CỤ
