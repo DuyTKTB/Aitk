@@ -3572,7 +3572,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                               <IcoSchool size={12} /> Chủ nhiệm
                             </span>
                             {pendingCount > 0 && (
-                              <span style={{ fontSize: '0.88rem', fontWeight: 800, color: '#b45309', background: '#fef3c7', padding: '0.15rem 0.5rem', borderRadius: 999 }}>
+                              <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--t-status-warn, #b45309)', background: 'var(--t-status-warn-subtle, #fef3c7)', padding: '0.15rem 0.5rem', borderRadius: 999 }}>
                                 {pendingCount} chờ duyệt
                               </span>
                             )}
@@ -3652,8 +3652,8 @@ export default function TeacherDashboard({ onExit } = {}) {
                         {cls.announcement?.text && (
                           <div style={{
                             fontSize: '0.88rem',
-                            color: 'var(--ink)',
-                            background: 'rgba(255, 255, 255, 0.7)',
+                            color: 'var(--t-ink, var(--ink))',
+                            background: 'var(--t-surface-2, rgba(148, 163, 184, 0.14))',
                             padding: '0.35rem 0.6rem',
                             borderRadius: 10,
                             border: '1px solid var(--t-border)',
@@ -6157,9 +6157,9 @@ export default function TeacherDashboard({ onExit } = {}) {
                 style={{
                   padding: '0.7rem 0.95rem',
                   borderRadius: 12,
-                  background: '#F5F5F7',
-                  border: '1px solid #E5E5EA',
-                  color: '#0066CC',
+                  background: 'var(--t-accent-subtle, #F5F5F7)',
+                  border: '1px solid var(--t-border, #E5E5EA)',
+                  color: 'var(--t-accent, #0066CC)',
                   fontSize: '0.84rem',
                   fontWeight: 600,
                 }}
@@ -6706,10 +6706,13 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport, onClose })
             display: 'inline-flex',
             gap: 4,
             padding: 4,
-            borderRadius: 999,
+            borderRadius: 14,
             background: 'var(--t-surface-2)',
             border: '1px solid var(--t-border)',
-            flexWrap: 'wrap',
+            flexWrap: 'nowrap',
+            overflowX: 'auto',
+            maxWidth: '100%',
+            WebkitOverflowScrolling: 'touch',
           }}>
             {TABS.map((t) => {
               const active = statsTab === t.id;
@@ -6720,15 +6723,17 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport, onClose })
                   onClick={() => setStatsTab(t.id)}
                   style={{
                     minHeight: 36,
-                    padding: '5px 16px',
-                    borderRadius: 999,
+                    padding: '6px 14px',
+                    borderRadius: 10,
                     border: 'none',
                     cursor: 'pointer',
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontWeight: active ? 750 : 600,
-                    background: active ? 'var(--t-surface-0)' : 'transparent',
-                    color: active ? 'var(--t-ink)' : 'var(--t-ink-muted)',
-                    boxShadow: active ? '0 2px 8px rgba(15, 23, 42, 0.08)' : 'none',
+                    whiteSpace: 'nowrap',
+                    flex: '0 0 auto',
+                    background: active ? '#2563eb' : 'transparent',
+                    color: active ? '#ffffff' : 'var(--t-ink-muted)',
+                    boxShadow: active ? '0 4px 12px rgba(37, 99, 235, 0.28)' : 'none',
                   }}
                 >
                   {t.label}
@@ -6776,26 +6781,26 @@ function ExamStats({ exam: rawExam, subs: initialSubs = [], onExport, onClose })
         ) : inspectSub ? (
           renderInspectBody()
         ) : (
-          <div style={{ maxWidth: 1380, margin: '0 auto', display: 'grid', gap: 22 }}>
+          <div style={{ maxWidth: 1380, margin: '0 auto', display: 'grid', gap: 18, minWidth: 0 }}>
             {/* 5 KPI Cards lớn */}
-            <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(138px, 1fr))', minWidth: 0 }}>
               {[
                 { label: 'Tổng bài nộp', val: subs.length, color: 'var(--t-ink)' },
-                { label: 'Điểm trung bình', val: `${avg}%`, color: 'var(--t-accent)' },
-                { label: 'Tỷ lệ đạt (≥ 50%)', val: `${passRate}%`, color: 'var(--t-status-ok)' },
-                { label: 'Điểm cao nhất', val: `${maxPct}%`, color: 'var(--t-status-ok)' },
+                { label: 'Điểm trung bình', val: `${avg}%`, color: '#2563eb' },
+                { label: 'Tỷ lệ đạt (≥ 50%)', val: `${passRate}%`, color: '#1d4ed8' },
+                { label: 'Điểm cao nhất', val: `${maxPct}%`, color: '#2563eb' },
                 { label: 'Điểm thấp nhất', val: `${minPct}%`, color: minPct < 50 ? 'var(--t-status-err)' : 'var(--t-ink)' },
               ].map((k) => (
-                <div key={k.label} style={{ ...cardStyle, padding: '18px 20px' }}>
-                  <div style={{ fontSize: 14, fontWeight: 650, color: 'var(--t-ink-muted)' }}>{k.label}</div>
-                  <div style={{ fontSize: 30, fontWeight: 800, color: k.color, marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>{k.val}</div>
+                <div key={k.label} style={{ ...cardStyle, padding: '14px 16px', minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 650, color: 'var(--t-ink-muted)' }}>{k.label}</div>
+                  <div style={{ fontSize: 26, fontWeight: 800, color: k.color, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>{k.val}</div>
                 </div>
               ))}
             </div>
 
             {/* ===== TAB 1: TỔNG QUAN & PHỔ ĐIỂM ===== */}
             {statsTab === 'overview' && (
-              <div style={{ display: 'grid', gap: 22, gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', alignItems: 'start' }}>
+              <div style={{ display: 'grid', gap: 18, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignItems: 'start', minWidth: 0 }}>
                 <section style={cardStyle}>
                   <h3 style={{ margin: '0 0 18px', fontSize: 18, fontWeight: 800, color: 'var(--t-ink)' }}>Phổ điểm bài làm</h3>
                   <div className="vt-hist" style={{ minHeight: 220, gap: 16 }}>

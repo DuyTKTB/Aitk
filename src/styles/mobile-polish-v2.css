@@ -337,3 +337,287 @@ body {
     text-align: center !important;
   }
 }
+
+
+/* ============================================================
+   MOBILE + ROYAL COBALT UNIFICATION (Profile, AbilityHub,
+   Roadmap Toolbar, DedicatedLessonView)
+   ============================================================ */
+
+/* --- 1. ĐỒNG BỘ MÀU CHỦ ĐẠO ROYAL COBALT (#2563eb) CHO PROFILE & RADAR --- */
+.pf-atlas-cta-dark {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(37, 99, 235, 0.25) !important;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
+}
+
+.pf-atlas-pill.on {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.5) !important;
+}
+
+.s9-ahub-btn.primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.5) !important;
+}
+
+.s9-ahub-btn.shop {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.26) !important;
+}
+
+[data-theme="dark"] .s9-ahub-btn.shop {
+  background: rgba(37, 99, 235, 0.18) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.3) !important;
+}
+
+.s9-ahub-bar-track > i {
+  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 55%, #3b82f6 100%) !important;
+}
+
+.s9-ahub-days-pill {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+}
+
+[data-theme="dark"] .s9-ahub-days-pill {
+  background: rgba(37, 99, 235, 0.2) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+}
+
+/* --- 2. BỐ CỤC MOBILE CHO PROFILE (#profile) --- */
+@media (max-width: 768px) {
+  .pf-atlas-topbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 14px !important;
+  }
+
+  .pf-atlas-identity {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .pf-atlas-avatar-trigger {
+    flex-shrink: 0 !important;
+  }
+
+  .pf-atlas-name-block {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+
+  .pf-atlas-name-line {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+
+  .pf-atlas-name {
+    font-size: 1.15rem !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  .pf-atlas-plan-chip {
+    white-space: nowrap !important;
+  }
+
+  .pf-atlas-subline {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px 6px !important;
+    font-size: 0.8rem !important;
+    line-height: 1.4 !important;
+    margin-top: 4px !important;
+  }
+
+  .pf-atlas-top-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .pf-atlas-top-actions .pf-atlas-cta-dark {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    min-height: 40px !important;
+    padding: 8px 14px !important;
+    font-size: 0.85rem !important;
+    white-space: nowrap !important;
+  }
+
+  .pf-atlas-tabs-bar {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .pf-atlas-pills-scroll {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+    padding: 2px 2px 4px !important;
+  }
+
+  .pf-atlas-pills-scroll::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .pf-atlas-pill {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  .s9-ahub-head {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+
+  .s9-ahub-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .s9-ahub-actions .s9-ahub-btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    text-align: center !important;
+    font-size: 0.82rem !important;
+    padding: 9px 12px !important;
+  }
+
+  .s9-ahub-card {
+    margin-bottom: 84px !important;
+  }
+
+  /* --- 3. ROADMAP TOOLBAR TRÊN ĐIỆN THOẠI (#roadmap) --- */
+  .rm.rm-pro-page .rm-pro-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .rm.rm-pro-page .rm-pro-toolbar > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .rm.rm-pro-page .rm-pro-toolbar .rm-pro-subjects,
+  .rm.rm-pro-page .rm-pro-toolbar .rm-pro-grades,
+  .rm.rm-pro-page .rm-pro-toolbar .rm-pro-mode-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
+
+  .rm.rm-pro-page .rm-pro-toolbar .rm-pro-subjects::-webkit-scrollbar,
+  .rm.rm-pro-page .rm-pro-toolbar .rm-pro-grades::-webkit-scrollbar,
+  .rm.rm-pro-page .rm-pro-toolbar .rm-pro-mode-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .rm.rm-pro-page .rm-pro-toolbar button {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .rm.rm-pro-page .rm-pro-toolbar select {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* --- 4. BÀI HỌC CHI TIẾT (DEDICATED LESSON VIEW) KHÔNG TRÀN LỀ PHẢI --- */
+  .ns9-dedicated-study-page {
+    max-width: 100vw !important;
+    overflow-x: clip !important;
+    padding-bottom: 104px !important;
+  }
+
+  .ns9-dedicated-study-page *,
+  .ns9-study-body,
+  .ns9-study-main,
+  .ns9-study-content,
+  .ns9-study-article {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .ns9-study-main,
+  .ns9-study-content,
+  .ns9-study-article {
+    padding-left: 14px !important;
+    padding-right: 14px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .ns9-dedicated-study-page p,
+  .ns9-dedicated-study-page li,
+  .ns9-dedicated-study-page h1,
+  .ns9-dedicated-study-page h2,
+  .ns9-dedicated-study-page h3,
+  .ns9-dedicated-study-page h4 {
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
+
+  .ns9-dedicated-study-page .katex-display {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100% !important;
+    padding: 6px 2px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* Đẩy nút AI nổi trong bài học lên trên BottomNav để không đè logo ELEC AI */
+  .ns9-dedicated-study-page .ns9-ai-fab,
+  .ns9-dedicated-study-page [class*="ai-fab"],
+  .ns9-dedicated-study-page [class*="floating-ai"] {
+    bottom: 84px !important;
+    right: 14px !important;
+  }
+}
