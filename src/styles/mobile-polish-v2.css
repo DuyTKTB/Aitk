@@ -201,15 +201,15 @@ body {
     color: #ffffff !important;
   }
 
-  /* Drawer AI Agent toàn màn hình mượt chuẩn native iOS sheet */
+  /* Drawer AI Agent nổi & bo tròn mượt chuẩn native iOS sheet */
   .eag-sidebar {
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    border-left: none !important;
+    top: 8px !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 16px) !important;
+    border-radius: 22px !important;
     z-index: 9600 !important;
   }
 
