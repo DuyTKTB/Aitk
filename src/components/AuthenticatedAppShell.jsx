@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import '../styles/app-shell-styles.js';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import PetWidget from './PetWidget.jsx';
+import ElecAiAgentSidebar from './ElecAiAgentSidebar.jsx';
 import ChatWidget from './ChatWidget.jsx';
 import MobileHeader from './MobileHeader.jsx';
 import BottomNav from './BottomNav.jsx';
@@ -121,6 +122,23 @@ export default function AuthenticatedAppShell({
   const [isMobileScreen, setIsMobileScreen] = useState(
     typeof window !== 'undefined' ? window.innerWidth <= 768 : false
   );
+  const [agentSidebarOpen, setAgentSidebarOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.innerWidth < 1100) return false;
+    try {
+      const saved = localStorage.getItem('elec-agent-sidebar-open');
+      return saved == null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const handleToggleAgentSidebar = (nextVal) => {
+    setAgentSidebarOpen((prev) => {
+      const resolved = typeof nextVal === 'boolean' ? nextVal : !prev;
+      try { localStorage.setItem('elec-agent-sidebar-open', resolved ? '1' : '0'); } catch { /* ignore */ }
+      return resolved;
+    });
+  };
   const dlgRef = useRef(null);
   const navRef = useRef(null);
   const progRef = useRef(null);
@@ -406,9 +424,15 @@ export default function AuthenticatedAppShell({
   const isLab3dPage = page === 'games/lab-3d' && !featureDisabledLabel;
   const isFullPage = isAiPage || isTeacherPage || isVirtualExamRoom || isLab3dPage;
   const hidePageChrome = isFullPage || isFocusStudioPage;
+  const showAgentSidebar = !hidePageChrome && settings?.enableAI !== false;
+  const shellClassName = [
+    isVirtualExamRoom ? 'is-virtual-exam-fullscreen' : (isFocusStudioPage ? 'is-focus-fullscreen' : ''),
+    showAgentSidebar ? 'elec-shell-agent-ready' : '',
+    showAgentSidebar && agentSidebarOpen ? 'elec-shell-has-agent' : '',
+  ].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div data-page={page} className={isVirtualExamRoom ? 'is-virtual-exam-fullscreen' : isFocusStudioPage ? 'is-focus-fullscreen' : undefined}>
+    <div data-page={page} className={shellClassName}>
       <OceanGlassIconDefs />
       {!isVirtualExamRoom && !isFocusStudioPage && !isLab3dPage && (
         <a
@@ -420,6 +444,15 @@ export default function AuthenticatedAppShell({
       {!hidePageChrome && <div className="scroll-progress" ref={progRef} aria-hidden="true" />}
 
       {!isFullPage && settings?.enablePet !== false && <PetWidget />}
+      {showAgentSidebar && (
+        <ElecAiAgentSidebar
+          page={page}
+          credits={credits}
+          isOpen={agentSidebarOpen}
+          onToggle={handleToggleAgentSidebar}
+          isMobileScreen={isMobileScreen}
+        />
+      )}
       {!isVirtualExamRoom && !isFocusStudioPage && !isLab3dPage && settings?.enableChat !== false && <ChatWidget />}
       {!hidePageChrome && (
         <div className="elec-global-bottom-blur" aria-hidden="true">

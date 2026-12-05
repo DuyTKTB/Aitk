@@ -14,5 +14,7 @@ import './classroom.css';
 import './teacher-pro.css';
 /* Chuẩn hóa font chữ & cỡ chữ tiếng Việt cân đối trên toàn ứng dụng */
 import './typography.css';
+/* Full-screen fluid layout toàn bộ trang sau đăng nhập + chừa không gian thanh AI Agent */
+import './app-fullwidth.css';
 /* Chế độ nhẹ luôn đặt cuối để ghi đè hiệu ứng GPU nặng */
 import '../perf-lite.css';

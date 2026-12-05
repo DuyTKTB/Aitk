@@ -1,0 +1,87 @@
+/* ============================================================
+   app-fullwidth.css — Full-Screen Fluid Layout cho TẤT CẢ các trang
+   + Tự động chừa đúng khoảng trống bên phải khi thanh ELEC AI Agent đang mở
+   ============================================================ */
+
+/* 1. Đẩy <main> & <footer> gọn gàng sang trái khi thanh AI Agent mở trên Desktop (>= 1100px) */
+@media (min-width: 1100px) {
+  .elec-shell-has-agent > main#main,
+  .elec-shell-has-agent > footer.sf {
+    margin-right: var(--elec-agent-w, 368px) !important;
+    width: calc(100% - var(--elec-agent-w, 368px)) !important;
+    transition: margin-right 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Khi thanh AI Agent mở ở cạnh phải, ẩn nút Bé Elec góc dưới phải để không bị chồng lên khung nhập chat */
+  .elec-shell-has-agent .ns9-mascot-fab-wrap {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(16px) scale(0.92) !important;
+  }
+}
+
+.elec-shell-agent-ready > main#main,
+.elec-shell-agent-ready > footer.sf {
+  transition: margin-right 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 2. Mở rộng FULL MÀN HÌNH (max-width: 100%) cho toàn bộ các trang sau đăng nhập */
+[data-page] > main#main .wrap,
+[data-page] > main#main .pt-page-wrap,
+[data-page] > main#main .rm.rm-pro-page,
+[data-page] > main#main .rm-shell,
+[data-page] > main#main .rm-container,
+[data-page] > main#main .profile-page,
+[data-page] > main#main .notes-page,
+[data-page] > main#main .lab-page,
+[data-page] > main#main .td,
+[data-page] > main#main .nb-page,
+[data-page] > main#main .nb-wrap,
+[data-page] > main#main .dst-page,
+[data-page] > main#main .dst-wrap,
+[data-page] > main#main .ds-page .ds-header-inner,
+[data-page] > main#main .fl-wrap,
+[data-page] > main#main .fl-page,
+[data-page] > main#main .eb-wrap,
+[data-page] > main#main .qz-wrap,
+[data-page] > main#main .qz-shell,
+[data-page] > main#main .vex-wrap,
+[data-page] > main#main .ca9-wrap,
+[data-page] > main#main .ca9-page,
+[data-page] > main#main .adm-wrap,
+[data-page] > main#main .st-wrap,
+[data-page] > main#main .lb-wrap,
+[data-page] > main#main .tl-wrap,
+[data-page] > main#main .tools-wrap,
+[data-page] > main#main .cb-wrap,
+[data-page] > main#main .mc-wrap,
+[data-page] > main#main .gh-wrap,
+[data-page] > main#main .sch-wrap,
+[data-page] > main#main .grd-wrap,
+[data-page] > main#main .exm-wrap,
+[data-page] > main#main .pfb-wrap,
+[data-page] > main#main .s9-page-shell {
+  max-width: 100% !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Đệm ngang hài hòa, đồng bộ cảm giác full-screen như Trang chủ (#home) */
+[data-page] > main#main > .wrap,
+[data-page] > main#main > section.wrap,
+[data-page] > main#main > div > .wrap,
+[data-page] > main#main .rm.rm-pro-page,
+[data-page] > main#main .profile-page,
+[data-page] > main#main .pt-page-wrap {
+  padding-left: clamp(16px, 2.2vw, 34px) !important;
+  padding-right: clamp(16px, 2.2vw, 34px) !important;
+}
+
+/* Đảm bảo footer bên trong cũng co giãn full theo khung bên trái sidebar */
+[data-page] > footer.sf .sf-inner {
+  max-width: 100% !important;
+  padding-left: clamp(20px, 3vw, 48px) !important;
+  padding-right: clamp(20px, 3vw, 48px) !important;
+}
