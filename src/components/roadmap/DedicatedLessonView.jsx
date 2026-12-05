@@ -1603,17 +1603,6 @@ export default function DedicatedLessonView({
         </aside>
       )}
 
-      {/* ── NÚT TRÒN GIAO TIẾP VỚI GIA SƯ AI NỔI GÓC DƯỚI (CHẠM AI) ── */}
-      <button
-        type="button"
-        className="ns9-floating-ai-touch-btn"
-        onClick={() => onAi?.(`Giải thích và hướng dẫn làm bài tập chuyên sâu về bài học "${currentLesson?.title}"`)}
-        title="Chạm AI để đặt câu hỏi trực tiếp"
-      >
-        <IcoSpark />
-        <span>Chạm AI</span>
-      </button>
-
       {/* ── MODAL CẨM NANG HƯỚNG DẪN ÔN ĐÚNG CÁCH ── */}
       <StudyMethodologyGuideModal
         open={guideOpen}
