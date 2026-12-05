@@ -1,0 +1,109 @@
+/* ============================================================
+   profile-fullwidth-redesign.css
+   Giao diện Hồ sơ cá nhân (#profile) FULL MÀN HÌNH gọn đẹp,
+   chuẩn Apple / Linear, đồng bộ Royal Cobalt (#2563eb).
+   ============================================================ */
+
+.pf.pf-modern-container.pf-atlas-container {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 14px clamp(14px, 2vw, 28px) 84px !important;
+  gap: 16px !important;
+  box-sizing: border-box !important;
+}
+
+/* Header hồ sơ gọn sắc nét, full chiều ngang */
+.pf-atlas-container .pf-atlas-top-shell {
+  width: 100% !important;
+  max-width: none !important;
+  border-radius: 22px !important;
+  padding: 16px 22px 14px !important;
+  gap: 12px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(37, 99, 235, 0.04) !important;
+}
+
+[data-theme="dark"] .pf-atlas-container .pf-atlas-top-shell {
+  background: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+.pf-atlas-container .pf-atlas-avatar-trigger {
+  width: 56px !important;
+  height: 56px !important;
+}
+
+/* Thanh tab gọn đều, mượt mà */
+.pf-atlas-container .pf-atlas-tabs-bar {
+  padding-top: 2px !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="dark"] .pf-atlas-container .pf-atlas-tabs-bar {
+  border-top-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+.pf-atlas-container .pf-atlas-pill {
+  padding: 8px 15px !important;
+  font-size: 0.85rem !important;
+  border-radius: 12px !important;
+}
+
+.pf-atlas-container .pf-atlas-chip-row {
+  gap: 8px !important;
+}
+
+.pf-atlas-container .pf-atlas-tag-chip {
+  font-size: 0.78rem !important;
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+}
+
+/* Khối Bento Atlas tổng quan full chiều ngang, thoáng cân đối 3 cột */
+.pf-atlas-container .pf-atlas-board,
+.pf-atlas-container .pf-atlas-dashboard {
+  width: 100% !important;
+  max-width: none !important;
+  border-radius: 24px !important;
+  padding: 20px !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.12) !important;
+}
+
+@media (min-width: 1121px) {
+  .pf-atlas-container .pf-atlas-grid,
+  .pf-atlas-container .pf-atlas-bento-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.15fr) minmax(0, 0.9fr) !important;
+    gap: 18px !important;
+  }
+}
+
+/* Các thẻ bên dưới (Gói VIP, Credit, Chuỗi, Bản đồ 6 trục, Heatmap) đều full-width */
+.pf-atlas-container .s9-ahub-card,
+.pf-atlas-container .pf-v2-grid,
+.pf-atlas-container .pf-v2-card,
+.pf-atlas-container .pf-m-card,
+.pf-atlas-container .ns9-sub-card {
+  max-width: none !important;
+  border-radius: 22px !important;
+}
+
+@media (max-width: 768px) {
+  .pf.pf-modern-container.pf-atlas-container {
+    padding: 10px 12px 92px !important;
+    gap: 12px !important;
+  }
+
+  .pf-atlas-container .pf-atlas-top-shell {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+
+  .pf-atlas-container .pf-atlas-board,
+  .pf-atlas-container .pf-atlas-dashboard {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+}

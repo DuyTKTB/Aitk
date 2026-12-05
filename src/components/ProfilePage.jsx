@@ -42,6 +42,7 @@ import './ProfileFB.css';
 import '../styles/profile-modern-mobile.css';
 import '../styles/profile-apple-luxe.css';
 import '../styles/profile-atlas.css';
+import '../styles/profile-fullwidth-redesign.css';
 
 const AVATAR_COLORS = ['#ff4d1a', '#a7c4f2', '#b7dc9a', '#ffc46b', '#f2b6c6', '#c1b4f0', '#8fd6c4', '#ff9b85'];
 const hashStr = (s = '') => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
