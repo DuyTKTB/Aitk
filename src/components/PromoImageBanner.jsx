@@ -17,7 +17,7 @@ export default function PromoImageBanner({ page = 'home', previewOverride = null
   const scope = cfg.promoBannerScope || 'all';
   const link = String(cfg.promoBannerLink || '').trim();
   const alt = String(cfg.promoBannerAlt || 'Bìa quảng cáo ELEC AI').trim();
-  const heightPx = Math.min(320, Math.max(64, Number(cfg.promoBannerHeight) || 126));
+  const heightPx = Math.min(340, Math.max(84, Number(cfg.promoBannerHeight) || 168));
   const fit = cfg.promoBannerFit === 'contain' ? 'contain' : 'cover';
   const dismissible = cfg.promoBannerDismissible !== false;
 
@@ -51,7 +51,8 @@ export default function PromoImageBanner({ page = 'home', previewOverride = null
       className="elec-promo-banner-wrap"
       style={{
         width: '100%',
-        padding: previewOverride ? '0' : '12px clamp(14px, 2.2vw, 34px) 0',
+        padding: 0,
+        margin: 0,
         boxSizing: 'border-box',
       }}
     >
@@ -60,12 +61,12 @@ export default function PromoImageBanner({ page = 'home', previewOverride = null
         style={{
           position: 'relative',
           width: '100%',
-          height: `clamp(76px, 14vw, ${heightPx}px)`,
-          borderRadius: 18,
+          height: `clamp(88px, 12.5vw, ${heightPx}px)`,
+          borderRadius: previewOverride ? 14 : '12px 12px 0 0',
           overflow: 'hidden',
-          border: '1px solid rgba(37, 99, 235, 0.16)',
+          border: 'none',
           background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%)',
-          boxShadow: '0 14px 32px -18px rgba(15, 23, 42, 0.28)',
+          boxShadow: '0 8px 24px -16px rgba(15, 23, 42, 0.24)',
         }}
       >
         {href ? (
