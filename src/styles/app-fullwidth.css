@@ -157,3 +157,14 @@
     padding-top: 0 !important;
   }
 }
+
+
+/* Đưa bảng Tìm kiếm & Bộ lọc (Phòng thi ảo) sang BÊN TRÁI trên Desktop */
+@media (min-width: 1025px) {
+  .vex-split-layout {
+    grid-template-columns: 308px minmax(0, 1fr) !important;
+  }
+  .vex-split-layout > .vex-right-sidebar {
+    order: -1 !important;
+  }
+}

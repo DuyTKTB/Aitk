@@ -261,3 +261,14 @@
 .rm.rm-pro-page .rm-pro-node-orb.st-decay .rm-pro-orb-core {
   color: var(--rmp-cobalt-deep) !important;
 }
+
+
+/* Đưa bảng Chi tiết chương (Inspector) sang BÊN TRÁI trên Desktop */
+@media (min-width: 1025px) {
+  .rm.rm-pro-page .rm-pro-workspace {
+    grid-template-columns: 360px minmax(0, 1fr) !important;
+  }
+  .rm.rm-pro-page .rm-pro-workspace > .rm-pro-inspector {
+    order: -1 !important;
+  }
+}
