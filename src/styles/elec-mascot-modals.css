@@ -319,7 +319,8 @@
 }
 
 .s9-drill-modal {
-  max-width: 640px !important;
+  width: min(94vw, 820px) !important;
+  max-width: 820px !important;
 }
 
 .s9-pm-head {
@@ -661,32 +662,60 @@
 }
 
 /* ============================================================
-   2. EXAM MODE MODAL (.ns9-mode-modal-card)
+   2. EXAM MODE MODAL (.ns9-mode-modal-card) — NGANG 2 CỘT DESKTOP + BOTTOM-SHEET MOBILE
    ============================================================ */
 .ns9-mode-modal-card {
-  max-width: 660px !important;
-  max-height: 90vh !important;
+  width: min(94vw, 980px) !important;
+  max-width: 980px !important;
+  max-height: min(88vh, 760px) !important;
   border-radius: 26px !important;
   border: 1.5px solid rgba(147, 197, 253, 0.55) !important;
-  box-shadow: 0 32px 72px -12px rgba(15, 23, 42, 0.34) !important;
+  box-shadow:
+    0 32px 80px -16px rgba(15, 23, 42, 0.36),
+    0 0 0 1px rgba(255, 255, 255, 0.72) inset !important;
   animation: emmPopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden !important;
 }
 
 .ns9-mm-header {
   background:
-    radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.2), transparent 46%),
+    radial-gradient(circle at 90% 15%, rgba(56, 189, 248, 0.22), transparent 46%),
     linear-gradient(135deg, #eff6ff 0%, #eef2ff 54%, #ffffff 100%) !important;
-  padding: 16px 22px 14px !important;
+  padding: 16px 24px 14px !important;
   gap: 14px;
   align-items: center !important;
   flex-shrink: 0;
+  border-bottom: 1px solid rgba(191, 219, 254, 0.75) !important;
 }
 
 .ns9-mm-body {
-  padding: 16px 22px !important;
-  gap: 14px !important;
+  padding: 18px 24px 20px !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
   flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #fafcff 0%, #f4f7fb 100%);
+}
+
+.ns9-mm-section {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid rgba(203, 213, 225, 0.65);
+  border-radius: 20px;
+  padding: 14px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+[data-theme="dark"] .ns9-mm-body {
+  background: linear-gradient(180deg, #0b1326 0%, #0f172a 100%);
+}
+
+[data-theme="dark"] .ns9-mm-section {
+  background: rgba(15, 23, 42, 0.68);
+  border-color: rgba(148, 163, 184, 0.18);
 }
 
 .ns9-mm-header-row {
@@ -697,18 +726,52 @@
   min-width: 0;
 }
 
+.ns9-mm-options-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  padding-top: 6px;
+  gap: 12px !important;
+}
+
 .ns9-mm-opt-card {
-  border-radius: 18px !important;
+  position: relative;
+  border-radius: 16px !important;
   overflow: visible !important;
-  padding-top: 18px !important;
+  padding: 14px 16px 14px !important;
+  border: 1.5px solid rgba(203, 213, 225, 0.85) !important;
+  background: #ffffff !important;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.14);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+.ns9-mm-opt-card:hover {
+  transform: translateY(-2px);
+  border-color: #60a5fa !important;
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.25);
+}
+
+.ns9-mm-opt-card.is-selected {
+  border-color: #2563eb !important;
+  background: linear-gradient(135deg, #f8fbff 0%, #eff6ff 100%) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), 0 14px 28px -14px rgba(37, 99, 235, 0.32) !important;
+}
+
+[data-theme="dark"] .ns9-mm-opt-card {
+  background: #131d36 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+
+[data-theme="dark"] .ns9-mm-opt-card.is-selected {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.42) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
+  border-color: #60a5fa !important;
 }
 
 .ns9-mm-card-mascot {
   position: absolute;
-  top: -16px;
+  top: -12px;
   right: 12px;
-  width: 50px;
-  height: 50px;
+  width: 46px;
+  height: 46px;
   object-fit: contain;
   filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.2));
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -717,35 +780,42 @@
 }
 
 .ns9-mm-opt-card:hover .ns9-mm-card-mascot {
-  transform: translateY(-4px) scale(1.08) rotate(-4deg);
+  transform: translateY(-3px) scale(1.06) rotate(-3deg);
 }
 
 .ns9-mm-opt-card.is-selected .ns9-mm-card-mascot {
-  transform: translateY(-5px) scale(1.14) rotate(3deg);
+  transform: translateY(-4px) scale(1.12) rotate(3deg);
   filter: drop-shadow(0 8px 14px rgba(37, 99, 235, 0.36));
 }
 
 .ns9-mm-opt-top {
-  padding-right: 46px;
-}
-
-.ns9-mm-options-grid {
-  padding-top: 10px;
-  gap: 14px !important;
+  padding-right: 48px;
 }
 
 .ns9-mm-footer {
+  padding: 14px 24px !important;
   justify-content: space-between !important;
   align-items: center;
   flex-wrap: wrap;
+  gap: 10px;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-top: 1px solid rgba(203, 213, 225, 0.7);
+  flex-shrink: 0;
+}
+
+@media (max-width: 820px) {
+  .ns9-mm-body {
+    grid-template-columns: 1fr !important;
+    padding: 14px 16px 16px !important;
+    gap: 14px !important;
+  }
 }
 
 /* ============================================================
    3. VARIANT PICKER MODAL (.s9-variant-modal)
    ============================================================ */
 .s9-variant-modal {
-  width: min(650px, 100%);
+  width: min(820px, 94vw);
   max-height: 90vh;
   background: #ffffff;
   color: #0f172a;
@@ -1174,33 +1244,137 @@
 }
 
 /* ============================================================
-   6. MOBILE RESPONSIVE
+   6. MOBILE RESPONSIVE — NATIVE BOTTOM-SHEET & SWIPEABLE HORIZONTAL TABS
    ============================================================ */
 @media (max-width: 640px) {
+  .s9-modal-backdrop,
+  .ns9-mode-modal-backdrop,
+  .s9-shop-backdrop,
+  .s9-srm-backdrop,
+  .s9-cf-backdrop,
+  .elec-guide-backdrop,
+  .port-opt-backdrop,
+  .ai-strat-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .s9-preview-modal,
+  .s9-preview-modal.is-horizontal,
+  .s9-drill-modal,
+  .ns9-mode-modal-card,
+  .s9-variant-modal,
+  .s9-shop-modal,
+  .s9-srm-modal,
+  .s9-cf-modal,
+  .elec-guide-modal,
+  .port-opt-modal,
+  .ai-strat-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 24px 24px 0 0 !important;
+    border-bottom: none !important;
+    margin: 0 !important;
+    animation: emmSheetUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  }
+
+  @keyframes emmSheetUp {
+    from {
+      opacity: 0.7;
+      transform: translateY(28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .s9-pm-head,
+  .ns9-mm-header,
+  .s9-variant-head {
+    padding: 14px 16px 12px !important;
+  }
+
+  .s9-pm-tabs,
+  .s9-shop-tabs,
+  .s9-srm-tabs,
+  .elec-guide-tabs,
+  .port-opt-tabs,
+  .ai-strat-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+
+  .s9-pm-tabs::-webkit-scrollbar,
+  .s9-shop-tabs::-webkit-scrollbar,
+  .s9-srm-tabs::-webkit-scrollbar,
+  .elec-guide-tabs::-webkit-scrollbar,
+  .port-opt-tabs::-webkit-scrollbar,
+  .ai-strat-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .s9-pm-tab,
+  .s9-shop-tab,
+  .s9-srm-tab,
+  .elec-guide-tab,
+  .port-opt-tab,
+  .ai-strat-tab-btn {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  .s9-pm-foot,
+  .ns9-mm-footer {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 10px !important;
+  }
+
+  .s9-pm-foot-buddy,
+  .ns9-mm-footer-note {
+    width: 100%;
+    justify-content: center;
+    font-size: 0.78rem;
+  }
+
+  .s9-pm-foot-actions,
+  .ns9-mm-footer-actions {
+    width: 100%;
+    display: flex !important;
+    gap: 8px !important;
+  }
+
+  .s9-pm-foot-actions .s9-pm-btn.is-primary,
+  .ns9-mm-footer-actions .ns9-mm-start-btn {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    min-height: 44px;
+  }
+
   .emm-hero-mascot {
-    width: 56px;
-    height: 56px;
+    width: 50px;
+    height: 50px;
   }
   .emm-hero-mascot img {
-    width: 54px;
-    height: 54px;
+    width: 48px;
+    height: 48px;
   }
   .s9-pm-gate {
     flex-direction: column !important;
     text-align: center !important;
   }
-  .s9-pm-foot-buddy {
-    width: 100%;
-    justify-content: center;
-  }
-  .s9-pm-foot-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
   .ns9-mm-card-mascot {
-    width: 42px;
-    height: 42px;
-    top: -12px;
+    width: 40px;
+    height: 40px;
+    top: -10px;
+  }
+  .s9-variant-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   }
   .s9-shop-preview-mascot {
     display: none;
