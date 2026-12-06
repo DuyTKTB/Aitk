@@ -36,7 +36,35 @@ export const BAOELEC_STATUS_META = {
 
 const DOC_ARTICLES = 'baoelec_articles';
 const DOC_UNIVERSITIES = 'baoelec_universities';
+const DOC_BANNERS = 'baoelec_banners';
 const DOC_PAGE_PREFIX = 'baoelec_page_';
+
+export const DEFAULT_BAOELEC_BANNERS = {
+  top: {
+    enabled: true,
+    imageUrl: '/baoelec/assets/images/banners/top-leaderboard.svg',
+    href: 'https://www.elecai.id.vn/#virtual-exams',
+    alt: 'Phòng Thi Ảo THPTQG & ĐGNL 2026 — ELEC Science AI',
+    height: 108,
+    openInNewTab: false,
+  },
+  left: {
+    enabled: true,
+    imageUrl: '/baoelec/assets/images/banners/side-left.svg',
+    href: 'https://www.elecai.id.vn/#virtual-exams',
+    alt: 'Luyện đề THPTQG 2026 chuẩn ma trận — ELEC AI',
+    height: 460,
+    openInNewTab: false,
+  },
+  right: {
+    enabled: true,
+    imageUrl: '/baoelec/assets/images/banners/side-right.svg',
+    href: 'https://www.elecai.id.vn/#admission',
+    alt: 'Đo độ vừa sức 105 Trường Đại học 2026 — ELEC AI',
+    height: 460,
+    openInNewTab: false,
+  },
+};
 
 /** Chuyển chuỗi tiếng Việt thành URL slug sạch. */
 export function slugifyVietnamese(raw = '') {
@@ -698,4 +726,72 @@ export async function saveBaoElecUniversityPage(payload, adminUser) {
   });
 
   return summaryPatch;
+}
+
+/* ============================================================
+   BANNER QUẢNG CÁO FULL-ẢNH (TRÊN CÙNG + TRÁI + PHẢI)
+   ============================================================ */
+
+function normalizeSingleBannerSlot(raw = {}, fallback = {}, minH = 60, maxH = 680) {
+  const numH = Number(raw.height);
+  const height = Number.isFinite(numH) ? Math.min(maxH, Math.max(minH, Math.round(numH))) : fallback.height;
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : fallback.enabled,
+    imageUrl: String(raw.imageUrl || '').trim() || fallback.imageUrl,
+    href: String(raw.href || '').trim() || fallback.href,
+    alt: String(raw.alt || '').trim() || fallback.alt,
+    height,
+    openInNewTab: typeof raw.openInNewTab === 'boolean' ? raw.openInNewTab : Boolean(fallback.openInNewTab),
+  };
+}
+
+export function normalizeBaoElecBanners(raw = {}) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    top: normalizeSingleBannerSlot(src.top, DEFAULT_BAOELEC_BANNERS.top, 64, 240),
+    left: normalizeSingleBannerSlot(src.left, DEFAULT_BAOELEC_BANNERS.left, 220, 680),
+    right: normalizeSingleBannerSlot(src.right, DEFAULT_BAOELEC_BANNERS.right, 220, 680),
+    updatedAtMs: Number(src.updatedAtMs) || 0,
+    updatedBy: String(src.updatedBy || ''),
+  };
+}
+
+export function subscribeBaoElecBanners(onData, onError) {
+  const ref = doc(db, 'siteConfig', DOC_BANNERS);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      const data = snap.exists() ? (snap.data() || {}) : {};
+      onData?.(normalizeBaoElecBanners(data));
+    },
+    (err) => {
+      onError?.(err);
+      onData?.(normalizeBaoElecBanners({}));
+    }
+  );
+}
+
+export async function saveBaoElecBanners(config, adminUser) {
+  const clean = normalizeBaoElecBanners(config);
+  const nowMs = Date.now();
+  const payload = {
+    top: clean.top,
+    left: clean.left,
+    right: clean.right,
+    updatedAtMs: nowMs,
+    updatedAt: new Date(nowMs).toISOString(),
+    updatedBy: adminUser?.email || adminUser?.uid || 'admin',
+  };
+
+  await setDoc(doc(db, 'siteConfig', DOC_BANNERS), payload);
+
+  logAdminAction({
+    actor: adminUser,
+    action: 'baoelec_update_banners',
+    target: `siteConfig/${DOC_BANNERS}`,
+    targetLabel: 'Banner Quảng Cáo Báo ELEC AI',
+    summary: `Cập nhật banner full-ảnh (Trên: ${payload.top.enabled ? 'Bật' : 'Tắt'}, Trái: ${payload.left.enabled ? 'Bật' : 'Tắt'}, Phải: ${payload.right.enabled ? 'Bật' : 'Tắt'})`,
+  });
+
+  return payload;
 }

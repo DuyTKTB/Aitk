@@ -25,6 +25,7 @@ import AdminShell, { Topbar } from './AdminShell.jsx';
 import { ConfirmDialog, Modal, useToast } from './AdminUI.jsx';
 import { friendlyError } from './adminUtils.js';
 import BaoElecArticleEditor from './BaoElecArticleEditor.jsx';
+import BaoElecBannersTab from './BaoElecBannersTab.jsx';
 import '../../styles/baoelec-admin.css';
 
 function createBlankArticleDraft(adminUser) {
@@ -444,6 +445,14 @@ export default function BaoElecManager({
                   <span>105 Trường ĐH</span>
                   <span className="becms-tab-count">{universities.length}</span>
                 </button>
+                <button
+                  type="button"
+                  className={`becms-tab ${section === 'banners' ? 'is-active' : ''}`}
+                  onClick={() => setSection('banners')}
+                >
+                  <span>Banner quảng cáo</span>
+                  <span className="becms-tab-count">3</span>
+                </button>
               </div>
 
               <span className="becms-live-pill">
@@ -827,6 +836,10 @@ export default function BaoElecManager({
                 </div>
               </div>
             </>
+          )}
+          {/* VIEW 4: BANNER QUẢNG CÁO FULL-ẢNH */}
+          {section === 'banners' && (
+            <BaoElecBannersTab adminUser={adminUser} toast={toast} />
           )}
         </>
       )}
