@@ -1963,6 +1963,7 @@ export default function AIChat({ onExit }) {
             grade: grade && grade !== 'Tự động' ? grade : '',
             mode: (deepThink && mode === 'auto') ? 'detail' : mode,
             subject: subjectLens,
+            fast: !deepThink,
             deepThink,
             uid,
             hasDoc: Boolean([...(baseMessages || [])].reverse().find((m) => m.role === 'user')?.preview?.docs?.length),

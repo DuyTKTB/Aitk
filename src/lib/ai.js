@@ -28,6 +28,7 @@ import {
 import { buildSystemPrompt, VERIFY_SYSTEM_PROMPT } from './aiPrompts.js';
 import { runTools, verifyToolResults } from './aiTools.js';
 import { retrieve, formatContext, citationsOf } from './aiKnowledge.js';
+import { buildAdmissionGrounding } from './aiAdmissionGrounding.js';
 import { loadProfile, buildMemoryBlock, compressHistory, extractAndRememberFromText } from './aiMemory.js';
 import { ocrImages } from './aiOcr.js';
 import { findAppGuideAnswer } from './appGuideKnowledge.js';
@@ -745,7 +746,15 @@ export function buildRequestPlan(history, opts = {}) {
     task.temperature = 0.15;
   }
 
-  const mergedExtra = [memoryBlock, opts.extra].filter(Boolean).join('\n\n');
+  let admissionBlock = '';
+  if (useContext && contextText) {
+    try {
+      const adm = buildAdmissionGrounding(contextText);
+      if (adm?.summary) admissionBlock = adm.summary;
+    } catch { /* ignore */ }
+  }
+
+  const mergedExtra = [memoryBlock, admissionBlock, opts.extra].filter(Boolean).join('\n\n');
 
   const systemPrompt = customSystemPrompt
     ? [customSystemPrompt, mergedExtra].filter(Boolean).join('\n\n')

@@ -23,7 +23,8 @@ import { getUserAspirationsState } from '../lib/aspirationService.js';
 import { getUserProfile, USER_PROFILE_CHANGE_EVENT } from '../lib/userProfileService.js';
 import { getWrongQuestions } from '../lib/wrongQuestionService.js';
 import { runScientificTools } from '../lib/scientificTools.js';
-import { balanceEquation } from '../lib/chemBalance.js';
+import { balanceEquation, molarMass } from '../lib/chemBalance.js';
+import { buildAdmissionGrounding } from '../lib/aiAdmissionGrounding.js';
 import { findAppGuideAnswer } from '../lib/appGuideKnowledge.js';
 import { getStudentElo, loadTargetUniversity } from '../lib/studentAnalytics.js';
 import {
@@ -35,8 +36,16 @@ import {
 import { ELEC_SRC } from './PetSkins.jsx';
 import '../styles/elec-ai-agent-sidebar.css';
 
-/* 6 Chuyên gia AI chuyên biệt — mỗi AI làm xuất sắc đúng nhiệm vụ của mình */
+/* Hệ điều phối đa chuyên gia AI (Tự động chọn chuyên gia tốt nhất + 6 AI chuyên biệt) */
 const AGENT_PERSONAS = [
+  {
+    id: 'auto',
+    label: 'ELEC AI Tự động',
+    short: 'Tự động',
+    badge: 'Đa chuyên gia',
+    desc: 'Tự phân tích câu hỏi & gọi đúng chuyên gia AI mạnh nhất',
+    mission: 'Tự động điều phối sang đúng chuyên gia phù hợp nhất với từng câu hỏi.',
+  },
   {
     id: 'gentle',
     label: 'ELEC AI Dịu dàng',
@@ -86,6 +95,38 @@ const AGENT_PERSONAS = [
     mission: 'Nhiệm vụ của bạn là Kiến trúc sư Lộ trình học tập: thiết kế lịch ôn cá nhân hóa từng khung giờ (20–50 phút), ưu tiên vá lỗ hổng trước, xen kẽ lý thuyết + luyện 50 câu chuẩn GDPT + đề bấm giờ và thời gian nghỉ.',
   },
 ];
+
+/* Bộ điều phối thông minh: tự động chọn đúng Chuyên gia AI phù hợp nhất trong 0ms */
+function pickBestSpecialist(text = '', hasImg = false, page = 'home') {
+  const v = String(text || '').toLowerCase();
+  if (/(điểm chuẩn|nguyện vọng|\bnv[123]\b|đỗ trường|trường đại học|học phí|tuyển sinh|bách khoa|kinh tế quốc dân|ngoại thương|y hà nội|uit|hsa|tsa|v-act)/i.test(v) || page === 'admission' || page === 'career') {
+    return AGENT_PERSONAS.find((p) => p.id === 'advisor');
+  }
+  if (/(gợi ý thôi|đừng giải hết|tự làm|gợi mở|socratic)/i.test(v)) {
+    return AGENT_PERSONAS.find((p) => p.id === 'socratic');
+  }
+  if (/(kỷ luật|nghiêm khắc|ép tiến độ|chỉ thẳng lỗi|kpi|chấm gắt)/i.test(v)) {
+    return AGENT_PERSONAS.find((p) => p.id === 'strict');
+  }
+  if (/(kế hoạch|lộ trình|lịch học|thời khóa biểu|chia thời gian|ôn thế nào|bắt đầu từ đâu)/i.test(v) || page === 'schedule') {
+    return AGENT_PERSONAS.find((p) => p.id === 'planner');
+  }
+  if (hasImg || /(casio|bẫy|đúng sai|trả lời ngắn|giải nhanh|chiến thuật|50 phút|vận dụng cao|9\+|bảo toàn|tính|tìm|phương trình)/i.test(v) || page === 'virtual-exams' || page === 'casio') {
+    return AGENT_PERSONAS.find((p) => p.id === 'tactical');
+  }
+  return AGENT_PERSONAS.find((p) => p.id === 'gentle');
+}
+
+function stripMarkdownForSpeech(raw = '') {
+  return String(raw || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/\$\$?([^$]+)\$\$?/g, ' $1 ')
+    .replace(/[#*_`>~|]/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 900);
+}
 
 /* Ngữ cảnh theo từng trang (tên hiển thị "Đang xem: ..." + 3 gợi ý mở đầu chuẩn từng trang) */
 const PAGE_AGENT_META = {
@@ -381,10 +422,12 @@ export default function ElecAiAgentSidebar({
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [personaId, setPersonaId] = useState('gentle');
+  const [personaId, setPersonaId] = useState('auto');
   const [depthMode, setDepthMode] = useState('fast'); // 'fast' | 'deep'
   const [attachedImage, setAttachedImage] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+  const [listening, setListening] = useState(false);
+  const [speakingId, setSpeakingId] = useState(null);
 
   const [showSessionsMenu, setShowSessionsMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -394,6 +437,7 @@ export default function ElecAiAgentSidebar({
 
   const endRef = useRef(null);
   const reqRef = useRef(null);
+  const speechRecRef = useRef(null);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
 
@@ -622,6 +666,10 @@ export default function ElecAiAgentSidebar({
     const ctx = getStudentContext();
     if (action === 'navigate' && payload) {
       window.location.hash = String(payload).replace(/^#/, '');
+      return;
+    }
+    if (action === 'open_url' && payload) {
+      window.open(String(payload), '_blank', 'noopener,noreferrer');
       return;
     }
     if (action === 'start_pomodoro') {
@@ -891,6 +939,37 @@ export default function ElecAiAgentSidebar({
       } catch { /* fallback to LLM */ }
     }
 
+    // 6b. AGENT INTENT: Tính nhanh Khối lượng mol M (0ms tất định)
+    const molarMatch = !currentImg && text.length <= 60
+      ? text.match(/(?:tính\s+)?(?:khối lượng mol|phân tử khối|nguyên tử khối|\bM\s*(?:của|=)?)\s*[:(]?\s*([A-Z][A-Za-z0-9().·]+)\)?/i)
+      : null;
+    if (molarMatch?.[1]) {
+      try {
+        const cleanF = molarMatch[1].replace(/[?.!,]+$/, '');
+        const mm = molarMass(cleanF);
+        if (mm && mm.value > 0 && (!mm.unknown || mm.unknown.length === 0)) {
+          const breakdown = (mm.parts || []).map((p) => `${p.symbol} (${p.count} × ${p.mass})`).join(' + ');
+          const botMsg = {
+            id: `a_${Date.now()}`,
+            role: 'assistant',
+            personaLabel: 'Chiến thần 9+ · Tự động',
+            latencySec: '0.05s',
+            toolBadge: `Tính chuẩn M(${mm.pretty})`,
+            text: `**Khối lượng mol phân tử:**\n\n$$M(\\text{${mm.pretty}}) = ${String(Math.round(mm.value * 100) / 100).replace('.', ',')}\\text{ g/mol}$$\n\n${breakdown ? `- **Chi tiết nguyên tử:** ${breakdown}` : ''}`,
+            actions: [
+              { label: 'Mở Bảng tuần hoàn 118 NT', action: 'navigate', payload: 'table' },
+              { label: 'Mở Máy tính Casio 580', action: 'navigate', payload: 'casio' },
+            ],
+          };
+          const doneLog = [...nextLog, botMsg];
+          setMessages(doneLog);
+          persistSession(doneLog, activeSessionId);
+          setBusy(false);
+          return;
+        }
+      } catch { /* fallback to LLM */ }
+    }
+
     // 7. AGENT INTENT: Hướng dẫn sử dụng website ELEC AI
     if (!currentImg && (norm.includes('hướng dẫn sử dụng') || norm.includes('/huongdan'))) {
       const guideAns = findAppGuideAnswer(text);
@@ -913,22 +992,30 @@ export default function ElecAiAgentSidebar({
       }
     }
 
-    // 8. FULL AI AGENT (LLM + Scientific Tools + Vision + Deep Live Context + Specialized Mission)
+    // 8. FULL AI AGENT (Multi-Specialist Auto-Orchestrator + 105-Uni Grounding + Scientific Tools + Vision)
+    const isAutoRouted = personaId === 'auto';
+    const resolvedPersona = isAutoRouted ? pickBestSpecialist(text, Boolean(currentImg), page) : activePersona;
+    const personaDisplayLabel = isAutoRouted ? `${resolvedPersona.short} · Tự động` : resolvedPersona.short;
+
     const botId = `a_${Date.now()}`;
     setMessages((prev) => [
       ...prev,
       {
         id: botId,
         role: 'assistant',
-        personaLabel: activePersona.short,
+        personaLabel: personaDisplayLabel,
+        specialistId: resolvedPersona.id,
         text: '',
-        thinking: depthMode === 'deep' ? 'Đang suy luận chuyên sâu & kiểm định công thức...' : 'Đang phân tích câu hỏi siêu tốc...',
+        thinking: depthMode === 'deep'
+          ? `${resolvedPersona.label} đang suy luận chuyên sâu...`
+          : `${resolvedPersona.label} đang phân tích siêu tốc...`,
         streaming: true,
       },
     ]);
 
     const sciRes = text ? runScientificTools(text) : null;
     const sciBlock = sciRes?.summary ? `\n[Kết quả tính toán khoa học tất định (100% chính xác — ưu tiên dùng)]:\n${sciRes.summary}` : '';
+    const admGrounding = text ? buildAdmissionGrounding(text) : null;
 
     const rawHash = typeof window !== 'undefined' ? window.location.hash : '';
     const topWeakStr = (ctx.wrongs || [])
@@ -980,7 +1067,7 @@ export default function ElecAiAgentSidebar({
             },
             {
               uid,
-              mode: personaId === 'socratic' ? 'steps' : (depthMode === 'deep' ? 'detail' : 'auto'),
+              mode: resolvedPersona.id === 'socratic' ? 'steps' : (depthMode === 'deep' ? 'detail' : 'auto'),
               grade: userProfile?.grade || 'Lớp 12',
               useContext: true,
               useTools: true,
@@ -988,8 +1075,8 @@ export default function ElecAiAgentSidebar({
               fast: depthMode === 'fast',
               deepThink: depthMode === 'deep',
               verify: depthMode === 'deep',
-              extra: `VAI TRÒ CHUYÊN BIỆT ĐANG ĐƯỢC CHỌN: ${activePersona.label} (${activePersona.badge})
-- ${activePersona.mission}
+              extra: `VAI TRÒ CHUYÊN BIỆT ĐANG THỰC THI: ${resolvedPersona.label} (${resolvedPersona.badge})
+- ${resolvedPersona.mission}
 
 HỒ SƠ & NGỮ CẢNH THỜI GIAN THỰC CỦA KHÁCH HÀNG:
 - Học sinh: ${savedName} (${userProfile?.grade || 'Lớp 12'})
@@ -1016,17 +1103,23 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
         || 'Mình chưa nhận được phản hồi, bạn thử gửi lại giúp mình nhé!';
       const latencySec = `${Math.max(0.2, (performance.now() - tStart) / 1000).toFixed(1)}s`;
 
-      /* Tự động gợi ý câu hỏi nối tiếp thông minh theo loại nội dung vừa trả lời */
+      /* Tự động gợi ý câu hỏi nối tiếp & đường dẫn bài Báo ELEC AI trực tiếp */
       const followUps = [];
-      if (currentImg || /(câu|bài|tính|tìm|phản ứng|đáp số|bước 1)/i.test(finalText)) {
+      if (admGrounding?.matchedUniversities?.length) {
+        const u0 = admGrounding.matchedUniversities[0];
+        followUps.push(
+          { label: `Xem Đề án ${u0.code} trên Báo ELEC AI ↗`, action: 'open_url', payload: `/baoelec/pages/chi-tiet/${u0.slug}.html` },
+          { label: 'Lập kế hoạch 7 ngày đạt NV1', action: 'generate_plan' },
+        );
+      } else if (currentImg || /(câu|bài|tính|tìm|phản ứng|đáp số|bước 1)/i.test(finalText)) {
         followUps.push(
           { label: 'Ra 1 câu tương tự để tự test', action: 'ask_followup', payload: 'Ra 1 câu bài tập tương tự đổi số liệu để mình tự giải thử (để đáp án ở cuối).' },
           { label: 'Chỉ bẫy dễ mất điểm', action: 'ask_followup', payload: 'Chỉ cho mình 2 bẫy dễ mất điểm nhất ở dạng bài vừa rồi.' },
         );
-      } else if (personaId === 'advisor' || /(điểm chuẩn|nguyện vọng|trường)/i.test(norm)) {
+      } else if (resolvedPersona.id === 'advisor' || /(điểm chuẩn|nguyện vọng|trường)/i.test(norm)) {
         followUps.push(
           { label: 'Mở Tra cứu 105 trường ĐH', action: 'navigate', payload: 'admission' },
-          { label: 'Lập kế hoạch 7 ngày đạt NV1', action: 'generate_plan' },
+          { label: 'Mở Báo Tuyển sinh ELEC AI ↗', action: 'open_url', payload: '/baoelec/' },
         );
       } else {
         followUps.push(
@@ -1070,6 +1163,60 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 1500);
     } catch { /* ignore */ }
+  };
+
+  /* Đọc to câu trả lời bằng giọng Việt (Web Speech Synthesis) */
+  const toggleSpeak = (id, text) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    try {
+      if (speakingId === id) {
+        window.speechSynthesis.cancel();
+        setSpeakingId(null);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(stripMarkdownForSpeech(text));
+      utter.lang = 'vi-VN';
+      utter.rate = 1.05;
+      utter.onend = () => setSpeakingId(null);
+      utter.onerror = () => setSpeakingId(null);
+      setSpeakingId(id);
+      window.speechSynthesis.speak(utter);
+    } catch {
+      setSpeakingId(null);
+    }
+  };
+
+  /* Nhập câu hỏi bằng giọng nói tiếng Việt (Web Speech API) */
+  const toggleVoiceInput = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+    if (listening && speechRecRef.current) {
+      try { speechRecRef.current.stop(); } catch { /* ignore */ }
+      setListening(false);
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'vi-VN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.onstart = () => setListening(true);
+      rec.onresult = (ev) => {
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i += 1) {
+          transcript += ev.results[i][0]?.transcript || '';
+        }
+        if (transcript.trim()) setInput(transcript.trim());
+      };
+      rec.onerror = () => setListening(false);
+      rec.onend = () => setListening(false);
+      speechRecRef.current = rec;
+      rec.start();
+    } catch {
+      setListening(false);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -1370,6 +1517,14 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
                           >
                             {copiedId === m.id ? '✓ Đã chép' : 'Sao chép'}
                           </button>
+                          <button
+                            type="button"
+                            className={`eag-copy-btn ${speakingId === m.id ? 'is-speaking' : ''}`}
+                            onClick={() => toggleSpeak(m.id, m.text)}
+                            title={speakingId === m.id ? 'Dừng đọc' : 'Đọc to câu trả lời'}
+                          >
+                            {speakingId === m.id ? '⏹ Dừng nghe' : '🔊 Nghe'}
+                          </button>
                           {m.sourcePrompt && (
                             <button
                               type="button"
@@ -1507,6 +1662,21 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  className={`eag-tool-icon ${listening ? 'is-mic-live' : ''}`}
+                  onClick={toggleVoiceInput}
+                  title={listening ? 'Đang nghe giọng nói (bấm để dừng)' : 'Hỏi bằng giọng nói tiếng Việt'}
+                  aria-label="Nhập giọng nói"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="23" />
+                    <line x1="8" y1="23" x2="16" y2="23" />
                   </svg>
                 </button>
 

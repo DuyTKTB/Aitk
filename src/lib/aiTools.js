@@ -25,7 +25,8 @@ import { COMPOUNDS, analyze } from '../data/chemRules.js';
 import { REACTIONS } from '../data/reactions.js';
 import { runScientificTools } from './scientificTools.js';
 
-export const MOLAR_VOLUME = 22.4;   // lít/mol ở đktc
+export const MOLAR_VOLUME_DKC = 24.79; // lít/mol ở điều kiện chuẩn GDPT 2018 (25°C, 1 bar)
+export const MOLAR_VOLUME = 22.4;      // lít/mol ở đktc cũ (0°C, 1 atm — giữ tương thích ngược)
 const r3 = (n) => Math.round(n * 1000) / 1000;
 const fmt = (n) => String(r3(n)).replace('.', ',');
 
@@ -384,8 +385,12 @@ export function toolStoichiometry(text, formulas) {
       addResult(t.formula, { mass: n * mm.value });
     }
     if (GAS_RE.test(t.formula)) {
-      lines.push(`V(${t.formula}, đktc) = n × 22,4 = ${fmt(n)} × 22,4 = ${fmt(n * MOLAR_VOLUME)} lít`);
-      addResult(t.formula, { volume: n * MOLAR_VOLUME });
+      const useOldStp = /đktc|0\s*°?\s*c|22[.,]4/i.test(s);
+      const vm = useOldStp ? MOLAR_VOLUME : MOLAR_VOLUME_DKC;
+      const condLbl = useOldStp ? 'đktc' : 'đkc (25°C, 1 bar)';
+      const vmStr = useOldStp ? '22,4' : '24,79';
+      lines.push(`V(${t.formula}, ${condLbl}) = n × ${vmStr} = ${fmt(n)} × ${vmStr} = ${fmt(n * vm)} lít`);
+      addResult(t.formula, { volume: n * vm });
     }
   };
 
