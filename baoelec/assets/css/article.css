@@ -576,3 +576,8 @@ body.post-page {
   color: var(--el-cobalt, #1d6bf3);
   font-weight: 800;
 }
+
+.ad-top-wrap + #article-wrapper .post-layout,
+.ad-top-wrap + .el-mobile-drawer + #article-wrapper .post-layout {
+  padding-top: 22px !important;
+}

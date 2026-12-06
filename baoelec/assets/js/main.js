@@ -657,7 +657,133 @@
         .catch(() => {});
     }
 
-    /* ── 8. MASTHEAD DATE, EDITORIAL ACTION BAR, SCROLL-SPY & BACK-TO-TOP ── */
+    /* ── 8. NAV SCROLL POLISH, PROMO BANNERS (TOP + LEFT + RIGHT), MASTHEAD & SCROLL-SPY ── */
+    const navWrap = document.querySelector('.el-nav-wrap');
+    if (navWrap) {
+      const onNavScroll = () => navWrap.classList.toggle('is-scrolled', window.scrollY > 24);
+      window.addEventListener('scroll', onNavScroll, { passive: true });
+      onNavScroll();
+    }
+
+    /* Banner quảng cáo trên cùng (Leaderboard) + Hai bên Trái/Phải (Sticky Skyscrapers) */
+    const isAdminRoute = /\/admin\//.test(window.location.pathname.replace(/\\/g, '/'));
+    if (!isAdminRoute) {
+      const TOP_PROMOS = [
+        {
+          kicker: 'Tài trợ · Hệ sinh thái ELEC Science AI',
+          title: 'Phòng Thi Ảo THPTQG & ĐGNL 2026 — Bấm giờ chuẩn 50 phút, Chấm điểm AI tức thì',
+          desc: 'Hơn 60 bộ đề Hóa – Lý – Sinh chuẩn GDPT 2018, phân tích câu sai tự động & dự đoán điểm thi thật.',
+          cta: 'Vào thi thử miễn phí →',
+          href: 'https://www.elecai.id.vn/#virtual-exams',
+        },
+        {
+          kicker: 'Nổi bật · Gia sư AI 24/7',
+          title: 'Chụp ảnh bài tập KHTN — ELEC Quantum giải chi tiết từng bước trong 3 giây',
+          desc: 'Tích hợp Bảng tuần hoàn 3D, cân bằng PTHH tự động, máy tính Casio 580 & phòng thí nghiệm mô phỏng.',
+          cta: 'Hỏi Gia sư AI ngay →',
+          href: 'https://www.elecai.id.vn/#ai',
+        },
+        {
+          kicker: 'Công cụ Nguyện vọng 2026',
+          title: 'Đo độ vừa sức NV1 trên 105 Trường Đại học — Lập lộ trình tăng điểm cá nhân hóa',
+          desc: 'Đối chiếu điểm thi thử THPTQG, HSA, TSA, V-ACT với mục tiêu BKA, NEU, FTU, YHA, UIT...',
+          cta: 'Đo độ vừa sức ngay →',
+          href: 'https://www.elecai.id.vn/#admission',
+        },
+      ];
+
+      if (!sessionStorage.getItem('baoelec_hide_top_ad') && navWrap && !document.getElementById('ad-top-wrap')) {
+        let pIdx = 0;
+        const topWrap = document.createElement('div');
+        topWrap.id = 'ad-top-wrap';
+        topWrap.className = 'ad-top-wrap';
+        const renderTopPromo = () => {
+          const p = TOP_PROMOS[pIdx];
+          topWrap.innerHTML = `
+            <div class="ad-top-banner" role="complementary" aria-label="Quảng cáo nổi bật ELEC AI">
+              <button type="button" class="ad-close-btn" id="ad-top-close" aria-label="Đóng banner trên">✕</button>
+              <div class="ad-top-left">
+                <div class="ad-top-logo"><img src="${BASE}assets/images/logo/logo.png" alt="ELEC AI"></div>
+                <div class="ad-top-copy">
+                  <span class="ad-top-kicker">${p.kicker}</span>
+                  <div class="ad-top-title">${p.title}</div>
+                  <div class="ad-top-desc">${p.desc}</div>
+                </div>
+              </div>
+              <a href="${p.href}" class="ad-top-cta">${p.cta}</a>
+            </div>
+          `;
+          document.getElementById('ad-top-close')?.addEventListener('click', () => {
+            sessionStorage.setItem('baoelec_hide_top_ad', '1');
+            topWrap.remove();
+          });
+        };
+        renderTopPromo();
+        const mobileDrawerEl = document.getElementById('el-mobile-drawer');
+        if (mobileDrawerEl) mobileDrawerEl.insertAdjacentElement('afterend', topWrap);
+        else navWrap.insertAdjacentElement('afterend', topWrap);
+
+        setInterval(() => {
+          if (document.hidden || !document.getElementById('ad-top-wrap')) return;
+          pIdx = (pIdx + 1) % TOP_PROMOS.length;
+          renderTopPromo();
+        }, 8000);
+      }
+
+      if (!sessionStorage.getItem('baoelec_hide_side_ads') && !document.getElementById('ad-rail-left')) {
+        const leftRail = document.createElement('aside');
+        leftRail.id = 'ad-rail-left';
+        leftRail.className = 'ad-rail ad-rail-left';
+        leftRail.setAttribute('aria-label', 'Quảng cáo bên trái');
+        leftRail.innerHTML = `
+          <div class="ad-sky-card theme-cobalt">
+            <button type="button" class="ad-close-btn" data-close-rails aria-label="Ẩn banner hai bên">✕</button>
+            <span class="ad-sky-tag">PHÒNG THI ẢO</span>
+            <img src="${BASE}assets/images/universities/hust-library.jpg" alt="Phòng thi ảo ELEC AI" class="ad-sky-visual" loading="lazy">
+            <h4>Luyện đề THPTQG 2026 chuẩn ma trận</h4>
+            <p>Bấm giờ thực tế, chấm điểm tức thì &amp; vá lỗi sai bằng AI.</p>
+            <div class="ad-sky-bullets">
+              <span>✓ 60+ đề chuẩn GDPT</span>
+              <span>✓ ĐGNL HSA · TSA</span>
+              <span>✓ Miễn phí tạo tài khoản</span>
+            </div>
+            <a href="https://www.elecai.id.vn/#virtual-exams" class="ad-sky-btn">Thi thử ngay →</a>
+          </div>
+        `;
+
+        const rightRail = document.createElement('aside');
+        rightRail.id = 'ad-rail-right';
+        rightRail.className = 'ad-rail ad-rail-right';
+        rightRail.setAttribute('aria-label', 'Quảng cáo bên phải');
+        rightRail.innerHTML = `
+          <div class="ad-sky-card theme-emerald">
+            <button type="button" class="ad-close-btn" data-close-rails aria-label="Ẩn banner hai bên">✕</button>
+            <span class="ad-sky-tag">MỤC TIÊU NV1</span>
+            <img src="${BASE}assets/images/universities/neu.webp" alt="Đo độ vừa sức 105 trường ĐH" class="ad-sky-visual" loading="lazy">
+            <h4>Đo độ vừa sức 105 Trường ĐH</h4>
+            <p>Nhập điểm thi thử — AI phân tích cơ hội đỗ BKA, NEU, FTU, YHA.</p>
+            <div class="ad-sky-bullets">
+              <span>✓ So sánh điểm chuẩn</span>
+              <span>✓ Lộ trình 9+ KHTN</span>
+              <span>✓ Hỗ trợ 24/7</span>
+            </div>
+            <a href="https://www.elecai.id.vn/#admission" class="ad-sky-btn">Kiểm tra ngay →</a>
+          </div>
+        `;
+
+        document.body.appendChild(leftRail);
+        document.body.appendChild(rightRail);
+
+        document.querySelectorAll('[data-close-rails]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            sessionStorage.setItem('baoelec_hide_side_ads', '1');
+            leftRail.remove();
+            rightRail.remove();
+          });
+        });
+      }
+    }
+
     const todayEl = document.getElementById('news-today-date');
     if (todayEl) {
       todayEl.textContent = new Date().toLocaleDateString('vi-VN', {
