@@ -666,6 +666,8 @@
     }
 
     /* Banner quảng cáo trên cùng (Leaderboard) + Hai bên Trái/Phải (Sticky Skyscrapers) */
+    const safeSessionGet = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+    const safeSessionSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
     const isAdminRoute = /\/admin\//.test(window.location.pathname.replace(/\\/g, '/'));
     if (!isAdminRoute) {
       const TOP_PROMOS = [
@@ -692,7 +694,7 @@
         },
       ];
 
-      if (!sessionStorage.getItem('baoelec_hide_top_ad') && navWrap && !document.getElementById('ad-top-wrap')) {
+      if (!safeSessionGet('baoelec_hide_top_ad') && navWrap && !document.getElementById('ad-top-wrap')) {
         let pIdx = 0;
         const topWrap = document.createElement('div');
         topWrap.id = 'ad-top-wrap';
@@ -714,7 +716,7 @@
             </div>
           `;
           document.getElementById('ad-top-close')?.addEventListener('click', () => {
-            sessionStorage.setItem('baoelec_hide_top_ad', '1');
+            safeSessionSet('baoelec_hide_top_ad', '1');
             topWrap.remove();
           });
         };
@@ -730,7 +732,8 @@
         }, 8000);
       }
 
-      if (!sessionStorage.getItem('baoelec_hide_side_ads') && !document.getElementById('ad-rail-left')) {
+      if (!safeSessionGet('baoelec_hide_side_ads') && !document.getElementById('ad-rail-left')) {
+        document.body.classList.add('has-side-ads');
         const leftRail = document.createElement('aside');
         leftRail.id = 'ad-rail-left';
         leftRail.className = 'ad-rail ad-rail-left';
@@ -776,7 +779,8 @@
 
         document.querySelectorAll('[data-close-rails]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            sessionStorage.setItem('baoelec_hide_side_ads', '1');
+            safeSessionSet('baoelec_hide_side_ads', '1');
+            document.body.classList.remove('has-side-ads');
             leftRail.remove();
             rightRail.remove();
           });

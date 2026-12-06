@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,500&display=swap');
+
 /* ============================================================================
    article.css — CSS TRANG CHI TIẾT BÀI VIẾT / ĐỀ ÁN TUYỂN SINH (baoelec)
    Đồng bộ Porcelain Ice × Electric Cobalt + Dark Mode từ style.css
@@ -488,7 +490,6 @@ body.post-page {
 /* ============================================================================
    EDITORIAL NEWSPAPER READING POLISH (SERIF HEADLINES + ACTION BAR + SCROLL-SPY)
    ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,500&display=swap');
 
 #article-wrapper .post-header h1 {
   font-family: 'Newsreader', 'Be Vietnam Pro', Georgia, serif !important;
