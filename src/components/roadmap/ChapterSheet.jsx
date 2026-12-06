@@ -27,6 +27,7 @@ import FlashcardSession from './FlashcardSession.jsx';
 import { dueCards as dueCardsOf } from '../../lib/flashcardStore.js';
 import { getChapterPedagogy } from '../../lib/roadmapPedagogy.js';
 import { findLessonsByChapter } from '../../data/dedicatedLessonsData.js';
+import { build50QuestionPack } from '../../data/roadmapPractice50Engine.js';
 import MathText from '../MathText.jsx';
 
 const SOURCE_LABEL = {
@@ -43,7 +44,7 @@ export default function ChapterSheet({
   const [tab, setTab] = useState(initialMode ? 'practice' : 'overview');
   const [practice, setPractice] = useState(!!initialMode);
   const [mode, setMode] = useState(initialMode === 'review' ? 'review' : 'fresh');
-  const [size, setSize] = useState(10);
+  const [size, setSize] = useState(50);
   const [diffLevel, setDiffLevel] = useState('all');
   const [flash, setFlash] = useState(false);
   const [flashQids, setFlashQids] = useState(null);   // null = thẻ mới · mảng = thẻ đến hạn của chương
@@ -55,8 +56,9 @@ export default function ChapterSheet({
 
   const guide = useMemo(() => (chapter.id ? chapterGuide(chapter.id) : null), [chapter.id]);
   const pedagogy = useMemo(() => getChapterPedagogy(chapter.id, chapter.name), [chapter.id, chapter.name]);
-  const totalBuiltin = useMemo(() => (chapter.id ? builtinCount(chapter.id) : 0), [chapter.id]);
-  const lvCounts = useMemo(() => (chapter.id ? builtinLevelCounts(chapter.id) : { nb: 0, th: 0, vd: 0 }), [chapter.id]);
+  const pack50 = useMemo(() => (chapter.id ? build50QuestionPack(chapter.id) : null), [chapter.id]);
+  const totalBuiltin = useMemo(() => (pack50 ? pack50.stats.total : (chapter.id ? builtinCount(chapter.id) : 0)), [pack50, chapter.id]);
+  const lvCounts = useMemo(() => (pack50 ? pack50.stats.byLevel : (chapter.id ? builtinLevelCounts(chapter.id) : { nb: 0, th: 0, vd: 0, vdc: 0 })), [pack50, chapter.id]);
   const subLessons = useMemo(() => (chapter.id ? findLessonsByChapter(chapter.id) : []), [chapter.id]);
   const [copiedFormulaId, setCopiedFormulaId] = useState(null);
   const [selectedModalImage, setSelectedModalImage] = useState(null);
@@ -598,17 +600,18 @@ export default function ChapterSheet({
               <div className="rm-state inline">
                 <b>Luyện trắc nghiệm theo chương</b>
                 <p>
-                  Kết hợp ngân hàng đề của giáo viên và <b>{totalBuiltin} câu biên soạn chuẩn SGK</b> cho
-                  chuyên đề <b>{chapter.name}</b> ({lvCounts.nb} Nhận biết · {lvCounts.th} Thông hiểu · {lvCounts.vd} Vận dụng).
+                  Bộ <b>{totalBuiltin} câu ôn tập chuẩn GDPT 2026</b> (34 Trắc nghiệm · 8 Đúng/Sai 4 ý · 8 Trả lời ngắn · có ảnh minh họa &amp; bài giải chi tiết) cho
+                  chuyên đề <b>{chapter.name}</b> ({lvCounts.nb} Nhận biết · {lvCounts.th} Thông hiểu · {lvCounts.vd} Vận dụng · {lvCounts.vdc || 0} Nâng cao).
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                   <div className="rm-size" role="group" aria-label="Mức độ câu hỏi">
                     {[
-                      { k: 'all', label: 'Tất cả' },
+                      { k: 'all', label: `Tất cả (${totalBuiltin})` },
                       { k: 'nb', label: `${LEVEL_META.nb.label} (${lvCounts.nb})` },
                       { k: 'th', label: `${LEVEL_META.th.label} (${lvCounts.th})` },
                       { k: 'vd', label: `${LEVEL_META.vd.label} (${lvCounts.vd})` },
+                      { k: 'vdc', label: `${LEVEL_META.vdc.label} (${lvCounts.vdc || 0})` },
                     ].map((opt) => (
                       <button
                         key={opt.k}
@@ -623,7 +626,7 @@ export default function ChapterSheet({
                   </div>
 
                   <div className="rm-size" role="group" aria-label="Số câu mỗi phiên">
-                    {[5, 10, 15, 20].map((n) => (
+                    {[10, 25, 50].map((n) => (
                       <button
                         key={n}
                         type="button"

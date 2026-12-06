@@ -24,6 +24,7 @@ export const LEVEL_META = {
   nb: { label: 'Nhận biết', short: 'NB', tone: 'ok' },
   th: { label: 'Thông hiểu', short: 'TH', tone: 'acc' },
   vd: { label: 'Vận dụng', short: 'VD', tone: 'warn' },
+  vdc: { label: 'Nâng cao (VDC)', short: 'VDC', tone: 'danger' },
 };
 
 export const BUILTIN_PREFIX = 'bi-';

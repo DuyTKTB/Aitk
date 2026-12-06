@@ -915,9 +915,9 @@ export default function DedicatedLessonView({
             <div className="ns9-canvas-practice-wrap">
               <div className="ns9-practice-header-bar">
                 <div>
-                  <h3 className="ns9-pure-sec-heading">Luyện tập trắc nghiệm: {formatMathAndChemSymbols(currentLesson?.title)}</h3>
+                  <h3 className="ns9-pure-sec-heading">Luyện tập 50 câu chuẩn GDPT 2026: {formatMathAndChemSymbols(currentLesson?.title)}</h3>
                   <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
-                    Biên soạn bám sát cấu trúc ma trận đề thi GDPT 2026 ({currentLesson?.questionsCount || 30} câu)
+                    Đủ 4 mức Nhận biết · Thông hiểu · Vận dụng · Nâng cao (34 Trắc nghiệm · 8 Đúng/Sai · 8 Trả lời ngắn · Có ảnh minh họa &amp; bài giải chi tiết)
                   </p>
                 </div>
                 <button
@@ -931,9 +931,10 @@ export default function DedicatedLessonView({
               <PracticeRunner
                 chapterId={currentLesson?.chapter?.chapterId || 'c10-atom'}
                 chapterName={currentLesson?.title || 'Bài tập'}
+                lesson={currentLesson}
                 uid={uid}
                 mode="fresh"
-                size={Math.min(15, currentLesson?.questionsCount || 10)}
+                size={50}
                 level="all"
                 onAi={onAi}
                 onDone={() => handleCompleteLesson()}
