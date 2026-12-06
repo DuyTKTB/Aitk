@@ -33,9 +33,10 @@
   overflow: hidden;
   border-radius: 22px;
   padding: 22px 26px;
-  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 58%, #e0f2fe 100%);
-  border: 1px solid #dbeafe;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+  background: radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.24), transparent 52%),
+    linear-gradient(135deg, #ffffff 0%, #eff6ff 56%, #dbeafe 100%);
+  border: 1px solid #bfdbfe;
+  box-shadow: 0 14px 36px -14px rgba(37, 99, 235, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -196,27 +197,28 @@
 }
 
 .vex-metric-box {
-  padding: 10px 12px;
+  padding: 11px 13px;
   border-radius: 14px;
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  border: 1px solid #e2e8f0;
 }
 
 .vex-metric-box small {
   display: block;
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .vex-metric-box b {
   display: block;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 900;
   color: #0f172a;
-  margin-top: 2px;
+  margin-top: 3px;
+  letter-spacing: -0.02em;
 }
 
 .vex-metrics-foot {
@@ -574,8 +576,8 @@
 
 .ns9-vex-cards-grid {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)) !important;
-  gap: 16px !important;
+  grid-template-columns: repeat(auto-fill, minmax(276px, 1fr)) !important;
+  gap: 18px !important;
 }
 
 .ns9-vex-card {
@@ -597,23 +599,70 @@
 }
 
 .ns9-vex-banner {
-  height: 126px !important;
+  aspect-ratio: 16 / 9 !important;
+  height: auto !important;
+}
+
+.ns9-vex-banner-overlay {
+  background: linear-gradient(180deg, rgba(10, 25, 62, 0.34) 0%, rgba(10, 25, 62, 0.02) 45%, rgba(10, 25, 62, 0.08) 100%) !important;
 }
 
 .ns9-vex-body {
-  padding: 15px 16px 16px !important;
+  padding: 14px 16px 15px !important;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
+.ns9-vex-subrow {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-bottom: 2px !important;
+}
+
 .ns9-vex-title {
-  font-size: 15px !important;
+  font-size: 14.5px !important;
   font-weight: 800 !important;
   color: #0f172a !important;
-  line-height: 1.4 !important;
-  margin: 8px 0 8px !important;
+  line-height: 1.38 !important;
+  margin: 7px 0 8px !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  min-height: 2.76em !important;
+}
+
+.ns9-vex-meta-lines {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin: 8px 0 10px !important;
+  min-width: 0 !important;
+}
+
+.ns9-vex-author,
+.ns9-vex-inst {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+  min-width: 0 !important;
+}
+
+.ns9-vex-author > span,
+.ns9-vex-inst > span {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.ns9-vex-author > svg,
+.ns9-vex-inst > svg {
+  flex-shrink: 0 !important;
 }
 
 .ns9-vex-stats {
@@ -765,12 +814,54 @@
 
 [data-theme='dark'] .vex-studio-metrics,
 [data-theme='dark'] .vex-right-sidebar,
+[data-theme='dark'] .vex-command-bar,
+[data-theme='dark'] .vex-advanced-drawer,
 [data-theme='dark'] .ns9-vex-card,
 [data-theme='dark'] .ns9-vex-empty,
 [data-theme='dark'] .ns9-vex-struct-banner {
   background: #0e1a34 !important;
   border-color: rgba(148, 163, 184, 0.2) !important;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36) !important;
+}
+
+[data-theme='dark'] .vex-segmented {
+  background: #081024 !important;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+[data-theme='dark'] .vex-seg-btn {
+  color: #94a3b8 !important;
+}
+
+[data-theme='dark'] .vex-seg-btn:hover {
+  color: #f8fafc !important;
+}
+
+[data-theme='dark'] .vex-seg-btn.on {
+  background: #172544 !important;
+  color: #38bdf8 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-theme='dark'] .vex-filter-drawer-btn {
+  background: #081024 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-theme='dark'] .vex-filter-drawer-btn.active {
+  background: rgba(56, 189, 248, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  color: #7dd3fc !important;
+}
+
+[data-theme='dark'] .vex-quick-strip {
+  border-top-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+[data-theme='dark'] .vex-side-reset {
+  background: rgba(59, 130, 246, 0.18) !important;
+  color: #93c5fd !important;
 }
 
 [data-theme='dark'] .ns9-vex-card:hover {
