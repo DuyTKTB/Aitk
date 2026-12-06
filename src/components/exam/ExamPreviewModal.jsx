@@ -76,12 +76,12 @@ export default function ExamPreviewModal({
       aria-label={`Xem trước đề ${exam.title}`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
     >
-      <div className="s9-preview-modal">
+      <div className="s9-preview-modal is-horizontal">
         <header className="s9-pm-head">
           <div className="s9-pm-head-main">
-            <div className={`emm-hero-mascot ${tab === 'answers' ? 'is-emerald' : ''}`} aria-hidden="true">
+            <div className="emm-hero-mascot" aria-hidden="true">
               <img
-                src={tab === 'answers' ? '/img/elec/elec-wink.png' : '/img/elec/elec-hello.png'}
+                src="/img/elec/elec-hello.png"
                 alt="Bé Elec đồng hành xem trước đề"
                 draggable={false}
               />
@@ -104,14 +104,6 @@ export default function ExamPreviewModal({
                 {structure.p4 > 0 && <>{(structure.p1 + structure.p2 + structure.p3) > 0 ? ' · ' : ''}<b>Tự luận: {structure.p4} câu</b></>}
                 {exam.author ? ` · Biên soạn: ${exam.author}` : ''}
               </p>
-              <div className="emm-speech-pill">
-                <span className="emm-speech-dot" aria-hidden="true" />
-                <span>
-                  {tab === 'answers'
-                    ? 'Elec bật mí: xem kỹ bẫy đáp án mẫu rồi vào phòng thi bấm giờ nhé!'
-                    : 'Elec gợi ý: đọc lướt 5 câu đầu để ước lượng tốc độ làm bài chuẩn!'}
-                </span>
-              </div>
             </div>
           </div>
           <button type="button" className="s9-pm-close" onClick={onClose} aria-label="Đóng xem trước">
@@ -119,8 +111,8 @@ export default function ExamPreviewModal({
           </button>
         </header>
 
-        {/* Thanh chuyển 2 tab kiểu 9Study kèm linh vật Bé Elec */}
-        <div className="s9-pm-tabs" role="tablist">
+        {/* Thanh chuyển 2 tab chỉ hiển thị trên Mobile/Tablet (Desktop chia ngang 2 cột song song) */}
+        <div className="s9-pm-tabs s9-pm-tabs-mobile" role="tablist">
           <button
             type="button"
             role="tab"
@@ -145,140 +137,161 @@ export default function ExamPreviewModal({
           </button>
         </div>
 
-        <div className="s9-pm-body" ref={bodyRef}>
+        <div className="s9-pm-body s9-pm-split-body" ref={bodyRef}>
           {questions.length === 0 ? (
             <div className="s9-pm-empty">
               <img src="/img/elec/elec-hello.png" alt="Bé Elec chào đón" />
               <span>Đề thi này được khởi tạo động khi vào phòng thi. Bấm nút bên dưới để bắt đầu làm bài ngay!</span>
             </div>
-          ) : tab === 'preview' ? (
-            <>
-              <ol className="s9-pm-qlist">
-                {previewQs.map((q, idx) => {
-                  const p = partOf(q);
-                  return (
-                    <li key={q.id || idx} className="s9-pm-qcard">
-                      <div className="s9-pm-qhead">
-                        <b className="s9-pm-qnum">Câu {idx + 1}</b>
-                        <span className="s9-pm-qpart">
-                          {p === 2 ? 'Đúng / Sai' : p === 3 ? 'Trả lời ngắn' : p === 4 ? 'Tự luận / Đọc hiểu mở' : 'Trắc nghiệm 4 lựa chọn'}
-                        </span>
-                      </div>
-                      {q.passage && (
-                        <div className="s9-pm-passage" style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(14,165,233,0.06)', fontSize: '0.88rem' }}>
-                          <MathText as="div">{q.passage}</MathText>
-                        </div>
-                      )}
-                      <div className="s9-pm-qtext">
-                        <MathText as="div">{q.q || q.content || (q.passage ? '(Chọn phương án / trả lời theo ngữ liệu trên)' : '')}</MathText>
-                      </div>
-
-                      {p === 2 && Array.isArray(q.statements) ? (
-                        <ul className="s9-pm-opts">
-                          {q.statements.map((st, si) => (
-                            <li key={si} className="s9-pm-opt">
-                              <b className="s9-pm-opt-letter">{String.fromCharCode(97 + si)}</b>
-                              <span><MathText as="span">{st.text}</MathText></span>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : p === 3 ? (
-                        <div className="s9-pm-sa-hint">Điền đáp án số ngắn gọn khi vào phòng thi</div>
-                      ) : p === 4 ? (
-                        <div className="s9-pm-sa-hint">Trình bày câu trả lời tự luận khi vào phòng thi</div>
-                      ) : (
-                        <ul className="s9-pm-opts">
-                          {(q.options || []).map((opt, oi) => (
-                            <li key={oi} className="s9-pm-opt">
-                              <b className="s9-pm-opt-letter">{LETTERS[oi]}</b>
-                              <span><MathText as="span">{String(opt).replace(/^[A-D]\.\s*/i, '')}</MathText></span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-
-              {remainingCount > 0 && (
-                <div className="s9-pm-gate">
-                  <img
-                    src="/img/elec/elec-super-saiyan.png"
-                    alt="Bé Elec sẵn sàng bứt phá"
-                    className="s9-pm-gate-mascot"
-                  />
-                  <div className="s9-pm-gate-text">
-                    <strong>Còn {remainingCount} câu hỏi tiếp theo đang chờ bạn chinh phục!</strong>
-                    <span>Vào phòng thi bấm giờ để làm trọn vẹn, chấm điểm tự động và nhận phân tích AI điểm yếu + ELO.</span>
-                  </div>
-                </div>
-              )}
-            </>
           ) : (
-            <>
-              {/* Bảng tra cứu nhanh đáp án mẫu */}
-              <div className="s9-pm-quick-box">
-                <button
-                  type="button"
-                  className="s9-pm-quick-toggle"
-                  onClick={() => setQuickTableOpen((v) => !v)}
-                >
-                  <span className="s9-pm-quick-toggle-l">
-                    <img src="/img/elec/elec-cool.png" alt="" className="emm-tab-mascot" aria-hidden="true" />
-                    <span>Bảng tra cứu nhanh đáp án (Câu 1 – Câu {solvedQs.length})</span>
-                  </span>
-                  <span>{quickTableOpen ? 'Thu gọn ▴' : 'Mở rộng ▾'}</span>
-                </button>
-                {quickTableOpen && (
-                  <div className="s9-pm-quick-grid">
-                    {solvedQs.map((q, idx) => (
-                      <div key={idx} className="s9-pm-quick-cell">
-                        <span>Câu {idx + 1}</span>
-                        <b>{formatAnswerLabel(q)}</b>
-                      </div>
-                    ))}
+            <div className="s9-pm-split-grid">
+              {/* CỘT TRÁI: ĐỀ THI (XEM TRƯỚC 5 CÂU ĐẦU) */}
+              <section className={`s9-pm-col s9-pm-col-left ${tab === 'preview' ? 'is-mobile-active' : ''}`}>
+                <div className="s9-pm-col-head">
+                  <div className="s9-pm-col-title">
+                    <img src="/img/elec/elec-think.png" alt="" className="emm-tab-mascot" aria-hidden="true" />
+                    <strong>Xem trước đề thi</strong>
                   </div>
-                )}
-              </div>
-
-              <ol className="s9-pm-qlist">
-                {solvedQs.map((q, idx) => (
-                  <li key={q.id || idx} className="s9-pm-qcard is-solved">
-                    <div className="s9-pm-qhead">
-                      <b className="s9-pm-qnum">Câu {idx + 1}</b>
-                      <span className="s9-pm-ans-pill">Đáp án: {formatAnswerLabel(q)}</span>
-                    </div>
-                    <div className="s9-pm-qtext">
-                      <MathText as="div">{q.q || q.content || ''}</MathText>
-                    </div>
-                    <div className="s9-pm-explain">
-                      <img src="/img/elec/elec-wink.png" alt="" className="emm-mini-mascot" aria-hidden="true" />
-                      <div className="s9-pm-explain-body">
-                        <b>Lời giải chi tiết · Bé Elec phân tích</b>
-                        <MathText as="div">
-                          {q.explain || q.explanation || 'Lời giải chi tiết được mở đầy đủ ngay sau khi hoàn thành bài thi.'}
-                        </MathText>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
-              {questions.length > solvedQs.length && (
-                <div className="s9-pm-gate">
-                  <img
-                    src="/img/elec/elec-fighting.png"
-                    alt="Bé Elec cổ vũ hoàn thành đề"
-                    className="s9-pm-gate-mascot"
-                  />
-                  <div className="s9-pm-gate-text">
-                    <strong>Đáp án &amp; lời giải chi tiết từ Câu {solvedQs.length + 1} – Câu {questions.length}</strong>
-                    <span>Hoàn thành bài thi để mở khóa toàn bộ bảng đáp án, lời giải và tự động lưu câu sai vào Sổ lỗi sai.</span>
-                  </div>
+                  <span className="s9-pm-col-pill">{previewQs.length} câu đầu</span>
                 </div>
-              )}
-            </>
+
+                <div className="s9-pm-col-scroll">
+                  <ol className="s9-pm-qlist">
+                    {previewQs.map((q, idx) => {
+                      const p = partOf(q);
+                      return (
+                        <li key={q.id || idx} className="s9-pm-qcard">
+                          <div className="s9-pm-qhead">
+                            <b className="s9-pm-qnum">Câu {idx + 1}</b>
+                            <span className="s9-pm-qpart">
+                              {p === 2 ? 'Đúng / Sai' : p === 3 ? 'Trả lời ngắn' : p === 4 ? 'Tự luận / Đọc hiểu mở' : 'Trắc nghiệm 4 lựa chọn'}
+                            </span>
+                          </div>
+                          {q.passage && (
+                            <div className="s9-pm-passage" style={{ marginBottom: 8, padding: '8px 10px', borderRadius: 8, background: 'rgba(14,165,233,0.06)', fontSize: '0.88rem' }}>
+                              <MathText as="div">{q.passage}</MathText>
+                            </div>
+                          )}
+                          <div className="s9-pm-qtext">
+                            <MathText as="div">{q.q || q.content || (q.passage ? '(Chọn phương án / trả lời theo ngữ liệu trên)' : '')}</MathText>
+                          </div>
+
+                          {p === 2 && Array.isArray(q.statements) ? (
+                            <ul className="s9-pm-opts">
+                              {q.statements.map((st, si) => (
+                                <li key={si} className="s9-pm-opt">
+                                  <b className="s9-pm-opt-letter">{String.fromCharCode(97 + si)}</b>
+                                  <span><MathText as="span">{st.text}</MathText></span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : p === 3 ? (
+                            <div className="s9-pm-sa-hint">Điền đáp án số ngắn gọn khi vào phòng thi</div>
+                          ) : p === 4 ? (
+                            <div className="s9-pm-sa-hint">Trình bày câu trả lời tự luận khi vào phòng thi</div>
+                          ) : (
+                            <ul className="s9-pm-opts">
+                              {(q.options || []).map((opt, oi) => (
+                                <li key={oi} className="s9-pm-opt">
+                                  <b className="s9-pm-opt-letter">{LETTERS[oi]}</b>
+                                  <span><MathText as="span">{String(opt).replace(/^[A-D]\.\s*/i, '')}</MathText></span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+
+                  {remainingCount > 0 && (
+                    <div className="s9-pm-gate">
+                      <img
+                        src="/img/elec/elec-super-saiyan.png"
+                        alt="Bé Elec sẵn sàng bứt phá"
+                        className="s9-pm-gate-mascot"
+                      />
+                      <div className="s9-pm-gate-text">
+                        <strong>Còn {remainingCount} câu hỏi tiếp theo đang chờ bạn chinh phục!</strong>
+                        <span>Vào phòng thi bấm giờ để làm trọn vẹn, chấm điểm tự động và nhận phân tích AI điểm yếu + ELO.</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* CỘT PHẢI: ĐÁP ÁN & LỜI GIẢI MẪU */}
+              <section className={`s9-pm-col s9-pm-col-right ${tab === 'answers' ? 'is-mobile-active' : ''}`}>
+                <div className="s9-pm-col-head is-emerald">
+                  <div className="s9-pm-col-title">
+                    <img src="/img/elec/elec-celebrate.png" alt="" className="emm-tab-mascot" aria-hidden="true" />
+                    <strong>Đáp án &amp; Lời giải mẫu</strong>
+                  </div>
+                  <span className="s9-pm-col-pill is-emerald">{solvedQs.length} câu</span>
+                </div>
+
+                <div className="s9-pm-col-scroll">
+                  {/* Bảng tra cứu nhanh đáp án mẫu */}
+                  <div className="s9-pm-quick-box">
+                    <button
+                      type="button"
+                      className="s9-pm-quick-toggle"
+                      onClick={() => setQuickTableOpen((v) => !v)}
+                    >
+                      <span className="s9-pm-quick-toggle-l">
+                        <img src="/img/elec/elec-cool.png" alt="" className="emm-tab-mascot" aria-hidden="true" />
+                        <span>Tra cứu nhanh (Câu 1 – {solvedQs.length})</span>
+                      </span>
+                      <span>{quickTableOpen ? 'Thu gọn ▴' : 'Mở rộng ▾'}</span>
+                    </button>
+                    {quickTableOpen && (
+                      <div className="s9-pm-quick-grid">
+                        {solvedQs.map((q, idx) => (
+                          <div key={idx} className="s9-pm-quick-cell">
+                            <span>Câu {idx + 1}</span>
+                            <b>{formatAnswerLabel(q)}</b>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <ol className="s9-pm-qlist">
+                    {solvedQs.map((q, idx) => (
+                      <li key={q.id || idx} className="s9-pm-qcard is-solved">
+                        <div className="s9-pm-qhead">
+                          <b className="s9-pm-qnum">Câu {idx + 1}</b>
+                          <span className="s9-pm-ans-pill">Đáp án: {formatAnswerLabel(q)}</span>
+                        </div>
+                        <div className="s9-pm-explain">
+                          <img src="/img/elec/elec-wink.png" alt="" className="emm-mini-mascot" aria-hidden="true" />
+                          <div className="s9-pm-explain-body">
+                            <b>Lời giải chi tiết · Bé Elec phân tích</b>
+                            <MathText as="div">
+                              {q.explain || q.explanation || 'Lời giải chi tiết được mở đầy đủ ngay sau khi hoàn thành bài thi.'}
+                            </MathText>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+
+                  {questions.length > solvedQs.length && (
+                    <div className="s9-pm-gate">
+                      <img
+                        src="/img/elec/elec-fighting.png"
+                        alt="Bé Elec cổ vũ hoàn thành đề"
+                        className="s9-pm-gate-mascot"
+                      />
+                      <div className="s9-pm-gate-text">
+                        <strong>Đáp án &amp; lời giải từ Câu {solvedQs.length + 1} – Câu {questions.length}</strong>
+                        <span>Hoàn thành bài thi để mở khóa toàn bộ bảng đáp án, lời giải và Sổ lỗi sai AI.</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
           )}
         </div>
 
