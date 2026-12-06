@@ -159,10 +159,11 @@
 }
 
 
-/* Đưa bảng Tìm kiếm & Bộ lọc (Phòng thi ảo) sang BÊN TRÁI trên Desktop (gọn 252px để kho đề rộng thoáng) */
+/* Thanh Tìm kiếm & Bộ lọc dạng NGANG ở trên, danh sách đề thi full-width căn từ bên trái */
 @media (min-width: 1025px) {
   .vex-split-layout {
-    grid-template-columns: 252px minmax(0, 1fr) !important;
+    display: flex !important;
+    flex-direction: column !important;
     gap: 18px !important;
   }
   .vex-split-layout > .vex-right-sidebar {

@@ -441,12 +441,12 @@
   text-transform: uppercase;
 }
 
-/* ── 2. BỐ CỤC 2 CỘT: ĐỀ THI BÊN TRÁI · TÌM KIẾM & BỘ LỌC BÊN PHẢI ── */
+/* ── 2. THANH TÌM KIẾM & BỘ LỌC DẠNG NGANG PHÍA TRÊN · DANH SÁCH ĐỀ FULL-WIDTH BÊN TRÁI ── */
 .vex-split-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 308px;
-  gap: 20px;
-  align-items: start;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+  align-items: stretch !important;
   width: 100%;
   box-sizing: border-box;
 }
@@ -454,26 +454,27 @@
 .vex-left-exams {
   min-width: 0;
   width: 100%;
+  order: 2;
 }
 
 .vex-right-sidebar {
-  position: sticky;
-  top: 76px;
-  width: 100%;
+  order: -1 !important;
+  position: static !important;
+  width: 100% !important;
   min-width: 0;
   box-sizing: border-box;
-  border-radius: 22px;
+  border-radius: 18px;
   background: #ffffff;
   border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.06);
-  padding: 16px 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-height: calc(100vh - 96px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.06);
+  padding: 14px 18px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px 18px !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
 
 .vex-right-sidebar *,
@@ -483,62 +484,86 @@
 }
 
 .vex-side-block .vex-chip-group {
-  display: flex !important;
+  display: inline-flex !important;
   flex-wrap: wrap !important;
+  align-items: center !important;
   gap: 6px !important;
-  width: 100% !important;
+  width: auto !important;
+  margin-bottom: 0 !important;
   overflow: visible !important;
 }
 
 .vex-side-block .vex-mini-chip {
   max-width: 100%;
-  padding: 5px 10px !important;
-  font-size: 12.5px !important;
+  padding: 5px 12px !important;
+  font-size: 12px !important;
   white-space: nowrap;
   text-align: center;
   line-height: 1.25;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
 }
 
 .vex-side-head {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding-bottom: 11px;
-  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 0;
+  border-bottom: none;
+  margin-right: 4px;
 }
 
 .vex-side-head strong {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .vex-side-reset {
   border: none;
   background: #eff6ff;
   color: #2563eb;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .vex-side-block {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 7px !important;
+}
+
+.vex-side-block:has(.vex-search-input-wrap) {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.vex-side-block:has(.vex-search-input-wrap) > label {
+  display: none;
+}
+
+.vex-side-block .vex-sort-select {
+  width: auto !important;
+  min-width: 155px;
+  padding: 7px 12px !important;
+  font-size: 12px !important;
 }
 
 .vex-side-block label {
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #64748b;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
+  margin: 0;
 }
 
 /* ── 3. PHÂN KHU & THẺ ĐỀ THI CAO CẤP ── */
