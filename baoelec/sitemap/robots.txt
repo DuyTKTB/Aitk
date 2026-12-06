@@ -1,5 +1,4 @@
 User-agent: *
-Allow: /
-Disallow: /admin/
-
-Sitemap: https://elecai.id.vn/sitemap/sitemap.xml
+Allow: /baoelec/
+Disallow: /baoelec/admin/
+Sitemap: https://www.elecai.id.vn/baoelec/sitemap/sitemap.xml

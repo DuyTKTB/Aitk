@@ -1532,6 +1532,10 @@ ${sitemapUrls
     <loc>${SITE_ORIGIN}/sitemap-community.xml</loc>
     <lastmod>${TODAY}</lastmod>
   </sitemap>
+  <sitemap>
+    <loc>${SITE_ORIGIN}/baoelec/sitemap/sitemap.xml</loc>
+    <lastmod>${TODAY}</lastmod>
+  </sitemap>
 </sitemapindex>
 `;
   fs.writeFileSync(path.join(DIST_DIR, 'sitemap-index.xml'), indexXml, 'utf8');

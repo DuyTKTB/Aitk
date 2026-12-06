@@ -15,8 +15,10 @@ Allow: /phuong-trinh
 Allow: /kien-thuc
 Allow: /cong-dong
 Allow: /chu-de
+Allow: /baoelec/
 Disallow: /api/
 Disallow: /admin
+Disallow: /baoelec/admin
 
 # ------------------------------------------------------------------
 # Công cụ tìm kiếm truyền thống & Answer Engines (AEO)
@@ -140,3 +142,4 @@ Sitemap: https://www.elecai.id.vn/sitemap-index.xml
 Sitemap: https://www.elecai.id.vn/sitemap.xml
 Sitemap: https://www.elecai.id.vn/sitemap-pseo.xml
 Sitemap: https://www.elecai.id.vn/sitemap-community.xml
+Sitemap: https://www.elecai.id.vn/baoelec/sitemap/sitemap.xml
