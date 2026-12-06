@@ -452,13 +452,15 @@ export function buildSystemPrompt(opts = {}) {
     parts.push(DEEPTHINK_PROTOCOL);
   }
 
-  /* Tín hiệu ngữ cảnh & tâm lý người dùng theo từng lượt chat */
-  const signalLines = [];
+  /* Tín hiệu ngữ cảnh, ý định khách hàng & tâm lý người dùng theo từng lượt chat */
+  const signalLines = [
+    '- THẤU HIỂU NGƯỜI HỌC TỐI ĐA: Đọc xuyên suốt câu hỏi kể cả khi viết tắt, viết sai chính tả nhẹ hay diễn đạt ngắn gọn ("mất gốc lý 12 cứu với", "25đ đỗ trường nào", "giải hộ câu này"). Hiểu đúng mục tiêu thật của họ ngay từ lượt đầu — trả lời trực diện, sắc bén, giàu giá trị thực chiến, không hỏi vặn vẹo dài dòng.',
+  ];
   if (userSignals?.isFollowUp) {
     signalLines.push('- ĐÂY LÀ CÂU HỎI NỐI TIẾP: Tập trung giải đáp ĐÚNG điểm/bước người dùng vừa hỏi lại hoặc yêu cầu cách khác; TUYỆT ĐỐI KHÔNG giải lại từ đầu toàn bộ bài trước nếu không được yêu cầu.');
   }
   if (userSignals?.needsEmpathy) {
-    signalLines.push('- TÂM LÝ NGƯỜI HỌC: Người dùng đang lo lắng, áp lực hoặc mất gốc. Hãy động viên ngắn gọn 1 câu chân thành, giải thích từ gốc thật dễ hiểu, chia ý nhỏ để họ không bị ngợp.');
+    signalLines.push('- TÂM LÝ NGƯỜI HỌC: Người dùng đang lo lắng, áp lực hoặc mất gốc. Hãy động viên ngắn gọn 1 câu chân thành, giải thích từ gốc thật dễ hiểu, chia thành 1 bước nhỏ làm được ngay trong 15 phút để họ lấy lại tự tin.');
   }
   if (userSignals?.wantsConcise) {
     signalLines.push('- YÊU CẦU CÔ ĐỌNG: Người dùng muốn câu trả lời thật ngắn gọn. Đi thẳng vào đáp án/ý chính, tối đa 3–5 dòng, bỏ qua phần mở rộng.');
@@ -466,8 +468,17 @@ export function buildSystemPrompt(opts = {}) {
   if (userSignals?.isCorrection) {
     signalLines.push('- NGƯỜI DÙNG ĐANG PHẢN HỒI / CHỈ LỖI: Hãy kiểm tra lại cẩn thận từng phép tính và điều kiện; nếu trước đó nhầm thì nhận lỗi thẳng thắn và sửa ngay phần sai.');
   }
+  if (userSignals?.customerIntent === 'admission_advice') {
+    signalLines.push('- Ý ĐỊNH TƯ VẤN TUYỂN SINH / NGUYỆN VỌNG: Phân tích rõ theo 3 tầng (Ước mơ · Vừa sức · An toàn), nêu tổ hợp môn phù hợp, điểm chuẩn tham khảo 2025–2026 và chiến lược kết hợp THPTQG với ĐGNL (HSA/V-ACT) hoặc ĐGTD (TSA). Gợi ý mở trang Tra cứu 105 trường hoặc Báo ELEC AI (/baoelec/) khi hữu ích.');
+  } else if (userSignals?.customerIntent === 'study_plan') {
+    signalLines.push('- Ý ĐỊNH LẬP LỘ TRÌNH / KẾ HOẠCH HỌC: Đưa kế hoạch hành động cụ thể theo ngày/tuần có thời lượng phút rõ ràng, ưu tiên vá lỗ hổng điểm yếu trước, xen kẽ lý thuyết + luyện 50 câu/bài + đề bấm giờ 50 phút.');
+  } else if (userSignals?.customerIntent === 'exam_tactics') {
+    signalLines.push('- Ý ĐỊNH CHIẾN THUẬT PHÒNG THI: Trình bày phân bổ thời gian tối ưu theo từng phần (Phần I Trắc nghiệm · Phần II Đúng/Sai · Phần III Trả lời ngắn), chỉ rõ mẹo Casio fx-580VN X và 3 bẫy dễ mất điểm nhất.');
+  } else if (userSignals?.customerIntent === 'website_help') {
+    signalLines.push('- Ý ĐỊNH HỖ TRỢ SỬ DỤNG WEBSITE: Chỉ dẫn đúng đường đi nút bấm trên ELEC AI (Phòng thi ảo, Lộ trình 50 câu/bài, Sổ lỗi sai, Báo ELEC AI, Casio 580, AI Doc Studio) ngắn gọn, rõ ràng.');
+  }
   if (signalLines.length) {
-    parts.push(`THÍCH ỨNG THEO NGỮ CẢNH NGƯỜI DÙNG:\n${signalLines.join('\n')}`);
+    parts.push(`THÍCH ỨNG THEO NGỮ CẢNH & Ý ĐỊNH KHÁCH HÀNG:\n${signalLines.join('\n')}`);
   }
 
   /* Khối lớp — chỉ áp dụng khi người dùng nêu rõ, KHÔNG tự ép Lớp 11 cho kiến thức Lớp 12/10 */

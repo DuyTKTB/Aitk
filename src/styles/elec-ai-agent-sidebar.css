@@ -877,11 +877,291 @@ html.elec-modal-open .eag-sidebar {
 
 @media (max-width: 1099px) {
   .eag-sidebar {
-    top: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: min(380px, calc(100vw - 24px));
-    border-radius: 22px;
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: min(400px, calc(100vw - 20px));
+    border-radius: 24px;
     z-index: 10050;
   }
 }
+
+/* ============================================================
+   ELEC AI 2.0 PREMIUM CHAT POLISH (WELCOME HERO, THINKING, BUBBLES)
+   ============================================================ */
+.eag-head {
+  background: radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.14), transparent 55%),
+    linear-gradient(180deg, var(--eag-bg) 0%, var(--eag-surface) 100%);
+}
+
+.eag-welcome-hero {
+  padding: 14px 15px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 92% 10%, rgba(56, 189, 248, 0.22), transparent 54%),
+    linear-gradient(135deg, #eff6ff 0%, #f5f8ff 56%, #ffffff 100%);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+  box-shadow: 0 12px 28px -18px rgba(37, 99, 235, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.eag-welcome-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.eag-welcome-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #dbeafe 0%, #e0f2fe 100%);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.35);
+}
+
+.eag-welcome-avatar img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.eag-welcome-title {
+  font-size: 0.96rem;
+  font-weight: 850;
+  color: var(--eag-ink);
+  letter-spacing: -0.015em;
+}
+
+.eag-welcome-sub {
+  font-size: 0.75rem;
+  color: var(--eag-muted);
+  margin-top: 2px;
+}
+
+.eag-welcome-sub b {
+  color: var(--eag-accent);
+  font-weight: 800;
+}
+
+.eag-welcome-ctx-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.eag-ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(147, 197, 253, 0.55);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.eag-quick-cmds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.eag-quick-cmd-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--eag-border);
+  background: var(--eag-bg);
+  color: var(--eag-ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.eag-quick-cmd-pill b {
+  color: var(--eag-accent);
+  font-weight: 800;
+}
+
+.eag-quick-cmd-pill:hover {
+  border-color: var(--eag-accent);
+  background: var(--eag-accent-soft);
+  transform: translateY(-1px);
+}
+
+/* Bong bóng tin nhắn cao cấp */
+.eag-user-bubble {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border-radius: 18px 18px 5px 18px !important;
+  box-shadow: 0 10px 22px -12px rgba(37, 99, 235, 0.52);
+}
+
+.eag-bot-card {
+  border-radius: 18px 18px 18px 5px !important;
+  border: 1px solid rgba(147, 197, 253, 0.35) !important;
+  background: var(--eag-bg) !important;
+  box-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.14);
+  padding: 11px 13px !important;
+}
+
+.eag-bot-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.eag-bot-persona-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: var(--eag-accent);
+  letter-spacing: 0.01em;
+}
+
+.eag-bot-meta-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.eag-bot-meta-dot.is-live {
+  background: #2563eb;
+  animation: eag-pulse 0.9s infinite ease-in-out;
+}
+
+.eag-bot-latency {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--eag-muted);
+  background: var(--eag-surface);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.eag-thinking-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.eag-thinking-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(37, 99, 235, 0.25);
+  border-top-color: #2563eb;
+  animation: eag-spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes eag-spin {
+  to { transform: rotate(360deg); }
+}
+
+.eag-action-chip {
+  border-radius: 999px !important;
+  border: 1px solid rgba(59, 130, 246, 0.28) !important;
+  background: rgba(37, 99, 235, 0.06) !important;
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+  transition: all 0.15s ease !important;
+}
+
+.eag-action-chip:hover {
+  background: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+.eag-msg-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eag-dropdown-personas {
+  width: min(312px, calc(100vw - 44px)) !important;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.eag-persona-opt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.eag-persona-opt-badge {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.eag-composer-box:focus-within {
+  border-color: rgba(37, 99, 235, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
+}
+
+/* Dark Mode cho ELEC AI 2.0 */
+[data-theme="dark"] .eag-welcome-hero {
+  background: radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.18), transparent 55%),
+    linear-gradient(135deg, #0f1f42 0%, #0b1630 100%);
+  border-color: rgba(96, 165, 250, 0.25);
+}
+
+[data-theme="dark"] .eag-ctx-chip {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(96, 165, 250, 0.28);
+  color: #bae6fd;
+}
+
+[data-theme="dark"] .eag-bot-card {
+  border-color: rgba(96, 165, 250, 0.2) !important;
+  background: #0e1c38 !important;
+}
+
+[data-theme="dark"] .eag-thinking-pill {
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .eag-action-chip {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(96, 165, 250, 0.3) !important;
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] .eag-persona-opt-badge {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+

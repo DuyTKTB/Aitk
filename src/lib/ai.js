@@ -49,17 +49,17 @@ const GROQ_BASE = 'https://api.groq.com/openai/v1';
 const AGNES_BASE = 'https://apihub.agnes-ai.com/v1';
 
 /* ============================================================
-   THỜI GIAN & GIỚI HẠN
+   THỜI GIAN & GIỚI HẠN (Tối ưu độ trễ thấp — phản hồi siêu nhanh)
    ============================================================ */
-const FIRST_TOKEN_MS = 20000;   // chuyển dự phòng nhanh nếu model đầu tiên bị treo
-const STREAM_IDLE_MS = 16000;
-const TOTAL_MS = 150000;
-const RETRY_DELAY_MS = 700;
+const FIRST_TOKEN_MS = 12000;   // chuyển dự phòng nhanh nếu model đầu tiên bị treo
+const STREAM_IDLE_MS = 14000;
+const TOTAL_MS = 120000;
+const RETRY_DELAY_MS = 450;
 const MAX_RETRIES_PER_MODEL = 2;
-const BACKOFF_DELAYS_MS = [600, 1600];
+const BACKOFF_DELAYS_MS = [450, 1100];
 
-/** Hedging mặc định 1500ms (tắt bằng VITE_AI_HEDGE_MS=0): đua song song tối đa 3 AI (Gemini · Groq · Agnes) */
-const HEDGE_MS = ENV.VITE_AI_HEDGE_MS !== undefined ? Number(ENV.VITE_AI_HEDGE_MS) : 1500;
+/** Hedging mặc định 750ms (tắt bằng VITE_AI_HEDGE_MS=0): đua song song tối đa 3 AI (Gemini · Groq · Agnes) */
+const HEDGE_MS = ENV.VITE_AI_HEDGE_MS !== undefined ? Number(ENV.VITE_AI_HEDGE_MS) : 750;
 const MAX_PARALLEL = 3;
 
 const THINKING_ENABLED = ENV.VITE_AI_THINKING !== '0';
@@ -726,7 +726,17 @@ export function buildRequestPlan(history, opts = {}) {
   const memoryBlock = buildMemoryBlock({ profile, olderSummary });
 
   const isDeepThink = Boolean(opts.deepThink);
-  if (isDeepThink && task) {
+  const isFastMode = Boolean(opts.fast) && !isDeepThink;
+
+  if (isFastMode && task) {
+    task.preferFast = true;
+    task.thinkingBudget = 0;
+    task.reasoningEffort = null;
+    if (task.kind !== 'vision') {
+      task.hard = false;
+      task.maxTokens = Math.min(task.maxTokens || 3072, 3072);
+    }
+  } else if (isDeepThink && task) {
     task.hard = true;
     if (task.kind === 'chat') task.kind = 'problem';
     task.thinkingBudget = Math.max(task.thinkingBudget || 0, 10240);
@@ -735,8 +745,10 @@ export function buildRequestPlan(history, opts = {}) {
     task.temperature = 0.15;
   }
 
+  const mergedExtra = [memoryBlock, opts.extra].filter(Boolean).join('\n\n');
+
   const systemPrompt = customSystemPrompt
-    ? [customSystemPrompt, memoryBlock].filter(Boolean).join('\n\n')
+    ? [customSystemPrompt, mergedExtra].filter(Boolean).join('\n\n')
     : buildSystemPrompt({
       mode: opts.mode || 'auto',
       grade: opts.grade ?? '',
@@ -750,7 +762,7 @@ export function buildRequestPlan(history, opts = {}) {
       kind: task.kind,
       isScience: task.isScience ?? true,
       userSignals: task.userSignals || {},
-      extra: memoryBlock,
+      extra: mergedExtra,
     });
 
   return {

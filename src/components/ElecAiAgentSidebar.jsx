@@ -15,6 +15,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useLiveStreak } from '../hooks.js';
 import { askAI } from '../lib/ai.js';
+import { extractAndRememberFromText, loadProfile } from '../lib/aiMemory.js';
 import { runWithCredit } from '../lib/creditService.js';
 import { MarkdownLike } from './ChatMarkdown.jsx';
 import { focusSession } from '../lib/focusSessionStore.js';
@@ -34,12 +35,56 @@ import {
 import { ELEC_SRC } from './PetSkins.jsx';
 import '../styles/elec-ai-agent-sidebar.css';
 
-/* 4 phong cách AI Agent */
+/* 6 Chuyên gia AI chuyên biệt — mỗi AI làm xuất sắc đúng nhiệm vụ của mình */
 const AGENT_PERSONAS = [
-  { id: 'gentle', label: 'ELEC AI Dịu dàng', short: 'Dịu dàng', desc: 'Ân cần, giải thích dễ hiểu từng bước' },
-  { id: 'tactical', label: 'ELEC AI Chiến thần', short: 'Chiến thần', desc: 'Tối ưu tốc độ, mẹo bấm Casio, tránh bẫy' },
-  { id: 'socratic', label: 'ELEC AI Socratic', short: 'Socratic', desc: 'Gợi mở tư duy bản chất, không chép đáp án' },
-  { id: 'strict', label: 'ELEC AI Nghiêm khắc', short: 'Nghiêm khắc', desc: 'Kỷ luật, chỉ thẳng lỗi sai & khắc phục' },
+  {
+    id: 'gentle',
+    label: 'ELEC AI Dịu dàng',
+    short: 'Dịu dàng',
+    badge: 'Gia sư 1-1',
+    desc: 'Ân cần, giải thích từ gốc dễ hiểu từng bước',
+    mission: 'Nhiệm vụ của bạn là Gia sư Dịu dàng 1-1: luôn khích lệ tinh thần, giải thích từ bản chất gốc gác bằng ví dụ trực quan dễ hiểu, không dùng từ hàn lâm khó hiểu, phù hợp cả học sinh mất gốc.',
+  },
+  {
+    id: 'tactical',
+    label: 'ELEC AI Chiến thần 9+',
+    short: 'Chiến thần 9+',
+    badge: 'Tốc độ 9+',
+    desc: 'Giải siêu tốc 30s, mẹo Casio 580, hóa giải bẫy Đúng/Sai',
+    mission: 'Nhiệm vụ của bạn là Chiến thần luyện thi 9+: ưu tiên phương pháp giải nhanh (bảo toàn, đường chéo, quy đổi, đường tròn lượng giác, Casio fx-580VN X), chốt đáp án cực gọn và chỉ rõ 1–2 bẫy Đúng/Sai kinh điển.',
+  },
+  {
+    id: 'socratic',
+    label: 'ELEC AI Socratic',
+    short: 'Socratic',
+    badge: 'Tư duy sâu',
+    desc: 'Gợi mở từng bước để bạn tự bật ra cách giải',
+    mission: 'Nhiệm vụ của bạn là Gia sư Socratic: KHÔNG giải hết từ đầu đến cuối ngay lập tức khi học sinh đang hỏi bài tập. Chỉ gợi mở bước tư duy đầu tiên (công thức nào, dữ kiện nào then chốt) kèm 1 câu hỏi nhỏ để học sinh tự trả lời.',
+  },
+  {
+    id: 'strict',
+    label: 'ELEC AI Huấn luyện viên',
+    short: 'Kỷ luật',
+    badge: 'Kỷ luật thép',
+    desc: 'Chỉ thẳng lỗ hổng, đặt deadline & KPI điểm số rõ ràng',
+    mission: 'Nhiệm vụ của bạn là Huấn luyện viên Kỷ luật: đi thẳng vào vấn đề, chỉ rõ lỗ hổng kiến thức không vòng vo, đưa ra KPI định lượng cụ thể (số câu, số phút, mục tiêu điểm) và thúc đẩy hành động ngay.',
+  },
+  {
+    id: 'advisor',
+    label: 'ELEC AI Tư vấn Tuyển sinh',
+    short: 'Tuyển sinh',
+    badge: '105 Trường ĐH',
+    desc: 'Phân tích điểm chuẩn 105 ĐH, xếp 3 tầng NV1–NV3 & ĐGNL',
+    mission: 'Nhiệm vụ của bạn là Cố vấn Tuyển sinh Đại học 2026: tư vấn chọn trường/ngành theo điểm số và khối thi, luôn chia 3 tầng nguyện vọng (Ước mơ · Vừa sức · An toàn), phân tích kết hợp THPTQG + HSA/TSA/V-ACT và học phí thực tế.',
+  },
+  {
+    id: 'planner',
+    label: 'ELEC AI Kiến trúc sư Lộ trình',
+    short: 'Lộ trình',
+    badge: 'Lập kế hoạch',
+    desc: 'Thiết kế lịch ôn 7 ngày, cân bằng Hóa–Lý–Sinh & Pomodoro',
+    mission: 'Nhiệm vụ của bạn là Kiến trúc sư Lộ trình học tập: thiết kế lịch ôn cá nhân hóa từng khung giờ (20–50 phút), ưu tiên vá lỗ hổng trước, xen kẽ lý thuyết + luyện 50 câu chuẩn GDPT + đề bấm giờ và thời gian nghỉ.',
+  },
 ];
 
 /* Ngữ cảnh theo từng trang (tên hiển thị "Đang xem: ..." + 3 gợi ý mở đầu chuẩn từng trang) */
@@ -261,10 +306,12 @@ const SLASH_AGENT_COMMANDS = [
   { cmd: '/canbang', label: 'Cân bằng PTHH', prompt: 'Cân bằng phương trình: Fe + HNO3 -> Fe(NO3)3 + NO + H2O' },
   { cmd: '/pomodoro', label: 'Bật 25p Pomodoro', prompt: 'Bật 25 phút tập trung Pomodoro' },
   { cmd: '/thi', label: 'Mở Phòng thi ảo', prompt: 'Mở phòng thi ảo' },
+  { cmd: '/baoelec', label: 'Mở Báo Tuyển sinh', prompt: 'Mở báo tuyển sinh ELEC AI' },
 ];
 
 /* Bảng ánh xạ lệnh điều hướng trực tiếp của AI Agent */
 const NAV_INTENTS = [
+  { keywords: ['báo elec', 'báo tuyển sinh', 'baoelec', '/baoelec'], url: '/baoelec/', label: 'Báo Tuyển sinh ELEC AI' },
   { keywords: ['phòng thi ảo', 'phòng thi', 'làm đề', 'thi thử', '/thi'], hash: 'virtual-exams', label: 'Phòng thi ảo' },
   { keywords: ['lộ trình', 'roadmap'], hash: 'roadmap', label: 'Lộ trình KHTN' },
   { keywords: ['sổ lỗi sai', 'sổ tay lỗi'], hash: 'notebook', label: 'Sổ tay lỗi sai' },
@@ -662,16 +709,29 @@ export default function ElecAiAgentSidebar({
 
     const norm = text.toLowerCase();
     const ctx = getStudentContext();
+    const tStart = performance.now();
 
-    // 1. AGENT INTENT: Bật Pomodoro ngay
-    if (!currentImg && (norm.includes('pomodoro') || norm.includes('tập trung 25') || norm.includes('/pomodoro'))) {
+    /* Tự động ghi nhớ thông tin quan trọng của học sinh xuyên suốt mọi đoạn chat */
+    if (text) {
+      try { extractAndRememberFromText(uid, text); } catch { /* ignore */ }
+    }
+
+    // 1. AGENT INTENT: Bật Pomodoro ngay (hỗ trợ tùy chỉnh số phút: "bật tập trung 45 phút")
+    if (!currentImg && (norm.includes('pomodoro') || /tập trung\s*\d+/i.test(norm) || norm.includes('/pomodoro'))) {
+      const minMatch = norm.match(/(\d{1,3})\s*(?:phút|p\b|min)/i);
+      const mins = minMatch ? Math.min(90, Math.max(5, Number(minMatch[1]))) : 25;
+      if (typeof focusSession.setDuration === 'function' && minMatch) {
+        try { focusSession.setDuration(mins); } catch { /* ignore */ }
+      }
       focusSession.setMode('focus');
       focusSession.start();
       const botMsg = {
         id: `a_${Date.now()}`,
         role: 'assistant',
-        toolBadge: 'Agent đã khởi chạy Pomodoro 25 phút',
-        text: `Mình đã bật sẵn đồng hồ tập trung **25 phút Pomodoro** cho **${studentName}** rồi! Bạn có thể bấm mở Phòng Tập Trung để bật nhạc Lofi / 40Hz Binaural nhé.`,
+        personaLabel: activePersona.short,
+        latencySec: '0.1s',
+        toolBadge: `Agent đã khởi chạy Pomodoro ${mins} phút`,
+        text: `Mình đã bật sẵn đồng hồ tập trung **${mins} phút Pomodoro** cho **${studentName}** rồi! Bạn có thể bấm mở Phòng Tập Trung để bật nhạc Lofi / 40Hz Binaural nhé.`,
         actions: [
           { label: 'Mở Phòng Tập Trung', action: 'navigate', payload: 'pomodoro' },
           { label: 'Xem Kế hoạch tuần', action: 'open_hub' },
@@ -684,15 +744,20 @@ export default function ElecAiAgentSidebar({
       return;
     }
 
-    // 2. AGENT INTENT: Thêm nhiệm vụ vào kế hoạch hôm nay
-    if (!currentImg && (/^(thêm nhiệm vụ|thêm việc|\/task)\s+/i.test(text))) {
-      const taskTitle = text.replace(/^(thêm nhiệm vụ|thêm việc|\/task)\s+/i, '').replace(/\s+vào\s+(lịch|kế hoạch).*$/i, '').trim();
+    // 2. AGENT INTENT: Thêm nhiệm vụ vào kế hoạch hôm nay (hỗ trợ câu tự nhiên)
+    if (!currentImg && (/^(thêm nhiệm vụ|thêm việc|nhắc mình|lưu lịch|\/task)\s+/i.test(text))) {
+      const taskTitle = text
+        .replace(/^(thêm nhiệm vụ|thêm việc|nhắc mình|lưu lịch|\/task)\s+/i, '')
+        .replace(/\s+vào\s+(lịch|kế hoạch).*$/i, '')
+        .trim();
       if (taskTitle) {
         addWeeklyTask(uid, ctx.todayIdx, taskTitle, 'KHTN', 20);
         window.dispatchEvent(new CustomEvent('elec-weekly-plan-changed'));
         const botMsg = {
           id: `a_${Date.now()}`,
           role: 'assistant',
+          personaLabel: activePersona.short,
+          latencySec: '0.1s',
           toolBadge: 'Agent đã thêm nhiệm vụ hôm nay',
           text: `Xong ngay! Mình đã thêm **"${taskTitle}"** vào Kế hoạch học hôm nay của bạn.`,
           actions: [
@@ -708,18 +773,25 @@ export default function ElecAiAgentSidebar({
       }
     }
 
-    // 3. AGENT INTENT: Điều hướng trực tiếp trang (khi user ra lệnh ngắn kiểu "mở phòng thi ảo", "vào lộ trình"...)
-    if (!currentImg && text.length <= 42 && /^(mở|vào|chuyển sang|đi tới|xem|\/thi)\b/i.test(norm)) {
+    // 3. AGENT INTENT: Điều hướng trực tiếp trang (hỗ trợ cả câu tự nhiên & mở Báo ELEC AI)
+    if (!currentImg && text.length <= 64 && /^(cho mình |giúp mình |hãy )?(mở|vào|chuyển sang|đi tới|xem|\/thi|\/baoelec)\b/i.test(norm)) {
       const navHit = NAV_INTENTS.find((n) => n.keywords.some((kw) => norm.includes(kw)));
       if (navHit) {
-        window.location.hash = navHit.hash;
+        if (navHit.url) {
+          window.open(navHit.url, '_blank', 'noopener,noreferrer');
+        } else if (navHit.hash) {
+          window.location.hash = navHit.hash;
+        }
         const botMsg = {
           id: `a_${Date.now()}`,
           role: 'assistant',
+          personaLabel: activePersona.short,
+          latencySec: '0.1s',
           toolBadge: `Agent đã mở: ${navHit.label}`,
-          text: `Mình đã chuyển màn hình sang **${navHit.label}** rồi nhé! Bạn cần mình hỗ trợ gì thêm trên trang này cứ nhắn ngay.`,
+          text: `Mình đã mở ngay **${navHit.label}** cho bạn rồi! Cần mình hỗ trợ giải bài hay lập lộ trình tại đây cứ nhắn tiếp nhé.`,
           actions: [
             { label: 'Lập kế hoạch 7 ngày', action: 'generate_plan' },
+            { label: 'Quét Sổ lỗi sai', action: 'ask_followup', payload: 'Phân tích Sổ lỗi sai và các câu sai của mình' },
           ],
         };
         const doneLog = [...nextLog, botMsg];
@@ -841,14 +913,33 @@ export default function ElecAiAgentSidebar({
       }
     }
 
-    // 8. FULL AI AGENT (LLM + Scientific Tools + Vision + Live Page Context)
+    // 8. FULL AI AGENT (LLM + Scientific Tools + Vision + Deep Live Context + Specialized Mission)
     const botId = `a_${Date.now()}`;
-    setMessages((prev) => [...prev, { id: botId, role: 'assistant', text: '', streaming: true }]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: botId,
+        role: 'assistant',
+        personaLabel: activePersona.short,
+        text: '',
+        thinking: depthMode === 'deep' ? 'Đang suy luận chuyên sâu & kiểm định công thức...' : 'Đang phân tích câu hỏi siêu tốc...',
+        streaming: true,
+      },
+    ]);
 
     const sciRes = text ? runScientificTools(text) : null;
-    const sciBlock = sciRes?.summary ? `\n[Kết quả tính toán khoa học tất định]:\n${sciRes.summary}` : '';
+    const sciBlock = sciRes?.summary ? `\n[Kết quả tính toán khoa học tất định (100% chính xác — ưu tiên dùng)]:\n${sciRes.summary}` : '';
 
-    const historyForApi = nextLog.slice(-8).map((m) => {
+    const rawHash = typeof window !== 'undefined' ? window.location.hash : '';
+    const topWeakStr = (ctx.wrongs || [])
+      .slice(0, 3)
+      .map((w) => w.question?.topic || w.topic || w.examTitle)
+      .filter(Boolean)
+      .join(', ');
+    const memProf = loadProfile(uid);
+    const savedName = memProf?.displayName || studentName;
+
+    const historyForApi = nextLog.slice(-10).map((m) => {
       const parts = [];
       if (m.imageBase64 && m.imageMime) {
         parts.push({ inlineData: { mimeType: m.imageMime, data: m.imageBase64 } });
@@ -858,8 +949,8 @@ export default function ElecAiAgentSidebar({
     });
 
     const depthInstr = depthMode === 'fast'
-      ? 'Trả lời ngắn gọn, sắc nét, đi thẳng trọng tâm, có gạch đầu dòng rõ ràng.'
-      : 'Phân tích chuyên sâu từng bước, giải thích bản chất khoa học, nêu công thức lõi và chỉ rõ bẫy đề thi hay gặp.';
+      ? 'CHẾ ĐỘ SIÊU TỐC: Trả lời ngay vào trọng tâm, súc tích, gạch đầu dòng rõ ràng, dễ quét bằng mắt trong 5 giây.'
+      : 'CHẾ ĐỘ CHUYÊN SÂU: Phân tích sâu bản chất, trình bày đầy đủ từng bước + công thức lõi + đối chiếu đơn vị + chỉ rõ bẫy đề thi 2026 hay gặp.';
 
     let accumulated = '';
     try {
@@ -876,29 +967,40 @@ export default function ElecAiAgentSidebar({
               if (!chunk) return;
               accumulated = chunk;
               setMessages((prev) =>
-                prev.map((m) => (m.id === botId ? { ...m, text: accumulated } : m))
+                prev.map((m) => (m.id === botId ? { ...m, text: accumulated, thinking: '' } : m))
               );
             },
-            null,
+            (reasonChunk) => {
+              if (!reasonChunk) return;
+              const brief = String(reasonChunk).trim().split('\n').pop()?.slice(0, 96) || '';
+              if (!brief) return;
+              setMessages((prev) =>
+                prev.map((m) => (m.id === botId && !m.text ? { ...m, thinking: brief } : m))
+              );
+            },
             {
               uid,
+              mode: personaId === 'socratic' ? 'steps' : (depthMode === 'deep' ? 'detail' : 'auto'),
               grade: userProfile?.grade || 'Lớp 12',
               useContext: true,
               useTools: true,
               useKnowledge: true,
+              fast: depthMode === 'fast',
+              deepThink: depthMode === 'deep',
               verify: depthMode === 'deep',
-              extra: `Bạn là ELEC AI Agent — trợ lý học tập thông minh luôn gắn bên cạnh học sinh trên nền tảng ELEC Science AI (chuẩn GDPT 2018).
-NGỮ CẢNH THỜI GIAN THỰC:
-- Học sinh: ${studentName} (${userProfile?.grade || 'Lớp 12'})
-- Đang xem trang: ${pageMeta.title} (route: #${page})
-- Mục tiêu: ${ctx.targetAsp} | ELO: ${ctx.elo} | Streak: ${liveStreak} ngày | Câu sai tồn đọng: ${ctx.wrongCount} | Việc hôm nay chưa xong: ${ctx.pendingToday}
-- Phong cách: ${activePersona.label} (${activePersona.desc})
-- Chế độ: ${depthInstr}${sciBlock}
+              extra: `VAI TRÒ CHUYÊN BIỆT ĐANG ĐƯỢC CHỌN: ${activePersona.label} (${activePersona.badge})
+- ${activePersona.mission}
 
-QUY TẮC TRÌNH BÀY:
-- Xưng hô thân thiện ("mình – bạn"), KHÔNG dùng emoji.
-- Mọi công thức Toán/Lý/Hóa/Sinh bọc trong LaTeX $...$ hoặc $$...$$ (Hóa học dùng $\\ce{...}$).
-- Nếu giải bài tập hoặc ảnh đề bài, trình bày rõ: Tóm tắt dữ kiện → Công thức lõi → Lời giải từng bước → Bẫy đề cần tránh.`,
+HỒ SƠ & NGỮ CẢNH THỜI GIAN THỰC CỦA KHÁCH HÀNG:
+- Học sinh: ${savedName} (${userProfile?.grade || 'Lớp 12'})
+- Đang xem trang: ${pageMeta.title} (${rawHash || `#${page}`})
+- Mục tiêu NV1: ${ctx.targetAsp} | ELO: ${ctx.elo} | Streak: ${liveStreak} ngày | Câu sai tồn đọng: ${ctx.wrongCount}${topWeakStr ? ` (Chuyên đề hay nhầm: ${topWeakStr})` : ''} | Việc hôm nay chưa xong: ${ctx.pendingToday}
+- ${depthInstr}${sciBlock}
+
+QUY TẮC THẤU HIỂU & TRÌNH BÀY:
+- Xưng hô tự nhiên, thân thiện ("mình – bạn", gọi tên ${savedName} khi phù hợp), KHÔNG dùng emoji thô.
+- Luôn hiểu đúng ý định thật đằng sau câu hỏi dù học sinh hỏi ngắn/viết tắt; đi thẳng vào giải pháp chất lượng cao.
+- Mọi công thức Toán/Lý/Hóa/Sinh bọc trong LaTeX $...$ hoặc $$...$$ (điều kiện chuẩn đkc = 24,79 L/mol).`,
             }
           );
           reqRef.current = req;
@@ -912,15 +1014,40 @@ QUY TẮC TRÌNH BÀY:
 
       const finalText = String(typeof res === 'string' ? res : (res?.text || accumulated || '')).trim()
         || 'Mình chưa nhận được phản hồi, bạn thử gửi lại giúp mình nhé!';
+      const latencySec = `${Math.max(0.2, (performance.now() - tStart) / 1000).toFixed(1)}s`;
 
-      const smartActions = [
-        { label: 'Thêm vào lịch hôm nay', action: 'add_task', payload: text ? text.slice(0, 42) : 'Ôn bài tập cùng ELEC AI' },
-        ...(page !== 'virtual-exams' ? [{ label: 'Vào Phòng thi ảo', action: 'navigate', payload: 'virtual-exams' }] : [{ label: 'Bật 25p Pomodoro', action: 'start_pomodoro' }]),
-      ];
+      /* Tự động gợi ý câu hỏi nối tiếp thông minh theo loại nội dung vừa trả lời */
+      const followUps = [];
+      if (currentImg || /(câu|bài|tính|tìm|phản ứng|đáp số|bước 1)/i.test(finalText)) {
+        followUps.push(
+          { label: 'Ra 1 câu tương tự để tự test', action: 'ask_followup', payload: 'Ra 1 câu bài tập tương tự đổi số liệu để mình tự giải thử (để đáp án ở cuối).' },
+          { label: 'Chỉ bẫy dễ mất điểm', action: 'ask_followup', payload: 'Chỉ cho mình 2 bẫy dễ mất điểm nhất ở dạng bài vừa rồi.' },
+        );
+      } else if (personaId === 'advisor' || /(điểm chuẩn|nguyện vọng|trường)/i.test(norm)) {
+        followUps.push(
+          { label: 'Mở Tra cứu 105 trường ĐH', action: 'navigate', payload: 'admission' },
+          { label: 'Lập kế hoạch 7 ngày đạt NV1', action: 'generate_plan' },
+        );
+      } else {
+        followUps.push(
+          { label: 'Tóm tắt lại cực ngắn 3 ý', action: 'ask_followup', payload: 'Tóm tắt lại câu trả lời vừa rồi thật cô đọng trong 3 gạch đầu dòng dễ nhớ.' },
+          { label: 'Thêm vào lịch hôm nay', action: 'add_task', payload: text ? text.slice(0, 44) : 'Ôn bài cùng ELEC AI' },
+        );
+      }
 
       setMessages((prev) => {
         const updated = prev.map((m) =>
-          m.id === botId ? { ...m, text: finalText, streaming: false, actions: smartActions } : m
+          m.id === botId
+            ? {
+                ...m,
+                text: finalText,
+                thinking: '',
+                streaming: false,
+                latencySec,
+                sourcePrompt: text,
+                actions: followUps,
+              }
+            : m
         );
         persistSession(updated, activeSessionId);
         return updated;
@@ -930,7 +1057,7 @@ QUY TẮC TRÌNH BÀY:
         ? (accumulated.trim() || 'Đã dừng phản hồi.')
         : (err?.message || 'Kết nối AI tạm gián đoạn, bạn thử gửi lại nhé!');
       setMessages((prev) =>
-        prev.map((m) => (m.id === botId ? { ...m, text: errMsg, streaming: false } : m))
+        prev.map((m) => (m.id === botId ? { ...m, text: errMsg, thinking: '', streaming: false } : m))
       );
     } finally {
       setBusy(false);
@@ -1103,11 +1230,29 @@ QUY TẮC TRÌNH BÀY:
           )}
         </div>
 
-        {/* 3. BODY: Gợi ý mở đầu (khi chưa có tin nhắn) HOẶC luồng chat Agent */}
+        {/* 3. BODY: Welcome Hero thông minh (khi chưa có tin nhắn) HOẶC luồng chat Agent */}
         <div className="eag-body">
           {messages.length === 0 ? (
             <div className="eag-empty">
-              <div className="eag-section-kicker">GỢI Ý ĐỂ BẮT ĐẦU</div>
+              <div className="eag-welcome-hero">
+                <div className="eag-welcome-top">
+                  <div className="eag-welcome-avatar">
+                    <img src={ELEC_SRC.happy} alt="ELEC AI" draggable={false} />
+                  </div>
+                  <div className="eag-welcome-copy">
+                    <div className="eag-welcome-title">Chào {studentName}!</div>
+                    <div className="eag-welcome-sub">
+                      {activePersona.label} · <b>{activePersona.badge}</b>
+                    </div>
+                  </div>
+                </div>
+                <div className="eag-welcome-ctx-row">
+                  <span className="eag-ctx-chip">📍 {pageMeta.title}</span>
+                  <span className="eag-ctx-chip">🔥 {liveStreak} ngày</span>
+                </div>
+              </div>
+
+              <div className="eag-section-kicker">GỢI Ý THÔNG MINH THEO TRANG</div>
               <div className="eag-suggest-list">
                 {pageMeta.suggestions.map((item) => (
                   <button
@@ -1125,10 +1270,30 @@ QUY TẮC TRÌNH BÀY:
                 ))}
               </div>
 
+              <div className="eag-quick-cmds" aria-label="Lệnh thực thi nhanh AI Agent">
+                {SLASH_AGENT_COMMANDS.slice(0, 5).map((c) => (
+                  <button
+                    key={c.cmd}
+                    type="button"
+                    className="eag-quick-cmd-pill"
+                    onClick={() => {
+                      if (c.cmd === '/task') {
+                        setInput(c.prompt);
+                        textareaRef.current?.focus();
+                      } else {
+                        sendMessage(c.prompt);
+                      }
+                    }}
+                  >
+                    <b>{c.cmd}</b> {c.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="eag-agent-hint">
-                <span className="eag-agent-badge">AI Agent</span>
+                <span className="eag-agent-badge">AI Agent 2.0</span>
                 <p>
-                  Gõ lệnh trực tiếp như <b>"Mở phòng thi ảo"</b>, <b>"Lập kế hoạch 7 ngày"</b>, <b>"Thêm nhiệm vụ ôn Hóa"</b> hoặc dán ảnh bài tập (<code>Ctrl+V</code>) để ELEC AI thực thi ngay.
+                  Hiểu ngữ cảnh từng bài học &amp; mục tiêu NV1. Dán ảnh đề bài (<code>Ctrl+V</code>) hoặc ra lệnh tự nhiên để thực thi ngay.
                 </p>
               </div>
             </div>
@@ -1145,12 +1310,30 @@ QUY TẮC TRÌNH BÀY:
                     </div>
                   ) : (
                     <div className="eag-bot-card">
+                      <div className="eag-bot-meta-bar">
+                        <span className="eag-bot-persona-pill">
+                          <span className={`eag-bot-meta-dot ${m.streaming ? 'is-live' : ''}`} />
+                          {m.personaLabel || activePersona.short}
+                        </span>
+                        {m.latencySec && !m.streaming && (
+                          <span className="eag-bot-latency">⚡ {m.latencySec}</span>
+                        )}
+                      </div>
+
                       {m.toolBadge && (
                         <div className="eag-tool-pill">
                           <span className="eag-tool-dot" />
                           <span>{m.toolBadge}</span>
                         </div>
                       )}
+
+                      {m.streaming && !m.text && (
+                        <div className="eag-thinking-pill" role="status" aria-live="polite">
+                          <span className="eag-thinking-spinner" />
+                          <span>{m.thinking || 'Đang phân tích câu hỏi...'}</span>
+                        </div>
+                      )}
+
                       <div className="eag-bot-content">
                         {m.text ? (
                           <MarkdownLike text={m.text} />
@@ -1185,8 +1368,18 @@ QUY TẮC TRÌNH BÀY:
                             className="eag-copy-btn"
                             onClick={() => handleCopy(m.id, m.text)}
                           >
-                            {copiedId === m.id ? 'Đã chép' : 'Sao chép'}
+                            {copiedId === m.id ? '✓ Đã chép' : 'Sao chép'}
                           </button>
+                          {m.sourcePrompt && (
+                            <button
+                              type="button"
+                              className="eag-copy-btn"
+                              onClick={() => sendMessage(m.sourcePrompt)}
+                              title="Tạo lại câu trả lời khác"
+                            >
+                              ↻ Tạo lại
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1222,11 +1415,12 @@ QUY TẮC TRÌNH BÀY:
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
               </svg>
-              <span>{depthMode === 'fast' ? 'Nhanh' : 'Chuyên sâu'}</span>
+              <span>{depthMode === 'fast' ? 'Siêu tốc' : 'Chuyên sâu'}</span>
             </button>
 
             {showPersonaMenu && (
-              <div className="eag-dropdown eag-dropdown-up">
+              <div className="eag-dropdown eag-dropdown-up eag-dropdown-personas">
+                <div className="eag-dropdown-label">Chọn 1 trong 6 Chuyên gia AI</div>
                 {AGENT_PERSONAS.map((p) => (
                   <button
                     key={p.id}
@@ -1237,7 +1431,10 @@ QUY TẮC TRÌNH BÀY:
                       setShowPersonaMenu(false);
                     }}
                   >
-                    <strong>{p.label}</strong>
+                    <div className="eag-persona-opt-head">
+                      <strong>{p.label}</strong>
+                      <span className="eag-persona-opt-badge">{p.badge}</span>
+                    </div>
                     <small>{p.desc}</small>
                   </button>
                 ))}

@@ -144,12 +144,31 @@ export function classifyTask(history, opts = {}) {
   /* Chat thường và so sánh công cụ không cần dữ liệu KHTN của app */
   const needKnowledge = kind !== 'chat' && kind !== 'compare';
 
-  /* Phân tích ngữ cảnh & tâm lý người dùng để AI hiểu sâu hơn */
+  /* Phân tích ngữ cảnh, ý định khách hàng & tâm lý người dùng để AI hiểu sâu hơn */
   const hasPrevTurns = Array.isArray(history) && history.length > 1;
-  const isFollowUp = hasPrevTurns && /^(tại sao|vì sao|sao lại|chỗ|bước|cách khác|cụ thể hơn|ngắn hơn|dễ hiểu hơn|giải thích lại|chưa hiểu|ý là|vậy|thế còn|tiếp đi|làm tiếp)/i.test(v);
-  const needsEmpathy = /(mất gốc|không hiểu gì|chả hiểu|lo quá|sắp thi|áp lực|nản|chán|sợ thi|kém môn|yếu môn|chậm hiểu|bối rối)/i.test(v);
-  const wantsConcise = /(ngắn gọn|tóm tắt|chốt đáp án|chỉ cần đáp án|nói ngắn|cô đọng|1 dòng)/i.test(v);
+  const isFollowUp = hasPrevTurns && /^(tại sao|vì sao|sao lại|chỗ|bước|cách khác|cụ thể hơn|ngắn hơn|dễ hiểu hơn|giải thích lại|chưa hiểu|ý là|vậy|thế còn|tiếp đi|làm tiếp|ra thêm|cho thêm)/i.test(v);
+  const needsEmpathy = /(mất gốc|không hiểu gì|chả hiểu|lo quá|sắp thi|áp lực|nản|chán|sợ thi|kém môn|yếu môn|chậm hiểu|bối rối|cứu với|toang rồi|học mãi không vào)/i.test(v);
+  const wantsConcise = /(ngắn gọn|tóm tắt|chốt đáp án|chỉ cần đáp án|nói ngắn|cô đọng|1 dòng|nhanh gọn)/i.test(v);
   const isCorrection = hasPrevTurns && /(sai rồi|nhầm|lộn|không đúng|kiểm tra lại|xem lại|đáp án là\s*[a-d])/i.test(v);
+
+  let customerIntent = 'general';
+  if (/(điểm chuẩn|nguyện vọng|\bnv1\b|chọn trường|bách khoa|kinh tế quốc dân|ngoại thương|y hà nội|đại học|xét tuyển|học phí|\bhsa\b|\btsa\b|v-act)/i.test(v)) {
+    customerIntent = 'admission_advice';
+  } else if (/(kế hoạch|lộ trình|lịch học|thời khóa biểu|ôn thế nào|bắt đầu từ đâu|mấy tiếng|tăng điểm)/i.test(v)) {
+    customerIntent = 'study_plan';
+  } else if (/(chiến thuật|phân bổ thời gian|mẹo làm bài|casio|bẫy đề|đúng sai|trả lời ngắn|50 phút)/i.test(v)) {
+    customerIntent = 'exam_tactics';
+  } else if (needsEmpathy) {
+    customerIntent = 'emotional_support';
+  } else if (isQuizGen) {
+    customerIntent = 'generate_quiz';
+  } else if (kind === 'problem' || kind === 'vision') {
+    customerIntent = 'problem_solve';
+  } else if (kind === 'theory') {
+    customerIntent = 'theory_deep';
+  } else if (/(hướng dẫn|cách dùng|tính năng|credit|gói vip|gói pro|tài khoản)/i.test(v)) {
+    customerIntent = 'website_help';
+  }
 
   return {
     kind,
@@ -163,11 +182,13 @@ export function classifyTask(history, opts = {}) {
     needKnowledge,
     isScience,
     isTrivialChat,
+    customerIntent,
     userSignals: {
       isFollowUp,
       needsEmpathy,
       wantsConcise,
       isCorrection,
+      customerIntent,
     },
     label: hard ? 'Bài toán khó (suy luận sâu)' : kind,
   };
@@ -213,11 +234,11 @@ export function modelsFor(provider, tier = 'smart') {
   return list;
 }
 
-/** Tầng model phù hợp với tác vụ (hard → smart). */
+/** Tầng model phù hợp với tác vụ (hard → smart, preferFast → fast). */
 export function tierFor(task) {
   if (!task) return 'smart';
   if (task.kind === 'vision') return 'vision';
-  if (task.kind === 'chat') return 'fast';
+  if (task.preferFast || task.kind === 'chat') return 'fast';
   return 'smart';
 }
 
