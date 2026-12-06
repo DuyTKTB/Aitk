@@ -129,7 +129,7 @@ export function classifyTask(history, opts = {}) {
 
   const hard = (kind === 'problem' && hardScore >= 2) || (hasDoc && hardScore >= 3);
 
-  const temperature = hard ? 0.08 : kind === 'problem' ? 0.12 : kind === 'compare' ? 0.4 : kind === 'generate' ? 0.35 : kind === 'theory' ? 0.2 : 0.35;
+  const temperature = hard ? 0.05 : kind === 'problem' ? 0.08 : kind === 'compare' ? 0.3 : kind === 'generate' ? 0.3 : kind === 'theory' ? 0.14 : 0.28;
   const maxTokens = hasDoc ? 8192
     : kind === 'problem' ? 8192
       : kind === 'generate' ? 8192

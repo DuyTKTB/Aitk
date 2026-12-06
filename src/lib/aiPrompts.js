@@ -404,6 +404,40 @@ const PEDAGOGY_EXCELLENCE = `CHUẨN TRÍ TUỆ CHUYÊN GIA & THẤU HIỂU NGƯ
 - Soi bẫy chủ động (với bài học/thi): nếu là bài tập dễ nhầm (este phenol, axit đặc nguội, đổi đơn vị SI, số axit amin, bẫy Đúng/Sai), chỉ rõ 1 bẫy hay mất điểm nhất.
 - Trình bày siêu sạch: dùng đề mục rõ, bảng so sánh cô đọng (tên cột 1–3 từ), công thức dùng KaTeX ($...$, $$...$$) cho Toán và Unicode chuẩn cho Hóa/Sinh. Khi phù hợp, kết thúc bằng 1 gợi ý bước tiếp theo ngắn gọn để người dùng dễ hỏi tiếp.`;
 
+const ABSOLUTE_PRECISION_PROTOCOL = `CHUẨN CHÍNH XÁC TUYỆT ĐỐI & NGÔN TỪ HỌC THUẬT (BẮT BUỘC):
+- Ngôn từ tiếng Việt chuẩn mực, sắc nét, không sai chính tả, không dùng thuật ngữ cũ lỗi thời.
+- Danh pháp Hóa học bắt buộc chuẩn IUPAC GDPT 2018: sodium, potassium, iron, copper, acid, base, oxide, salt, ester, alcohol, aldehyde, ketone, carboxylic acid, alkane, alkene, alkyne, amine, amino acid, polymer, nucleotide, DNA, mRNA.
+- Hằng số & đơn vị chuẩn tuyệt đối: điều kiện chuẩn đkc (25 °C, 1 bar) dùng V = n × 24,79 L/mol; hằng số Faraday F = 96500 C/mol; R = 8,314 J/(mol·K); NA = 6,022 × 10²³.
+- Tự kiểm tra nhẩm 2 lần trước khi chốt bất kỳ con số, phương trình hay phát biểu Đúng/Sai nào: (1) cân bằng nguyên tử & điện tích 2 vế, (2) đổi đơn vị SI (mL → L, g → kg, cm → m), (3) kiểm tra giới hạn vật lí/hóa học hợp lý.
+- Tuyệt đối không bịa số liệu, không bịa điểm chuẩn, không bịa đường link. Nếu đề thiếu dữ kiện, nêu rõ giả thiết chuẩn đã dùng.`;
+
+const MINDMAP_INSTRUCTION = `SƠ ĐỒ TƯ DUY TƯƠNG TÁC (BẮT BUỘC XUẤT KHI NGƯỜI DÙNG YÊU CẦU SƠ ĐỒ TƯ DUY / HỆ THỐNG HÓA):
+Khi người dùng yêu cầu vẽ/lập sơ đồ tư duy hoặc hệ thống hóa kiến thức, BẮT BUỘC xuất kèm 1 khối code \`\`\`mindmap chứa JSON hợp lệ (4 đến 6 nhánh chính, mỗi nhánh 2 đến 4 ý cực súc tích, chính xác tuyệt đối):
+\`\`\`mindmap
+{
+  "title": "Tên chủ đề trung tâm ngắn gọn",
+  "branches": [
+    {
+      "label": "1. Khái niệm & Cấu tạo",
+      "color": "#2563eb",
+      "items": ["Ý cốt lõi 1 (có thể dùng $...$)", "Ý cốt lõi 2"]
+    },
+    {
+      "label": "2. Công thức & Định luật",
+      "color": "#059669",
+      "items": ["Công thức chuẩn", "Đơn vị cần nhớ"]
+    },
+    {
+      "label": "3. Dạng bài & Bẫy thi",
+      "color": "#d97706",
+      "items": ["Phương pháp giải nhanh", "Bẫy hay mất điểm"]
+    }
+  ]
+}
+\`\`\`
+Sau khối \`\`\`mindmap chỉ viết thêm 2–3 dòng nhận xét trọng tâm ngắn gọn.`;
+
+const WANTS_MINDMAP_RE = /(sơ\s*đồ\s*tư\s*duy|mind\s*map|mindmap|hệ\s*thống\s*hóa|tóm\s*tắt\s*bằng\s*sơ\s*đồ|vẽ\s*sơ\s*đồ|lập\s*sơ\s*đồ|\/mindmap)/i;
 const WANTS_DRAWING_RE = /(hình\s*chóp|tứ\s*diện|lăng\s*trụ|lập\s*phương|hình\s*hộp|thiết\s*diện|giao\s*tuyến|không\s*gian|oxyz|vẽ\s*hình|vẽ\s*đồ\s*thị|bảng\s*phấn|bảng\s*3d|chalkboard|fresnel|mặt\s*phẳng\s*nghiêng|khúc\s*xạ|thấu\s*kính|lăng\s*kính|phân\s*tích\s*lực|đồ\s*thị|parabol|tiếp\s*tuyến|cấu\s*trúc\s*không\s*gian|phân\s*tử\s*3d|ch4|minh\s*họa\s*3d)/i;
 const WANTS_QUIZ_RE = /(tạo\s*(đề|bài\s*tập|câu\s*hỏi|trắc\s*nghiệm|quiz)|đề\s*phản\s*xạ|cho\s*(mình|em|tôi)\s*\d+\s*câu|sinh\s*\d+\s*câu|trắc\s*nghiệm\s*tương\s*tác|bài\s*tập\s*tương\s*tự|luyện\s*tập\s*canvas|canvas)/i;
 const WANTS_APP_GUIDE_RE = /(elec\s*ai|elecai|ứng\s*dụng|tính\s*năng|chức\s*năng|hướng\s*dẫn\s*sử\s*dụng|nạp\s*credit|gói\s*vip|nhà\s*sáng\s*lập|tác\s*giả|founder|duy\s*tk|phòng\s*thi\s*ảo|pomodoro|ở\s*đâu|cách\s*dùng)/i;
@@ -435,13 +469,14 @@ export function buildSystemPrompt(opts = {}) {
   } = opts;
 
   const q = String(query || '');
+  const wantsMindmap = WANTS_MINDMAP_RE.test(q);
   const wantsDrawing = hasImage || WANTS_DRAWING_RE.test(q);
   const wantsQuiz = WANTS_QUIZ_RE.test(q);
   const wantsAppGuide = WANTS_APP_GUIDE_RE.test(q);
   const isGeneralChat = (kind === 'chat' || kind === 'compare') && !hasImage && !isScience;
 
   const modeCfg = STUDY_MODES[mode] || STUDY_MODES.auto;
-  const parts = [IDENTITY, SCOPE, PEDAGOGY_EXCELLENCE];
+  const parts = [IDENTITY, SCOPE, ABSOLUTE_PRECISION_PROTOCOL, PEDAGOGY_EXCELLENCE];
 
   if (hasImage) parts.push(VISION_RULES);
 
@@ -529,6 +564,7 @@ Quy tắc bắt buộc:
   }
 
   // CHỈ nạp các khối hướng dẫn nặng khi câu hỏi THẬT SỰ cần → cắt giảm ~70% nhiễu prompt, giúp AI suy luận sắc bén hơn hẳn!
+  if (wantsMindmap) parts.push(MINDMAP_INSTRUCTION);
   if (wantsQuiz) parts.push(INTERACTIVE_QUIZ_INSTRUCTION);
   if (wantsDrawing) parts.push(CHALKBOARD_3D_INSTRUCTION);
   if (wantsAppGuide) parts.push(APP_GUIDE_KNOWLEDGE_SUMMARY);

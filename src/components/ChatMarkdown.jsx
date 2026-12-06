@@ -3,6 +3,7 @@ import { IcoChevron } from './Icons.jsx';
 import MathText, { normalizeMathString } from './MathText.jsx';
 import { formatMathAndChemSymbols } from '../lib/chemFormulaFormatter.js';
 import ChatChalkboardBlock from './ChatChalkboardBlock.jsx';
+import AiMindmapCard from './AiMindmapCard.jsx';
 
 /* ============================================================
    ChatMarkdown.jsx — Render câu trả lời AI với công thức chuẩn
@@ -268,6 +269,13 @@ export const MarkdownLike = memo(function MarkdownLike({ text }) {
       }
 
       const normalizedLang = lang.toLowerCase();
+      if (['mindmap', 'sodo', 'sodotuduy'].includes(normalizedLang)) {
+        elements.push(
+          <AiMindmapCard key={key++} code={codeLines.join('\n')} />
+        );
+        continue;
+      }
+
       if (['chalkboard', 'mv', 'chalkboard-mv', 'mangve'].includes(normalizedLang)) {
         elements.push(
           <ChatChalkboardBlock

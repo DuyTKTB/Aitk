@@ -1203,4 +1203,353 @@ html.elec-modal-open .eag-sidebar {
   font-weight: 800;
 }
 
+/* ============================================================
+   HÌNH ẢNH MINH HỌA TỪ MẠNG & KHO ELEC AI (.eag-visuals-*)
+   ============================================================ */
+.eag-visuals-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--eag-surface);
+  border: 1px solid var(--eag-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eag-visuals-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--eag-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.eag-visuals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.eag-visual-card {
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--eag-bg);
+  border: 1px solid var(--eag-border);
+  display: flex;
+  flex-direction: column;
+}
+
+.eag-visual-thumb-btn {
+  position: relative;
+  border: none;
+  padding: 0;
+  width: 100%;
+  height: 86px;
+  background: #0f172a;
+  cursor: zoom-in;
+  overflow: hidden;
+  display: block;
+}
+
+.eag-visual-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.eag-visual-thumb-btn:hover img {
+  transform: scale(1.06);
+}
+
+.eag-visual-src {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.76);
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 700;
+}
+
+.eag-visual-cap {
+  padding: 5px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.68rem;
+}
+
+.eag-visual-cap span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  color: var(--eag-ink);
+}
+
+.eag-visual-cap a {
+  color: var(--eag-accent);
+  font-weight: 800;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   SƠ ĐỒ TƯ DUY TƯƠNG TÁC TRONG CHAT (.amm-*)
+   ============================================================ */
+.amm-card {
+  margin: 10px 0;
+  border-radius: 16px;
+  border: 1.5px solid rgba(59, 130, 246, 0.26);
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  overflow: hidden;
+  box-shadow: 0 10px 26px -16px rgba(37, 99, 235, 0.3);
+}
+
+.amm-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(37, 99, 235, 0.07);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.16);
+}
+
+.amm-toolbar-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.amm-toolbar-acts {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.amm-tb-btn {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.amm-tb-btn.is-pri {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.amm-canvas {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.amm-root-node {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 58%, #0284c7 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.55);
+}
+
+.amm-root-kicker {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+}
+
+.amm-root-node strong {
+  font-size: 0.92rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.amm-branches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 10px;
+  border-left: 2.5px solid rgba(59, 130, 246, 0.25);
+}
+
+.amm-branches.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  padding-left: 0;
+  border-left: none;
+}
+
+.amm-branch {
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-left: 4px solid var(--amm-c, #2563eb);
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.amm-branch-head {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.amm-branch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amm-c, #2563eb);
+  flex-shrink: 0;
+}
+
+.amm-branch-title {
+  flex: 1;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.amm-branch-toggle {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.amm-leaf-list {
+  margin: 0;
+  padding: 0 12px 9px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amm-leaf-item {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #334155;
+}
+
+/* Modal phóng to Sơ đồ tư duy & Ảnh minh họa */
+.amm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10120;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.amm-modal-box,
+.eag-zoom-modal {
+  width: min(94vw, 1020px);
+  max-height: 88vh;
+  background: var(--eag-bg, #ffffff);
+  color: var(--eag-ink, #0f172a);
+  border-radius: 22px;
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  box-shadow: 0 32px 80px -16px rgba(15, 23, 42, 0.48);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.eag-zoom-modal {
+  width: min(92vw, 760px);
+}
+
+.amm-modal-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--eag-border, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.amm-modal-body {
+  padding: 16px 20px 22px;
+  overflow-y: auto;
+}
+
+.eag-zoom-body {
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f172a;
+}
+
+.eag-zoom-body img {
+  max-width: 100%;
+  max-height: 74vh;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+[data-theme="dark"] .amm-card {
+  background: #0b1630;
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+[data-theme="dark"] .amm-toolbar {
+  background: rgba(59, 130, 246, 0.14);
+}
+
+[data-theme="dark"] .amm-toolbar-title {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .amm-branch {
+  background: #131f3c;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+[data-theme="dark"] .amm-branch-title {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .amm-leaf-item {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .amm-tb-btn {
+  background: #131f3c;
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+
 

@@ -59,8 +59,8 @@ const RETRY_DELAY_MS = 450;
 const MAX_RETRIES_PER_MODEL = 2;
 const BACKOFF_DELAYS_MS = [450, 1100];
 
-/** Hedging mặc định 750ms (tắt bằng VITE_AI_HEDGE_MS=0): đua song song tối đa 3 AI (Gemini · Groq · Agnes) */
-const HEDGE_MS = ENV.VITE_AI_HEDGE_MS !== undefined ? Number(ENV.VITE_AI_HEDGE_MS) : 750;
+/** Hedging mặc định 550ms (tắt bằng VITE_AI_HEDGE_MS=0): đua song song tối đa 3 AI (Gemini · Groq · Agnes) */
+const HEDGE_MS = ENV.VITE_AI_HEDGE_MS !== undefined ? Number(ENV.VITE_AI_HEDGE_MS) : 550;
 const MAX_PARALLEL = 3;
 
 const THINKING_ENABLED = ENV.VITE_AI_THINKING !== '0';

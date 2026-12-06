@@ -25,6 +25,7 @@ import { getWrongQuestions } from '../lib/wrongQuestionService.js';
 import { runScientificTools } from '../lib/scientificTools.js';
 import { balanceEquation, molarMass } from '../lib/chemBalance.js';
 import { buildAdmissionGrounding } from '../lib/aiAdmissionGrounding.js';
+import { searchEducationalVisuals } from '../lib/aiVisualSearch.js';
 import { findAppGuideAnswer } from '../lib/appGuideKnowledge.js';
 import { getStudentElo, loadTargetUniversity } from '../lib/studentAnalytics.js';
 import {
@@ -341,6 +342,7 @@ const PAGE_AGENT_META = {
 };
 
 const SLASH_AGENT_COMMANDS = [
+  { cmd: '/mindmap', label: 'Vẽ Sơ đồ tư duy', prompt: 'Lập sơ đồ tư duy chi tiết cho chuyên đề ' },
   { cmd: '/plan', label: 'Lập kế hoạch 7 ngày', prompt: 'Lập kế hoạch 7 ngày theo mục tiêu cho mình' },
   { cmd: '/soloi', label: 'Quét Sổ lỗi sai', prompt: 'Phân tích Sổ lỗi sai và các câu sai của mình' },
   { cmd: '/task', label: 'Thêm việc hôm nay', prompt: 'Thêm nhiệm vụ ' },
@@ -428,6 +430,7 @@ export default function ElecAiAgentSidebar({
   const [copiedId, setCopiedId] = useState(null);
   const [listening, setListening] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
+  const [zoomVisual, setZoomVisual] = useState(null);
 
   const [showSessionsMenu, setShowSessionsMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -1017,6 +1020,12 @@ export default function ElecAiAgentSidebar({
     const sciBlock = sciRes?.summary ? `\n[Kết quả tính toán khoa học tất định (100% chính xác — ưu tiên dùng)]:\n${sciRes.summary}` : '';
     const admGrounding = text ? buildAdmissionGrounding(text) : null;
 
+    /* Chạy song song (non-blocking) bộ tìm hình ảnh minh họa từ Wikipedia/Wikimedia & Kho Infographic ELEC AI */
+    const wantsExplicitImg = /(hình ảnh|ảnh minh họa|cho xem ảnh|tìm ảnh|minh họa|sơ đồ)/i.test(text);
+    const visualsPromise = text
+      ? searchEducationalVisuals(text, { force: wantsExplicitImg }).catch(() => [])
+      : Promise.resolve([]);
+
     const rawHash = typeof window !== 'undefined' ? window.location.hash : '';
     const topWeakStr = (ctx.wrongs || [])
       .slice(0, 3)
@@ -1102,28 +1111,33 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
       const finalText = String(typeof res === 'string' ? res : (res?.text || accumulated || '')).trim()
         || 'Mình chưa nhận được phản hồi, bạn thử gửi lại giúp mình nhé!';
       const latencySec = `${Math.max(0.2, (performance.now() - tStart) / 1000).toFixed(1)}s`;
+      const visuals = await visualsPromise;
 
-      /* Tự động gợi ý câu hỏi nối tiếp & đường dẫn bài Báo ELEC AI trực tiếp */
+      /* Tự động gợi ý câu hỏi nối tiếp, Lập Sơ đồ tư duy & đường dẫn Báo ELEC AI */
       const followUps = [];
+      if (!/```mindmap/i.test(finalText)) {
+        followUps.push({
+          label: 'Lập Sơ đồ tư duy',
+          action: 'ask_followup',
+          payload: `Lập sơ đồ tư duy cô đọng, chính xác tuyệt đối cho chủ đề vừa rồi: "${text.slice(0, 60)}"`,
+        });
+      }
       if (admGrounding?.matchedUniversities?.length) {
         const u0 = admGrounding.matchedUniversities[0];
         followUps.push(
-          { label: `Xem Đề án ${u0.code} trên Báo ELEC AI ↗`, action: 'open_url', payload: `/baoelec/pages/chi-tiet/${u0.slug}.html` },
-          { label: 'Lập kế hoạch 7 ngày đạt NV1', action: 'generate_plan' },
+          { label: `Đề án ${u0.code} ↗`, action: 'open_url', payload: `/baoelec/pages/chi-tiet/${u0.slug}.html` },
         );
       } else if (currentImg || /(câu|bài|tính|tìm|phản ứng|đáp số|bước 1)/i.test(finalText)) {
         followUps.push(
-          { label: 'Ra 1 câu tương tự để tự test', action: 'ask_followup', payload: 'Ra 1 câu bài tập tương tự đổi số liệu để mình tự giải thử (để đáp án ở cuối).' },
+          { label: 'Ra 1 câu tương tự tự test', action: 'ask_followup', payload: 'Ra 1 câu bài tập tương tự đổi số liệu để mình tự giải thử (để đáp án ở cuối).' },
           { label: 'Chỉ bẫy dễ mất điểm', action: 'ask_followup', payload: 'Chỉ cho mình 2 bẫy dễ mất điểm nhất ở dạng bài vừa rồi.' },
         );
       } else if (resolvedPersona.id === 'advisor' || /(điểm chuẩn|nguyện vọng|trường)/i.test(norm)) {
         followUps.push(
-          { label: 'Mở Tra cứu 105 trường ĐH', action: 'navigate', payload: 'admission' },
-          { label: 'Mở Báo Tuyển sinh ELEC AI ↗', action: 'open_url', payload: '/baoelec/' },
+          { label: 'Tra cứu 105 trường ĐH', action: 'navigate', payload: 'admission' },
         );
       } else {
         followUps.push(
-          { label: 'Tóm tắt lại cực ngắn 3 ý', action: 'ask_followup', payload: 'Tóm tắt lại câu trả lời vừa rồi thật cô đọng trong 3 gạch đầu dòng dễ nhớ.' },
           { label: 'Thêm vào lịch hôm nay', action: 'add_task', payload: text ? text.slice(0, 44) : 'Ôn bài cùng ELEC AI' },
         );
       }
@@ -1138,6 +1152,7 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
                 streaming: false,
                 latencySec,
                 sourcePrompt: text,
+                visuals: Array.isArray(visuals) && visuals.length ? visuals : undefined,
                 actions: followUps,
               }
             : m
@@ -1424,7 +1439,7 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
                     type="button"
                     className="eag-quick-cmd-pill"
                     onClick={() => {
-                      if (c.cmd === '/task') {
+                      if (c.cmd === '/task' || c.cmd === '/mindmap') {
                         setInput(c.prompt);
                         textareaRef.current?.focus();
                       } else {
@@ -1492,6 +1507,43 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
                           </div>
                         )}
                       </div>
+
+                      {!m.streaming && m.visuals?.length > 0 && (
+                        <div className="eag-visuals-box" aria-label="Hình ảnh minh họa gợi ý">
+                          <div className="eag-visuals-head">
+                            <span>Hình ảnh minh họa gợi ý</span>
+                            <small>{m.visuals.length} ảnh</small>
+                          </div>
+                          <div className="eag-visuals-grid">
+                            {m.visuals.map((v) => (
+                              <div key={v.id} className="eag-visual-card">
+                                <button
+                                  type="button"
+                                  className="eag-visual-thumb-btn"
+                                  onClick={() => setZoomVisual(v)}
+                                  title={`Phóng to: ${v.title}`}
+                                >
+                                  <img
+                                    src={v.thumbUrl}
+                                    alt={v.title}
+                                    loading="lazy"
+                                    onError={(e) => { e.currentTarget.closest('.eag-visual-card').style.display = 'none'; }}
+                                  />
+                                  <span className="eag-visual-src">{v.source}</span>
+                                </button>
+                                <div className="eag-visual-cap">
+                                  <span title={v.title}>{v.title}</span>
+                                  {v.pageUrl && (
+                                    <a href={v.pageUrl} target="_blank" rel="noopener noreferrer">
+                                      Nguồn ↗
+                                    </a>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       {!m.streaming && m.actions?.length > 0 && (
                         <div className="eag-action-row">
@@ -1701,7 +1753,7 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
                         type="button"
                         onClick={() => {
                           setShowSlashMenu(false);
-                          if (c.cmd === '/task') {
+                          if (c.cmd === '/task' || c.cmd === '/mindmap') {
                             setInput(c.prompt);
                             textareaRef.current?.focus();
                           } else {
@@ -1780,6 +1832,28 @@ QUY TẮC THẤU HIỂU & TRÌNH BÀY:
           </div>
         </footer>
       </aside>
+
+      {/* Hộp thoại phóng to ảnh minh họa từ mạng / kho ELEC AI */}
+      {zoomVisual && (
+        <div className="amm-modal-backdrop" role="dialog" aria-modal="true" onClick={() => setZoomVisual(null)}>
+          <div className="eag-zoom-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="amm-modal-head">
+              <strong>{zoomVisual.title}</strong>
+              <div style={{ display: 'flex', gap: 8 }}>
+                {zoomVisual.pageUrl && (
+                  <a href={zoomVisual.pageUrl} target="_blank" rel="noopener noreferrer" className="amm-tb-btn">
+                    Mở nguồn ({zoomVisual.source}) ↗
+                  </a>
+                )}
+                <button type="button" className="amm-tb-btn" onClick={() => setZoomVisual(null)}>✕ Đóng</button>
+              </div>
+            </div>
+            <div className="eag-zoom-body">
+              <img src={zoomVisual.thumbUrl} alt={zoomVisual.title} />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
