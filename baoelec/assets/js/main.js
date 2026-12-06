@@ -342,15 +342,101 @@
           }
 
           if (scoreTableBody) {
-            scoreTableBody.innerHTML = data.map((uni) => `
-              <tr>
-                <td><strong><a href="${BASE}pages/chi-tiet/${encodeURIComponent(uni.slug)}.html" style="color:var(--el-ink)">${escapeHtml(uni.name)}</a></strong></td>
-                <td><span class="compact-tag">${escapeHtml(uni.tag)}</span></td>
-                <td>${escapeHtml(uni.hotMajors)}</td>
-                <td><span class="score-badge">${escapeHtml(uni.maxScore)}</span></td>
-                <td><a href="${BASE}pages/chi-tiet/${encodeURIComponent(uni.slug)}.html" class="read-more">Xem chi tiết →</a></td>
-              </tr>
-            `).join('');
+            const parseTopScore = (s) => {
+              const m = String(s || '').match(/\d+(?:[.,]\d+)?/g);
+              if (!m) return 0;
+              const vals = m.map((x) => parseFloat(x.replace(',', '.'))).filter((n) => n >= 14 && n <= 30);
+              return vals.length ? Math.max(...vals) : 0;
+            };
+            const renderScoreTable = () => {
+              const q = (document.getElementById('score-table-search')?.value || '').trim().toLowerCase();
+              const city = document.getElementById('score-region-filter')?.value || 'all';
+              const sort = document.getElementById('score-sort-select')?.value || 'default';
+              const activeTag = document.querySelector('[data-filter-tag].is-active')?.getAttribute('data-filter-tag') || 'all';
+              let list = data.filter((uni) => {
+                const okTag = activeTag === 'all' || `${uni.tag || ''} ${uni.name || ''}`.toLowerCase().includes(activeTag.toLowerCase());
+                const okCity = city === 'all' || String(uni.city || '').toLowerCase().includes(city.toLowerCase());
+                const okQ = !q || `${uni.name} ${uni.code || ''} ${uni.hotMajors || ''} ${uni.tag || ''}`.toLowerCase().includes(q);
+                return okTag && okCity && okQ;
+              });
+              if (sort === 'score-desc') list = [...list].sort((a, b) => parseTopScore(b.maxScore) - parseTopScore(a.maxScore));
+              else if (sort === 'score-asc') list = [...list].sort((a, b) => parseTopScore(a.maxScore) - parseTopScore(b.maxScore));
+              else if (sort === 'name-asc') list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+
+              scoreTableBody.innerHTML = list.length ? list.map((uni) => `
+                <tr>
+                  <td><strong><a href="${BASE}pages/chi-tiet/${encodeURIComponent(uni.slug)}.html" style="color:var(--el-ink)">${uni.code ? `${escapeHtml(uni.code)} · ` : ''}${escapeHtml(uni.name)}</a></strong></td>
+                  <td><span class="compact-tag">${escapeHtml(uni.tag)}</span></td>
+                  <td>${escapeHtml(uni.hotMajors)}</td>
+                  <td><span class="score-badge">${escapeHtml(uni.maxScore)}</span></td>
+                  <td><a href="${BASE}pages/chi-tiet/${encodeURIComponent(uni.slug)}.html" class="read-more">Xem chi tiết →</a></td>
+                </tr>
+              `).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--el-mut);padding:24px;">Không tìm thấy trường phù hợp bộ lọc.</td></tr>';
+            };
+            renderScoreTable();
+            document.getElementById('score-table-search')?.addEventListener('input', renderScoreTable);
+            document.getElementById('score-region-filter')?.addEventListener('change', renderScoreTable);
+            document.getElementById('score-sort-select')?.addEventListener('change', renderScoreTable);
+            document.querySelectorAll('[data-filter-tag]').forEach((b) => b.addEventListener('click', () => setTimeout(renderScoreTable, 0)));
+          }
+
+          /* Công cụ Nhập điểm -> Gợi ý Trường An toàn / Vừa sức / Mơ ước */
+          const matcherForm = document.getElementById('score-matcher-form');
+          const matcherGrid = document.getElementById('sm-results-grid');
+          if (matcherForm && matcherGrid) {
+            const parseScoreMid = (str) => {
+              const m = String(str || '').match(/\d+(?:[.,]\d+)?/g);
+              if (!m) return 24;
+              const vals = m.map((x) => parseFloat(x.replace(',', '.'))).filter((n) => n >= 14 && n <= 30);
+              return vals.length ? Math.max(...vals) : 24;
+            };
+            const inferRegion = (cityStr = '') => {
+              const c = String(cityStr || '').toLowerCase();
+              if (/tp\.hcm|hồ chí minh|cần thơ|bình dương|đồng tháp|an giang|tiền giang|trà vinh|vĩnh long|long an|vũng tàu|kiên giang|bạc liêu|tây ninh/.test(c)) return 'Nam';
+              if (/đà nẵng|huế|quy nhơn|nha trang|đà lạt|vinh|thanh hóa|tây nguyên|phan thiết|nghệ an|bình định/.test(c)) return 'Trung';
+              return 'Bắc';
+            };
+            const runMatcher = () => {
+              const score = parseFloat(document.getElementById('sm-score')?.value || '25.5') || 25.5;
+              const region = document.getElementById('sm-region')?.value || 'all';
+              const group = document.getElementById('sm-group')?.value || 'all';
+              const pool = data.filter((u) => {
+                const okReg = region === 'all' || inferRegion(u.city) === region;
+                const okGrp = group === 'all' || `${u.tag || ''} ${u.name || ''}`.toLowerCase().includes(group.toLowerCase());
+                return okReg && okGrp;
+              }).map((u) => ({ ...u, refScore: parseScoreMid(u.maxScore) }));
+
+              const safe = pool.filter((u) => u.refScore <= score - 0.5).sort((a, b) => b.refScore - a.refScore).slice(0, 5);
+              const match = pool.filter((u) => Math.abs(u.refScore - score) <= 0.65).sort((a, b) => Math.abs(a.refScore - score) - Math.abs(b.refScore - score)).slice(0, 5);
+              const dream = pool.filter((u) => u.refScore > score + 0.5 && u.refScore <= score + 2.5).sort((a, b) => a.refScore - b.refScore).slice(0, 5);
+
+              const renderBucket = (cls, title, badge, list) => `
+                <div class="sm-bucket ${cls}">
+                  <div class="sm-bucket-head">
+                    <span class="sm-bucket-title">${title}</span>
+                    <span class="compact-tag">${list.length} gợi ý</span>
+                  </div>
+                  <div class="sm-uni-list">
+                    ${list.length ? list.map((u) => `
+                      <a href="${BASE}pages/chi-tiet/${encodeURIComponent(u.slug)}.html" class="sm-uni-row">
+                        <div>
+                          <strong>${u.code ? `${escapeHtml(u.code)} · ` : ''}${escapeHtml(u.name)}</strong>
+                          <small>${escapeHtml(u.city || '')} · ${escapeHtml(u.tag || '')}</small>
+                        </div>
+                        <span class="sm-uni-score">${escapeHtml(u.maxScore)}</span>
+                      </a>
+                    `).join('') : `<p style="font-size:0.8rem;color:var(--el-mut);margin:6px 0;">Chưa có trường khớp ${badge}. Hãy thử đổi khu vực hoặc mức điểm.</p>`}
+                  </div>
+                </div>
+              `;
+              matcherGrid.innerHTML =
+                renderBucket('safe', '🟢 An toàn (Vượt chuẩn)', 'nhóm An toàn', safe) +
+                renderBucket('match', '🔵 Vừa sức (Mục tiêu NV2–NV3)', 'nhóm Vừa sức', match) +
+                renderBucket('dream', '🟣 Mơ ước (Phấn đấu NV1)', 'nhóm Mơ ước', dream);
+            };
+            matcherForm.addEventListener('submit', (e) => { e.preventDefault(); runMatcher(); });
+            ['sm-score', 'sm-region', 'sm-group'].forEach((id) => document.getElementById(id)?.addEventListener('change', runMatcher));
+            runMatcher();
           }
 
           if (tuitionTableBody) {
@@ -570,6 +656,118 @@
         })
         .catch(() => {});
     }
+
+    /* ── 8. MASTHEAD DATE, EDITORIAL ACTION BAR, SCROLL-SPY & BACK-TO-TOP ── */
+    const todayEl = document.getElementById('news-today-date');
+    if (todayEl) {
+      todayEl.textContent = new Date().toLocaleDateString('vi-VN', {
+        weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric',
+      });
+    }
+    const countdownEl = document.getElementById('news-exam-countdown');
+    if (countdownEl) {
+      const now = new Date();
+      const targetYear = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+      const examDate = new Date(targetYear, 5, 26); // 26/06 hàng năm
+      const diffDays = Math.max(0, Math.ceil((examDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
+      countdownEl.innerHTML = `<span>🎯 Đếm ngược THPTQG ${targetYear}: <strong>${diffDays} ngày</strong></span>`;
+    }
+
+    const showToast = (msg) => {
+      let t = document.getElementById('baoelec-toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'baoelec-toast';
+        t.className = 'baoelec-toast';
+        document.body.appendChild(t);
+      }
+      t.textContent = msg;
+      t.classList.add('is-show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('is-show'), 2600);
+    };
+
+    const postHeader = document.querySelector('#article-wrapper .post-header');
+    const postBody = document.querySelector('#article-wrapper .post-body');
+    if (postHeader && postBody && !document.querySelector('.post-action-bar')) {
+      const words = (postBody.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+      const mins = Math.max(2, Math.ceil(words / 210));
+      const slugForCompare = detailMatch ? decodeURIComponent(detailMatch[1]) : '';
+      const bar = document.createElement('div');
+      bar.className = 'post-action-bar';
+      bar.innerHTML = `
+        <div class="post-action-left">
+          <span>⏱ ~${mins} phút đọc</span>
+          <span>·</span>
+          <span>Ban biên tập ELEC AI</span>
+        </div>
+        <div class="post-action-btns">
+          ${slugForCompare ? `<button type="button" class="post-act-btn" id="post-compare-btn">+ So sánh trường này</button>` : ''}
+          <button type="button" class="post-act-btn" id="post-copy-btn">🔗 Sao chép link</button>
+          <button type="button" class="post-act-btn" id="post-print-btn">🖨 In / Lưu PDF</button>
+        </div>
+      `;
+      postHeader.insertAdjacentElement('afterend', bar);
+
+      document.getElementById('post-copy-btn')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(window.location.href).then(
+          () => showToast('Đã sao chép liên kết bài báo!'),
+          () => showToast('Hãy sao chép link từ thanh địa chỉ.')
+        );
+      });
+      document.getElementById('post-print-btn')?.addEventListener('click', () => window.print());
+      const cmpBtn = document.getElementById('post-compare-btn');
+      if (cmpBtn && slugForCompare) {
+        const syncCmp = () => {
+          const on = getCompareList().includes(slugForCompare);
+          cmpBtn.classList.toggle('is-active', on);
+          cmpBtn.textContent = on ? '✓ Đã thêm vào So sánh' : '+ So sánh trường này';
+        };
+        syncCmp();
+        cmpBtn.addEventListener('click', () => {
+          toggleCompare(slugForCompare, cmpBtn);
+          syncCmp();
+          showToast(getCompareList().includes(slugForCompare) ? 'Đã thêm trường vào bảng So sánh!' : 'Đã bỏ trường khỏi bảng So sánh.');
+        });
+      }
+
+      /* Scroll-Spy cho Mục lục trái + Hiển thị % tiến độ đọc */
+      const tocBox = document.querySelector('#article-wrapper .post-toc');
+      if (tocBox && !tocBox.querySelector('.post-toc-progress')) {
+        tocBox.insertAdjacentHTML('beforeend', '<div class="post-toc-progress"><span>Tiến độ đọc</span><strong id="toc-read-pct">0%</strong></div>');
+      }
+      const onArticleScroll = () => {
+        const doc = document.documentElement;
+        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100)));
+        const pctEl = document.getElementById('toc-read-pct');
+        if (pctEl) pctEl.textContent = `${pct}%`;
+
+        const tocLinks = Array.from(document.querySelectorAll('#article-wrapper .post-toc-list a[href^="#"]'));
+        let activeLink = tocLinks[0];
+        for (const a of tocLinks) {
+          const target = document.getElementById(a.getAttribute('href').slice(1));
+          if (target && target.getBoundingClientRect().top <= 140) {
+            activeLink = a;
+          }
+        }
+        tocLinks.forEach((a) => a.parentElement?.classList.toggle('active', a === activeLink));
+      };
+      window.addEventListener('scroll', onArticleScroll, { passive: true });
+      onArticleScroll();
+    }
+
+    /* Nút quay lên đầu trang mượt mà */
+    const topBtn = document.createElement('button');
+    topBtn.type = 'button';
+    topBtn.className = 'baoelec-top-btn';
+    topBtn.setAttribute('aria-label', 'Lên đầu trang');
+    topBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>';
+    topBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    document.body.appendChild(topBtn);
+    window.addEventListener('scroll', () => {
+      topBtn.classList.toggle('is-show', window.scrollY > 420);
+    }, { passive: true });
 
     /* Tự động làm mới danh sách bài viết theo thời gian thực khi quay lại tab hoặc mỗi 25s */
     if (articlesGrid) {

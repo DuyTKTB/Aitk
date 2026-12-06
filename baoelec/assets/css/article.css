@@ -483,3 +483,96 @@ body.post-page {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ============================================================================
+   EDITORIAL NEWSPAPER READING POLISH (SERIF HEADLINES + ACTION BAR + SCROLL-SPY)
+   ============================================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,500&display=swap');
+
+#article-wrapper .post-header h1 {
+  font-family: 'Newsreader', 'Be Vietnam Pro', Georgia, serif !important;
+  font-size: clamp(1.75rem, 3.1vw, 2.5rem) !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.02em !important;
+}
+
+#article-wrapper .post-body > p:first-of-type {
+  font-size: 1.08rem;
+  line-height: 1.78;
+  color: var(--el-ink, #091733);
+}
+
+#article-wrapper .post-body blockquote {
+  font-family: 'Newsreader', Georgia, serif;
+  font-style: italic;
+  font-size: 1.12rem;
+  margin: 22px 0;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: var(--el-card-soft, #f5f9ff);
+  border: 1px solid var(--el-line, rgba(29, 107, 243, 0.16));
+  color: var(--el-ink, #091733);
+}
+
+#article-wrapper .post-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--el-card-soft, #f5f9ff);
+  border: 1px solid var(--el-line-soft, #e4e8f3);
+}
+#article-wrapper .post-action-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--el-mut, #52678d);
+}
+#article-wrapper .post-action-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#article-wrapper .post-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--el-line-soft, #e4e8f3);
+  background: var(--el-card, #ffffff);
+  color: var(--el-ink-700, #334155);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+#article-wrapper .post-act-btn:hover,
+#article-wrapper .post-act-btn.is-active {
+  border-color: var(--el-cobalt, #1d6bf3);
+  color: var(--el-cobalt, #1d6bf3);
+  background: rgba(29, 107, 243, 0.08);
+}
+
+#article-wrapper .post-toc-progress {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--el-line-soft, #e4e8f3);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--el-mut, #52678d);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#article-wrapper .post-toc-list li.active > a {
+  color: var(--el-cobalt, #1d6bf3);
+  font-weight: 800;
+}

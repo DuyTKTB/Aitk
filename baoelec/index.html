@@ -71,8 +71,25 @@
         </div>
     </div>
 
+    <!-- EDITORIAL NEWSPAPER MASTHEAD & COUNTDOWN STRIP -->
+    <div class="news-masthead-bar" aria-label="Bản tin nhanh Báo ELEC AI">
+        <div class="news-masthead-inner">
+            <div class="news-masthead-left">
+                <span class="news-live-badge"><span class="news-live-dot"></span>Tòa soạn 24/7</span>
+                <span class="news-date-txt" id="news-today-date">Báo Tuyển Sinh ELEC AI</span>
+                <span style="opacity:0.35;">|</span>
+                <a href="pages/bai-viet.html?slug=toan-canh-diem-chuan-thptqg-2026-du-bao-xu-huong" class="news-ticker-link" id="news-ticker-link">
+                    🔥 Toàn cảnh Điểm chuẩn Đại học 2026: 5 nhóm ngành tăng nhiệt &amp; chiến lược chọn khối →
+                </a>
+            </div>
+            <div class="news-countdown-pill" id="news-exam-countdown">
+                <span>🎯 Kỳ thi THPTQG · 105 Trường ĐH</span>
+            </div>
+        </div>
+    </div>
+
     <!-- HERO SECTION (SKY GRADIENT × GLASS SEARCH × FILTER PILLS) -->
-    <section class="portal-hero">
+    <section class="portal-hero" style="padding-top:34px;">
         <div class="portal-hero-inner">
             <div class="portal-hero-badge">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"></path><path d="M18 14h-8"></path><path d="M15 18h-5"></path><path d="M10 6h8v4h-8V6Z"></path></svg>
@@ -135,6 +152,46 @@
             <div class="compact-story-list" id="compact-featured-list">
                 <p class="loading-text">Đang tải tin nhanh...</p>
             </div>
+        </section>
+
+        <!-- 1B. CÔNG CỤ NHẬP ĐIỂM -> GỢI Ý TRƯỜNG VỪA SỨC (105 ĐH) -->
+        <section class="score-matcher-card" id="score-matcher-section" aria-label="Công cụ gợi ý trường đại học theo điểm">
+            <div class="score-matcher-head">
+                <div>
+                    <span class="section-cat-pill">CÔNG CỤ ĐỘC QUYỀN ELEC AI</span>
+                    <h2>Nhập điểm dự kiến — Gợi ý ngay Trường An toàn, Vừa sức &amp; Mơ ước</h2>
+                </div>
+                <span style="font-size:0.82rem;color:var(--el-mut);font-weight:600;">Đối chiếu tự động trên 105 trường ĐH toàn quốc</span>
+            </div>
+            <form class="score-matcher-form" id="score-matcher-form">
+                <div class="sm-field">
+                    <label for="sm-score">Điểm dự kiến (thang 30)</label>
+                    <input type="number" id="sm-score" min="14" max="30" step="0.25" value="25.5" required>
+                </div>
+                <div class="sm-field">
+                    <label for="sm-region">Khu vực ưu tiên</label>
+                    <select id="sm-region">
+                        <option value="all">Toàn quốc (105 trường)</option>
+                        <option value="Bắc">Miền Bắc (Hà Nội &amp; phía Bắc)</option>
+                        <option value="Trung">Miền Trung &amp; Tây Nguyên</option>
+                        <option value="Nam">Miền Nam (TP.HCM &amp; phía Nam)</option>
+                    </select>
+                </div>
+                <div class="sm-field">
+                    <label for="sm-group">Nhóm ngành quan tâm</label>
+                    <select id="sm-group">
+                        <option value="all">Tất cả nhóm ngành</option>
+                        <option value="Kỹ thuật">Kỹ thuật · Công nghệ · CNTT</option>
+                        <option value="Kinh tế">Kinh tế · Quản lý · Thương mại</option>
+                        <option value="Y Dược">Y Dược · Sức khỏe</option>
+                        <option value="Sư phạm">Sư phạm (Nghị định 116)</option>
+                        <option value="Luật">Luật · Ngoại ngữ · Xã hội</option>
+                        <option value="An ninh">Công an · Quân đội</option>
+                    </select>
+                </div>
+                <button type="submit" class="el-btn-pri" style="height:44px;padding:0 22px;font-size:0.88rem;">Phân tích ngay →</button>
+            </form>
+            <div class="sm-results-grid" id="sm-results-grid"></div>
         </section>
 
         <!-- 2. UNIVERSITY DIRECTORY GRID -->

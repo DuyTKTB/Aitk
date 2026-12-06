@@ -89,6 +89,24 @@
             <a href="so-sanh.html" class="section-more-link">So sánh trực tiếp →</a>
         </div>
 
+        <div class="portal-filter-bar" aria-label="Bộ lọc bảng điểm chuẩn">
+            <input type="search" id="score-table-search" placeholder="Tìm nhanh tên trường, mã trường (NEU, BKA, YHA...), ngành học...">
+            <select id="score-region-filter" aria-label="Lọc theo tỉnh thành">
+                <option value="all">Tất cả tỉnh / thành phố</option>
+                <option value="Hà Nội">Hà Nội</option>
+                <option value="TP.HCM">TP.HCM</option>
+                <option value="Đà Nẵng">Đà Nẵng</option>
+                <option value="Huế">Huế</option>
+                <option value="Cần Thơ">Cần Thơ</option>
+            </select>
+            <select id="score-sort-select" aria-label="Sắp xếp bảng điểm">
+                <option value="default">Sắp xếp mặc định</option>
+                <option value="score-desc">Điểm cao → thấp</option>
+                <option value="score-asc">Điểm thấp → cao</option>
+                <option value="name-asc">Tên trường A → Z</option>
+            </select>
+        </div>
+
         <div class="portal-table-card">
             <div class="portal-table-scroll">
                 <table class="portal-table">
