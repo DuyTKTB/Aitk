@@ -694,29 +694,29 @@
         },
       ];
 
-      if (!safeSessionGet('baoelec_hide_top_ad') && navWrap && !document.getElementById('ad-top-wrap')) {
+      if (!safeSessionGet('baoelec_hide_top_promo') && navWrap && !document.getElementById('elec-promo-top')) {
         let pIdx = 0;
         const topWrap = document.createElement('div');
-        topWrap.id = 'ad-top-wrap';
-        topWrap.className = 'ad-top-wrap';
+        topWrap.id = 'elec-promo-top';
+        topWrap.className = 'elec-promo-top';
         const renderTopPromo = () => {
           const p = TOP_PROMOS[pIdx];
           topWrap.innerHTML = `
-            <div class="ad-top-banner" role="complementary" aria-label="Quảng cáo nổi bật ELEC AI">
-              <button type="button" class="ad-close-btn" id="ad-top-close" aria-label="Đóng banner trên">✕</button>
-              <div class="ad-top-left">
-                <div class="ad-top-logo"><img src="${BASE}assets/images/logo/logo.png" alt="ELEC AI"></div>
-                <div class="ad-top-copy">
-                  <span class="ad-top-kicker">${p.kicker}</span>
-                  <div class="ad-top-title">${p.title}</div>
-                  <div class="ad-top-desc">${p.desc}</div>
+            <div class="elec-promo-bar" role="region" aria-label="Giới thiệu tính năng nổi bật ELEC AI">
+              <button type="button" class="elec-promo-close" id="elec-promo-top-close" aria-label="Đóng banner trên">✕</button>
+              <div class="elec-promo-left">
+                <div class="elec-promo-logo"><img src="${BASE}assets/images/logo/logo.png" alt="ELEC AI"></div>
+                <div class="elec-promo-copy">
+                  <span class="elec-promo-kicker">${p.kicker}</span>
+                  <div class="elec-promo-title">${p.title}</div>
+                  <div class="elec-promo-desc">${p.desc}</div>
                 </div>
               </div>
-              <a href="${p.href}" class="ad-top-cta">${p.cta}</a>
+              <a href="${p.href}" class="elec-promo-cta">${p.cta}</a>
             </div>
           `;
-          document.getElementById('ad-top-close')?.addEventListener('click', () => {
-            safeSessionSet('baoelec_hide_top_ad', '1');
+          document.getElementById('elec-promo-top-close')?.addEventListener('click', () => {
+            safeSessionSet('baoelec_hide_top_promo', '1');
             topWrap.remove();
           });
         };
@@ -726,51 +726,51 @@
         else navWrap.insertAdjacentElement('afterend', topWrap);
 
         setInterval(() => {
-          if (document.hidden || !document.getElementById('ad-top-wrap')) return;
+          if (document.hidden || !document.getElementById('elec-promo-top')) return;
           pIdx = (pIdx + 1) % TOP_PROMOS.length;
           renderTopPromo();
         }, 8000);
       }
 
-      if (!safeSessionGet('baoelec_hide_side_ads') && !document.getElementById('ad-rail-left')) {
-        document.body.classList.add('has-side-ads');
+      if (!safeSessionGet('baoelec_hide_side_promos') && !document.getElementById('elec-side-left')) {
+        document.body.classList.add('has-side-promos');
         const leftRail = document.createElement('aside');
-        leftRail.id = 'ad-rail-left';
-        leftRail.className = 'ad-rail ad-rail-left';
-        leftRail.setAttribute('aria-label', 'Quảng cáo bên trái');
+        leftRail.id = 'elec-side-left';
+        leftRail.className = 'elec-side-rail elec-side-left';
+        leftRail.setAttribute('aria-label', 'Nổi bật ELEC AI bên trái');
         leftRail.innerHTML = `
-          <div class="ad-sky-card theme-cobalt">
-            <button type="button" class="ad-close-btn" data-close-rails aria-label="Ẩn banner hai bên">✕</button>
-            <span class="ad-sky-tag">PHÒNG THI ẢO</span>
-            <img src="${BASE}assets/images/universities/hust-library.jpg" alt="Phòng thi ảo ELEC AI" class="ad-sky-visual" loading="lazy">
+          <div class="elec-side-card theme-cobalt">
+            <button type="button" class="elec-promo-close" data-close-rails aria-label="Ẩn banner hai bên">✕</button>
+            <span class="elec-side-tag">PHÒNG THI ẢO</span>
+            <img src="${BASE}assets/images/universities/hust-library.jpg" alt="Phòng thi ảo ELEC AI" class="elec-side-visual" loading="lazy">
             <h4>Luyện đề THPTQG 2026 chuẩn ma trận</h4>
             <p>Bấm giờ thực tế, chấm điểm tức thì &amp; vá lỗi sai bằng AI.</p>
-            <div class="ad-sky-bullets">
+            <div class="elec-side-bullets">
               <span>✓ 60+ đề chuẩn GDPT</span>
               <span>✓ ĐGNL HSA · TSA</span>
               <span>✓ Miễn phí tạo tài khoản</span>
             </div>
-            <a href="https://www.elecai.id.vn/#virtual-exams" class="ad-sky-btn">Thi thử ngay →</a>
+            <a href="https://www.elecai.id.vn/#virtual-exams" class="elec-side-btn">Thi thử ngay →</a>
           </div>
         `;
 
         const rightRail = document.createElement('aside');
-        rightRail.id = 'ad-rail-right';
-        rightRail.className = 'ad-rail ad-rail-right';
-        rightRail.setAttribute('aria-label', 'Quảng cáo bên phải');
+        rightRail.id = 'elec-side-right';
+        rightRail.className = 'elec-side-rail elec-side-right';
+        rightRail.setAttribute('aria-label', 'Nổi bật ELEC AI bên phải');
         rightRail.innerHTML = `
-          <div class="ad-sky-card theme-emerald">
-            <button type="button" class="ad-close-btn" data-close-rails aria-label="Ẩn banner hai bên">✕</button>
-            <span class="ad-sky-tag">MỤC TIÊU NV1</span>
-            <img src="${BASE}assets/images/universities/neu.webp" alt="Đo độ vừa sức 105 trường ĐH" class="ad-sky-visual" loading="lazy">
+          <div class="elec-side-card theme-emerald">
+            <button type="button" class="elec-promo-close" data-close-rails aria-label="Ẩn banner hai bên">✕</button>
+            <span class="elec-side-tag">MỤC TIÊU NV1</span>
+            <img src="${BASE}assets/images/universities/neu.webp" alt="Đo độ vừa sức 105 trường ĐH" class="elec-side-visual" loading="lazy">
             <h4>Đo độ vừa sức 105 Trường ĐH</h4>
             <p>Nhập điểm thi thử — AI phân tích cơ hội đỗ BKA, NEU, FTU, YHA.</p>
-            <div class="ad-sky-bullets">
+            <div class="elec-side-bullets">
               <span>✓ So sánh điểm chuẩn</span>
               <span>✓ Lộ trình 9+ KHTN</span>
               <span>✓ Hỗ trợ 24/7</span>
             </div>
-            <a href="https://www.elecai.id.vn/#admission" class="ad-sky-btn">Kiểm tra ngay →</a>
+            <a href="https://www.elecai.id.vn/#admission" class="elec-side-btn">Kiểm tra ngay →</a>
           </div>
         `;
 
@@ -779,8 +779,8 @@
 
         document.querySelectorAll('[data-close-rails]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            safeSessionSet('baoelec_hide_side_ads', '1');
-            document.body.classList.remove('has-side-ads');
+            safeSessionSet('baoelec_hide_side_promos', '1');
+            document.body.classList.remove('has-side-promos');
             leftRail.remove();
             rightRail.remove();
           });

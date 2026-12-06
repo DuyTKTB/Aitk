@@ -578,7 +578,7 @@ body.post-page {
   font-weight: 800;
 }
 
-.ad-top-wrap + #article-wrapper .post-layout,
-.ad-top-wrap + .el-mobile-drawer + #article-wrapper .post-layout {
+.elec-promo-top + #article-wrapper .post-layout,
+.elec-promo-top + .el-mobile-drawer + #article-wrapper .post-layout {
   padding-top: 22px !important;
 }

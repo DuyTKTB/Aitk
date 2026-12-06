@@ -1564,20 +1564,20 @@ svg { flex-shrink: 0; }
 
 
 /* ============================================================================
-   PREMIUM PROMO BANNERS — TOP LEADERBOARD + LEFT & RIGHT STICKY SKYSCRAPERS
+   PREMIUM PROMO BANNERS — TOP LEADERBOARD + LEFT & RIGHT STICKY RAILS
    ============================================================================ */
-.ad-top-wrap {
-  max-width: 1320px;
+.elec-promo-top {
+  max-width: 1360px;
   margin: 78px auto 0;
-  padding: 8px clamp(0.85rem, 2.5vw, 1.8rem) 0;
+  padding: 6px clamp(0.85rem, 2.5vw, 1.8rem) 0;
 }
-.ad-top-wrap + .news-masthead-bar {
-  margin-top: 10px;
+.elec-promo-top + .news-masthead-bar {
+  margin-top: 10px !important;
 }
-.ad-top-wrap + .subpage-hero {
-  padding-top: 28px;
+.elec-promo-top + .subpage-hero {
+  padding-top: 24px !important;
 }
-.ad-top-banner {
+.elec-promo-bar {
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -1592,14 +1592,14 @@ svg { flex-shrink: 0; }
   overflow: hidden;
   border: 1px solid rgba(147, 197, 253, 0.25);
 }
-.ad-top-banner::before {
+.elec-promo-bar::before {
   content: '';
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.35), transparent 48%);
   pointer-events: none;
 }
-.ad-top-left {
+.elec-promo-left {
   position: relative;
   display: flex;
   align-items: center;
@@ -1607,7 +1607,7 @@ svg { flex-shrink: 0; }
   min-width: 0;
   flex: 1;
 }
-.ad-top-logo {
+.elec-promo-logo {
   width: 44px;
   height: 44px;
   border-radius: 12px;
@@ -1618,15 +1618,15 @@ svg { flex-shrink: 0; }
   flex-shrink: 0;
   padding: 6px;
 }
-.ad-top-logo img {
+.elec-promo-logo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.ad-top-copy {
+.elec-promo-copy {
   min-width: 0;
 }
-.ad-top-kicker {
+.elec-promo-kicker {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1640,18 +1640,18 @@ svg { flex-shrink: 0; }
   color: #e0f2fe;
   margin-bottom: 4px;
 }
-.ad-top-title {
+.elec-promo-title {
   font-size: clamp(0.95rem, 1.5vw, 1.12rem);
   font-weight: 800;
   line-height: 1.28;
   color: #ffffff;
 }
-.ad-top-desc {
+.elec-promo-desc {
   font-size: 0.8rem;
   color: rgba(224, 242, 254, 0.9);
   margin-top: 2px;
 }
-.ad-top-cta {
+.elec-promo-cta {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1666,11 +1666,11 @@ svg { flex-shrink: 0; }
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
-.ad-top-cta:hover {
+.elec-promo-cta:hover {
   transform: translateY(-1px);
   box-shadow: 0 12px 24px rgba(15, 23, 42, 0.3);
 }
-.ad-close-btn {
+.elec-promo-close {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -1687,56 +1687,56 @@ svg { flex-shrink: 0; }
   cursor: pointer;
   z-index: 3;
 }
-.ad-close-btn:hover {
+.elec-promo-close:hover {
   background: rgba(15, 23, 42, 0.65);
 }
 
-/* ── Left & Right Sticky Skyscraper Promo Rails (Desktop >= 1200px, Zero Overlap) ── */
-.ad-rail {
+/* ── Left & Right Sticky Promo Rails (Desktop >= 1200px, Zero Overlap) ── */
+.elec-side-rail {
   display: none;
 }
 @media (min-width: 1200px) {
-  body.has-side-ads .ad-top-wrap,
-  body.has-side-ads .news-masthead-bar,
-  body.has-side-ads .portal-hero,
-  body.has-side-ads .subpage-hero,
-  body.has-side-ads .main-container,
-  body.has-side-ads #article-wrapper .post-layout {
+  body.has-side-promos .elec-promo-top,
+  body.has-side-promos .news-masthead-bar,
+  body.has-side-promos .portal-hero,
+  body.has-side-promos .subpage-hero,
+  body.has-side-promos .main-container,
+  body.has-side-promos #article-wrapper .post-layout {
     max-width: 100% !important;
     padding-left: 180px !important;
     padding-right: 180px !important;
   }
-  .ad-rail {
+  .elec-side-rail {
     position: fixed;
-    top: 86px;
+    top: 84px;
     width: 154px;
     z-index: 80;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-  .ad-rail-left { left: 12px; }
-  .ad-rail-right { right: 12px; }
+  .elec-side-left { left: 12px; }
+  .elec-side-right { right: 12px; }
 }
 @media (min-width: 1680px) {
-  body.has-side-ads .ad-top-wrap,
-  body.has-side-ads .news-masthead-bar,
-  body.has-side-ads .portal-hero,
-  body.has-side-ads .subpage-hero,
-  body.has-side-ads .main-container,
-  body.has-side-ads #article-wrapper .post-layout {
+  body.has-side-promos .elec-promo-top,
+  body.has-side-promos .news-masthead-bar,
+  body.has-side-promos .portal-hero,
+  body.has-side-promos .subpage-hero,
+  body.has-side-promos .main-container,
+  body.has-side-promos #article-wrapper .post-layout {
     max-width: 1680px !important;
     padding-left: 208px !important;
     padding-right: 208px !important;
   }
-  .ad-rail {
+  .elec-side-rail {
     width: 170px;
   }
-  .ad-rail-left { left: 18px; }
-  .ad-rail-right { right: 18px; }
+  .elec-side-left { left: 18px; }
+  .elec-side-right { right: 18px; }
 }
 
-.ad-sky-card {
+.elec-side-card {
   position: relative;
   border-radius: 20px;
   padding: 18px 14px 16px;
@@ -1749,16 +1749,16 @@ svg { flex-shrink: 0; }
   box-shadow: 0 22px 44px -18px rgba(15, 23, 42, 0.42);
   transition: transform 0.2s var(--el-ease);
 }
-.ad-sky-card:hover {
+.elec-side-card:hover {
   transform: translateY(-3px);
 }
-.ad-sky-card.theme-cobalt {
+.elec-side-card.theme-cobalt {
   background: linear-gradient(165deg, #0f172a 0%, #1d4ed8 55%, #0284c7 100%);
 }
-.ad-sky-card.theme-emerald {
+.elec-side-card.theme-emerald {
   background: linear-gradient(165deg, #064e3b 0%, #0d9488 52%, #1d4ed8 100%);
 }
-.ad-sky-tag {
+.elec-side-tag {
   display: inline-block;
   width: fit-content;
   font-size: 0.64rem;
@@ -1770,27 +1770,27 @@ svg { flex-shrink: 0; }
   background: rgba(255, 255, 255, 0.18);
   color: #e0f2fe;
 }
-.ad-sky-visual {
+.elec-side-visual {
   width: 100%;
   height: 92px;
   border-radius: 13px;
   object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
-.ad-sky-card h4 {
+.elec-side-card h4 {
   margin: 0;
   font-size: 0.94rem;
   font-weight: 900;
   line-height: 1.28;
   color: #ffffff;
 }
-.ad-sky-card p {
+.elec-side-card p {
   margin: 0;
   font-size: 0.76rem;
   line-height: 1.48;
   color: rgba(224, 242, 254, 0.92);
 }
-.ad-sky-bullets {
+.elec-side-bullets {
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1798,7 +1798,7 @@ svg { flex-shrink: 0; }
   font-weight: 600;
   color: #e0f2fe;
 }
-.ad-sky-btn {
+.elec-side-btn {
   margin-top: 4px;
   display: block;
   text-align: center;
@@ -1810,6 +1810,6 @@ svg { flex-shrink: 0; }
   font-weight: 800;
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22);
 }
-.ad-sky-card.theme-emerald .ad-sky-btn {
+.elec-side-card.theme-emerald .elec-side-btn {
   color: #0f766e;
 }
