@@ -12,9 +12,37 @@ import { AquariumThemeToggle, NavSpotlightBeam } from './ElecEffectsKit.jsx';
 import '../styles/nav-dropdowns.css';
 import '../styles/nav-redesign-v2.css';
 import {
-  IconHome, IconRobot, IconTools,
-  IconCalc, IconMicroscope, IconScale, IconTimer,
-  IconCalendar, IconTarget, IconQuiz, IconGamepad, IcoBook,
+  IconHome,
+  IconElecAiGlass,
+  IconExamClipboard,
+  IconRoadmap,
+  IconGradCap,
+  IconGridTools,
+  IconSparklesGlass,
+  IconChalkboard3D,
+  IconDocStudio,
+  IconErrorNotebook,
+  IconAdmissionNews,
+  IconCareerCompass,
+  IconChart,
+  IconAtom,
+  IconFlask,
+  IconPhysics,
+  IconDna,
+  IconProjectile,
+  IconCircuit,
+  IconOptics,
+  IconWaveSim,
+  IconPendulum,
+  IconHeart,
+  IconCalc,
+  IconMicroscope,
+  IconScale,
+  IconTimer,
+  IconCalendar,
+  IconTarget,
+  IconGamepad,
+  IconTools,
 } from './Icons.jsx';
 
 const NavNotchEar = ({ side = 'left' }) => (
@@ -47,202 +75,18 @@ const NavNotchEar = ({ side = 'left' }) => (
   </svg>
 );
 
-/* ============ APPLE SF-SYMBOLS × LINEAR PRECISION VECTORS (20×20 PIXEL-SNAPPED GRID) ============ */
-const NavIconHome = ({ size = 15 }) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className="nav-svg-pro">
-    <path
-      d="M3 8.8 10 3l7 5.8v6.8a1.7 1.7 0 0 1-1.7 1.7h-2.9v-4.1a2.4 2.4 0 0 0-4.8 0v4.1H4.7A1.7 1.7 0 0 1 3 15.6V8.8Z"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+/* ============ CUSTOM FROSTED OCEAN GLASS NAV ICONS ============ */
+const NavIconHome = ({ size = 18 }) => <IconHome size={size} />;
 
-const NavIconExam = ({ size = 15 }) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className="nav-svg-pro">
-    <rect x="4" y="2.8" width="12" height="14.4" rx="2.4" stroke="currentColor" strokeWidth="1.65" />
-    <path
-      d="M7.5 6h5M7.2 11l1.9 1.9 3.8-4.1"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const NavIconExam = ({ size = 18 }) => <IconExamClipboard size={size} />;
 
-const NavIconAi = ({ size = 15 }) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className="nav-svg-pro">
-    <path
-      d="M9 2.3C9.45 6.35 11.65 8.55 15.7 9C11.65 9.45 9.45 11.65 9 15.7C8.55 11.65 6.35 9.45 2.3 9C6.35 8.55 8.55 6.35 9 2.3Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M15.7 12.6C15.95 14.05 16.75 14.85 18.2 15.1C16.75 15.35 15.95 16.15 15.7 17.6C15.45 16.15 14.65 15.35 13.2 15.1C14.65 14.85 15.45 14.05 15.7 12.6Z"
-      fill="currentColor"
-    />
-  </svg>
-);
+const NavIconAi = ({ size = 20 }) => <IconElecAiGlass size={size} />;
 
-const NavIconRoadmap = ({ size = 15 }) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className="nav-svg-pro">
-    <circle cx="4.8" cy="14.5" r="2.1" stroke="currentColor" strokeWidth="1.65" />
-    <circle cx="15.2" cy="5.5" r="2.1" stroke="currentColor" strokeWidth="1.65" />
-    <path
-      d="M6.9 14.5c3.5 0 2.6-9 6.2-9"
-      stroke="currentColor"
-      strokeWidth="1.65"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+const NavIconRoadmap = ({ size = 18 }) => <IconRoadmap size={size} />;
 
-const IconClass = ({ size = 15, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className={`nav-svg-pro ${className}`}>
-    <path
-      d="M10 3.8 2.2 7.5 10 11.2l7.8-3.7L10 3.8Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M5.2 9.4v3.8c0 1.4 2.1 2.6 4.8 2.6s4.8-1.2 4.8-2.6V9.4M17.4 7.8v4.8"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
+const IconClass = ({ size = 18, className = '' }) => <IconGradCap size={size} className={className} />;
 
-const NavIconGridTools = ({ size = 15 }) => (
-  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className="nav-svg-pro">
-    <rect x="3" y="3" width="5.6" height="5.6" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="11.4" y="3" width="5.6" height="5.6" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="3" y="11.4" width="5.6" height="5.6" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-    <rect x="11.4" y="11.4" width="5.6" height="5.6" rx="1.6" stroke="currentColor" strokeWidth="1.6" />
-  </svg>
-);
-
-const IconNotebook = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg anim-ico-notebook ${className}`} aria-hidden="true">
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M9 3v18" />
-    <path d="M12 8h4M12 12h4" />
-  </svg>
-);
-
-const IconChart = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg anim-ico-chart ${className}`} aria-hidden="true">
-    <path d="M4 20V10M10 20V4M16 20v-7M22 20V8" />
-  </svg>
-);
-
-const IconAtom = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg anim-ico-atom ${className}`} aria-hidden="true">
-    <circle cx="12" cy="12" r="1.6" />
-    <ellipse cx="12" cy="12" rx="10" ry="4" />
-    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
-    <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
-  </svg>
-);
-
-const IconFlask = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M10 2v6L4.5 18A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3L14 8V2" />
-    <path d="M8.5 2h7" />
-    <line x1="7" y1="16" x2="17" y2="16" strokeDasharray="1.5 2" />
-  </svg>
-);
-
-const IconDna = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M6 3c0 6 12 12 12 18" />
-    <path d="M18 3c0 6-12 12-12 18" />
-    <line x1="7.2" y1="7.5" x2="16.8" y2="7.5" />
-    <line x1="9" y1="12" x2="15" y2="12" />
-    <line x1="7.2" y1="16.5" x2="16.8" y2="16.5" />
-  </svg>
-);
-
-const IconPhysics = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <circle cx="12" cy="12" r="2.4" fill="currentColor" />
-    <ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(30 12 12)" />
-    <ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-30 12 12)" />
-  </svg>
-);
-
-const IconProjectile = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M3 19c3.5-11 11.5-11 16 0" />
-    <circle cx="19" cy="19" r="2" fill="currentColor" />
-    <path d="M3 19h18" opacity="0.45" />
-  </svg>
-);
-
-const IconCircuit = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <rect x="2" y="8" width="6" height="8" rx="1.5" />
-    <path d="M8 12h3l1.5-3 2 6 1.5-3H22" />
-  </svg>
-);
-
-const IconOptics = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M12 3c3 4 3 14 0 18-3-4-3-14 0-18Z" />
-    <path d="M2 8h10l9 8" />
-    <path d="M2 16h10l9-8" opacity="0.55" />
-  </svg>
-);
-
-const IconWaveSim = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M2 12c2.5-5 5-5 7.5 0s5 5 7.5 0 5-5 5 0" />
-    <path d="M2 17c2.5-5 5-5 7.5 0s5 5 7.5 0 5-5 5 0" opacity="0.5" />
-  </svg>
-);
-
-const IconPendulum = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M6 4h12" />
-    <path d="M12 4l4 7-5 7" />
-    <circle cx="16" cy="11" r="2" fill="currentColor" />
-    <circle cx="11" cy="18" r="2.3" fill="currentColor" />
-  </svg>
-);
-
-const IconSparkles = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-  </svg>
-);
-
-const IconFolder = ({ size = 15, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg ${className}`} aria-hidden="true">
-    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-  </svg>
-);
+const NavIconGridTools = ({ size = 18 }) => <IconGridTools size={size} />;
 
 const IconSearch = ({ size = 15, className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
@@ -260,14 +104,7 @@ const IconArrow = ({ size = 15, className = '' }) => (
   </svg>
 );
 
-const IconDash = ({ size = 16, className = '' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
-    className={`anim-ico-svg anim-ico-dashboard ${className}`} aria-hidden="true">
-    <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
-    <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
-  </svg>
-);
+const IconDash = ({ size = 16, className = '' }) => <IconGridTools size={size} className={className} />;
 
 /* ============ CÔNG CỤ PHÂN CHIA THEO TỆP MÔN KHTN ============ */
 export const SUBJECT_TOOL_GROUPS = [
@@ -395,7 +232,7 @@ export const SUBJECT_TOOL_GROUPS = [
         id: 'ai',
         name: 'Máy tính & Giải bài tập Vật lí',
         desc: 'Tính chu kỳ, trở kháng RLC, năng lượng dao động cùng AI',
-        Icon: IconRobot,
+        Icon: IconElecAiGlass,
         href: '#ai',
       },
     ],
@@ -422,14 +259,14 @@ export const SUBJECT_TOOL_GROUPS = [
         id: 'biology-lab-atlas',
         name: 'Giải phẫu Cơ thể người & Tim 3D',
         desc: 'Tách lớp cơ, xương, thần kinh, tuần hoàn tim 3D, hô hấp phế nang & cung phản xạ',
-        Icon: IconSparkles,
+        Icon: IconHeart,
         href: '#biology-lab?sim=human-atlas',
       },
       {
         id: 'biology-lab-microscope',
         name: 'Kính hiển vi ảo & Bàn thí nghiệm Sinh',
         desc: 'Soi 8 tiêu bản 40×–1000×, thí nghiệm Biuret, Enzyme Catalase, Co nguyên sinh (Xuất Excel/PDF)',
-        Icon: IconDna,
+        Icon: IconMicroscope,
         href: '#biology-lab?sim=microscope',
       },
       {
@@ -443,14 +280,14 @@ export const SUBJECT_TOOL_GROUPS = [
         id: 'ai',
         name: 'Trợ lý Di truyền & Men-đen',
         desc: 'Giải bài tập lai Men-đen, tương tác gen & sinh thái học cùng Bé ELEC AI',
-        Icon: IconRobot,
+        Icon: IconElecAiGlass,
         href: '#ai',
       },
       {
         id: 'notebook',
         name: 'Sổ tay bẫy lý thuyết Sinh',
         desc: 'Ghi chú câu sai, bẫy trắc nghiệm di truyền học, sinh lý & sinh thái',
-        Icon: IconNotebook,
+        Icon: IconErrorNotebook,
         href: '#notebook',
       },
     ],
@@ -462,7 +299,7 @@ export const SUBJECT_TOOL_GROUPS = [
     color: '#2563eb',
     tintBg: 'rgba(37, 99, 235, 0.1)',
     tintText: '#2563eb',
-    Icon: IconSparkles,
+    Icon: IconSparklesGlass,
     description: 'Bộ công cụ học tập thông minh: Bảng phấn 3D, AI Doc Studio, Sổ tay lỗi sai & Định hướng đại học',
     gridCols: 2,
     tools: [
@@ -470,21 +307,21 @@ export const SUBJECT_TOOL_GROUPS = [
         id: 'chalkboard',
         name: 'Bảng phấn 3D & Voice Tutor',
         desc: 'Mô phỏng không gian & vấn đáp giọng nói',
-        Icon: IconScale,
+        Icon: IconChalkboard3D,
         href: '#chalkboard',
       },
       {
         id: 'doc-studio',
         name: 'AI Doc Studio',
         desc: 'Tóm tắt PDF/Word & tạo đề tự động',
-        Icon: IconNotebook,
+        Icon: IconDocStudio,
         href: '#doc-studio',
       },
       {
         id: 'notebook',
         name: 'Sổ tay lỗi sai & Vá lỗi 5p',
         desc: 'Lưu câu sai & tạo đề vá lỗ hổng cấp tốc',
-        Icon: IconNotebook,
+        Icon: IconErrorNotebook,
         href: '#notebook',
       },
       {
@@ -498,14 +335,14 @@ export const SUBJECT_TOOL_GROUPS = [
         id: 'baoelec',
         name: 'Báo Tuyển sinh (105 ĐH)',
         desc: 'Điểm chuẩn, đề án & học phí đại học 2026',
-        Icon: IcoBook,
+        Icon: IconAdmissionNews,
         href: '/baoelec/',
       },
       {
         id: 'career',
         name: 'Hướng nghiệp AI (RIASEC)',
         desc: 'Trắc nghiệm tính cách & gợi ý ngành học',
-        Icon: IcoBook,
+        Icon: IconCareerCompass,
         href: '#career',
       },
       {
@@ -541,7 +378,7 @@ export const SUBJECT_TOOL_GROUPS = [
 ];
 
 const FOLDER_TABS = [
-  { id: 'suite', label: 'Tiện ích Học tập', Icon: IconSparkles, color: '#2f6bff' },
+  { id: 'suite', label: 'Tiện ích Học tập', Icon: IconSparklesGlass, color: '#2f6bff' },
   { id: 'hoa', label: 'Môn Hóa học', Icon: IconFlask, color: '#2f6bff' },
   { id: 'ly', label: 'Môn Vật lí', Icon: IconPhysics, color: '#2f6bff' },
   { id: 'sinh', label: 'Môn Sinh học', Icon: IconDna, color: '#2f6bff' },
@@ -706,13 +543,13 @@ export default function DesktopNav({
             <span className="nav-live-dot" aria-hidden="true" />
           </a>
 
-          {/* 3. Trợ lý AI KHTN (mở nhanh 1 chạm — Vector Duotone sắc nét chuẩn Apple Intelligence) */}
+          {/* 3. Trợ lý AI KHTN (Custom Ocean Glass ELEC AI Brand Icon) */}
           <a
             href="#ai"
             className={'nav-item' + (page === 'ai' ? ' active' : '')}
             title="Trợ lý AI giải bài tập Lý - Hóa - Sinh & Chấm nháp viết tay"
           >
-            <span className="nav-ico"><NavIconAi size={18} /></span>
+            <span className="nav-ico"><NavIconAi size={20} /></span>
             <span className="nav-label">ELEC AI</span>
           </a>
 
@@ -761,17 +598,17 @@ export default function DesktopNav({
             {moreOpen && (
               <div className="nav-more-popover" role="menu">
                 <a href="#roadmap" className={page === 'roadmap' ? 'active' : ''} onClick={() => setMoreOpen(false)}>
-                  <IcoBook size={15} /><span>Lộ trình ôn thi</span>
+                  <NavIconRoadmap size={16} /><span>Lộ trình ôn thi</span>
                 </a>
                 <a
                   href={isTeacher ? '#classroom' : '#my-classes'}
                   className={page === 'classroom' || page === 'my-classes' ? 'active' : ''}
                   onClick={() => setMoreOpen(false)}
                 >
-                  <IconClass size={15} /><span>{isTeacher ? 'Quản lý lớp' : 'Lớp học'}</span>
+                  <IconClass size={16} /><span>{isTeacher ? 'Quản lý lớp' : 'Lớp học'}</span>
                 </a>
                 <a href="#leaderboard" className={page === 'leaderboard' ? 'active' : ''} onClick={() => setMoreOpen(false)}>
-                  <IconChart size={15} /><span>Bảng xếp hạng &amp; Quân đoàn</span>
+                  <IconChart size={16} /><span>Bảng xếp hạng &amp; Quân đoàn</span>
                 </a>
               </div>
             )}

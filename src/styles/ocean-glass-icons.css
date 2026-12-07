@@ -35,8 +35,8 @@ a:hover > .jigg-ocean-glass,
   transform: scale(1.08);
 }
 
-/* Khi BẬT SÁNG / ĐANG CHỌN (active / is-active / nút xanh đậm):
-   Đổi sang màu pha lê trắng-băng phát sáng để nổi bật hoàn hảo */
+/* Khi BẬT SÁNG / ĐANG CHỌN trên nền xanh Cobalt đậm:
+   Chuyển sang pha lê trắng-băng phát sáng để nổi bật hoàn hảo */
 .nav-item.active .jigg-ocean-glass,
 .nav-tools-btn.active .jigg-ocean-glass,
 .nav-tools-btn.is-open .jigg-ocean-glass,
@@ -46,9 +46,14 @@ a:hover > .jigg-ocean-glass,
 .btn-primary .jigg-ocean-glass,
 .ns9-primary-cta-btn .jigg-ocean-glass,
 .ns9-ch-btn-primary .jigg-ocean-glass,
-button[aria-selected="true"] .jigg-ocean-glass,
-button[aria-pressed="true"] .jigg-ocean-glass {
-  filter: brightness(1.82) saturate(0.35) contrast(1.06) drop-shadow(0 0 7px rgba(224, 242, 254, 0.92));
+button[aria-selected="true"]:not(.nav-tools-folder-tab) .jigg-ocean-glass,
+button[aria-pressed="true"]:not(.nav-elec-agent-btn) .jigg-ocean-glass {
+  filter: grayscale(0.82) brightness(2.15) contrast(1.08) drop-shadow(0 0 7px rgba(224, 242, 254, 0.92));
+}
+
+/* Tab đang chọn trên nền trắng/slate (menu Công cụ) giữ nguyên sắc Ocean Glass pha lê */
+.nav-tools-folder-tab.is-active .jigg-ocean-glass {
+  filter: drop-shadow(0 2px 5px rgba(2, 132, 199, 0.36)) saturate(1.16) brightness(1.03);
 }
 
 [data-theme="dark"] .jigg-ocean-glass,

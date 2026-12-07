@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  IconHome, IconRobot, IconAtom, IconTools, IconUser,
+  IconHome, IconElecAiGlass, IconAtom, IconTools, IconUser,
   IconCalc, IconMicroscope, IconScale, IconTimer, IconCalendar,
   IconNote, IconTarget, IconQuiz, IconChart, IconGamepad,
-  IconSun, IconMoon,
+  IconSun, IconMoon, IconDocStudio, IconErrorNotebook, IconCareerCompass,
+  IconRoadmap, IconPhysics, IconDna, IconFlask, IconChalkboard3D,
 } from './Icons.jsx';
 import { BUILTIN_TOPICS, builtinRaw, ROADMAP_EXERCISES } from '../data/roadmapExercises.js';
 import { askAI } from './HomePlus.jsx';
@@ -54,12 +55,7 @@ const IcoDice = ({ size = 18 }) => (
   </svg>
 );
 
-const IcoFlask = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2.3h11.4A1.5 1.5 0 0 0 19 19l-5-10V3" />
-    <path d="M8.5 3h7M7 14h10" />
-  </svg>
-);
+const IcoFlask = IconFlask;
 
 const IcoSword = ({ size = 18 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -93,31 +89,11 @@ const IcoTheme = ({ size = 18 }) => (
   </svg>
 );
 
-const IcoPhysics = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="2" />
-    <ellipse cx="12" cy="12" rx="9" ry="3.5" />
-    <ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(60 12 12)" />
-    <ellipse cx="12" cy="12" rx="9" ry="3.5" transform="rotate(120 12 12)" />
-  </svg>
-);
+const IcoPhysics = IconPhysics;
 
-const IcoBio = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 4c4 4 12 4 16 0" />
-    <path d="M4 20c4-4 12-4 16 0" />
-    <path d="M6 8a8 8 0 0 0 12 0" />
-    <path d="M6 16a8 8 0 0 1 12 0" />
-    <line x1="12" y1="2" x2="12" y2="22" strokeWidth="1.5" />
-  </svg>
-);
+const IcoBio = IconDna;
 
-const IcoChemistry = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M10 2v7.31L4.69 17.5A2 2 0 0 0 6.36 21h11.28a2 2 0 0 0 1.67-3.5L14 9.31V2h-4z" />
-    <path d="M8.5 2h7" />
-  </svg>
-);
+const IcoChemistry = IconFlask;
 
 /* ============================================================
    DANH SÁCH COMMANDS — KHOA HỌC TỰ NHIÊN (VẬT LÍ — HÓA HỌC — SINH HỌC)
@@ -125,9 +101,9 @@ const IcoChemistry = ({ size = 18 }) => (
 const COMMANDS = [
   // ── Điều hướng cốt lõi KHTN ──
   { id: 'home',          group: 'Điều hướng', label: 'Trang chủ KHTN',         Icon: IconHome,      keywords: 'home trang chu khtn vat ly hoa hoc sinh hoc' },
-  { id: 'ai',            group: 'Điều hướng', label: 'Trợ lý AI KHTN (Lý — Hóa — Sinh)', Icon: IconRobot, keywords: 'chat ai khtn gia su giai bai tap vat ly hoa hoc sinh hoc' },
+  { id: 'ai',            group: 'Điều hướng', label: 'Trợ lý AI KHTN (Lý — Hóa — Sinh)', Icon: IconElecAiGlass, keywords: 'chat ai khtn gia su giai bai tap vat ly hoa hoc sinh hoc' },
   { id: 'virtual-exams', group: 'Điều hướng', label: 'Phòng thi ảo KHTN (THPTQG & ĐGNL)', Icon: IconQuiz, keywords: 'phong thi ao luyen de thpt thi thu khtn ly hoa sinh' },
-  { id: 'roadmap',       group: 'Điều hướng', label: 'Lộ trình kiến thức KHTN', Icon: IcoBook,       keywords: 'roadmap lo trinh kien thuc tien do ly hoa sinh' },
+  { id: 'roadmap',       group: 'Điều hướng', label: 'Lộ trình kiến thức KHTN', Icon: IconRoadmap, keywords: 'roadmap lo trinh kien thuc tien do ly hoa sinh' },
   { id: 'tools',         group: 'Điều hướng', label: 'Bộ công cụ Khoa học Tự nhiên', Icon: IconTools, keywords: 'tools cong cu khtn' },
   { id: 'profile',       group: 'Điều hướng', label: 'Trang cá nhân & Tiến độ', Icon: IconUser,      keywords: 'profile ca nhan' },
 
@@ -178,12 +154,13 @@ const COMMANDS = [
   { id: 'virtual-exams?subject=sinh', group: 'Môn Sinh học', label: 'Đề thi thử THPT Quốc Gia môn Sinh học', Icon: IconQuiz, keywords: 'de thi sinh hoc thptqg 2026 2027 trac nghiem' },
 
   // ── Ôn luyện & Tiện ích ──
-  { id: 'notebook',      group: 'Ôn luyện',   label: 'Sổ tay câu sai (SRS theo môn)', Icon: IcoNotebook, keywords: 'notebook so tay cau sai on tap' },
+  { id: 'notebook',      group: 'Ôn luyện',   label: 'Sổ tay câu sai (SRS theo môn)', Icon: IconErrorNotebook, keywords: 'notebook so tay cau sai on tap' },
   { id: 'quiz',          group: 'Ôn luyện',   label: 'Quiz phản xạ thông minh (Lý - Hóa - Sinh)', Icon: IconQuiz, keywords: 'quiz on tap khtn' },
   { id: 'stats',         group: 'Ôn luyện',   label: 'Thống kê năng lực & Điểm Elo 3 môn', Icon: IconChart, keywords: 'stats thong ke elo nang luc' },
-  { id: 'doc-studio',    group: 'Tiện ích',   label: 'AI Doc Studio (Học tài liệu & Tạo quiz)', Icon: IconNote, keywords: 'doc studio tai lieu pdf word tao quiz flashcard' },
+  { id: 'doc-studio',    group: 'Tiện ích',   label: 'AI Doc Studio (Học tài liệu & Tạo quiz)', Icon: IconDocStudio, keywords: 'doc studio tai lieu pdf word tao quiz flashcard' },
+  { id: 'chalkboard',    group: 'Tiện ích',   label: 'Bảng phấn 3D & Voice Tutor', Icon: IconChalkboard3D, keywords: 'bang phan 3d hinh khong gian voice tutor' },
   { id: 'admission',     group: 'Tiện ích',   label: 'Tra cứu điểm chuẩn ĐH (Khối A00, B00, A01, D07)', Icon: IconTarget, keywords: 'tra cuu diem chuan dai hoc xet tuyen khoi a00 b00 a01' },
-  { id: 'career',        group: 'Tiện ích',   label: 'Định hướng nghề nghiệp AI (RIASEC)', Icon: IcoBook, keywords: 'huong nghiep dinh huong nghe riasec holland chon nganh' },
+  { id: 'career',        group: 'Tiện ích',   label: 'Định hướng nghề nghiệp AI (RIASEC)', Icon: IconCareerCompass, keywords: 'huong nghiep dinh huong nghe riasec holland chon nganh' },
   { id: 'pomodoro',      group: 'Tiện ích',   label: 'Clock Hub (Pomodoro tập trung & Bấm giờ)', Icon: IconTimer, keywords: 'pomodoro timer dong ho' },
   { id: 'schedule',      group: 'Tiện ích',   label: 'Thời khóa biểu ôn tập KHTN', Icon: IconCalendar, keywords: 'thoi khoa bieu lich hoc' },
   { id: 'grade',         group: 'Tiện ích',   label: 'Tính điểm tốt nghiệp & Điểm xét tuyển', Icon: IconTarget, keywords: 'grade tinh diem' },

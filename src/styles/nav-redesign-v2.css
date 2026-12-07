@@ -558,7 +558,8 @@
   color: #0284c7 !important;
 }
 
-.nav-wrap > nav.nav-apple .ns9-nav-virtual-exam .ns9-vex-nav-ico > svg.nav-svg-pro {
+.nav-wrap > nav.nav-apple .ns9-nav-virtual-exam .ns9-vex-nav-ico > svg.nav-svg-pro,
+.nav-wrap > nav.nav-apple .ns9-nav-virtual-exam .ns9-vex-nav-ico > .jigg-ocean-glass {
   color: #0284c7 !important;
   animation: ns9VexIconShimmer 2.8s ease-in-out infinite;
 }

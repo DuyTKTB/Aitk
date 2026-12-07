@@ -17,6 +17,7 @@ import {
   Flash as JiggFlash,
   Folder as JiggFolder,
   Globe as JiggGlobe,
+  Heart as JiggHeart,
   Key as JiggKey,
   Laptop as JiggLaptop,
   Lightbulb as JiggLightbulb,
@@ -36,6 +37,31 @@ import {
   Bell as JiggBell,
   Handshake as JiggHandshake,
 } from './jiggicons';
+import {
+  GlassElecAiIcon,
+  GlassExamClipboardIcon,
+  GlassRoadmapIcon,
+  GlassGradCapIcon,
+  GlassGridToolsIcon,
+  GlassSparklesIcon,
+  GlassChalkboard3DIcon,
+  GlassDocStudioIcon,
+  GlassErrorNotebookIcon,
+  GlassAdmissionNewsIcon,
+  GlassCareerCompassIcon,
+  GlassAnalyticsChartIcon,
+  GlassFlaskIcon,
+  GlassAtomIcon,
+  GlassScaleIcon,
+  GlassMicroscopeIcon,
+  GlassPhysicsIcon,
+  GlassDnaIcon,
+  GlassProjectileIcon,
+  GlassCircuitIcon,
+  GlassOpticsIcon,
+  GlassWaveSimIcon,
+  GlassPendulumIcon,
+} from './CustomOceanGlassIcons.jsx';
 
 const JiggGlass = ({ Icon, size = 18, className = '', style, ...rest }) => {
   const px = Math.round(Number(size) || 18);
@@ -77,24 +103,35 @@ export const Svg = ({ size = 18, children, className = '', ...p }) => (
 export const IconHome = (p) => <JiggGlass Icon={JiggHome} {...p} />;
 
 export const IconAtom = ({ className = '', ...p }) => (
-  <Svg className={`anim-ico-atom ${className}`} {...p}>
-    <ellipse cx="12" cy="12" rx="9.5" ry="3.8" />
-    <ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(60 12 12)" />
-    <ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(120 12 12)" />
-    <circle cx="12" cy="12" r="2" {...dot} />
-  </Svg>
+  <GlassAtomIcon className={`anim-ico-atom ${className}`} {...p} />
 );
 
 export const IconFlask = ({ className = '', ...p }) => (
-  <Svg className={`anim-ico-flask ${className}`} {...p}>
-    <path d="M7.4 14H16.6L19 18.2a1.8 1.8 0 0 1-1.6 2.7H6.6A1.8 1.8 0 0 1 5 18.2z" {...duo} stroke="none" />
-    <path d="M9.5 3.5h5M10.2 3.5v5.6L5 18.2a1.8 1.8 0 0 0 1.6 2.7h10.8a1.8 1.8 0 0 0 1.6-2.7L13.8 9.1V3.5" />
-    <circle cx="10.8" cy="17.2" r=".8" {...dot} />
-    <circle cx="14" cy="18.2" r=".6" {...dot} />
-  </Svg>
+  <GlassFlaskIcon className={`anim-ico-flask ${className}`} {...p} />
 );
 
 export const IconCalc = (p) => <JiggGlass Icon={JiggCalculator} {...p} />;
+
+export const IconElecAiGlass = (p) => <GlassElecAiIcon {...p} />;
+export const IconExamClipboard = (p) => <GlassExamClipboardIcon {...p} />;
+export const IconRoadmap = (p) => <GlassRoadmapIcon {...p} />;
+export const IconGradCap = (p) => <GlassGradCapIcon {...p} />;
+export const IconGridTools = (p) => <GlassGridToolsIcon {...p} />;
+export const IconSparklesGlass = (p) => <GlassSparklesIcon {...p} />;
+export const IconChalkboard3D = (p) => <GlassChalkboard3DIcon {...p} />;
+export const IconDocStudio = (p) => <GlassDocStudioIcon {...p} />;
+export const IconErrorNotebook = (p) => <GlassErrorNotebookIcon {...p} />;
+export const IconNotebook = IconErrorNotebook;
+export const IconAdmissionNews = (p) => <GlassAdmissionNewsIcon {...p} />;
+export const IconCareerCompass = (p) => <GlassCareerCompassIcon {...p} />;
+export const IconPhysics = (p) => <GlassPhysicsIcon {...p} />;
+export const IconDna = (p) => <GlassDnaIcon {...p} />;
+export const IconProjectile = (p) => <GlassProjectileIcon {...p} />;
+export const IconCircuit = (p) => <GlassCircuitIcon {...p} />;
+export const IconOptics = (p) => <GlassOpticsIcon {...p} />;
+export const IconWaveSim = (p) => <GlassWaveSimIcon {...p} />;
+export const IconPendulum = (p) => <GlassPendulumIcon {...p} />;
+export const IconHeart = (p) => <JiggGlass Icon={JiggHeart} {...p} />;
 
 export const IconElecBrand = ({ size = 18, className = '', style, ...p }) => {
   const px = Math.round(Number(size) || 18);
@@ -139,18 +176,11 @@ export const IconElecBrand = ({ size = 18, className = '', style, ...p }) => {
 export const IconRobot = IconElecBrand;
 
 export const IconMicroscope = ({ className = '', ...p }) => (
-  <Svg className={`anim-ico-microscope ${className}`} {...p}>
-    <path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z" {...duo} />
-    <path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3M6 18h8M3 22h18M14 22a7 7 0 1 0 0-14h-1M9 14h2" />
-  </Svg>
+  <GlassMicroscopeIcon className={`anim-ico-microscope ${className}`} {...p} />
 );
 
 export const IconScale = ({ className = '', ...p }) => (
-  <Svg className={`anim-ico-scale ${className}`} {...p}>
-    <path d="M5 7 2.3 13.3a3 3 0 0 0 5.4 0Z" {...duo} />
-    <path d="M19 7l-2.7 6.3a3 3 0 0 0 5.4 0Z" {...duo} />
-    <path d="M12 3.5v17M8 20.5h8M5 7h14" />
-  </Svg>
+  <GlassScaleIcon className={`anim-ico-scale ${className}`} {...p} />
 );
 
 export const IconTimer = (p) => <JiggGlass Icon={JiggClock} {...p} />;
@@ -343,9 +373,7 @@ export const IconBook = (p) => <JiggGlass Icon={JiggBook} {...p} />;
 export const IcoBook = IconBook;
 
 export const IconChart = ({ className = '', ...p }) => (
-  <Svg className={`anim-ico-chart ${className}`} {...p}>
-    <path d="M4 20V10M10 20V4M16 20v-7M22 20V8" />
-  </Svg>
+  <GlassAnalyticsChartIcon className={`anim-ico-chart ${className}`} {...p} />
 );
 export const IcoChart = IconChart;
 

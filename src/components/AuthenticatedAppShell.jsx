@@ -39,38 +39,25 @@ import { supabase } from '../lib/supabase.js';
 import {
   IconHome, IconCalc, IconMicroscope, IconScale,
   IconTimer, IconCalendar, IconNote, IconTarget, IconQuiz, IconGamepad,
-  IcoBook,
+  IconRoadmap, IconErrorNotebook, IconDocStudio, IconChalkboard3D,
+  IconCareerCompass, IconChart, IconPhysics, IconDna, IconFlask,
 } from './Icons.jsx';
 
 const OnboardingSurveyModal = lazy(() => import('./OnboardingSurveyModal.jsx'));
-
-const IconNotebook = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <path d="M9 3v18" />
-    <path d="M12 8h5M12 12h5M12 16h5" />
-  </svg>
-);
-
-const IconChart = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 20V10M10 20V4M16 20v-7M22 20V8" />
-  </svg>
-);
 
 const NAV_TOOLS_GROUPS = [
   {
     group: 'Học tập & Khảo thí',
     tools: [
-      { id: 'roadmap', label: 'Lộ trình KHTN', desc: 'Tiến độ & mục tiêu 3 môn', Icon: IcoBook },
+      { id: 'roadmap', label: 'Lộ trình KHTN', desc: 'Tiến độ & mục tiêu 3 môn', Icon: IconRoadmap },
       { id: 'casio', label: 'Máy tính fx-580VN X', desc: 'Mô phỏng Casio 50 phím · 8 chế độ', Icon: IconCalc },
       { id: 'formulas', label: 'Công thức KHTN', desc: 'Tra cứu công thức Lý — Hóa — Sinh', Icon: IconCalc },
       { id: 'analyze', label: 'Phân tích & Hợp chất', desc: 'Nhận diện chất, phản ứng & hiện tượng', Icon: IconMicroscope },
       { id: 'balance', label: 'Cân bằng PTHH', desc: 'Cân bằng bằng đại số tuyến tính', Icon: IconScale },
       { id: 'quiz', label: 'Ôn tập Quiz', desc: 'Quiz thông minh + SRS đa môn', Icon: IconQuiz },
-      { id: 'notebook', label: 'Sổ tay lỗi sai', desc: 'Câu sai tự động phân loại theo môn', Icon: IconNotebook },
-      { id: 'doc-studio', label: 'AI Doc Studio', desc: 'Học & tạo quiz từ tài liệu', Icon: IconNote },
-      { id: 'chalkboard', label: 'Bảng phấn 3D', desc: 'Hình không gian & kiểm định cơ học', Icon: IconScale },
+      { id: 'notebook', label: 'Sổ tay lỗi sai', desc: 'Câu sai tự động phân loại theo môn', Icon: IconErrorNotebook },
+      { id: 'doc-studio', label: 'AI Doc Studio', desc: 'Học & tạo quiz từ tài liệu', Icon: IconDocStudio },
+      { id: 'chalkboard', label: 'Bảng phấn 3D', desc: 'Hình không gian & kiểm định cơ học', Icon: IconChalkboard3D },
       { id: 'notes', label: 'Ghi chú', desc: 'Note dán trên canvas', Icon: IconNote },
     ],
   },
@@ -78,7 +65,7 @@ const NAV_TOOLS_GROUPS = [
     group: 'Tiện ích & Hướng nghiệp',
     tools: [
       { id: 'admission', label: 'Tra cứu điểm chuẩn', desc: 'Đo độ vừa sức khối A00, B00, A01, D07', Icon: IconTarget },
-      { id: 'career', label: 'Hướng nghiệp AI', desc: 'Test RIASEC & định hướng ngành', Icon: IcoBook },
+      { id: 'career', label: 'Hướng nghiệp AI', desc: 'Test RIASEC & định hướng ngành', Icon: IconCareerCompass },
       { id: 'schedule', label: 'Thời khóa biểu', desc: 'Tự lập lịch học, nhắc đúng giờ', Icon: IconCalendar },
       { id: 'pomodoro', label: 'Clock Hub', desc: 'Pomodoro, hẹn giờ, báo thức', Icon: IconTimer },
       { id: 'exam', label: 'Kỳ thi', desc: 'Đếm ngược kỳ thi THPTQG & ĐGNL', Icon: IconCalendar },
@@ -90,9 +77,9 @@ const NAV_TOOLS_GROUPS = [
   {
     group: 'Giải trí & Trực quan',
     tools: [
-      { id: 'physics-lab', label: 'Phòng Lab Vật lí Ảo', desc: 'Ném xiên, Mạch điện DC, Quang hình, Sóng 2D, Con lắc kép & Olympiad', Icon: IconMicroscope },
-      { id: 'biology-lab', label: 'Phòng Lab Sinh học (20 Lab)', desc: 'Tế bào 3D, DNA 3D, Giải phẫu người 3D, Kính hiển vi ảo & Sinh thái học', Icon: IconMicroscope },
-      { id: 'sim-lab', label: 'Mô phỏng Lý & Sinh', desc: 'Mạch RLC, Y-âng, Đột biến ADN & Punnett', Icon: IconMicroscope },
+      { id: 'physics-lab', label: 'Phòng Lab Vật lí Ảo', desc: 'Ném xiên, Mạch điện DC, Quang hình, Sóng 2D, Con lắc kép & Olympiad', Icon: IconPhysics },
+      { id: 'biology-lab', label: 'Phòng Lab Sinh học (20 Lab)', desc: 'Tế bào 3D, DNA 3D, Giải phẫu người 3D, Kính hiển vi ảo & Sinh thái học', Icon: IconDna },
+      { id: 'sim-lab', label: 'Mô phỏng Lý & Sinh', desc: 'Mạch RLC, Y-âng, Đột biến ADN & Punnett', Icon: IconFlask },
       { id: 'games', label: 'Trò chơi Khoa học', desc: 'Game tương tác KHTN & lab ảo', Icon: IconGamepad },
       { id: 'table', label: 'Bảng tuần hoàn', desc: '118 nguyên tố tương tác chuẩn IUPAC', Icon: IconHome },
     ],
