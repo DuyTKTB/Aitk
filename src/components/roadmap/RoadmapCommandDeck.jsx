@@ -9,7 +9,9 @@
        + Nút mở biểu đồ phân tích sâu & Đánh giá năng lực
    ============================================================ */
 
+import { useState } from 'react';
 import { formatMathAndChemSymbols } from '../../lib/chemFormulaFormatter.js';
+import { SUBJECT_META } from '../../data/curriculumDag.js';
 
 const SvgIcon = ({ size = 15, className = '', children }) => (
   <svg
@@ -81,7 +83,12 @@ export default function RoadmapCommandDeck({
   onStartMission,
   onJumpDetour,
   onOpenDiagnostic,
+  onSwitchSubject,
+  onUpdateTargetScore,
 }) {
+  const [editingTarget, setEditingTarget] = useState(false);
+  const [draftTarget, setDraftTarget] = useState('');
+
   const weighted = autoRoadmap?.weightedExam || {
     hasEvidence: false,
     total10: 5.5,
@@ -95,11 +102,23 @@ export default function RoadmapCommandDeck({
   const gap10 = autoRoadmap?.subjectGap10 ?? Math.max(0, Math.round((target10 - predicted10) * 100) / 100);
   const primary = autoRoadmap?.primaryAction;
   const detour = autoRoadmap?.primaryDetour;
+  const blockInfo = autoRoadmap?.blockTrackInfo;
+  const isOutOfBlock = Boolean(asp && autoRoadmap?.isSubjectInAspirationBlock === false && autoRoadmap?.suggestedSubjectForBlock);
+  const isNonKhtnBlock = Boolean(asp && blockInfo?.isNonKhtnBlock);
+  const suggestedSubMeta = autoRoadmap?.suggestedSubjectForBlock ? SUBJECT_META[autoRoadmap.suggestedSubjectForBlock] : null;
 
   const p1Pct = Math.round((weighted.part1 / 4.5) * 100);
   const p2Pct = Math.round((weighted.part2 / 4.0) * 100);
   const p3Pct = Math.round((weighted.part3 / 1.5) * 100);
   const completionPct = totalCount ? Math.round((masteredCount / totalCount) * 100) : 0;
+
+  const commitTarget = () => {
+    const val = Number(String(draftTarget).replace(',', '.'));
+    if (Number.isFinite(val) && val >= 4 && val <= 10) {
+      onUpdateTargetScore?.(val);
+    }
+    setEditingTarget(false);
+  };
 
   return (
     <section className="rm-pro-deck" aria-label="Bàn điều khiển lộ trình học tập">
@@ -120,6 +139,37 @@ export default function RoadmapCommandDeck({
           </span>
         </div>
 
+        {/* Thanh đồng bộ Tổ hợp Nguyện vọng NV1 */}
+        {isOutOfBlock && suggestedSubMeta && (
+          <div className="rm-pro-asp-sync-bar is-warn" role="status">
+            <span>
+              Khối <b>{asp.block}</b> ({asp.school?.code}) xét tuyển <b>{blockInfo?.blockDesc || suggestedSubMeta.name}</b> — bạn đang xem môn ngoài tổ hợp ({subjectMeta?.name}).
+            </span>
+            <button
+              type="button"
+              className="rm-pro-asp-sync-btn"
+              onClick={() => onSwitchSubject?.(suggestedSubMeta.key)}
+            >
+              Chuyển sang {suggestedSubMeta.name} ({asp.block}) →
+            </button>
+          </div>
+        )}
+
+        {isNonKhtnBlock && (
+          <div className="rm-pro-asp-sync-bar is-info" role="status">
+            <span>
+              NV1 ({asp.school?.code} · khối <b>{asp.block}</b>: {blockInfo?.blockDesc || 'Xã hội / Ngoại ngữ'}) không bắt buộc KHTN — bạn đang ôn bổ trợ môn {subjectMeta?.name}.
+            </span>
+            <button
+              type="button"
+              className="rm-pro-asp-sync-btn"
+              onClick={onToggleHubOverview}
+            >
+              Xem / đổi NV1
+            </button>
+          </div>
+        )}
+
         <div className="rm-pro-score-row">
           <div className="rm-pro-score-main">
             <div className="rm-pro-score-num">
@@ -127,7 +177,44 @@ export default function RoadmapCommandDeck({
               <span>/ 10đ {subjectMeta?.shortName || 'KHTN'}</span>
             </div>
             <div className="rm-pro-score-sub">
-              <span>Mục tiêu: <b>{target10}đ</b></span>
+              {editingTarget ? (
+                <span className="rm-pro-target-inline-edit">
+                  Mục tiêu {subjectMeta?.shortName}:
+                  <input
+                    type="number"
+                    min="4"
+                    max="10"
+                    step="0.25"
+                    value={draftTarget}
+                    onChange={(e) => setDraftTarget(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') commitTarget();
+                      if (e.key === 'Escape') setEditingTarget(false);
+                    }}
+                    style={{ width: 58, padding: '1px 5px', borderRadius: 6, border: '1px solid #2563eb', fontSize: 12, fontWeight: 700, marginLeft: 4 }}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={commitTarget}
+                    style={{ marginLeft: 4, padding: '1px 7px', borderRadius: 6, background: '#2563eb', color: '#fff', border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    Lưu
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="rm-pro-target-chip-btn"
+                  onClick={() => {
+                    setDraftTarget(String(target10));
+                    setEditingTarget(true);
+                  }}
+                  title={`Chỉnh điểm mục tiêu riêng cho môn ${subjectMeta?.name || 'KHTN'}`}
+                >
+                  Mục tiêu {subjectMeta?.shortName}: <b>{target10}đ</b> ✎
+                </button>
+              )}
               <i className="rm-pro-dot" aria-hidden="true" />
               <span className={`rm-pro-pace tone-${autoRoadmap?.paceTone || 'muted'}`}>
                 {autoRoadmap?.paceStatus || 'Chưa đo điểm'}

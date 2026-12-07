@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f0f9ff"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="24"/>
+  <rect x="0" y="0" width="1200" height="106" fill="url(#headGrad)"/>
+  <rect x="44" y="18" width="210" height="26" rx="13" fill="rgba(255,255,255,0.2)"/>
+  <text x="149" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff">VẬT LÍ · GDPT 2018 · LỚP 10</text>
+  <text x="44" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" fill="#ffffff">Động lượng, Xung lượng lực &amp; Các dạng Va chạm</text>
+  <rect x="964" y="24" width="192" height="58" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <text x="1060" y="48" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">ELEC AI STUDIO</text>
+  <text x="1060" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#e0f2fe">Infographic Chuẩn 2026</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    
+      <rect x="44" y="132" width="692" height="102" rx="16" fill="#ffffff" stroke="#bae6fd" stroke-width="1.8"/>
+      <rect x="44" y="132" width="8" height="102" rx="4" fill="#0369a1"/>
+      <text x="64" y="160" font-size="15.5" font-weight="800" fill="#0369a1">1. Động lượng &amp; Xung lượng của lực</text>
+      <text x="64" y="184" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Động lượng p⃗ = m·v⃗ là đại lượng VECTƠ cùng hướng vận</tspan><tspan x="64" dy="20">tốc. Độ biến thiên động lượng bằng xung lượng lực: Δp⃗</tspan><tspan x="64" dy="20">= F⃗·Δt (kéo dài Δt giúp giảm mạnh lực va chạm F).</tspan></text>
+    
+
+      <rect x="44" y="248" width="692" height="102" rx="16" fill="#ffffff" stroke="#bae6fd" stroke-width="1.8"/>
+      <rect x="44" y="248" width="8" height="102" rx="4" fill="#0369a1"/>
+      <text x="64" y="276" font-size="15.5" font-weight="800" fill="#0369a1">2. Định luật Bảo toàn Động lượng (Hệ kín)</text>
+      <text x="64" y="300" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Trong hệ cô lập (tổng ngoại lực = 0 hoặc thời gian va</tspan><tspan x="64" dy="20">chạm rất ngắn): m₁v⃗₁ + m₂v⃗₂ = m₁v⃗₁' + m₂v⃗₂'. Luôn</tspan><tspan x="64" dy="20">chiếu lên trục tọa độ để lấy đúng dấu!</tspan></text>
+    
+
+      <rect x="44" y="364" width="692" height="102" rx="16" fill="#ffffff" stroke="#bae6fd" stroke-width="1.8"/>
+      <rect x="44" y="364" width="8" height="102" rx="4" fill="#0369a1"/>
+      <text x="64" y="392" font-size="15.5" font-weight="800" fill="#0369a1">3. Va chạm mềm vs Va chạm đàn hồi &amp; Phản lực</text>
+      <text x="64" y="416" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Va chạm mềm: 2 vật dính nhau, chỉ bảo toàn động lượng</tspan><tspan x="64" dy="20">(tỏa nhiệt Q &gt; 0). Va chạm đàn hồi: bảo toàn CẢ động</tspan><tspan x="64" dy="20">lượng và động năng. Súng giật lùi: V = −(m/M)v.</tspan></text>
+    
+    <rect x="760" y="132" width="396" height="336" rx="18" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+        <text x="958" y="164" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">PHÂN TÍCH LỰC &amp; BẢO TOÀN CƠ HỌC</text>
+        <circle cx="958" cy="306" r="78" fill="#f0f9ff" stroke="#0369a1" stroke-width="2.5" stroke-dasharray="6,4"/>
+        <circle cx="958" cy="228" r="14" fill="#0369a1"/>
+        <line x1="958" y1="228" x2="958" y2="294" stroke="#dc2626" stroke-width="3"/>
+        <line x1="958" y1="228" x2="1032" y2="228" stroke="#059669" stroke-width="3"/>
+        <text x="970" y="280" font-size="12" font-weight="800" fill="#dc2626">F_ht = mv²/r</text>
+        <text x="1038" y="232" font-size="12" font-weight="800" fill="#059669">v (tiếp tuyến)</text>
+        <circle cx="958" cy="306" r="5" fill="#0f172a"/>
+        <text x="958" y="428" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">Định lí động năng · Bảo toàn p &amp; W · Pascal</text>
+    
+      <rect x="44" y="502" width="361" height="74" rx="14" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="60" y="526" font-size="11.5" font-weight="800" fill="#075985">XUNG LƯỢNG – ĐỘNG LƯỢNG</text>
+      <text x="60" y="555" font-size="15" font-weight="800" fill="#0f172a">F⃗·Δt = m·v⃗₂ − m·v⃗₁</text>
+    
+
+      <rect x="419" y="502" width="361" height="74" rx="14" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="435" y="526" font-size="11.5" font-weight="800" fill="#075985">VA CHẠM MỀM CÙNG PHƯƠNG</text>
+      <text x="435" y="555" font-size="15" font-weight="800" fill="#0f172a">v = (m₁v₁ + m₂v₂) / (m₁ + m₂)</text>
+    
+
+      <rect x="794" y="502" width="361" height="74" rx="14" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="810" y="526" font-size="11.5" font-weight="800" fill="#075985">NHIỆT TỎA RA VA CHẠM MỀM</text>
+      <text x="810" y="555" font-size="15" font-weight="800" fill="#0f172a">Q = ½·[m₁m₂/(m₁+m₂)]·(v₁ − v₂)²</text>
+    
+    <rect x="44" y="592" width="1112" height="62" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+    <text x="64" y="618" font-size="13" font-weight="800" fill="#b45309">CẢNH BÁO BẪY PHÒNG THI THPT 2025–2026:</text>
+    <text x="64" y="641" font-size="13.5" font-weight="600" fill="#78350f">Quả bóng đập tường bật ngược lại vận tốc −v có độ biến thiên động lượng Δp = |m(−v) − mv| = 2mv (KHÔNG phải bằng 0)!</text>
+  </g>
+</svg>

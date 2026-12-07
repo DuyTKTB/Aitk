@@ -14,7 +14,7 @@ import { getChapterMeta, getDirectDependents } from '../../data/curriculumDag.js
 import { saveSession } from '../../lib/roadmapStore.js';
 import { getInfographicsForTopic } from '../../data/knowledgeManifest.js';
 import { readAspirations } from '../../lib/aspirationStore.js';
-import { getUserAspirationsState } from '../../lib/aspirationService.js';
+import { getUserAspirationsState, subscribeAspirationChanges } from '../../lib/aspirationService.js';
 import StudyMethodologyGuideModal from './StudyMethodologyGuideModal.jsx';
 import MathText from '../MathText.jsx';
 import PracticeRunner from './PracticeRunner.jsx';
@@ -301,11 +301,14 @@ export default function DedicatedLessonView({
   const [noteSavedBadge, setNoteSavedBadge] = useState(false);
   const [selectedModalImage, setSelectedModalImage] = useState(null);
   const [casioOpen, setCasioOpen] = useState(false);
+  const [aspTick, setAspTick] = useState(0);
   const recordedQidsRef = useRef(new Set());
 
   const canvasRef = useRef(null);
 
-  // Thông tin nguyện vọng đang theo đuổi (tự động đọc trực tiếp từ State Nguyện vọng)
+  useEffect(() => subscribeAspirationChanges(() => setAspTick((n) => n + 1)), []);
+
+  // Thông tin nguyện vọng đang theo đuổi (tự động đồng bộ realtime từ State Nguyện vọng)
   const aspirationInfo = useMemo(() => {
     try {
       const state = getUserAspirationsState(uid);
@@ -315,6 +318,7 @@ export default function DedicatedLessonView({
           schoolName: `${active.school.code} – ${active.school.name}`,
           schoolCode: active.school.code,
           majorName: (active.major?.name || '').replace(/^ngành\s+/i, ''),
+          block: active.block || '',
           targetScore: String(active.targetScore ?? (state?.targetScore || '24.75')),
           scale: String(state?.exam?.scale || '30'),
         };
@@ -328,6 +332,7 @@ export default function DedicatedLessonView({
         schoolName: cleanUni,
         schoolCode: code,
         majorName: (topWish.major || 'Kỹ thuật Điều khiển & Tự động hóa').replace(/^ngành\s+/i, ''),
+        block: topWish.combo || '',
         targetScore: String(topWish.s2025 || topWish.targetScore || '24.75'),
         scale: '30',
       };
@@ -336,11 +341,13 @@ export default function DedicatedLessonView({
         schoolName: 'BKA – Đại Học Bách Khoa Hà Nội',
         schoolCode: 'BKA',
         majorName: 'Kỹ thuật Điều khiển & Tự động hóa',
+        block: 'A00',
         targetScore: '24.75',
         scale: '30',
       };
     }
-  }, [uid]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, aspTick]);
 
   // Tự động tải ghi chú tương ứng khi chuyển bài học hoặc đồng bộ cloud
   useEffect(() => {
@@ -799,7 +806,7 @@ export default function DedicatedLessonView({
                               <div className="ns9-lesson-info">
                                 <h4 className="ns9-lesson-title">{formatMathAndChemSymbols(lesson.title)}</h4>
                                 <span className="ns9-lesson-meta">
-                                  {lesson.questionsCount} câu · {lesson.durationMinutes} phút
+                                  {lesson.questionsCount || lesson.practiceCount || 50} câu · {lesson.durationMinutes || lesson.duration || 25} phút
                                 </span>
                               </div>
                             </div>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="24"/>
+  <rect x="0" y="0" width="1200" height="106" fill="url(#headGrad)"/>
+  <rect x="44" y="18" width="210" height="26" rx="13" fill="rgba(255,255,255,0.2)"/>
+  <text x="149" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff">SINH HỌC · GDPT 2018 · LỚP 12</text>
+  <text x="44" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" fill="#ffffff">Sinh thái học: Quần thể, Quần xã, Diễn thế &amp; Hệ sinh thái</text>
+  <rect x="964" y="24" width="192" height="58" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <text x="1060" y="48" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">ELEC AI STUDIO</text>
+  <text x="1060" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#e0f2fe">Infographic Chuẩn 2026</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    
+      <rect x="44" y="132" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="132" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="160" font-size="15.5" font-weight="800" fill="#047857">1. Quần thể &amp; Quan hệ sinh thái trong Quần xã</text>
+      <text x="64" y="184" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Phân bố quần thể: theo nhóm (phổ biến nhất), đồng đều</tspan><tspan x="64" dy="20">(cạnh tranh mạnh), ngẫu nhiên. Quần xã — Hỗ trợ: Cộng</tspan><tspan x="64" dy="20">sinh (+/+ bắt buộc), Hợp tác (+/+), Hội sinh (+/0);</tspan></text>
+    
+
+      <rect x="44" y="248" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="248" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="276" font-size="15.5" font-weight="800" fill="#047857">2. Diễn thế sinh thái (Nguyên sinh vs Thứ sinh)</text>
+      <text x="64" y="300" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Nguyên sinh: bắt đầu từ môi trường TRỐNG TRƠN → quần</tspan><tspan x="64" dy="20">xã đỉnh cực ổn định. Thứ sinh: trên môi trường ĐÃ TỪNG</tspan><tspan x="64" dy="20">CÓ quần xã bị tàn phá → có thể phục hồi hoặc suy</tspan></text>
+    
+
+      <rect x="44" y="364" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="364" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="392" font-size="15.5" font-weight="800" fill="#047857">3. Dòng năng lượng (1 chiều) &amp; Chu trình vật chất (Tuần hoàn)</text>
+      <text x="64" y="416" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Vật chất tuần hoàn qua chu trình C, N, nước (sinh vật</tspan><tspan x="64" dy="20">phân giải khép kín chu trình). Năng lượng truyền 1</tspan><tspan x="64" dy="20">CHIỀU và mất ~90% mỗi bậc (hiệu suất sinh thái H ≈</tspan></text>
+    
+    <rect x="760" y="132" width="396" height="336" rx="18" fill="#ffffff" stroke="#a7f3d0" stroke-width="2"/>
+        <text x="958" y="164" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">THÁP NĂNG LƯỢNG &amp; HIỆU SUẤT SINH THÁI (~10%)</text>
+        <polygon points="958,195 1008,248 908,248" fill="#dc2626" opacity="0.88"/>
+        <polygon points="904,254 1012,254 1048,308 868,308" fill="#ea580c" opacity="0.88"/>
+        <polygon points="864,314 1052,314 1088,368 828,368" fill="#0284c7" opacity="0.88"/>
+        <polygon points="824,374 1092,374 1126,426 790,426" fill="#059669" opacity="0.92"/>
+        <text x="958" y="236" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">Bậc 4 (0,1%)</text>
+        <text x="958" y="287" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">Bậc 3 · SVTT bậc 2 (1%)</text>
+        <text x="958" y="347" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">Bậc 2 · SVTT bậc 1 (10%)</text>
+        <text x="958" y="405" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Bậc 1 · Sinh vật sản xuất (100%)</text>
+    
+      <rect x="44" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="60" y="526" font-size="11.5" font-weight="800" fill="#065f46">HIỆU SUẤT SINH THÁI</text>
+      <text x="60" y="555" font-size="15" font-weight="800" fill="#0f172a">H = (E_bậc sau / E_bậc trước) × 100% ≈ 10%</text>
+    
+
+      <rect x="419" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="435" y="526" font-size="11.5" font-weight="800" fill="#065f46">QUY ĐỔI BẬC DINH DƯỠNG</text>
+      <text x="435" y="555" font-size="15" font-weight="800" fill="#0f172a">Bậc k = Sinh vật tiêu thụ bậc (k − 1)</text>
+    
+
+      <rect x="794" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="810" y="526" font-size="11.5" font-weight="800" fill="#065f46">PHÂN BIỆT NĂNG LƯỢNG / VẬT CHẤT</text>
+      <text x="810" y="555" font-size="15" font-weight="800" fill="#0f172a">Năng lượng: 1 chiều | Vật chất: Tuần hoàn</text>
+    
+    <rect x="44" y="592" width="1112" height="62" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+    <text x="64" y="618" font-size="13" font-weight="800" fill="#b45309">CẢNH BÁO BẪY PHÒNG THI THPT 2025–2026:</text>
+    <text x="64" y="641" font-size="13.5" font-weight="600" fill="#78350f">Sinh vật tiêu thụ bậc 1 là BẬC DINH DƯỠNG CẤP 2 (sau Sinh vật sản xuất cấp 1)! Sinh vật tiêu thụ bậc 2 là Bậc dinh dưỡng cấp 3 — đọc cực kỹ tránh chia lệch bậc!</text>
+  </g>
+</svg>

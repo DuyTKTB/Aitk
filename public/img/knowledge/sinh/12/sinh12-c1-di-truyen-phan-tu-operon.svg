@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="24"/>
+  <rect x="0" y="0" width="1200" height="106" fill="url(#headGrad)"/>
+  <rect x="44" y="18" width="210" height="26" rx="13" fill="rgba(255,255,255,0.2)"/>
+  <text x="149" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff">SINH HỌC · GDPT 2018 · LỚP 12</text>
+  <text x="44" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" fill="#ffffff">Di truyền phân tử: DNA, Phiên mã, Dịch mã, Operon Lac &amp; Đột biến</text>
+  <rect x="964" y="24" width="192" height="58" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <text x="1060" y="48" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">ELEC AI STUDIO</text>
+  <text x="1060" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#e0f2fe">Infographic Chuẩn 2026</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    
+      <rect x="44" y="132" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="132" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="160" font-size="15.5" font-weight="800" fill="#047857">1. Nhân đôi DNA, Phiên mã &amp; Dịch mã (Chiều 5' → 3')</text>
+      <text x="64" y="184" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">DNA polymerase chỉ tổng hợp mạch mới theo 5'→3' (bán</tspan><tspan x="64" dy="20">bảo toàn). Phiên mã lấy mạch khuôn 3'→5' tổng hợp mRNA</tspan><tspan x="64" dy="20">5'→3'. Mã mở đầu: 5'AUG3' (Met); 3 mã kết thúc:</tspan></text>
+    
+
+      <rect x="44" y="248" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="248" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="276" font-size="15.5" font-weight="800" fill="#047857">2. Điều hòa biểu hiện gene ở Operon Lac (GDPT 2018)</text>
+      <text x="64" y="300" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Operon Lac = P + O + (lacZ, lacY, lacA); gene điều hòa</tspan><tspan x="64" dy="20">lacI nằm NGOÀI operon. Không lactose → protein ức chế</tspan><tspan x="64" dy="20">bám O (TẮT). Có lactose → allolactose bất hoạt protein</tspan></text>
+    
+
+      <rect x="44" y="364" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="364" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="392" font-size="15.5" font-weight="800" fill="#047857">3. Đột biến điểm &amp; Công nghệ DNA tái tổ hợp</text>
+      <text x="64" y="416" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Thay 1 cặp nu: L không đổi (thay A–T bằng G–C → ΔH =</tspan><tspan x="64" dy="20">+1). Mất/thêm 1 cặp: dịch khung đọc (ΔL = ±3,4 Å). Tạo</tspan><tspan x="64" dy="20">DNA tái tổ hợp: cắt cùng loại Restrictase + nối bằng</tspan></text>
+    
+    <rect x="760" y="132" width="396" height="336" rx="18" fill="#ffffff" stroke="#a7f3d0" stroke-width="2"/>
+        <text x="958" y="164" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">CẤU TRÚC &amp; ĐIỀU HÒA OPERON LAC (E. COLI)</text>
+        <rect x="782" y="226" width="58" height="44" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <text x="811" y="253" text-anchor="middle" font-size="13" font-weight="800" fill="#92400e">lacI</text>
+        <line x1="840" y1="248" x2="862" y2="248" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,3"/>
+        <rect x="862" y="226" width="46" height="44" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="885" y="253" text-anchor="middle" font-size="13" font-weight="800" fill="#1e40af">P</text>
+        <rect x="912" y="226" width="46" height="44" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+        <text x="935" y="253" text-anchor="middle" font-size="13" font-weight="800" fill="#991b1b">O</text>
+        <rect x="964" y="226" width="54" height="44" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+        <text x="991" y="253" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">lacZ</text>
+        <rect x="1022" y="226" width="54" height="44" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+        <text x="1049" y="253" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">lacY</text>
+        <rect x="1080" y="226" width="54" height="44" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+        <text x="1107" y="253" text-anchor="middle" font-size="13" font-weight="800" fill="#065f46">lacA</text>
+        <text x="811" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">Ngoài Operon</text>
+        <rect x="862" y="196" width="272" height="22" rx="6" fill="#ecfdf5"/>
+        <text x="998" y="211" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">OPERON LAC (P · O · Z · Y · A)</text>
+        <rect x="786" y="302" width="344" height="48" rx="10" fill="#fef2f2" stroke="#fecaca"/>
+        <text x="958" y="323" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">KHÔNG có Lactose: Protein ức chế bám O → TẮT</text>
+        <text x="958" y="340" text-anchor="middle" font-size="11.5" fill="#7f1d1d">RNA polymerase bị chặn, Z·Y·A không phiên mã</text>
+        <rect x="786" y="366" width="344" height="48" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+        <text x="958" y="387" text-anchor="middle" font-size="12.5" font-weight="800" fill="#065f46">CÓ Lactose: Allolactose bất hoạt ức chế → BẬT</text>
+        <text x="958" y="404" text-anchor="middle" font-size="11.5" fill="#047857">Phiên mã đồng thời Z·Y·A tạo 1 mRNA đa cistron</text>
+    
+      <rect x="44" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="60" y="526" font-size="11.5" font-weight="800" fill="#065f46">CẤU TRÚC DNA &amp; LIÊN KẾT H</text>
+      <text x="60" y="555" font-size="15" font-weight="800" fill="#0f172a">N = 2A + 2G · L = (N/2)·3,4 Å · H = 2A + 3G</text>
+    
+
+      <rect x="419" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="435" y="526" font-size="11.5" font-weight="800" fill="#065f46">DỊCH MÃ POLYPEPTIDE</text>
+      <text x="435" y="555" font-size="15" font-weight="800" fill="#0f172a">aa môi trường = N_mRNA/3 − 1 · aa hoàn chỉnh = N_mRNA/3 − 2</text>
+    
+
+      <rect x="794" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="810" y="526" font-size="11.5" font-weight="800" fill="#065f46">ĐỘT BIẾN ĐIỂM ΔH</text>
+      <text x="810" y="555" font-size="15" font-weight="800" fill="#0f172a">A–T ↔ G–C: ±1H | Mất A–T: −2H | Mất G–C: −3H</text>
+    
+    <rect x="44" y="592" width="1112" height="62" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+    <text x="64" y="618" font-size="13" font-weight="800" fill="#b45309">CẢNH BÁO BẪY PHÒNG THI THPT 2025–2026:</text>
+    <text x="64" y="641" font-size="13.5" font-weight="600" fill="#78350f">Gene điều hòa lacI nằm NGOÀI Operon Lac! Đột biến làm hỏng vùng O khiến Z, Y, A phiên mã LIÊN TỤC ngay cả khi không có lactose!</text>
+  </g>
+</svg>

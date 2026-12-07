@@ -34,7 +34,7 @@ import { dueSummary } from '../../lib/reviewQueue.js';
 import {
   summarizeEvents, buildChapterViews, buildAiContext, weekProgress,
 } from '../../lib/roadmapEngine.js';
-import { buildAutoRoadmapData } from '../../lib/autoRoadmapEngine.js';
+import { buildAutoRoadmapData, saveSubjectTargetOverride } from '../../lib/autoRoadmapEngine.js';
 import { subscribeAspirationChanges } from '../../lib/aspirationService.js';
 import KnowledgeMap from './KnowledgeMap.jsx';
 import ChapterSheet from './ChapterSheet.jsx';
@@ -299,6 +299,9 @@ export default function RoadmapPage() {
 
   useEffect(() => subscribeCards(() => setCardTick((n) => n + 1)), []);
   useEffect(() => subscribeAspirationChanges(() => setAspTick((n) => n + 1)), []);
+
+  /* Khi người dùng vừa đổi Nguyện vọng (aspTick > 0), tự đồng bộ môn đầu tiên thuộc tổ hợp NV1 */
+  const prevAspTickRef = useRef(0);
 
   useEffect(() => subscribeRoadmap(() => {
     setCheckpoints(readStageCheckpoints(uid));
@@ -597,6 +600,22 @@ export default function RoadmapPage() {
 
   const trackSet = useMemo(() => new Set(autoRoadmap.trackSubjects || []), [autoRoadmap.trackSubjects]);
 
+  useEffect(() => {
+    if (aspTick > prevAspTickRef.current) {
+      prevAspTickRef.current = aspTick;
+      const suggested = autoRoadmap.suggestedSubjectForBlock;
+      if (suggested && SUBJECT_META[suggested] && suggested !== subjectKey) {
+        setSubjectKey(suggested);
+        setGlobalSubject(suggested);
+      }
+    }
+  }, [aspTick, autoRoadmap.suggestedSubjectForBlock, subjectKey, setGlobalSubject]);
+
+  const handleUpdateSubjectTarget = (nextScore) => {
+    saveSubjectTargetOverride(uid, subjectKey, nextScore);
+    setAspTick((n) => n + 1);
+  };
+
   /* Phòng học lý thuyết & luyện tập chuyên sâu */
   if (activeTab === 'study') {
     return (
@@ -635,6 +654,8 @@ export default function RoadmapPage() {
           setCheckpointStage(null);
           setDiagOpen(true);
         }}
+        onSwitchSubject={pickSubject}
+        onUpdateTargetScore={handleUpdateSubjectTarget}
       />
 
       {/* Biểu đồ tiến bộ Điểm / Elo & Quản lý Nguyện vọng (Mở khi bấm nút "Biểu đồ & NV") */}

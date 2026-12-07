@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="24"/>
+  <rect x="0" y="0" width="1200" height="106" fill="url(#headGrad)"/>
+  <rect x="44" y="18" width="210" height="26" rx="13" fill="rgba(255,255,255,0.2)"/>
+  <text x="149" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff">SINH HỌC · GDPT 2018 · LỚP 12</text>
+  <text x="44" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" fill="#ffffff">Di truyền học Quần thể: Tự thụ phấn &amp; Hardy–Weinberg</text>
+  <rect x="964" y="24" width="192" height="58" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <text x="1060" y="48" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">ELEC AI STUDIO</text>
+  <text x="1060" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#e0f2fe">Infographic Chuẩn 2026</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    
+      <rect x="44" y="132" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="132" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="160" font-size="15.5" font-weight="800" fill="#047857">1. Quần thể Tự thụ phấn &amp; Giao phối gần</text>
+      <text x="64" y="184" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Tần số allele p(A), q(a) KHÔNG ĐỔI qua các thế hệ; tỉ</tspan><tspan x="64" dy="20">lệ dị hợp Aa giảm một nửa mỗi thế hệ (h_n = h₀ / 2ⁿ),</tspan><tspan x="64" dy="20">phần giảm chia ĐỀU cho đồng hợp AA và aa → tăng thoái</tspan></text>
+    
+
+      <rect x="44" y="248" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="248" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="276" font-size="15.5" font-weight="800" fill="#047857">2. Định luật Hardy–Weinberg (Quần thể ngẫu phối)</text>
+      <text x="64" y="300" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Đạt cân bằng sau 1 thế hệ ngẫu phối: p² AA + 2pq Aa +</tspan><tspan x="64" dy="20">q² aa = 1. Dấu hiệu nhận nhanh quần thể đã cân bằng:</tspan><tspan x="64" dy="20">√d + √r = 1 (hay h = 2√(d·r)).</tspan></text>
+    
+
+      <rect x="44" y="364" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="364" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="392" font-size="15.5" font-weight="800" fill="#047857">3. Mở rộng: Nhóm máu ABO &amp; Gene trên NST giới tính X</text>
+      <text x="64" y="416" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">ABO: (p + q + r)² = 1 với máu O = r², (máu A + O) = (p</tspan><tspan x="64" dy="20">+ r)². Gene trên X: Nữ p² : 2pq : q²; Nam p : q (tỉ lệ</tspan><tspan x="64" dy="20">nam bệnh lặn = q, nữ bệnh = q²); p_cb = (2p_cái +</tspan></text>
+    
+    <rect x="760" y="132" width="396" height="336" rx="18" fill="#ffffff" stroke="#a7f3d0" stroke-width="2"/>
+        <text x="958" y="164" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">SƠ ĐỒ TƯ DUY TỔNG HỢP CHUYÊN ĐỀ</text>
+        <rect x="862" y="266" width="192" height="58" rx="14" fill="#047857"/>
+        <text x="958" y="300" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">TRỌNG TÂM GDPT 2018</text>
+        <rect x="782" y="192" width="144" height="44" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="1.8"/>
+        <text x="854" y="219" text-anchor="middle" font-size="12.5" font-weight="800" fill="#047857">Cơ chế · Bản chất</text>
+        <rect x="990" y="192" width="144" height="44" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+        <text x="1062" y="219" text-anchor="middle" font-size="12.5" font-weight="800" fill="#92400e">Công thức giải nhanh</text>
+        <rect x="782" y="362" width="144" height="44" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+        <text x="854" y="389" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">Bẫy Đúng / Sai</text>
+        <rect x="990" y="362" width="144" height="44" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+        <text x="1062" y="389" text-anchor="middle" font-size="12.5" font-weight="800" fill="#075985">Điền số Phần III</text>
+        <path d="M 890 236 L 930 266 M 1026 236 L 986 266 M 890 362 L 930 324 M 1026 362 L 986 324" stroke="#64748b" stroke-width="2"/>
+    
+      <rect x="44" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="60" y="526" font-size="11.5" font-weight="800" fill="#065f46">TỰ THỤ PHẤN SAU n THẾ HỆ</text>
+      <text x="60" y="555" font-size="15" font-weight="800" fill="#0f172a">Aa_n = h₀/2ⁿ · AA_n = d₀ + (h₀ − Aa_n)/2</text>
+    
+
+      <rect x="419" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="435" y="526" font-size="11.5" font-weight="800" fill="#065f46">HARDY–WEINBERG CÂN BẰNG</text>
+      <text x="435" y="555" font-size="15" font-weight="800" fill="#0f172a">p² AA + 2pq Aa + q² aa = 1 (√d + √r = 1)</text>
+    
+
+      <rect x="794" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="810" y="526" font-size="11.5" font-weight="800" fill="#065f46">GENE TRÊN NST X</text>
+      <text x="810" y="555" font-size="15" font-weight="800" fill="#0f172a">p_cb = (2p_XX + p_XY)/3 · Nam bệnh = q, Nữ = q²</text>
+    
+    <rect x="44" y="592" width="1112" height="62" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+    <text x="64" y="618" font-size="13" font-weight="800" fill="#b45309">CẢNH BÁO BẪY PHÒNG THI THPT 2025–2026:</text>
+    <text x="64" y="641" font-size="13.5" font-weight="600" fill="#78350f">Với gene lặn trên NST X ở quần thể cân bằng, tỉ lệ NAM mắc bệnh bằng chính q (KHÔNG khai căn!), còn tỉ lệ NỮ mắc bệnh mới là q²!</text>
+  </g>
+</svg>

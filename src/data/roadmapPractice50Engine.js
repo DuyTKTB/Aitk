@@ -999,3 +999,97 @@ export function build50QuestionPack(topicId, lesson = null) {
   PACK_CACHE.set(cacheKey, pack);
   return pack;
 }
+
+/**
+ * Tra cứu ngược câu hỏi theo qid + topicId để Sổ lỗi sai hiển thị đầy đủ
+ * đề bài, đáp án và lời giải cho cả Hóa học, Vật lí, Sinh học (kể cả gói 50 câu).
+ */
+export function lookupPractice50Question(qid, topicId) {
+  if (!qid) return null;
+  const rawId = String(qid).trim();
+  const baseId = rawId.replace(/-(a|b|c|d)$/i, '');
+
+  const searchInPack = (pack) => {
+    if (!pack?.questions) return null;
+    for (const q of pack.questions) {
+      if (q.id === rawId || q.id === baseId) {
+        if (q.type === 'true_false') {
+          const subMatch = rawId !== baseId ? rawId.slice(baseId.length + 1).toLowerCase() : null;
+          const st = subMatch && Array.isArray(q.statements)
+            ? q.statements.find((s) => String(s.key || '').toLowerCase() === subMatch || s.id === rawId)
+            : null;
+          if (st) {
+            return {
+              q: `${q.q} — Ý (${st.key || subMatch}): ${st.text}`,
+              correctAnswer: st.isTrue ? 'Đúng' : 'Sai',
+              options: ['Đúng', 'Sai'],
+              explain: st.explain || q.explain || '',
+              level: q.level || 'th',
+              topicId: pack.topicId,
+            };
+          }
+          return {
+            q: q.q,
+            correctAnswer: (q.statements || []).map((s) => `${s.key}:${s.isTrue ? 'Đ' : 'S'}`).join(' · '),
+            options: [],
+            explain: q.explain || '',
+            level: q.level || 'th',
+            topicId: pack.topicId,
+          };
+        }
+        if (q.type === 'short_answer') {
+          return {
+            q: q.q,
+            correctAnswer: `${q.answer}${q.unit ? ` ${q.unit}` : ''}`,
+            options: [],
+            explain: q.explain || '',
+            level: q.level || 'vd',
+            topicId: pack.topicId,
+          };
+        }
+        const opts = Array.isArray(q.options) ? q.options : [];
+        return {
+          q: q.q,
+          correctAnswer: opts[q.correct ?? 0] || opts[0] || null,
+          options: opts,
+          explain: q.explain || '',
+          level: q.level || 'th',
+          topicId: pack.topicId,
+        };
+      }
+      if (q.type === 'true_false' && Array.isArray(q.statements)) {
+        const st = q.statements.find((s) => s.id === rawId);
+        if (st) {
+          return {
+            q: `${q.q} — Ý (${st.key || ''}): ${st.text}`,
+            correctAnswer: st.isTrue ? 'Đúng' : 'Sai',
+            options: ['Đúng', 'Sai'],
+            explain: st.explain || q.explain || '',
+            level: q.level || 'th',
+            topicId: pack.topicId,
+          };
+        }
+      }
+    }
+    return null;
+  };
+
+  if (topicId) {
+    const pack = build50QuestionPack(topicId, null);
+    const hit = searchInPack(pack);
+    if (hit) return hit;
+    const { chapter } = findChapterBundle(topicId);
+    for (const l of chapter?.lessons || []) {
+      const lPack = build50QuestionPack(topicId, l);
+      const lHit = searchInPack(lPack);
+      if (lHit) return lHit;
+    }
+  }
+
+  for (const pack of PACK_CACHE.values()) {
+    const hit = searchInPack(pack);
+    if (hit) return hit;
+  }
+
+  return null;
+}

@@ -19,17 +19,47 @@ import {
 } from './aspirationService.js';
 import { getSavedAiStrategy } from './aspirationAiEngine.js';
 import { builtinRawById } from '../data/roadmapExercises.js';
+import { lookupPractice50Question } from '../data/roadmapPractice50Engine.js';
 import { chapterName } from '../data/roadmap.js';
 import {
   SUBJECT_META,
   getChapterMeta,
   getSubjectsForBlock,
+  getBlockTrackInfo,
   computeWeightedExamScore,
   detectAdaptiveDetour,
 } from '../data/curriculumDag.js';
 
 const WEEKLY_SETTINGS_KEY = 'elec_ai_roadmap_schedule_v1:';
+const SUBJECT_TARGETS_KEY = 'elec_ai_subject_targets_v1:';
 const DAY_MS = 86400000;
+
+export function readSubjectTargetOverrides(uid) {
+  try {
+    const raw = localStorage.getItem(`${SUBJECT_TARGETS_KEY}${uid || 'guest'}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveSubjectTargetOverride(uid, subjectKey, score) {
+  const cur = readSubjectTargetOverrides(uid);
+  const clamped = Math.min(10, Math.max(4, Math.round(Number(score) * 4) / 4));
+  const next = { ...cur, [subjectKey]: clamped };
+  try {
+    const lsKey = `${SUBJECT_TARGETS_KEY}${uid || 'guest'}`;
+    localStorage.setItem(lsKey, JSON.stringify(next));
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: lsKey }));
+    }
+  } catch {
+    /* ignore storage quota */
+  }
+  return next;
+}
 
 /* Trọng số thực tế của từng chuyên đề trong đề thi THPTQG / ĐGNL */
 export const CHAPTER_EXAM_WEIGHTS = {
@@ -97,7 +127,8 @@ export const CHAPTER_EXAM_WEIGHTS = {
   'sinh-c2-ditruyen': { questionsInExam: '4–5 câu', weightLabel: 'Trọng tâm Quy luật Mendel & Tương tác gene', priorityWeight: 10 },
   'sinh-c3-lienket': { questionsInExam: '3–4 câu', weightLabel: 'Phân loại Hoán vị gene Morgan & Di truyền giới tính', priorityWeight: 10 },
   'sinh-c4-quanthe': { questionsInExam: '2–3 câu', weightLabel: 'Quần thể Tự thụ & Cân bằng Hardy-Weinberg', priorityWeight: 9 },
-  'sinh-c5-tienhoa': { questionsInExam: '3–4 câu', weightLabel: 'Tiến hóa hiện đại & Sinh thái học quần xã', priorityWeight: 9 },
+  'sinh-c5-tienhoa': { questionsInExam: '3–4 câu', weightLabel: 'Bằng chứng tiến hóa, Học thuyết tổng hợp & Hình thành loài', priorityWeight: 9 },
+  'sinh-c9-sinhthai': { questionsInExam: '3–4 câu', weightLabel: 'Quần thể, Quần xã, Lưới thức ăn & Hệ sinh thái', priorityWeight: 9 },
   'sinh-c6-ditruyen-nguoi': { questionsInExam: '2–3 câu', weightLabel: 'Phân loại Phả hệ người & Y học tư vấn (Phần III)', priorityWeight: 10 },
   'sinh-c7-sinh11-cothe': { questionsInExam: '3–4 câu', weightLabel: 'Sinh lý Thực vật C3/C4/CAM & Tuần hoàn - Nội môi', priorityWeight: 9 },
   'sinh-c8-sinh10-tebao-virus': { questionsInExam: '2–3 câu', weightLabel: 'Nguyên phân - Giảm phân & Vi sinh vật - Virus', priorityWeight: 8 },
@@ -181,7 +212,14 @@ export function buildAutoRoadmapData({
   const activeSubjectKey = SUBJECT_META[subjectKey] ? subjectKey : 'hoa';
   const subjectMeta = SUBJECT_META[activeSubjectKey];
   const subjectLabel = subjectMeta.name;
-  const trackSubjects = getSubjectsForBlock(activeAsp?.block);
+  const blockTrackInfo = getBlockTrackInfo(activeAsp?.block);
+  const trackSubjects = blockTrackInfo.khtnSubjects;
+  const isSubjectInAspirationBlock = !activeAsp || blockTrackInfo.isNonKhtnBlock
+    ? !blockTrackInfo.isNonKhtnBlock
+    : trackSubjects.includes(activeSubjectKey);
+  const suggestedSubjectForBlock = (!isSubjectInAspirationBlock && trackSubjects.length > 0)
+    ? trackSubjects[0]
+    : null;
 
   const progress = computeStudentProgress(uid, {
     overview,
@@ -190,11 +228,16 @@ export function buildAutoRoadmapData({
   });
 
   const examScale = progress.scale || activeExam.scale || 30;
+  const subjectTargetOverrides = readSubjectTargetOverrides(uid);
+  const customSubTarget = subjectTargetOverrides[activeSubjectKey];
 
-  // Điểm mục tiêu trên thang 10 theo môn đang học
-  const targetChem10 = Number.isFinite(activeAsp?.targetChemScore)
+  // Điểm mục tiêu trên thang 10 tách riêng cho từng môn (Hóa · Vật lí · Sinh học)
+  const defaultAspSubjectTarget = Number.isFinite(activeAsp?.targetChemScore)
     ? activeAsp.targetChemScore
     : (examScale === 30 ? Math.min(10, Math.round(((progress.targetScore || 24) / 3) * 4) / 4) : 8.5);
+  const targetChem10 = Number.isFinite(Number(customSubTarget)) && Number(customSubTarget) >= 4
+    ? Number(customSubTarget)
+    : defaultAspSubjectTarget;
 
   // Dự đoán điểm THPT 2025–2026 theo trọng số thực tế + phân tách Phần I / II / III
   const weightedExam = computeWeightedExamScore(chapters, activeSubjectKey);
@@ -458,20 +501,27 @@ export function buildAutoRoadmapData({
   const wrongQuestionsList = [...qErrorMap.values()]
     .filter((item) => item.wrongTimes > 0)
     .map((item) => {
-      const rawQ = builtinRawById(item.qid);
+      const p50 = lookupPractice50Question(item.qid, item.topicId);
+      const rawQ = p50 ? null : builtinRawById(item.qid);
+      const resolvedTopicId = item.topicId || p50?.topicId || rawQ?.topicId || '';
+      const dagNode = getChapterMeta(resolvedTopicId);
+      const resolvedTitle = dagNode?.name || chapterName(resolvedTopicId) || `Chuyên đề ${subjectLabel}`;
+      const options = p50?.options || rawQ?.options || [];
+      const correctAnswer = p50?.correctAnswer ?? rawQ?.options?.[0] ?? null;
       return {
         qid: item.qid,
-        topicId: item.topicId || rawQ?.topicId || '',
-        chapterTitle: chapterName(item.topicId || rawQ?.topicId) || 'Chuyên đề Hóa học',
+        topicId: resolvedTopicId,
+        subjectKey: dagNode?.subject || activeSubjectKey,
+        chapterTitle: resolvedTitle,
         wrongTimes: item.wrongTimes,
         rightTimes: item.rightTimes,
         lastAt: item.lastAt,
-        q: rawQ?.q || `Câu hỏi mã #${item.qid}`,
-        correctAnswer: rawQ?.options?.[0] || null,
-        distractors: rawQ?.options ? rawQ.options.slice(1) : [],
-        options: rawQ?.options || [],
-        explain: rawQ?.explain || '',
-        level: rawQ?.level || 'th',
+        q: p50?.q || rawQ?.q || `Câu hỏi luyện tập chuyên đề ${resolvedTitle}`,
+        correctAnswer,
+        distractors: options.filter((o) => o !== correctAnswer),
+        options,
+        explain: p50?.explain || rawQ?.explain || '',
+        level: p50?.level || rawQ?.level || 'th',
       };
     })
     .sort((a, b) => (b.lastAt - a.lastAt) || (b.wrongTimes - a.wrongTimes))
@@ -485,6 +535,10 @@ export function buildAutoRoadmapData({
     subjectLabel,
     subjectMeta,
     trackSubjects,
+    blockTrackInfo,
+    isSubjectInAspirationBlock,
+    suggestedSubjectForBlock,
+    hasCustomSubjectTarget: Number.isFinite(Number(customSubTarget)),
     weightedExam,
     primaryDetour: primaryChapter?.adaptiveDetour || null,
     schedule,

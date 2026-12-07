@@ -21,6 +21,12 @@
 import { getInfographicsForTopic } from './knowledgeManifest.js';
 
 import { GDPT2018_EXPANSION_LESSONS } from './gdpt2018ExpansionLessons.js';
+import { PHYSICS_EXTRA_LESSONS_BY_CHAPTER } from './physicsDeepExpansion.js';
+import {
+  BIOLOGY_CHAPTER_TITLE_FIXES,
+  BIOLOGY_EXTRA_LESSONS_BY_CHAPTER,
+  THIN_LESSON_PATCHES,
+} from './biologyDeepExpansion.js';
 
 export const DEDICATED_LESSONS = {
   "ly": [
@@ -17575,7 +17581,8 @@ export const DEDICATED_LESSONS = {
   ]
 };
 
-/* Chuẩn hóa GDPT 2018: sửa Từ trường về đúng Lớp 12 và ghép 10 chuyên đề mở rộng (đủ 49/49) */
+/* Chuẩn hóa GDPT 2018: sửa Từ trường về đúng Lớp 12, ghép 10 chuyên đề mở rộng,
+   bổ sung bài học chuyên sâu Vật lí & Sinh học và đồng bộ 50 câu/bài cho 100% bài học */
 (() => {
   const fixTuTruong = (DEDICATED_LESSONS.ly || []).find((c) => c.chapterId === 'ly-c4-tutruong');
   if (fixTuTruong) {
@@ -17590,6 +17597,49 @@ export const DEDICATED_LESSONS = {
         existing.push(ch);
         seen.add(ch.chapterId);
       }
+    });
+  });
+
+  const appendByMap = (chapters, extraMap) => {
+    (chapters || []).forEach((ch) => {
+      if (BIOLOGY_CHAPTER_TITLE_FIXES[ch.chapterId]) {
+        ch.chapterName = BIOLOGY_CHAPTER_TITLE_FIXES[ch.chapterId];
+      }
+      const extras = extraMap[ch.chapterId];
+      if (!Array.isArray(extras) || !extras.length) return;
+      const seenIds = new Set((ch.lessons || []).map((l) => l.id));
+      extras.forEach((lesson) => {
+        if (!seenIds.has(lesson.id)) {
+          ch.lessons.push(lesson);
+          seenIds.add(lesson.id);
+        }
+      });
+    });
+  };
+
+  appendByMap(DEDICATED_LESSONS.ly, PHYSICS_EXTRA_LESSONS_BY_CHAPTER);
+  appendByMap(DEDICATED_LESSONS.sinh, BIOLOGY_EXTRA_LESSONS_BY_CHAPTER);
+
+  Object.values(DEDICATED_LESSONS).forEach((chapters) => {
+    (chapters || []).forEach((ch) => {
+      (ch.lessons || []).forEach((lesson) => {
+        const patch = THIN_LESSON_PATCHES[lesson.id];
+        if (patch) {
+          if (patch.formulas?.length) {
+            lesson.formulas = [...(lesson.formulas || []), ...patch.formulas];
+          }
+          if (patch.traps?.length) {
+            lesson.traps = [...(lesson.traps || []), ...patch.traps];
+          }
+          if (patch.flashcards?.length) {
+            lesson.flashcards = [...(lesson.flashcards || []), ...patch.flashcards];
+          }
+        }
+        lesson.questionsCount = 50;
+        if (!Number.isFinite(Number(lesson.durationMinutes)) || Number(lesson.durationMinutes) <= 0) {
+          lesson.durationMinutes = Number(lesson.duration) || 25;
+        }
+      });
     });
   });
 })();

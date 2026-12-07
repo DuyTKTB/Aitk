@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f0f9ff"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="24"/>
+  <rect x="0" y="0" width="1200" height="106" fill="url(#headGrad)"/>
+  <rect x="44" y="18" width="210" height="26" rx="13" fill="rgba(255,255,255,0.2)"/>
+  <text x="149" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff">VẬT LÍ · GDPT 2018 · LỚP 12</text>
+  <text x="44" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" fill="#ffffff">Từ trường, Cảm ứng Faraday, Dòng xoay chiều &amp; Máy biến áp</text>
+  <rect x="964" y="24" width="192" height="58" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <text x="1060" y="48" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">ELEC AI STUDIO</text>
+  <text x="1060" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#e0f2fe">Infographic Chuẩn 2026</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    
+      <rect x="44" y="132" width="692" height="102" rx="16" fill="#ffffff" stroke="#bae6fd" stroke-width="1.8"/>
+      <rect x="44" y="132" width="8" height="102" rx="4" fill="#0369a1"/>
+      <text x="64" y="160" font-size="15.5" font-weight="800" fill="#0369a1">1. Lực từ &amp; Cảm ứng điện từ (Faraday – Lenz)</text>
+      <text x="64" y="184" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Lực từ lên đoạn dây: F = B·I·L·sinθ (quy tắc bàn tay</tspan><tspan x="64" dy="20">trái). Từ thông Φ = N·B·S·cosα (α là góc giữa B⃗ và</tspan><tspan x="64" dy="20">pháp tuyến n⃗). Suất điện động cảm ứng: e_c = −ΔΦ/Δt.</tspan></text>
+    
+
+      <rect x="44" y="248" width="692" height="102" rx="16" fill="#ffffff" stroke="#bae6fd" stroke-width="1.8"/>
+      <rect x="44" y="248" width="8" height="102" rx="4" fill="#0369a1"/>
+      <text x="64" y="276" font-size="15.5" font-weight="800" fill="#0369a1">2. Dòng điện xoay chiều &amp; Giá trị hiệu dụng</text>
+      <text x="64" y="300" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Khung dây quay tạo e = ωNBS·sin(ωt + φ₀) trễ pha π/2</tspan><tspan x="64" dy="20">so với Φ. Giá trị hiệu dụng: I = I₀/√2, U = U₀/√2.</tspan><tspan x="64" dy="20">Mạng điện Việt Nam: 220 V (U₀ ≈ 311 V) – 50 Hz.</tspan></text>
+    
+
+      <rect x="44" y="364" width="692" height="102" rx="16" fill="#ffffff" stroke="#bae6fd" stroke-width="1.8"/>
+      <rect x="44" y="364" width="8" height="102" rx="4" fill="#0369a1"/>
+      <text x="64" y="392" font-size="15.5" font-weight="800" fill="#0369a1">3. Máy biến áp, Truyền tải điện &amp; Sóng điện từ</text>
+      <text x="64" y="416" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Máy biến áp (chỉ dùng cho dòng XC, không đổi tần số):</tspan><tspan x="64" dy="20">U₁/U₂ = N₁/N₂ = I₂/I₁. Hao phí đường dây: ΔP = P²R/U².</tspan><tspan x="64" dy="20">Trong sóng điện từ, E⃗ và B⃗ vuông phương nhưng luôn</tspan></text>
+    
+    <rect x="760" y="132" width="396" height="336" rx="18" fill="#ffffff" stroke="#bae6fd" stroke-width="2"/>
+        <text x="958" y="164" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">TỪ THÔNG Φ &amp; SUẤT ĐIỆN ĐỘNG XOAY CHIỀU e</text>
+        <line x1="795" y1="312" x2="1130" y2="312" stroke="#334155" stroke-width="1.8"/>
+        <line x1="810" y1="205" x2="810" y2="418" stroke="#334155" stroke-width="1.8"/>
+        <path d="M 810 232 C 850 232, 870 392, 910 392 C 950 392, 970 232, 1010 232 C 1050 232, 1070 392, 1110 392" fill="none" stroke="#0369a1" stroke-width="3.2"/>
+        <path d="M 810 312 C 835 232, 885 232, 910 312 C 935 392, 985 392, 1010 312 C 1035 232, 1085 232, 1110 312" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-dasharray="7,4"/>
+        <text x="822" y="220" font-size="13" font-weight="800" fill="#0369a1">Φ(t) = Φ₀cos(ωt)</text>
+        <text x="960" y="220" font-size="13" font-weight="800" fill="#ea580c">e(t) trễ pha π/2</text>
+        <text x="958" y="444" text-anchor="middle" font-size="12" fill="#475569">E₀ = ωNBS · Máy biến áp: U₁/U₂ = N₁/N₂ = I₂/I₁</text>
+    
+      <rect x="44" y="502" width="361" height="74" rx="14" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="60" y="526" font-size="11.5" font-weight="800" fill="#075985">LỰC TỪ &amp; TỪ THÔNG</text>
+      <text x="60" y="555" font-size="15" font-weight="800" fill="#0f172a">F = BILsinθ · Φ = NBScosα · e = −ΔΦ/Δt</text>
+    
+
+      <rect x="419" y="502" width="361" height="74" rx="14" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="435" y="526" font-size="11.5" font-weight="800" fill="#075985">XOAY CHIỀU HIỆU DỤNG</text>
+      <text x="435" y="555" font-size="15" font-weight="800" fill="#0f172a">E₀ = ωNBS · U = U₀/√2 · I = I₀/√2</text>
+    
+
+      <rect x="794" y="502" width="361" height="74" rx="14" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6"/>
+      <text x="810" y="526" font-size="11.5" font-weight="800" fill="#075985">MÁY BIẾN ÁP &amp; HAO PHÍ</text>
+      <text x="810" y="555" font-size="15" font-weight="800" fill="#0f172a">U₁/U₂ = N₁/N₂ = I₂/I₁ · ΔP = P²R/U²</text>
+    
+    <rect x="44" y="592" width="1112" height="62" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+    <text x="64" y="618" font-size="13" font-weight="800" fill="#b45309">CẢNH BÁO BẪY PHÒNG THI THPT 2025–2026:</text>
+    <text x="64" y="641" font-size="13.5" font-weight="600" fill="#78350f">Trong sóng điện từ, E⃗ và B⃗ VUÔNG PHƯƠNG trong không gian nhưng luôn CÙNG PHA theo thời gian; α trong Φ = NBScosα là góc với PHÁP TUYẾN mặt khung (không phải mặt khung)!</text>
+  </g>
+</svg>

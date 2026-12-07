@@ -612,6 +612,326 @@ export const KNOWLEDGE_INFOGRAPHICS = {
       tags: ['Nội năng', 'Cân bằng nhiệt', 'Q_tỏa = Q_thu'],
     },
   ],
+
+  /* ============================================================
+     6. HÓA HỌC LỚP 11 & LỚP 12 BỔ SUNG (7 CHƯƠNG — ĐỦ 22/22 CHƯƠNG HÓA)
+     ============================================================ */
+  'c11-equilibrium': [
+    {
+      id: 'hoa11-c1-infographic',
+      title: 'Cân bằng hóa học, Nguyên lí Le Chatelier & pH – Chuẩn độ',
+      url: '/img/knowledge/hoa/11/hoa11-c1-can-bang-ph.svg',
+      desc: 'Đồ thị tốc độ thuận – nghịch, hằng số cân bằng Kc, dịch chuyển cân bằng Le Chatelier, thuyết Brønsted–Lowry, tính pH và chuẩn độ acid–base.',
+      grade: 11,
+      subject: 'hoa',
+      tags: ['Cân bằng Kc', 'Le Chatelier', 'pH', 'Chuẩn độ'],
+    },
+  ],
+  'c11-nitrogen': [
+    {
+      id: 'hoa11-c2-infographic',
+      title: 'Nitrogen, Ammonia (Haber), Nitric acid & Sulfur (H₂SO₄)',
+      url: '/img/knowledge/hoa/11/hoa11-c2-nitrogen-sulfur.svg',
+      desc: 'Sơ đồ chuyển hóa Nitrogen – Sulfur, quy trình Haber tổng hợp NH₃, tính oxi hóa mạnh của HNO₃ & H₂SO₄ đặc, hiện tượng thụ động hóa kim loại.',
+      grade: 11,
+      subject: 'hoa',
+      tags: ['Haber NH₃', 'HNO₃', 'H₂SO₄ đặc', 'Mưa acid'],
+    },
+  ],
+  'c11-organic-gen': [
+    {
+      id: 'hoa11-c3-infographic',
+      title: 'Đại cương Hữu cơ, Tách chất & Đọc phổ IR / Khối phổ MS',
+      url: '/img/knowledge/hoa/11/hoa11-c3-dai-cuong-huu-co-ir-ms.svg',
+      desc: 'Phương pháp tách chiết – chưng cất – sắc kí, đọc phổ hồng ngoại IR nhóm O–H, C=O và xác định phân tử khối M⁺ từ khối phổ MS.',
+      grade: 11,
+      subject: 'hoa',
+      tags: ['Phổ IR', 'Phổ MS', 'Đồng phân', 'Độ bất bão hòa k'],
+    },
+  ],
+  'c11-hydrocarbon': [
+    {
+      id: 'hoa11-c4-infographic',
+      title: 'Hydrocarbon: Alkane, Alkene, Alkyne & Arene (Benzene)',
+      url: '/img/knowledge/hoa/11/hoa11-c4-hydrocarbon.svg',
+      desc: 'Quy tắc cộng Markovnikov, đồng phân hình học cis–trans, phản ứng AgNO₃/NH₃ của alk-1-yne và quy luật định hướng thế vòng benzene.',
+      grade: 11,
+      subject: 'hoa',
+      tags: ['Alkane', 'Alkene · Alkyne', 'Markovnikov', 'Arene'],
+    },
+  ],
+  'c11-alcohol': [
+    {
+      id: 'hoa11-c5-infographic',
+      title: 'Dẫn xuất Halogen, Alcohol (Zaitsev) & Phenol',
+      url: '/img/knowledge/hoa/11/hoa11-c5-halogen-alcohol-phenol.svg',
+      desc: 'Quy tắc tách Zaitsev, bậc alcohol với CuO, phản ứng hòa tan Cu(OH)₂ của polyalcohol và so sánh tính acid của Phenol.',
+      grade: 11,
+      subject: 'hoa',
+      tags: ['Zaitsev', 'Alcohol', 'Polyalcohol', 'Phenol'],
+    },
+  ],
+  'c11-carbonyl': [
+    {
+      id: 'hoa11-c6-infographic',
+      title: 'Hợp chất Carbonyl (Aldehyde · Ketone) & Carboxylic acid',
+      url: '/img/knowledge/hoa/11/hoa11-c6-carbonyl-carboxylic.svg',
+      desc: 'Phản ứng tráng bạc Tollens (AgNO₃/NH₃), tạo kết tủa vàng iodoform CHI₃ và phản ứng ester hóa thuận nghịch của carboxylic acid.',
+      grade: 11,
+      subject: 'hoa',
+      tags: ['Tollens Ag', 'Iodoform CHI₃', 'Carboxylic acid', 'Ester hóa'],
+    },
+  ],
+  'c12-sustain': [
+    {
+      id: 'hoa12-c9-infographic',
+      title: 'Hóa học xanh, Năng lượng sạch & Phát triển bền vững',
+      url: '/img/knowledge/hoa/12/hoa12-c9-hoa-hoc-xanh.svg',
+      desc: 'Hiệu suất nguyên tử (Atom Economy), pin nhiên liệu Hydrogen, nhiên liệu sinh học E5/E10 và vật liệu polymer phân hủy sinh học.',
+      grade: 12,
+      subject: 'hoa',
+      tags: ['Hóa học xanh', 'Atom Economy', 'Khí nhà kính', 'Pin nhiên liệu'],
+    },
+  ],
+
+  /* ============================================================
+     7. VẬT LÍ LỚP 10–11–12 BỔ SUNG (8 CHƯƠNG — ĐỦ 14/14 CHƯƠNG VẬT LÍ)
+     ============================================================ */
+  'ly-c3-nangluong': [
+    {
+      id: 'ly10-c3-infographic',
+      title: 'Công cơ học, Định lí Động năng, Bảo toàn Cơ năng & Hiệu suất',
+      url: '/img/knowledge/ly/10/ly10-c3-cong-nang-luong.svg',
+      desc: 'Công A = Fs·cosα, công suất P = Fv, định lí động năng, bảo toàn cơ năng khi không ma sát và hiệu suất động cơ.',
+      grade: 10,
+      subject: 'ly',
+      tags: ['Công · Công suất', 'Định lí động năng', 'Cơ năng', 'Hiệu suất'],
+    },
+  ],
+  'ly-c4-dongluong': [
+    {
+      id: 'ly10-c4-infographic',
+      title: 'Động lượng, Xung lượng lực & Các dạng Va chạm',
+      url: '/img/knowledge/ly/10/ly10-c4-dong-luong-va-cham.svg',
+      desc: 'Động lượng vectơ p = mv, xung lượng F·Δt = Δp, va chạm mềm, va chạm đàn hồi trực diện và chuyển động phản lực.',
+      grade: 10,
+      subject: 'ly',
+      tags: ['Động lượng', 'Xung lượng', 'Va chạm mềm', 'Phản lực'],
+    },
+  ],
+  'ly-c5-chuyendongtron': [
+    {
+      id: 'ly10-c5-infographic',
+      title: 'Chuyển động tròn đều, Gia tốc & Ứng dụng Lực hướng tâm',
+      url: '/img/knowledge/ly/10/ly10-c5-chuyen-dong-tron-deu.svg',
+      desc: 'Tốc độ góc ω, gia tốc hướng tâm a_ht = v²/r, áp lực xe qua đỉnh cầu vồng / đáy cầu võng, tốc độ an toàn khúc cua và vệ tinh.',
+      grade: 10,
+      subject: 'ly',
+      tags: ['Tốc độ góc ω', 'Lực hướng tâm', 'Cầu vồng', 'Vệ tinh'],
+    },
+  ],
+  'ly-c6-biendang': [
+    {
+      id: 'ly10-c6-infographic',
+      title: 'Biến dạng vật rắn (Hooke), Áp suất thủy tĩnh & Máy ép Pascal',
+      url: '/img/knowledge/ly/10/ly10-c6-bien-dang-ap-suat.svg',
+      desc: 'Định luật Hooke F_đh = k|Δl|, áp suất chất lỏng p = p_a + ρgh và nguyên lí máy nén thủy lực Pascal.',
+      grade: 10,
+      subject: 'ly',
+      tags: ['Định luật Hooke', 'Áp suất thủy tĩnh', 'Nguyên lí Pascal', 'Khối lượng riêng'],
+    },
+  ],
+  'ly-c4-dongdien': [
+    {
+      id: 'ly11-c4-infographic',
+      title: 'Dòng điện không đổi, Định luật Ohm toàn mạch & Đồ thị U(I)',
+      url: '/img/knowledge/ly/11/ly11-c4-dong-dien-mach-dien.svg',
+      desc: 'Định luật Ohm toàn mạch I = E/(R_N + r), đặc tuyến nguồn điện U_N = E − Ir, nhiệt điện trở NTC và công suất cực đại khi R_N = r.',
+      grade: 11,
+      subject: 'ly',
+      tags: ['Ohm toàn mạch', 'Đồ thị U(I)', 'Công suất cực đại', 'Nhiệt trở NTC'],
+    },
+  ],
+  'ly-c2-khi': [
+    {
+      id: 'ly12-c2-infographic',
+      title: 'Khí lí tưởng, Các đẳng quá trình & Động năng phân tử khí',
+      url: '/img/knowledge/ly/12/ly12-c2-khi-li-tuong.svg',
+      desc: 'Đồ thị đường đẳng nhiệt Boyle, đẳng áp Charles, phương trình Clapeyron pV = nRT, động năng trung bình E_đ = (3/2)k_B T và tốc độ v_rms.',
+      grade: 12,
+      subject: 'ly',
+      tags: ['Boyle · Charles', 'pV = nRT', 'Đồ thị p–V–T', 'Động năng phân tử'],
+    },
+  ],
+  'ly-c4-tutruong': [
+    {
+      id: 'ly12-c4-infographic',
+      title: 'Từ trường, Cảm ứng Faraday, Dòng xoay chiều & Máy biến áp',
+      url: '/img/knowledge/ly/12/ly12-c4-tu-truong-xoay-chieu.svg',
+      desc: 'Lực từ F = BILsinθ, từ thông Φ, suất điện động xoay chiều e trễ pha π/2 so với Φ, máy biến áp và sóng điện từ.',
+      grade: 12,
+      subject: 'ly',
+      tags: ['Lực từ BIL', 'Faraday – Lenz', 'Dòng xoay chiều', 'Máy biến áp'],
+    },
+  ],
+  'ly-c5-hatnhan': [
+    {
+      id: 'ly12-c5-infographic',
+      title: 'Vật lí hạt nhân: Độ hụt khối, Phản ứng & Định luật Phóng xạ',
+      url: '/img/knowledge/ly/12/ly12-c5-hat-nhan-phong-xa.svg',
+      desc: 'Đường cong phóng xạ N(t) = N₀·2^(−t/T), 4 định luật bảo toàn phản ứng hạt nhân, năng lượng liên kết và tỉ số hạt con/mẹ.',
+      grade: 12,
+      subject: 'ly',
+      tags: ['Độ hụt khối', 'Phản ứng hạt nhân', 'Định luật phóng xạ', 'Độ phóng xạ H'],
+    },
+  ],
+
+  /* ============================================================
+     8. SINH HỌC LỚP 10–11–12 TOÀN DIỆN (13/13 CHƯƠNG SINH HỌC)
+     ============================================================ */
+  'sinh-c1-tebao': [
+    {
+      id: 'sinh10-c1-infographic',
+      title: 'Tế bào học, Màng sinh chất, Enzyme & Chuyển hóa năng lượng',
+      url: '/img/knowledge/sinh/10/sinh10-c1-te-bao-chuyen-hoa.svg',
+      desc: 'So sánh tế bào nhân sơ – nhân thực, vận chuyển qua màng, 3 giai đoạn hô hấp tế bào hiếu khí và 2 pha quang hợp.',
+      grade: 10,
+      subject: 'sinh',
+      tags: ['Nhân sơ · Nhân thực', 'Vận chuyển qua màng', 'Hô hấp tế bào', 'Quang hợp'],
+    },
+  ],
+  'sinh-c2-phanbao': [
+    {
+      id: 'sinh10-c2-infographic',
+      title: 'Chu kì tế bào, Nguyên phân, Giảm phân & Công nghệ tế bào',
+      url: '/img/knowledge/sinh/10/sinh10-c2-nguyen-phan-giam-phan.svg',
+      desc: 'Bảng đếm NST – Chromatid – DNA qua từng kì nguyên phân & giảm phân, trao đổi chéo kì đầu I và ứng dụng công nghệ tế bào.',
+      grade: 10,
+      subject: 'sinh',
+      tags: ['Chu kì tế bào', 'Nguyên phân', 'Giảm phân', 'Đếm NST'],
+    },
+  ],
+  'sinh-c8-sinh10-tebao-virus': [
+    {
+      id: 'sinh10-c3-infographic',
+      title: 'Vi sinh vật (4 pha sinh trưởng) & Virus (5 giai đoạn nhân lên)',
+      url: '/img/knowledge/sinh/10/sinh10-c3-vi-sinh-vat-virus.svg',
+      desc: 'Đồ thị 4 pha nuôi cấy không liên tục (Lag · Log · Cân bằng · Suy vong), công thức N_t = N₀·2^(t/g) và chu trình nhân lên của virus.',
+      grade: 10,
+      subject: 'sinh',
+      tags: ['4 pha VSV', 'Thời gian thế hệ g', 'Cấu tạo Virus', 'HIV · Sinh tan'],
+    },
+  ],
+  'sinh-c7-sinh11-cothe': [
+    {
+      id: 'sinh11-c1-infographic',
+      title: 'Sinh lí Thực vật: Nước, Nitrogen & Quang hợp C3 – C4 – CAM',
+      url: '/img/knowledge/sinh/11/sinh11-c1-sinh-li-thuc-vat.svg',
+      desc: 'Mạch gỗ – mạch rây, con đường khử nitrat NO₃⁻ → NH₄⁺ và so sánh chi tiết quang hợp C3, C4, CAM.',
+      grade: 11,
+      subject: 'sinh',
+      tags: ['Mạch gỗ · Mạch rây', 'Nitrogen', 'C3 · C4 · CAM', 'Hô hấp sáng'],
+    },
+  ],
+  'sinh-c7b-dongvat': [
+    {
+      id: 'sinh11-c2-infographic',
+      title: 'Sinh lí Động vật: Tuần hoàn, Hô hấp, Synapse & Miễn dịch',
+      url: '/img/knowledge/sinh/11/sinh11-c2-sinh-li-dong-vat.svg',
+      desc: 'Chu kì tim 0,8s, biến thiên huyết áp – vận tốc – tiết diện hệ mạch, truyền tin 1 chiều qua synapse hóa học và miễn dịch – đường huyết.',
+      grade: 11,
+      subject: 'sinh',
+      tags: ['Chu kì tim 0,8s', 'Hệ mạch máu', 'Synapse hóa học', 'Insulin · Miễn dịch'],
+    },
+  ],
+  'sinh-c1-phantu': [
+    {
+      id: 'sinh12-c1-infographic',
+      title: 'Di truyền phân tử: DNA, Phiên mã, Dịch mã & Operon Lac',
+      url: '/img/knowledge/sinh/12/sinh12-c1-di-truyen-phan-tu-operon.svg',
+      desc: 'Sơ đồ cấu trúc & điều hòa Operon Lac (P · O · lacZ · lacY · lacA), nhân đôi – phiên mã – dịch mã chiều 5\'→3\' và đột biến điểm.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['DNA · mRNA', 'Operon Lac', 'Đột biến điểm', 'DNA tái tổ hợp'],
+    },
+  ],
+  'sinh-c1b-nst': [
+    {
+      id: 'sinh12-c1b-infographic',
+      title: 'Nhiễm sắc thể, Đột biến Cấu trúc & Đột biến Số lượng NST',
+      url: '/img/knowledge/sinh/12/sinh12-c1b-dot-bien-nst.svg',
+      desc: '4 dạng đột biến cấu trúc NST, hội chứng lệch bội (Down, Turner, Klinefelter), cách viết giao tử thể ba (AAa) và tứ bội (AAaa: 35:1).',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Cấu trúc NST', 'Lệch bội 2n±1', 'Đa bội 3n · 4n', 'Giao tử AAaa'],
+    },
+  ],
+  'sinh-c2-ditruyen': [
+    {
+      id: 'sinh12-c2-infographic',
+      title: 'Quy luật Mendel, Tương tác gene không allele & Thường biến',
+      url: '/img/knowledge/sinh/12/sinh12-c2-mendel-tuong-tac-gene.svg',
+      desc: 'Phân li độc lập, nhận diện tỉ lệ tương tác 9:7 · 9:6:1 · 15:1 · 12:3:1, công thức cộng gộp C(2n,k)/4ⁿ và phân biệt mức phản ứng – thường biến.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Mendel', 'Tương tác 9:7 · 15:1', 'Cộng gộp', 'Thường biến'],
+    },
+  ],
+  'sinh-c3-lienket': [
+    {
+      id: 'sinh12-c3-infographic',
+      title: 'Liên kết – Hoán vị gene, Liên kết giới tính & Ngoài nhân',
+      url: '/img/knowledge/sinh/12/sinh12-c3-hoan-vi-gioi-tinh.svg',
+      desc: 'Hệ thức vàng hoán vị [A-B-] = 0,5 + x, nhận diện giao tử liên kết/hoán vị (f ≤ 50%), NST giới tính X/Y và di truyền theo dòng mẹ.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Hoán vị f ≤ 50%', 'Hệ thức 0,5 + x', 'NST X/Y', 'Ngoài nhân'],
+    },
+  ],
+  'sinh-c4-quanthe': [
+    {
+      id: 'sinh12-c4-infographic',
+      title: 'Di truyền học Quần thể: Tự thụ phấn & Hardy–Weinberg',
+      url: '/img/knowledge/sinh/12/sinh12-c4-di-truyen-quan-the.svg',
+      desc: 'Biến đổi cấu trúc quần thể tự thụ phấn, kiểm tra nhanh cân bằng Hardy–Weinberg, nhóm máu ABO và gene trên NST giới tính X.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Tự thụ phấn', 'Hardy–Weinberg', 'Nhóm máu ABO', 'Gene trên X'],
+    },
+  ],
+  'sinh-c6-ditruyen-nguoi': [
+    {
+      id: 'sinh12-c6-infographic',
+      title: 'Di truyền học Người, Giải Phả hệ siêu tốc & Y học tư vấn',
+      url: '/img/knowledge/sinh/12/sinh12-c6-pha-he-di-truyen-nguoi.svg',
+      desc: 'Sơ đồ phả hệ mẫu, quy trình 2 bước loại trừ NST X, xác suất có điều kiện 2/3 & 2q/(1+q) và chẩn đoán trước sinh NIPT · PKU.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Phả hệ 2 bước', 'Xác suất 2/3', 'PKU · Down · NIPT', 'Liệu pháp gene'],
+    },
+  ],
+  'sinh-c5-tienhoa': [
+    {
+      id: 'sinh12-c5-infographic',
+      title: 'Tiến hóa tổng hợp hiện đại: Bằng chứng, 5 Nhân tố & Loài mới',
+      url: '/img/knowledge/sinh/12/sinh12-c5-tien-hoa-tong-hop.svg',
+      desc: 'Phân biệt cơ quan tương đồng – tương tự, ma trận 5 nhân tố tiến hóa, vai trò cách li sinh sản và hình thành loài lai xa + đa bội hóa.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Cơ quan tương đồng', '5 Nhân tố tiến hóa', 'CLTN', 'Hình thành loài'],
+    },
+  ],
+  'sinh-c9-sinhthai': [
+    {
+      id: 'sinh12-c9-infographic',
+      title: 'Sinh thái học: Quần thể, Quần xã, Diễn thế & Tháp năng lượng',
+      url: '/img/knowledge/sinh/12/sinh12-c9-sinh-thai-he-sinh-thai.svg',
+      desc: 'Tháp năng lượng & hiệu suất sinh thái ~10%, mối quan hệ hỗ trợ – đối kháng trong quần xã, diễn thế nguyên sinh/thứ sinh và chu trình vật chất.',
+      grade: 12,
+      subject: 'sinh',
+      tags: ['Quần xã', 'Diễn thế', 'Tháp năng lượng', 'Hiệu suất 10%'],
+    },
+  ],
 };
 
 /* Helper lấy danh sách infographic cho một topic_id */

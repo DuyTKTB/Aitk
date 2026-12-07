@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <linearGradient id="headGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="680" fill="url(#bgGrad)" rx="24"/>
+  <rect x="0" y="0" width="1200" height="106" fill="url(#headGrad)"/>
+  <rect x="44" y="18" width="210" height="26" rx="13" fill="rgba(255,255,255,0.2)"/>
+  <text x="149" y="36" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="800" fill="#ffffff">SINH HỌC · GDPT 2018 · LỚP 12</text>
+  <text x="44" y="80" font-family="Segoe UI, Arial, sans-serif" font-size="27" font-weight="800" fill="#ffffff">Liên kết – Hoán vị gene, Liên kết giới tính &amp; Ngoài nhân</text>
+  <rect x="964" y="24" width="192" height="58" rx="14" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+  <text x="1060" y="48" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="800" fill="#ffffff">ELEC AI STUDIO</text>
+  <text x="1060" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#e0f2fe">Infographic Chuẩn 2026</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    
+      <rect x="44" y="132" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="132" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="160" font-size="15.5" font-weight="800" fill="#047857">1. Liên kết hoàn toàn &amp; Hoán vị gene (Morgan)</text>
+      <text x="64" y="184" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Tần số hoán vị f = ½ × (% TB có trao đổi chéo) ≤ 50%;</tspan><tspan x="64" dy="20">1% hoán vị = 1 cM. Dị hợp đều AB/ab cho giao tử liên</tspan><tspan x="64" dy="20">kết AB = ab = (1−f)/2, hoán vị Ab = aB = f/2. Ruồi</tspan></text>
+    
+
+      <rect x="44" y="248" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="248" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="276" font-size="15.5" font-weight="800" fill="#047857">2. Hệ thức vàng giải nhanh Hoán vị (P dị hợp 2 cặp)</text>
+      <text x="64" y="300" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Đặt x = tỉ lệ đồng hợp lặn ab/ab ở F₁. Luôn đúng với</tspan><tspan x="64" dy="20">mọi kiểu lai P dị hợp 2 cặp (trội hoàn toàn): [A–B–] =</tspan><tspan x="64" dy="20">0,5 + x; [A–bb] = [aaB–] = 0,25 − x.</tspan></text>
+    
+
+      <rect x="44" y="364" width="692" height="102" rx="16" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.8"/>
+      <rect x="44" y="364" width="8" height="102" rx="4" fill="#047857"/>
+      <text x="64" y="392" font-size="15.5" font-weight="800" fill="#047857">3. Di truyền liên kết giới tính (X, Y) &amp; Ngoài nhân</text>
+      <text x="64" y="416" font-size="13.5" font-weight="500" fill="#1e293b"><tspan x="64" dy="0">Trên X (không tương đồng Y): lai thuận ≠ nghịch, di</tspan><tspan x="64" dy="20">truyền chéo, KH khác nhau 2 giới. Trên Y: di truyền</tspan><tspan x="64" dy="20">thẳng 100% ở giới dị giao tử. Ngoài nhân (ti thể, lục</tspan></text>
+    
+    <rect x="760" y="132" width="396" height="336" rx="18" fill="#ffffff" stroke="#a7f3d0" stroke-width="2"/>
+        <text x="958" y="164" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">SƠ ĐỒ TƯ DUY TỔNG HỢP CHUYÊN ĐỀ</text>
+        <rect x="862" y="266" width="192" height="58" rx="14" fill="#047857"/>
+        <text x="958" y="300" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">TRỌNG TÂM GDPT 2018</text>
+        <rect x="782" y="192" width="144" height="44" rx="10" fill="#ecfdf5" stroke="#047857" stroke-width="1.8"/>
+        <text x="854" y="219" text-anchor="middle" font-size="12.5" font-weight="800" fill="#047857">Cơ chế · Bản chất</text>
+        <rect x="990" y="192" width="144" height="44" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+        <text x="1062" y="219" text-anchor="middle" font-size="12.5" font-weight="800" fill="#92400e">Công thức giải nhanh</text>
+        <rect x="782" y="362" width="144" height="44" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+        <text x="854" y="389" text-anchor="middle" font-size="12.5" font-weight="800" fill="#991b1b">Bẫy Đúng / Sai</text>
+        <rect x="990" y="362" width="144" height="44" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+        <text x="1062" y="389" text-anchor="middle" font-size="12.5" font-weight="800" fill="#075985">Điền số Phần III</text>
+        <path d="M 890 236 L 930 266 M 1026 236 L 986 266 M 890 362 L 930 324 M 1026 362 L 986 324" stroke="#64748b" stroke-width="2"/>
+    
+      <rect x="44" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="60" y="526" font-size="11.5" font-weight="800" fill="#065f46">HỆ THỨC VÀNG HOÁN VỊ GENE</text>
+      <text x="60" y="555" font-size="15" font-weight="800" fill="#0f172a">[A-B-] = 0,5 + x · [A-bb] = [aaB-] = 0,25 − x</text>
+    
+
+      <rect x="419" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="435" y="526" font-size="11.5" font-weight="800" fill="#065f46">TẦN SỐ HOÁN VỊ f</text>
+      <text x="435" y="555" font-size="15" font-weight="800" fill="#0f172a">LK = (1−f)/2 (&gt; 0,25) · HV = f/2 (&lt; 0,25)</text>
+    
+
+      <rect x="794" y="502" width="361" height="74" rx="14" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+      <text x="810" y="526" font-size="11.5" font-weight="800" fill="#065f46">GIỚI TÍNH CÁC NHÓM LOÀI</text>
+      <text x="810" y="555" font-size="15" font-weight="800" fill="#0f172a">Người, Ruồi: XX cái, XY đực | Chim, Bướm: ZW cái, ZZ đực</text>
+    
+    <rect x="44" y="592" width="1112" height="62" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+    <text x="64" y="618" font-size="13" font-weight="800" fill="#b45309">CẢNH BÁO BẪY PHÒNG THI THPT 2025–2026:</text>
+    <text x="64" y="641" font-size="13.5" font-weight="600" fill="#78350f">Nếu tính được giao tử ab = 0,2 (&lt; 0,25) thì đó là giao tử HOÁN VỊ ⇒ f/2 = 0,2 ⇒ f = 40% (KHÔNG phải 20%)! Nhớ ruồi giấm đực KHÔNG có hoán vị!</text>
+  </g>
+</svg>

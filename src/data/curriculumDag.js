@@ -56,19 +56,83 @@ export const TRACK_SUBJECTS = {
   A00: ['ly', 'hoa'],
   A01: ['ly'],
   A02: ['ly', 'sinh'],
+  A03: ['ly'],
+  A04: ['ly'],
+  A05: ['hoa'],
+  A06: ['hoa'],
+  A07: ['hoa'],
+  A08: ['hoa'],
+  A09: ['ly'],
+  A10: ['ly'],
+  A11: ['hoa'],
   B00: ['hoa', 'sinh'],
+  B01: ['sinh'],
+  B02: ['sinh'],
+  B03: ['sinh'],
+  B04: ['sinh'],
+  B05: ['sinh'],
   B08: ['sinh'],
   C01: ['ly'],
   C02: ['hoa'],
+  C05: ['ly', 'hoa'],
+  C06: ['ly', 'sinh'],
+  C07: ['ly'],
+  C08: ['hoa', 'sinh'],
   D07: ['hoa'],
   D08: ['sinh'],
+  D11: ['ly'],
+  D12: ['hoa'],
+  D13: ['sinh'],
   D90: ['hoa', 'ly', 'sinh'],
+  K00: ['hoa', 'ly', 'sinh'],
+  HSA: ['hoa', 'ly', 'sinh'],
+  TSA: ['hoa', 'ly', 'sinh'],
+  'V-ACT': ['hoa', 'ly', 'sinh'],
+};
+
+const NON_KHTN_BLOCKS = {
+  D01: 'Toán – Ngữ văn – Tiếng Anh',
+  D02: 'Toán – Ngữ văn – Tiếng Nga',
+  D03: 'Toán – Ngữ văn – Tiếng Pháp',
+  D04: 'Toán – Ngữ văn – Tiếng Trung',
+  D05: 'Toán – Ngữ văn – Tiếng Đức',
+  D06: 'Toán – Ngữ văn – Tiếng Nhật',
+  D14: 'Ngữ văn – Lịch sử – Tiếng Anh',
+  D15: 'Ngữ văn – Địa lí – Tiếng Anh',
+  D66: 'Ngữ văn – GDCD – Tiếng Anh',
+  D78: 'Ngữ văn – KHXH – Tiếng Anh',
+  C00: 'Ngữ văn – Lịch sử – Địa lí',
+  C03: 'Ngữ văn – Toán – Lịch sử',
+  C04: 'Ngữ văn – Toán – Địa lí',
+  C14: 'Ngữ văn – Toán – GDCD',
+  C19: 'Ngữ văn – Lịch sử – GDCD',
+  C20: 'Ngữ văn – Địa lí – GDCD',
+  H00: 'Ngữ văn – Năng khiếu',
+  V00: 'Toán – Vật lí – Vẽ mỹ thuật',
 };
 
 export function getSubjectsForBlock(block) {
   if (!block) return ['hoa', 'ly', 'sinh'];
   const code = String(block).trim().toUpperCase().split(/[\s(]/)[0];
-  return TRACK_SUBJECTS[code] || ['hoa', 'ly', 'sinh'];
+  if (code === 'V00') return ['ly'];
+  if (TRACK_SUBJECTS[code]) return TRACK_SUBJECTS[code];
+  if (NON_KHTN_BLOCKS[code]) return [];
+  if (/^[CDHMNRT]\d{2}$/.test(code)) return [];
+  return ['hoa', 'ly', 'sinh'];
+}
+
+export function getBlockTrackInfo(block) {
+  const code = block ? String(block).trim().toUpperCase().split(/[\s(]/)[0] : '';
+  const khtnSubjects = getSubjectsForBlock(block);
+  const isNonKhtnBlock = Boolean(code && khtnSubjects.length === 0);
+  return {
+    code,
+    khtnSubjects,
+    isNonKhtnBlock,
+    blockDesc: NON_KHTN_BLOCKS[code] || (khtnSubjects.length
+      ? khtnSubjects.map((k) => SUBJECT_META[k]?.name).filter(Boolean).join(' · ')
+      : ''),
+  };
 }
 
 /* ============================================================
