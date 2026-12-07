@@ -410,19 +410,29 @@ export function collectLocalStudyState(uid) {
   const meta = getSyncMeta();
   const sTs = meta.sectionTs || {};
 
-  const sV2 = readLS('cs-streak-v2', { last: '', n: 0, total: 0 });
-  const sV1 = readLS('cs-streak', { last: '', n: 0, total: 0 });
-  const bestStreak = liveStreakVal(sV2) >= liveStreakVal(sV1)
-    ? {
-        last: sV2?.last || sV1?.last || '',
-        n: Math.max(Number(sV2?.n) || 0, liveStreakVal(sV2) === liveStreakVal(sV1) ? (Number(sV1?.n) || 0) : 0),
-        total: Math.max(Number(sV2?.total) || 0, Number(sV1?.total) || 0),
-      }
-    : {
-        last: sV1?.last || '',
-        n: Number(sV1?.n) || 0,
-        total: Math.max(Number(sV2?.total) || 0, Number(sV1?.total) || 0),
-      };
+  const sV2 = readLS('cs-streak-v2', { last: '', n: 0, total: 0, history: [] });
+  const sV1 = readLS('cs-streak', { last: '', n: 0, total: 0, history: [] });
+  const v2Live = liveStreakVal(sV2);
+  const v1Live = liveStreakVal(sV1);
+  const mergedLocalHistory = Array.from(new Set([
+    ...(Array.isArray(sV2?.history) ? sV2.history : []),
+    ...(Array.isArray(sV1?.history) ? sV1.history : []),
+    ...(sV2?.last ? [String(sV2.last)] : []),
+    ...(sV1?.last ? [String(sV1.last)] : []),
+  ])).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-60);
+
+  let chosenStreak = sV2;
+  if (v1Live > v2Live) {
+    chosenStreak = sV1;
+  } else if (v2Live === v1Live && String(sV1?.last || '') > String(sV2?.last || '')) {
+    chosenStreak = sV1;
+  }
+  const bestStreak = {
+    last: String(chosenStreak?.last || ''),
+    n: Math.max(0, Number(chosenStreak?.n) || 0),
+    total: Math.max(Number(sV2?.total) || 0, Number(sV1?.total) || 0, Number(chosenStreak?.n) || 0),
+    history: mergedLocalHistory,
+  };
 
   const freezeRaw = localStorage.getItem('cs-streak-freeze-count');
   const hasFreezeExplicit = freezeRaw !== null && Number.isFinite(Number(freezeRaw));
@@ -850,10 +860,18 @@ function mergeStreakObj(cloud = {}, local = {}) {
     ? String(cloud.lastFed || '')
     : String(local.lastFed || '');
 
+  const mergedHistory = Array.from(new Set([
+    ...(Array.isArray(cloud.history) ? cloud.history : []),
+    ...(Array.isArray(local.history) ? local.history : []),
+    ...(cLast ? [cLast] : []),
+    ...(lLast ? [lLast] : []),
+  ])).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-60);
+
   return {
     last: chosenLast,
     n: chosenN,
     total,
+    history: mergedHistory,
     freezeCount: Number.isFinite(freezeCount) ? Math.max(0, freezeCount) : 1,
     passes,
     claimedMilestones,
@@ -947,14 +965,18 @@ export function applyMergedCloudStudyState(uid, cloudState) {
   try {
     // 1. Streak & shields
     const mStreak = mergeStreakObj(cloudState.streak, local.streak);
-    const streakCore = { last: mStreak.last, n: mStreak.n, total: mStreak.total };
+    const streakCore = { last: mStreak.last, n: mStreak.n, total: mStreak.total, history: mStreak.history || [] };
     if (writeRawJsonIfChanged('cs-streak-v2', streakCore)) anyChanged = true;
     if (writeRawJsonIfChanged('cs-streak', streakCore)) anyChanged = true;
     if (writeLS('cs-streak-freeze-count', String(mStreak.freezeCount))) anyChanged = true;
     if (writeRawJsonIfChanged('cs-streak-passes', mStreak.passes)) anyChanged = true;
     if (writeRawJsonIfChanged('cs-streak-claimed-milestones', mStreak.claimedMilestones)) anyChanged = true;
     if (mStreak.lastFed && writeRawJsonIfChanged('cs-pet-lastfed', mStreak.lastFed)) anyChanged = true;
-    if (local.streak.n > (Number(cloudState.streak?.n) || 0) || local.streak.total > (Number(cloudState.streak?.total) || 0)) {
+    if (
+      String(local.streak.last || '') > String(cloudState.streak?.last || '') ||
+      local.streak.n > (Number(cloudState.streak?.n) || 0) ||
+      local.streak.total > (Number(cloudState.streak?.total) || 0)
+    ) {
       shouldPushBack = true;
     }
 
@@ -1044,7 +1066,7 @@ export function applyMergedCloudStudyState(uid, cloudState) {
       const mGami = {
         xp: Math.max(Number(cg.xp) || 0, Number(lg.xp) || 0),
         level: Math.max(Number(cg.level) || 1, Number(lg.level) || 1),
-        streak: Math.max(Number(cg.streak) || 0, Number(lg.streak) || 0, mStreak.n),
+        streak: liveStreakVal(mStreak),
         totalCorrect: Math.max(Number(cg.totalCorrect) || 0, Number(lg.totalCorrect) || 0),
         totalWrong: Math.max(Number(cg.totalWrong) || 0, Number(lg.totalWrong) || 0),
         lastStudyDate: String(cg.lastStudyDate || '') >= String(lg.lastStudyDate || '')

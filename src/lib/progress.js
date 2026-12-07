@@ -10,15 +10,14 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { ELEMENTS } from '../data/elements.js';
 import { getLevel } from '../data/achievements.js';
-import { liveStreak } from '../hooks.js';
+import { liveStreak, recordDailyStreak, dayKey as vnDayKey } from '../hooks.js';
 import { stats as srsStats } from './srs.js';
 
 const KEY = 'cs-progress-v1';
 const EVT = 'cs-progress';
 const DEFAULT = { goal: 10, days: {}, recent: [] };
 
-export const dayKey = (d = new Date()) =>
-  new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+export const dayKey = (d = new Date()) => vnDayKey(d instanceof Date ? d.getTime() : Number(d) || Date.now());
 
 function readJSON(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch { return fallback; }
@@ -61,6 +60,8 @@ export function recordActivity({ type, title, hash, count = 1 }) {
     ? [{ ...head, t: now, n: (head.n || 1) + count }, ...s.recent.slice(1)]
     : [{ id: now, type, title, hash, t: now, n: count }, ...s.recent].slice(0, 20);
   write({ ...s, days, recent });
+  // Mọi hoạt động học thật (Quiz, Luyện tập, Phòng thi, Ôn nhanh…) đều tự động giữ chuỗi ngày hôm nay
+  try { recordDailyStreak(); } catch { /* ignore */ }
 }
 
 export const setGoal = (goal) => write({ ...cache, goal });

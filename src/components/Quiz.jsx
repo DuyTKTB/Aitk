@@ -465,7 +465,6 @@ function LegacyElementQuiz({ onBackToVirtualExam }) {
       return { ...prev, [z]: { ...srsReview(cur, good ? (hint ? 3 : 4) : 1), streak: good ? (cur.streak || 0) + 1 : 0 } };
     });
     setXp((x) => x + gain);
-    setStreak(studyToday(streak));
     recordDailyStreak();
     recordActivity({ type: 'quiz', title: 'Quiz nguyên tố', hash: 'quiz' });
     setGs((g) => {
@@ -509,10 +508,9 @@ function LegacyElementQuiz({ onBackToVirtualExam }) {
   const rateCard = useCallback((e, quality) => {
     setRecords((prev) => ({ ...prev, [e.atomicNumber]: srsReview(prev[e.atomicNumber] || freshRecord(), quality) }));
     setXp((x) => x + (quality >= 3 ? 3 : 1));
-    setStreak((st) => studyToday(st));
     recordDailyStreak();
     recordActivity({ type: 'quiz', title: 'Ôn thẻ nguyên tố', hash: 'quiz' });
-  }, [setRecords, setXp, setStreak]);
+  }, [setRecords, setXp]);
 
   /* ---------- thành tích ---------- */
   useEffect(() => {

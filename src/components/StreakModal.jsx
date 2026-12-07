@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useLiveStreak, getStreakData } from '../hooks.js';
+import { useLiveStreak, getStreakData, dayKey } from '../hooks.js';
 import { useAuth } from '../hooks/useAuth.jsx';
 import {
   getCredits,
@@ -47,22 +47,41 @@ export function readClaimedMilestones() {
 
 export function getWeekStreakCells(streakDays) {
   const daysOfWeek = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-  const nowDate = new Date();
-  const todayIndex = (nowDate.getDay() + 6) % 7;
-  const todayMidnight = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime();
+  const VN_OFFSET_MS = 7 * 3600 * 1000;
+  const nowMs = Date.now();
+  const vnNow = new Date(nowMs + VN_OFFSET_MS);
+  const todayIndex = (vnNow.getUTCDay() + 6) % 7; // 0 = T2 ... 6 = CN theo giờ VN (UTC+7)
+  const todayUtcMidnight = Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate());
+
   const streakInfo = getStreakData();
+  const historySet = new Set(Array.isArray(streakInfo?.history) ? streakInfo.history : []);
+
+  // Bổ sung các ngày đã học thật trong tuần từ nhật ký tiến độ cs-progress-v1
+  try {
+    const prog = JSON.parse(localStorage.getItem('cs-progress-v1') || '{}');
+    if (prog?.days && typeof prog.days === 'object') {
+      Object.entries(prog.days).forEach(([dk, cnt]) => {
+        if (Number(cnt) > 0) historySet.add(dk);
+      });
+    }
+  } catch { /* ignore */ }
+
   const lastParts = String(streakInfo?.last || '').split('-').map(Number);
-  const lastStudyMs = lastParts.length === 3 && lastParts.every(Number.isFinite)
-    ? new Date(lastParts[0], lastParts[1] - 1, lastParts[2]).getTime()
+  const lastStudyUtcMs = lastParts.length === 3 && lastParts.every(Number.isFinite)
+    ? Date.UTC(lastParts[0], lastParts[1] - 1, lastParts[2])
     : NaN;
 
   return daysOfWeek.map((dayLabel, idx) => {
     const isToday = idx === todayIndex;
-    const dayMs = todayMidnight + (idx - todayIndex) * 864e5;
-    const diffFromLast = Number.isFinite(lastStudyMs)
-      ? Math.round((lastStudyMs - dayMs) / 864e5)
+    const cellUtcMs = todayUtcMidnight + (idx - todayIndex) * 864e5;
+    // Khóa YYYY-MM-DD chuẩn UTC+7 cho ô ngày này
+    const cellKey = dayKey(cellUtcMs - VN_OFFSET_MS);
+    const diffFromLast = Number.isFinite(lastStudyUtcMs)
+      ? Math.round((lastStudyUtcMs - cellUtcMs) / 864e5)
       : -1;
-    const isDone = streakDays > 0 && diffFromLast >= 0 && diffFromLast < streakDays;
+    const inContiguousStreak = streakDays > 0 && diffFromLast >= 0 && diffFromLast < streakDays;
+    const isFuture = idx > todayIndex;
+    const isDone = !isFuture && (historySet.has(cellKey) || inContiguousStreak);
     return { dayLabel, isToday, isDone };
   });
 }

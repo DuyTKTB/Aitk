@@ -11,6 +11,7 @@
 import { useState, useMemo, useRef, useEffect, lazy, Suspense } from 'react';
 import { DEDICATED_LESSONS, findLessonById, findLessonByChapterId } from '../../data/dedicatedLessonsData.js';
 import { getChapterMeta, getDirectDependents } from '../../data/curriculumDag.js';
+import { recordDailyStreak } from '../../hooks.js';
 import { recordInlineAnswer } from '../../lib/roadmapStore.js';
 import { getInfographicsForTopic } from '../../data/knowledgeManifest.js';
 import { readAspirations } from '../../lib/aspirationStore.js';
@@ -493,6 +494,7 @@ export default function DedicatedLessonView({
       const k = completedKeyOf(uid);
       localStorage.setItem(k, JSON.stringify(nextList));
       window.dispatchEvent(new CustomEvent('cs-ls', { detail: k }));
+      recordDailyStreak();
     } catch {}
   };
 

@@ -41,6 +41,10 @@ import {
   sendWallPoke,
   saveStudyTogetherHandoff,
 } from '../../lib/socialWall.js';
+import {
+  subscribeUserPresence,
+  evaluateUserPresence,
+} from '../../lib/presenceService.js';
 import { TIERS } from '../../lib/tier.js';
 import { isAdmin } from '../../lib/isAdmin.js';
 import { getCredits } from '../../lib/creditService.js';
@@ -192,7 +196,7 @@ export default function ProfileCard({
   const [profile, setProfile] = useState(null);
   const [ext, setExt] = useState(null);
   const [focusLive, setFocusLive] = useState(null);
-  const [isLive, setIsLive] = useState(false);
+  const [rtdbPresence, setRtdbPresence] = useState(null);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [status, setStatus] = useState('loading');
   const [busy, setBusy] = useState(false);
@@ -347,7 +351,7 @@ export default function ProfileCard({
 
     const unsubProfile = subscribeFullSocialProfile(
       targetUid,
-      ({ profile: nextProfile, ext: nextExt, posts: nextPosts, pokes, focusLive: nextFocus, live }) => {
+      ({ profile: nextProfile, ext: nextExt, posts: nextPosts, pokes, focusLive: nextFocus }) => {
         if (!alive) return;
         if (nextProfile) setProfile(nextProfile);
         setExt(nextExt);
@@ -355,7 +359,6 @@ export default function ProfileCard({
         setPokeMap(pokes?.map || {});
         setPokeCount(pokes?.count || 0);
         setFocusLive(nextFocus || null);
-        setIsLive(!!live);
         setLoadingPosts(false);
 
         if (!editingRef.current && nextExt) {
@@ -371,6 +374,11 @@ export default function ProfileCard({
       },
       meUid
     );
+
+    setRtdbPresence(null);
+    const unsubPresence = subscribeUserPresence(targetUid, (p) => {
+      if (alive) setRtdbPresence(p);
+    });
 
     const unsubFriend = subscribeFriendStatus(meUid, targetUid, (st) => {
       if (alive) setStatus(st);
@@ -389,6 +397,7 @@ export default function ProfileCard({
     return () => {
       alive = false;
       unsubProfile?.();
+      unsubPresence?.();
       unsubFriend?.();
       unsubFeed?.();
     };
@@ -407,7 +416,7 @@ export default function ProfileCard({
   const pub = profile?.public || ext?.fallbackStats || null;
   const levelVal = pub?.level ?? 1;
   const xpVal = pub?.xp ?? 0;
-  const streakVal = isMe ? Math.max(pub?.streak ?? 0, liveStreakCount) : (pub?.streak ?? 0);
+  const streakVal = isMe ? liveStreakCount : (pub?.streak ?? 0);
   const accVal = pub?.accuracy;
   const pokedByMe = !!(meUid && pokeMap?.[meUid]);
 
@@ -431,7 +440,12 @@ export default function ProfileCard({
       : '';
   const note24hMascotSrc = getNoteMascotSrc(ext?.note24hMascot) || '/img/elec/elec-happy.png';
 
-  const isFocusActiveNow = !!(focusLive?.lastPingAt && nowTick - focusLive.lastPingAt < 5 * 60 * 1000);
+  const presence = useMemo(
+    () => evaluateUserPresence(rtdbPresence, focusLive, nowTick),
+    [rtdbPresence, focusLive, nowTick]
+  );
+  const isFocusActiveNow = presence.isFocusing;
+  const isOnlineNow = presence.online;
 
   const savedSet = useMemo(() => new Set(communityData.mySavedPostIds || []), [communityData.mySavedPostIds]);
 
@@ -1302,15 +1316,22 @@ export default function ProfileCard({
               <div className="tp-profile-tags">
                 <span className="tp-profile-tag is-blue">Khoa học Tự nhiên · GDPT 2025</span>
                 <span className="tp-profile-tag">{elecCode}</span>
+                {(isOnlineNow || presence.lastSeenAt > 0) && (
+                  <span className={`tp-profile-tag tp-presence-tag ${isOnlineNow ? 'is-online' : 'is-offline'}`}>
+                    <i className="tp-presence-mini-dot" aria-hidden="true" />
+                    {presence.label}
+                  </span>
+                )}
               </div>
             </div>
 
             <div className={`tp-hero-avatar ${isFocusActiveNow ? 'is-focusing' : ''}`}>
               <StudentAvatar uid={targetUid} name={name} photoURL={avatarPhoto} size={74} />
-              {(isLive || isFocusActiveNow) && (
+              {isOnlineNow && (
                 <span
-                  className="tp-av-dot"
-                  title={isFocusActiveNow ? 'Đang tập trung trực tiếp' : 'Đang đồng bộ thời gian thực'}
+                  className={`tp-av-dot ${isFocusActiveNow ? 'is-focusing' : ''}`}
+                  title={presence.label}
+                  aria-label={presence.label}
                 />
               )}
             </div>

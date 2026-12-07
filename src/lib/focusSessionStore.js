@@ -13,6 +13,7 @@
    ============================================================ */
 
 import { useState, useEffect } from 'react';
+import { recordDailyStreak } from '../hooks.js';
 
 const STORAGE_KEY = 'elec_focus_session_v3';
 
@@ -339,6 +340,7 @@ class FocusSessionStore {
     const nextMap = { ...this.state.minutesByDay, [key]: (this.state.minutesByDay[key] || 0) + mins };
     this.state.minutesByDay = nextMap;
     this.state.streakDays = calcStreakDays(nextMap);
+    try { recordDailyStreak(); } catch { /* ignore */ }
   }
 
   _tick() {

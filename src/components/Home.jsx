@@ -5,7 +5,7 @@ import { askAI, useGreeting } from './HomePlus.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useLiveStreak } from '../hooks.js';
 import { formatCredits } from '../lib/creditService.js';
-import { useProgress } from '../lib/progress.js';
+import { useProgress, recordActivity } from '../lib/progress.js';
 import { DEFAULT_LEVEL, getLevel } from '../data/roadmap.js';
 import { readStore, sessionsToEvents, subscribeRoadmap } from '../lib/roadmapStore.js';
 import { cardStats, subscribeCards } from '../lib/flashcardStore.js';
@@ -1298,6 +1298,7 @@ function DailyDiscoverySection() {
       total: s.total + 1,
       streak: isRight ? s.streak + 1 : 0,
     }));
+    recordActivity({ type: 'quiz', title: 'Ôn nhanh mỗi ngày', hash: 'home', count: 1 });
   };
 
   const handleNextQ = () => {

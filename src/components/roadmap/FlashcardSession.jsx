@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadPracticeQuestions, loadQuestionsByIds } from '../../lib/roadmapEvidence.js';
 import { rateManyFsrs, previewFsrsIntervals, LEVELS, readCards } from '../../lib/flashcardStore.js';
+import { recordDailyStreak } from '../../hooks.js';
 import { IconClose } from '../Icons.jsx';
 import MathText from '../MathText.jsx';
 
@@ -116,6 +117,7 @@ export default function FlashcardSession({
       return;
     }
     const saved = rateManyFsrs(uid, next);
+    try { recordDailyStreak(); } catch { /* ignore */ }
     const counts = { 1: 0, 2: 0, 3: 0 };
     next.forEach((r) => { counts[r.level] += 1; });
     setResult({ counts, saved });

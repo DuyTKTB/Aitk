@@ -124,6 +124,17 @@ function dayDiffFromKey(olderKey, newerKey) {
   return Math.round((b - a) / 864e5);
 }
 
+function mergeHistoryKeys(...lists) {
+  const set = new Set();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const k of list) {
+      if (typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k)) set.add(k);
+    }
+  }
+  return Array.from(set).sort().slice(-60);
+}
+
 /**
  * Tự động kích hoạt 1 Khiên Đóng Băng nếu người dùng quên học đúng 1 ngày (cách đây 2 ngày).
  * Trả về object streak đã được bảo vệ (last = hôm qua) và trừ 1 khiên trong localStorage.
@@ -144,6 +155,7 @@ function tryAutoConsumeFreezeShield(cur) {
       ...cur,
       last: yesterday,
       rescuedOn: yesterday,
+      history: mergeHistoryKeys(cur.history, [cur.last, yesterday]),
     };
     const nextFreeze = freezeCount - 1;
     localStorage.setItem(FREEZE_COUNT_KEY, String(nextFreeze));
@@ -164,13 +176,27 @@ function tryAutoConsumeFreezeShield(cur) {
 }
 
 export function studyToday(s) {
+  const safe = s && typeof s === 'object' ? s : { last: '', n: 0, total: 0, history: [] };
   const today = dayKey();
-  if (s.last === today) return s;
+  const prevHistory = mergeHistoryKeys(safe.history, safe.last ? [safe.last] : []);
+  if (safe.last === today) {
+    const nFixed = Math.max(1, Number(safe.n) || 1);
+    const totalFixed = Math.max(nFixed, Number(safe.total) || nFixed);
+    return {
+      ...safe,
+      last: today,
+      n: nFixed,
+      total: totalFixed,
+      history: mergeHistoryKeys(prevHistory, [today]),
+    };
+  }
   const yesterday = dayKey(Date.now() - 864e5);
+  const nextN = safe.last === yesterday ? Math.max(1, (Number(safe.n) || 0) + 1) : 1;
   return {
     last: today,
-    n: s.last === yesterday ? (Number(s.n) || 0) + 1 : 1,
-    total: (Number(s.total) || 0) + 1,
+    n: nextN,
+    total: Math.max(nextN, (Number(safe.total) || 0) + 1),
+    history: mergeHistoryKeys(prevHistory, [today]),
   };
 }
 
@@ -187,16 +213,17 @@ export const STREAK_CHANGE_EVENT = 'cs-streak-change';
 
 export function getStreakData() {
   try {
-    let cur = { last: '', n: 0, total: 0 };
+    let cur = { last: '', n: 0, total: 0, history: [] };
     const v2 = localStorage.getItem(STREAK_KEY);
     if (v2) {
       try {
         const parsed = JSON.parse(v2);
         if (parsed && typeof parsed === 'object') {
           cur = {
-            last: parsed.last || '',
-            n: Number(parsed.n) || 0,
-            total: Number(parsed.total) || Number(parsed.n) || 0,
+            last: String(parsed.last || ''),
+            n: Math.max(0, Number(parsed.n) || 0),
+            total: Math.max(0, Number(parsed.total) || Number(parsed.n) || 0),
+            history: mergeHistoryKeys(parsed.history, parsed.last ? [parsed.last] : []),
           };
         }
       } catch { /* ignore */ }
@@ -206,18 +233,22 @@ export function getStreakData() {
       try {
         const p1 = JSON.parse(v1);
         if (p1 && typeof p1 === 'object') {
-          const n1 = Number(p1.n) || 0;
-          const total1 = Number(p1.total) || n1;
-          const last1 = p1.last || '';
+          const n1 = Math.max(0, Number(p1.n) || 0);
+          const total1 = Math.max(0, Number(p1.total) || n1);
+          const last1 = String(p1.last || '');
           const v2Live = liveStreak(cur);
           const v1Live = liveStreak({ last: last1, n: n1 });
+          const mergedHist = mergeHistoryKeys(cur.history, p1.history, last1 ? [last1] : []);
           if (v1Live > v2Live || (!cur.last && last1)) {
             cur = {
               last: last1 || cur.last,
-              n: v1Live > v2Live ? n1 : Math.max(cur.n, n1),
+              n: v1Live > v2Live ? n1 : cur.n,
               total: Math.max(cur.total, total1),
+              history: mergedHist,
             };
             localStorage.setItem(STREAK_KEY, JSON.stringify(cur));
+          } else if (mergedHist.length !== cur.history.length) {
+            cur.history = mergedHist;
           }
         }
       } catch { /* ignore */ }
@@ -226,7 +257,7 @@ export function getStreakData() {
     cur = tryAutoConsumeFreezeShield(cur);
     return cur;
   } catch {
-    return { last: '', n: 0, total: 0 };
+    return { last: '', n: 0, total: 0, history: [] };
   }
 }
 
