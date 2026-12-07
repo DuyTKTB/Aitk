@@ -190,6 +190,7 @@ async function sendBrandedEmail({ toEmail, subject, text = '', html, replyTo = B
           text: text || undefined,
           html,
         }),
+        signal: AbortSignal.timeout(8000),
       });
 
       if (!resp.ok) {
@@ -201,7 +202,7 @@ async function sendBrandedEmail({ toEmail, subject, text = '', html, replyTo = B
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+              Authorization: `Bearer ${resendKey}`,
             },
             body: JSON.stringify({
               from: `${fromName} <onboarding@resend.dev>`,
@@ -211,6 +212,7 @@ async function sendBrandedEmail({ toEmail, subject, text = '', html, replyTo = B
               text: text || undefined,
               html,
             }),
+            signal: AbortSignal.timeout(8000),
           });
           if (retryResp.ok) {
             return 'resend';
@@ -237,6 +239,9 @@ async function sendBrandedEmail({ toEmail, subject, text = '', html, replyTo = B
         host: getSmtpHost(),
         port,
         secure,
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
         auth: {
           user: process.env.SMTP_USER || fromEmail,
           pass: process.env.SMTP_PASS,
@@ -277,6 +282,7 @@ async function sendBrandedEmail({ toEmail, subject, text = '', html, replyTo = B
           textContent: text || undefined,
           htmlContent: html,
         }),
+        signal: AbortSignal.timeout(8000),
       });
       if (!resp.ok) {
         const errBody = await resp.text().catch(() => '');
@@ -737,12 +743,21 @@ export default async function handler(req, res) {
       appName,
     });
 
-    await sendBrandedEmail({
-      toEmail: email,
-      subject: `Mã xác thực kích hoạt tài khoản - ${appName}`,
-      text,
-      html,
-    });
+    try {
+      await sendBrandedEmail({
+        toEmail: email,
+        subject: `Mã xác thực kích hoạt tài khoản - ${appName}`,
+        text,
+        html,
+      });
+    } catch (err) {
+      console.warn('[send] lỗi gửi email OTP:', err?.message || err);
+      return res.status(500).json({
+        ok: false,
+        code: 'EMAIL_SEND_FAILED',
+        message: 'Không gửi được email xác thực lúc này. Vui lòng thử lại sau.',
+      });
+    }
 
     await otpRef.set({
       hash,

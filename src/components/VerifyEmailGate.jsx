@@ -96,8 +96,8 @@ export default function VerifyEmailGate() {
       } else if (code === 'OTP_COOLDOWN' && e?.retryAfterSec) {
         setCooldown(Number(e.retryAfterSec) || 60);
         if (!isAuto) setStatus({ type: 'err', text: e.message });
-      } else if (!isAuto) {
-        setStatus({ type: 'err', text: e?.message || 'Không gửi được mã OTP.' });
+      } else {
+        setStatus({ type: 'err', text: e?.message || 'Không gửi được mã OTP. Vui lòng bấm "Gửi lại mã 6 số".' });
       }
     } finally {
       setSending(false);
