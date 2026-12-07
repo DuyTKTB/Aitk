@@ -34,22 +34,49 @@ export const dmId = (a, b) => [a, b].sort().join('__');
    HỒ SƠ CÔNG KHAI
    ============================================================ */
 
-/* Ghi hồ sơ công khai + thống kê học tập (gọi khi mở chat) */
-export async function syncMyPublicStats(uid, { displayName, photoURL, level, xp, streak, accuracy, totalAnswers }) {
+/* Ghi hồ sơ công khai + thống kê học tập (chỉ merge các trường có truyền — KHÔNG xóa nhầm XP/Level) */
+export async function syncMyPublicStats(uid, {
+  displayName,
+  photoURL,
+  level,
+  xp,
+  streak,
+  streakLast,
+  accuracy,
+  totalAnswers,
+  combatPower,
+  elo,
+  targetUniCode,
+  targetUniName,
+} = {}) {
   if (!uid) return;
   try {
+    const pubPatch = { syncedAt: Date.now() };
+    if (level !== undefined && Number.isFinite(Number(level))) pubPatch.level = Math.max(1, Math.round(Number(level)));
+    if (xp !== undefined && Number.isFinite(Number(xp))) pubPatch.xp = Math.max(0, Math.round(Number(xp)));
+    if (streak !== undefined && Number.isFinite(Number(streak))) {
+      pubPatch.streak = Math.max(0, Math.round(Number(streak)));
+      pubPatch.streakLast = streakLast || getVietnamDateKey();
+    }
+    if (accuracy !== undefined) {
+      pubPatch.accuracy = accuracy === null ? null : Math.min(100, Math.max(0, Math.round(Number(accuracy))));
+    }
+    if (totalAnswers !== undefined && Number.isFinite(Number(totalAnswers))) {
+      pubPatch.totalAnswers = Math.max(0, Math.round(Number(totalAnswers)));
+    }
+    if (combatPower !== undefined && Number.isFinite(Number(combatPower))) {
+      pubPatch.combatPower = Math.max(0, Math.round(Number(combatPower)));
+    }
+    if (elo !== undefined && Number.isFinite(Number(elo))) {
+      pubPatch.elo = Math.max(0, Math.round(Number(elo)));
+    }
+    if (targetUniCode !== undefined) pubPatch.targetUniCode = String(targetUniCode || '').trim().toUpperCase();
+    if (targetUniName !== undefined) pubPatch.targetUniName = String(targetUniName || '').trim();
+
     await setDoc(doc(db, 'users', uid), {
-      /* Cập nhật cả tên/ảnh để bạn bè tìm & xem hồ sơ đúng */
       ...(displayName ? { displayName } : {}),
       ...(photoURL ? { photoURL } : {}),
-      public: {
-        level: level || 1,
-        xp: xp || 0,
-        streak: streak || 0,
-        accuracy: accuracy ?? null,
-        totalAnswers: totalAnswers || 0,
-        syncedAt: Date.now(),
-      },
+      public: pubPatch,
     }, { merge: true });
   } catch { /* im lặng — stats chỉ là phụ */ }
 }
@@ -366,7 +393,8 @@ export async function sendClassMessage(classId, me, text) {
     let completedDate = prevStreak.completedDate || '';
 
     if (prevStreak.lastDate !== today) {
-      if (prevStreak.lastDate && prevStreak.lastDate !== yesterday) {
+      const effectiveDoneDay = completedDate || prevStreak.lastDate;
+      if (effectiveDoneDay && effectiveDoneDay !== yesterday) {
         count = 0;
       }
       todayActive = [];
@@ -376,7 +404,16 @@ export async function sendClassMessage(classId, me, text) {
       todayActive.push(me.uid);
     }
 
-    const memberCount = Number(cls.memberCount) || (cls.members?.length) || 1;
+    const memberSet = new Set();
+    if (Array.isArray(cls.memberIds)) cls.memberIds.forEach((id) => { if (id) memberSet.add(String(id)); });
+    if (Array.isArray(cls.members)) {
+      cls.members.forEach((m) => {
+        const id = typeof m === 'string' ? m : (m?.id || m?.uid);
+        if (id) memberSet.add(String(id));
+      });
+    }
+    if (cls.teacherId) memberSet.add(String(cls.teacherId));
+    const memberCount = Math.max(memberSet.size, Number(cls.memberCount) || 0, 1);
     const target = calculateClassTarget(memberCount);
     let justReachedThreshold = false;
     let milestoneHit = 0;

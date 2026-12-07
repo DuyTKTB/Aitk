@@ -15,6 +15,7 @@ import {
   getDirectDependents,
   SUBJECT_META,
 } from '../../data/curriculumDag.js';
+import { MASTERED_SCORE, MIN_ANSWERS } from '../../lib/roadmapEngine.js';
 import { findLessonsByChapter } from '../../data/dedicatedLessonsData.js';
 import { formatMathAndChemSymbols } from '../../lib/chemFormulaFormatter.js';
 
@@ -146,7 +147,7 @@ export default function ChapterInspectorPanel({
   const examParts = meta?.examParts || { part1: 50, part2: 30, part3: 20 };
 
   const inspMascot =
-    answers >= 6 && masteryPct >= 78
+    answers >= MIN_ANSWERS && masteryPct >= MASTERED_SCORE
       ? '/img/elec/elec-celebrate.png'
       : isDueReview
         ? '/img/elec/elec-fighting.png'

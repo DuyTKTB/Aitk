@@ -1,11 +1,11 @@
 /* ============================================================
-   LabStations3D.jsx — CÁC TRẠM THÍ NGHIỆM 3D LOGIC VẬT LÝ & CHẤT LƯỢNG CAO
+   LabStations3D.jsx — CÁC TRẠM THÍ NGHIỆM 3D LOGIC VẬT LÝ & CHẤT LƯỢNG CAO (v3)
    1. BuretteStation — Đế sứ trắng chuẩn độ đặt dưới bình + trụ + kẹp + van PTFE
-   2. MagneticStirrerPlate — Máy khuấy từ gia nhiệt đặt NỔI trên mặt bàn (cốc đặt lên trên)
-   3. FlameTestBurner — Đèn Bunsen + Kiềng 3 chân lưới tản nhiệt + Dây dẫn gas + Que thử ion
-   4. ElectrolysisStation — Bàn chạm sàn + Dây dẫn cong thật nối cọc DC -> điện cực + electron chạy dọc dây
-   5. MoleculeHologramStation — Bàn chạm sàn + Bệ chiếu Phân tử VSEPR & DNA
-   6. OpticsPhysicsStation — Bàn chạm sàn + Ray quang học Laser–Lăng kính + Con lắc đơn 3D
+   2. MagneticStirrerPlate — Sửa đúng trục xoay con cá khuấy từ (group Y -> capsule Z)
+   3. FlameTestBurner — Đèn Bunsen + Kiềng 3 chân lưới tản nhiệt + Dây gas + Phổ 8 ion
+   4. ElectrolysisStation — Mạch electron khép kín 2 dây + mạ đồng bền + tỷ lệ bọt 2:1
+   5. MoleculeHologramStation — Hỗ trợ nối đơn, nối đôi, nối ba (C2H2) & Xoắn kép DNA
+   6. OpticsPhysicsStation — Tia khúc xạ neo đúng tâm lăng kính + chấm laser + reset con lắc
    7. MicroscopeProp — Kính hiển vi quang học 3D chi tiết
    ============================================================ */
 import { useEffect, useMemo, useRef } from 'react';
@@ -14,7 +14,7 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { ELECTROLYTES, FLAME_IONS, MOLECULES_3D } from './engine.js';
 
-/* ---------- 1. TRẠM CHUẨN ĐỘ BURETTE 50 mL (ĐẾ SỨ TRẮNG ĐẶT DƯỚI BÌNH TAM GIÁC) ---------- */
+/* ---------- 1. TRẠM CHUẨN ĐỘ BURETTE 50 mL ---------- */
 export function BuretteStation({
   position = [0.88, 0.48, -0.3],
   levelMl = 50,
@@ -22,6 +22,7 @@ export function BuretteStation({
   titrantLabel = 'NaOH',
   dripping = false,
   onDrip,
+  onHoverTip,
 }) {
   const dropRef = useRef();
   const fill = Math.max(0.02, Math.min(1, levelMl / 50));
@@ -34,35 +35,30 @@ export function BuretteStation({
     }
     dropRef.current.visible = true;
     const t = (state.clock.elapsedTime * 3.8) % 1;
-    // Giọt rơi đúng từ đầu nhọn burette (y=0.39) vào miệng bình tam giác (y=0.22)
-    dropRef.current.position.y = 0.388 - t * 0.21;
+    dropRef.current.position.y = 0.388 - t * 0.2;
     const s = 0.8 + Math.sin(t * Math.PI) * 0.35;
     dropRef.current.scale.set(0.85, s * 1.25, 0.85);
   });
 
   return (
     <group position={position}>
-      {/* Đế sứ trắng chuẩn độ (cao 0.022m -> bình tam giác đặt ngay trên ở y = 0.48 + 0.022 = 0.502) */}
+      {/* Đế sứ trắng chuẩn độ (cao 0.022m -> bình tam giác đặt ngay trên ở y = 0.502) */}
       <mesh position={[0, 0.011, -0.02]} castShadow receiveShadow>
         <boxGeometry args={[0.28, 0.022, 0.3]} />
         <meshPhysicalMaterial color="#f8fafc" roughness={0.18} clearcoat={0.65} />
       </mesh>
-      {/* Viền đế gang dưới cùng chống trượt */}
       <mesh position={[0, 0.002, -0.02]}>
         <boxGeometry args={[0.29, 0.005, 0.31]} />
         <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.5} />
       </mesh>
-      {/* Ổ bắt trụ sắt phía sau đế */}
       <mesh position={[0, 0.032, -0.135]}>
         <cylinderGeometry args={[0.022, 0.026, 0.024, 16]} />
         <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.3} />
       </mesh>
-      {/* Trụ sắt đứng bằng thép không gỉ */}
       <mesh position={[0, 0.49, -0.135]} castShadow>
         <cylinderGeometry args={[0.0085, 0.0085, 0.92, 14]} />
         <meshStandardMaterial color="#cbd5e1" metalness={0.92} roughness={0.16} />
       </mesh>
-      {/* Tay kẹp kép giữ ống burette đúng tâm bình tam giác */}
       <mesh position={[0, 0.68, -0.068]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.0065, 0.0065, 0.135, 10]} />
         <meshStandardMaterial color="#64748b" metalness={0.8} roughness={0.28} />
@@ -76,37 +72,34 @@ export function BuretteStation({
         <meshStandardMaterial color="#475569" metalness={0.75} roughness={0.28} />
       </mesh>
 
-      {/* Thân ống thủy tinh burette 50 mL (đầu nhọn nằm gọn trên miệng bình tam giác y=0.38) */}
+      {/* Thân ống thủy tinh burette 50 mL (không dùng transmission để thấy rõ cột dung dịch) */}
       <mesh position={[0, 0.66, 0]} castShadow>
         <cylinderGeometry args={[0.0145, 0.0145, 0.46, 22, 1, true]} />
-        <meshPhysicalMaterial color="#f0f9ff" transparent opacity={0.32} transmission={0.76} ior={1.47} roughness={0.04} clearcoat={1} side={THREE.DoubleSide} />
+        <meshPhysicalMaterial color="#f0f9ff" transparent opacity={0.28} roughness={0.04} clearcoat={1} envMapIntensity={1.6} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
-      {/* Vạch chia độ trên burette */}
       {[-0.17, -0.085, 0, 0.085, 0.17].map((dy, idx) => (
         <mesh key={idx} position={[0, 0.66 + dy, 0.015]}>
           <boxGeometry args={[0.013, 0.0022, 0.001]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.8} />
         </mesh>
       ))}
-      {/* Cột chất lỏng chuẩn độ bên trong */}
       {levelMl > 0 && (
         <mesh position={[0, 0.44 + (fill * 0.42) / 2, 0]}>
           <cylinderGeometry args={[0.012, 0.012, fill * 0.42, 16]} />
-          <meshPhysicalMaterial color={titrantColor} transparent opacity={0.82} roughness={0.08} ior={1.333} />
+          <meshPhysicalMaterial color={titrantColor} transparent opacity={0.84} roughness={0.08} />
         </mesh>
       )}
-      {/* Đầu nhọn nhỏ giọt */}
       <mesh position={[0, 0.405, 0]}>
         <cylinderGeometry args={[0.011, 0.0032, 0.048, 14]} />
         <meshPhysicalMaterial color="#e2eef8" transparent opacity={0.55} />
       </mesh>
 
-      {/* Khóa van PTFE tương tác (bấm để nhỏ giọt chuẩn độ) */}
+      {/* Khóa van PTFE tương tác */}
       <group
         position={[0, 0.432, 0]}
         onClick={(e) => { e.stopPropagation(); onDrip?.(); }}
-        onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`Van Burette (${titrantLabel}) — bấm để nhỏ giọt`); }}
+        onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
       >
         <mesh rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.0075, 0.0075, 0.036, 12]} />
@@ -118,7 +111,6 @@ export function BuretteStation({
         </mesh>
       </group>
 
-      {/* Giọt chất lỏng đang rơi vào bình */}
       <mesh ref={dropRef} position={[0, 0.32, 0]} visible={false}>
         <sphereGeometry args={[0.0068, 12, 12]} />
         <meshPhysicalMaterial color={titrantColor} emissive={titrantColor} emissiveIntensity={0.25} roughness={0.06} />
@@ -127,12 +119,19 @@ export function BuretteStation({
   );
 }
 
-/* ---------- 2. MÁY KHUẤY TỪ GIA NHIỆT (ĐẶT NỔI TRÊN BÀN y=0.48 -> ĐỈNH GỐM y=0.528) ---------- */
-export function MagneticStirrerPlate({ position = [-0.46, 0.48, -0.32], stirring = false, temp = 25, onToggleStir }) {
-  const barRef = useRef();
-  useFrame((state) => {
-    if (barRef.current && stirring) {
-      barRef.current.rotation.y = state.clock.elapsedTime * 18;
+/* ---------- 2. MÁY KHUẤY TỪ GIA NHIỆT (SỬA ĐÚNG TRỤC XOAY CON CÁ KHUẤY TỪ) ---------- */
+export function MagneticStirrerPlate({
+  position = [-0.46, 0.48, -0.32],
+  stirring = false,
+  temp = 25,
+  showBar = true,
+  onToggleStir,
+  onHoverTip,
+}) {
+  const barGroupRef = useRef();
+  useFrame((_, dt) => {
+    if (barGroupRef.current && stirring) {
+      barGroupRef.current.rotation.y += dt * 18;
     }
   });
   const hot = temp > 40;
@@ -140,20 +139,17 @@ export function MagneticStirrerPlate({ position = [-0.46, 0.48, -0.32], stirring
     <group
       position={position}
       onClick={(e) => { e.stopPropagation(); onToggleStir?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Máy khuấy từ 600 RPM — bấm để bật/tắt'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Thân máy khuấy từ đặt nổi hẳn trên mặt bàn (cao 0.042m) */}
       <mesh position={[0, 0.021, 0.01]} castShadow receiveShadow>
         <boxGeometry args={[0.25, 0.042, 0.27]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.22} roughness={0.34} />
       </mesh>
-      {/* Mặt điều khiển nghiêng màu than phía trước */}
       <mesh position={[0, 0.02, 0.146]} rotation={[-0.22, 0, 0]}>
         <boxGeometry args={[0.23, 0.036, 0.016]} />
         <meshStandardMaterial color="#0f172a" roughness={0.38} metalness={0.25} />
       </mesh>
-      {/* 2 Núm vặn RPM & Nhiệt độ */}
       <mesh position={[-0.075, 0.02, 0.158]} rotation={[Math.PI / 2 - 0.22, 0, 0]}>
         <cylinderGeometry args={[0.011, 0.012, 0.014, 16]} />
         <meshStandardMaterial color="#3b82f6" metalness={0.4} roughness={0.3} />
@@ -162,7 +158,6 @@ export function MagneticStirrerPlate({ position = [-0.46, 0.48, -0.32], stirring
         <cylinderGeometry args={[0.011, 0.012, 0.014, 16]} />
         <meshStandardMaterial color="#f97316" metalness={0.4} roughness={0.3} />
       </mesh>
-      {/* Mặt gốm gia nhiệt trắng phía trên (đỉnh ở local y = 0.048 -> world y = 0.528) */}
       <mesh position={[0, 0.045, 0]} receiveShadow>
         <cylinderGeometry args={[0.102, 0.106, 0.006, 32]} />
         <meshPhysicalMaterial
@@ -173,12 +168,15 @@ export function MagneticStirrerPlate({ position = [-0.46, 0.48, -0.32], stirring
           clearcoat={0.8}
         />
       </mesh>
-      {/* Con cá khuấy từ PTFE xoay ngay trong lòng đáy cốc (y = 0.064) */}
-      <mesh ref={barRef} position={[0, 0.064, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <capsuleGeometry args={[0.0055, 0.03, 6, 12]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.2} />
-      </mesh>
-      {/* Đèn báo LED & màn hình số */}
+      {/* Con cá khuấy từ đặt trong group xoay quanh trục Y -> quay ngang thật sự trong đáy cốc! */}
+      {showBar && (
+        <group ref={barGroupRef} position={[0, 0.064, 0]}>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <capsuleGeometry args={[0.0055, 0.032, 6, 12]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.2} />
+          </mesh>
+        </group>
+      )}
       <mesh position={[-0.042, 0.022, 0.156]}>
         <sphereGeometry args={[0.0045, 10, 10]} />
         <meshStandardMaterial color={stirring ? '#22c55e' : '#64748b'} emissive={stirring ? '#22c55e' : '#000'} emissiveIntensity={1.8} />
@@ -190,8 +188,14 @@ export function MagneticStirrerPlate({ position = [-0.46, 0.48, -0.32], stirring
   );
 }
 
-/* ---------- 3. ĐÈN BUNSEN + KIỀNG 3 CHÂN + ỐNG DẪN GAS + PHỔ NGỌN LỬA 8 ION ---------- */
-export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0.48, -0.34], onToggle }) {
+/* ---------- 3. ĐÈN BUNSEN + KIỀNG 3 CHÂN + ỐNG GAS + PHỔ NGỌN LỬA 8 ION ---------- */
+export function FlameTestBurner({
+  lit,
+  flameIon = 'default',
+  position = [1.48, 0.48, -0.34],
+  onToggle,
+  onHoverTip,
+}) {
   const flameRef = useRef();
   const ionData = useMemo(() => FLAME_IONS.find((f) => f.id === flameIon) || FLAME_IONS[0], [flameIon]);
 
@@ -218,15 +222,13 @@ export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0
     <group
       position={position}
       onClick={(e) => { e.stopPropagation(); onToggle?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(lit ? 'Đèn Bunsen (Đang bật) — bấm để tắt' : 'Đèn Bunsen — bấm để bật gia nhiệt'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Đế đèn Bunsen gang đúc */}
       <mesh position={[0, 0.014, 0]} castShadow>
         <cylinderGeometry args={[0.052, 0.066, 0.028, 24]} />
         <meshStandardMaterial color="#1e293b" metalness={0.72} roughness={0.32} />
       </mesh>
-      {/* Ống đốt Bunsen mạ crôm & vòng chỉnh gió đồng thau */}
       <mesh position={[0, 0.082, 0]} castShadow>
         <cylinderGeometry args={[0.013, 0.015, 0.115, 18]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.16} />
@@ -236,7 +238,6 @@ export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0
         <meshStandardMaterial color="#d97706" metalness={0.82} roughness={0.24} />
       </mesh>
 
-      {/* Dây dẫn gas cao su nối ra van gas đồng thau phía sau bàn */}
       <mesh geometry={gasHoseGeo}>
         <meshStandardMaterial color="#ea580c" roughness={0.68} />
       </mesh>
@@ -251,26 +252,24 @@ export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0
         </mesh>
       </group>
 
-      {/* Kiềng 3 chân bằng sắt đặt gọn quanh đèn Bunsen (khi không thử que ion) */}
       {flameIon === 'default' && (
         <group>
           <mesh position={[0, 0.195, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.088, 0.005, 8, 28]} />
+            <torusGeometry args={[0.092, 0.0055, 8, 28]} />
             <meshStandardMaterial color="#334155" metalness={0.78} roughness={0.35} />
           </mesh>
-          {/* Lưới tản nhiệt amiăng */}
           <mesh position={[0, 0.199, 0]}>
-            <boxGeometry args={[0.145, 0.004, 0.145]} />
+            <boxGeometry args={[0.165, 0.004, 0.165]} />
             <meshStandardMaterial color="#64748b" metalness={0.6} roughness={0.6} />
           </mesh>
           <mesh position={[0, 0.202, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.042, 20]} />
-            <meshStandardMaterial color={lit ? '#fed7aa' : '#e2e8f0'} emissive={lit ? '#fb923c' : '#000'} emissiveIntensity={lit ? 0.55 : 0} />
+            <circleGeometry args={[0.046, 20]} />
+            <meshStandardMaterial color={lit ? '#fed7aa' : '#e2e8f0'} emissive={lit ? '#fb923c' : '#000'} emissiveIntensity={lit ? 0.85 : 0} />
           </mesh>
           {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((ang, idx) => (
             <mesh
               key={idx}
-              position={[Math.cos(ang) * 0.095, 0.098, Math.sin(ang) * 0.095]}
+              position={[Math.cos(ang) * 0.098, 0.098, Math.sin(ang) * 0.098]}
               rotation={[Math.sin(ang) * 0.1, 0, -Math.cos(ang) * 0.1]}
             >
               <cylinderGeometry args={[0.0045, 0.0045, 0.202, 8]} />
@@ -280,7 +279,6 @@ export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0
         </group>
       )}
 
-      {/* Que thử dây platin/nichrom đưa muối vào ngọn lửa khi chọn ion */}
       {flameIon !== 'default' && (
         <group position={[0.115, 0.18, 0]} rotation={[0, 0, -0.18]}>
           <mesh position={[0.055, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
@@ -298,9 +296,8 @@ export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0
         </group>
       )}
 
-      {/* Ngọn lửa 2 tầng chuẩn bước sóng quang phổ thật */}
       {lit && (
-        <group ref={flameRef} position={[0, 0.185, 0]}>
+        <group ref={flameRef} position={[0, 0.182, 0]}>
           <mesh position={[0, 0.02, 0]}>
             <coneGeometry args={[0.026, 0.12, 18]} />
             <meshStandardMaterial color={ionData.outer} emissive={ionData.outer} emissiveIntensity={2.8} transparent opacity={0.86} />
@@ -316,24 +313,33 @@ export function FlameTestBurner({ lit, flameIon = 'default', position = [1.48, 0
   );
 }
 
-/* ---------- 4. TRẠM ĐIỆN PHÂN 3D (BÀN CHẠM SÀN + DÂY CÁP CONG THẬT NỐI CỌC -> ĐIỆN CỰC) ---------- */
+/* ---------- 4. TRẠM ĐIỆN PHÂN 3D (MẠCH ELECTRON KHÉP KÍN + MẠ ĐỒNG BỀN + TỶ LỆ BỌT 2:1) ---------- */
 export function ElectrolysisStation({
   position = [-3.3, 0.48, 0.35],
   rotation = [0, Math.PI / 2, 0],
   electrolyteId = 'CuSO4',
   voltage = 0,
   onSelectStation,
+  onHoverTip,
 }) {
   const data = ELECTROLYTES[electrolyteId] || ELECTROLYTES.CuSO4;
   const currentA = voltage > 0 ? voltage / data.resistance : 0;
   const active = voltage > 0.5;
   const cathodeBubblesRef = useRef();
   const anodeBubblesRef = useRef();
-  const electronRef = useRef();
+  const electronBlackRef = useRef();
+  const electronRedRef = useRef();
   const platingRef = useRef();
+  const platingMatRef = useRef();
+  const platedAmountRef = useRef(0);
 
-  // Dây dẫn đỏ (+) nối từ cọc đỏ nguồn DC -> kẹp đầu Anot (+)
-  const { redWireGeo, blackWireGeo, blackCurve } = useMemo(() => {
+  // Reset lớp mạ đồng khi đổi dung dịch điện phân
+  useEffect(() => {
+    platedAmountRef.current = 0;
+    if (platingRef.current) platingRef.current.scale.set(1, 1, 1);
+  }, [electrolyteId]);
+
+  const { redWireGeo, blackWireGeo, blackCurve, redCurve } = useMemo(() => {
     const cRed = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.44, 0.055, 0.13),
       new THREE.Vector3(-0.44, 0.24, 0.16),
@@ -352,19 +358,33 @@ export function ElectrolysisStation({
       redWireGeo: new THREE.TubeGeometry(cRed, 28, 0.005, 8, false),
       blackWireGeo: new THREE.TubeGeometry(cBlack, 28, 0.005, 8, false),
       blackCurve: cBlack,
+      redCurve: cRed,
     };
   }, []);
   useEffect(() => () => { redWireGeo.dispose(); blackWireGeo.dispose(); }, [redWireGeo, blackWireGeo]);
 
-  const seeds = useMemo(
-    () => Array.from({ length: 16 }, (_, i) => ({
+  const anodeSeeds = useMemo(
+    () => Array.from({ length: 14 }, (_, i) => ({
       x: (Math.sin(i * 12.7) * 0.5) * 0.032,
       z: (Math.cos(i * 9.3) * 0.5) * 0.032,
-      phase: (i / 16) * Math.PI * 2,
+      phase: (i / 14) * Math.PI * 2,
       speed: 0.45 + (i % 5) * 0.14,
     })),
     []
   );
+  // Tỷ lệ bọt H2 gấp đôi O2 khi điện phân H2O (28 vs 14 bọt)
+  const cathodeSeeds = useMemo(
+    () => Array.from({ length: 28 }, (_, i) => ({
+      x: (Math.sin(i * 17.3) * 0.5) * 0.038,
+      z: (Math.cos(i * 11.9) * 0.5) * 0.038,
+      phase: (i / 28) * Math.PI * 2,
+      speed: 0.55 + (i % 5) * 0.15,
+    })),
+    []
+  );
+
+  const copperColor = useMemo(() => new THREE.Color('#c26938'), []);
+  const graphiteColor = useMemo(() => new THREE.Color('#475569'), []);
 
   useFrame((state, dt) => {
     const t = state.clock.elapsedTime;
@@ -374,37 +394,56 @@ export function ElectrolysisStation({
       anodeBubblesRef.current.visible = active && Boolean(data.anodeGas);
       if (active && data.anodeGas) {
         anodeBubblesRef.current.children.forEach((m, i) => {
-          const s = seeds[i];
+          const s = anodeSeeds[i];
           const p = (t * s.speed * rate + s.phase) % 1;
           m.position.set(s.x, 0.04 + p * 0.21, s.z);
         });
       }
     }
     if (cathodeBubblesRef.current) {
+      const showCount = data.cathodeBubbleRatio === 2 ? 28 : 14;
       cathodeBubblesRef.current.visible = active && Boolean(data.cathodeGas);
       if (active && data.cathodeGas) {
         cathodeBubblesRef.current.children.forEach((m, i) => {
-          const s = seeds[i];
-          const p = (t * s.speed * rate * 1.35 + s.phase) % 1;
+          m.visible = i < showCount;
+          if (!m.visible) return;
+          const s = cathodeSeeds[i];
+          const p = (t * s.speed * rate * 1.2 + s.phase) % 1;
           m.position.set(s.x, 0.04 + p * 0.21, s.z);
         });
       }
     }
-    // Hạt electron phát sáng chạy đúng theo đường cong dây dẫn đen!
-    if (electronRef.current) {
-      electronRef.current.visible = active;
+
+    // Dòng electron khép kín: cực âm (−) -> Catot (dây đen), Anot -> cực dương (+) (dây đỏ)
+    const eSpeed = 0.35 + currentA * 0.45;
+    if (electronBlackRef.current) {
+      electronBlackRef.current.visible = active;
       if (active) {
-        electronRef.current.children.forEach((m, i) => {
-          const p = (t * (0.35 + currentA * 0.45) + i / 7) % 1;
-          const pt = blackCurve.getPoint(p);
-          m.position.copy(pt);
+        electronBlackRef.current.children.forEach((m, i) => {
+          const p = (t * eSpeed + i / 7) % 1;
+          m.position.copy(blackCurve.getPoint(p));
         });
       }
     }
-    if (platingRef.current) {
-      const targetScale = active && data.platesCopper ? Math.min(1.65, 1 + currentA * 0.38) : 1;
-      platingRef.current.scale.x = THREE.MathUtils.lerp(platingRef.current.scale.x, targetScale, dt * 1.2);
-      platingRef.current.scale.z = THREE.MathUtils.lerp(platingRef.current.scale.z, targetScale, dt * 1.2);
+    if (electronRedRef.current) {
+      electronRedRef.current.visible = active;
+      if (active) {
+        electronRedRef.current.children.forEach((m, i) => {
+          const p = 1 - ((t * eSpeed + i / 7) % 1);
+          m.position.copy(redCurve.getPoint(p));
+        });
+      }
+    }
+
+    // Lớp đồng mạ tích lũy dần và GIỮ NGUYÊN kể cả khi hạ điện áp về 0V!
+    if (active && data.platesCopper) {
+      platedAmountRef.current = Math.min(1, platedAmountRef.current + dt * (0.08 + currentA * 0.12));
+    }
+    if (platingRef.current && platingMatRef.current) {
+      const sc = 1 + platedAmountRef.current * 0.58;
+      platingRef.current.scale.set(sc, 1, sc);
+      platingMatRef.current.color.lerpColors(graphiteColor, copperColor, platedAmountRef.current);
+      platingMatRef.current.metalness = 0.45 + platedAmountRef.current * 0.45;
     }
   });
 
@@ -413,10 +452,9 @@ export function ElectrolysisStation({
       position={position}
       rotation={rotation}
       onClick={(e) => { e.stopPropagation(); onSelectStation?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Trạm Điện phân DC 0–12V — bấm để phóng to'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Bàn phụ bên trái chạm sàn chuẩn (y=-0.48 -> 0) */}
       <mesh position={[0, -0.025, 0]} receiveShadow castShadow>
         <boxGeometry args={[1.36, 0.05, 0.7]} />
         <meshStandardMaterial color="#182230" roughness={0.22} metalness={0.18} />
@@ -426,7 +464,7 @@ export function ElectrolysisStation({
         <meshStandardMaterial color="#334155" roughness={0.62} />
       </mesh>
 
-      {/* Bộ nguồn DC 0–12V kỹ thuật số */}
+      {/* Bộ nguồn DC */}
       <group position={[-0.36, 0.11, 0]}>
         <mesh castShadow>
           <boxGeometry args={[0.34, 0.22, 0.24]} />
@@ -452,34 +490,39 @@ export function ElectrolysisStation({
         </mesh>
       </group>
 
-      {/* Dây cáp dẫn điện uốn cong tự nhiên cắm đúng cọc & kẹp cá sấu */}
       <mesh geometry={redWireGeo} castShadow>
         <meshStandardMaterial color="#ef4444" roughness={0.42} />
       </mesh>
       <mesh geometry={blackWireGeo} castShadow>
         <meshStandardMaterial color="#1e293b" roughness={0.42} />
       </mesh>
-      <group ref={electronRef} visible={false}>
+      <group ref={electronBlackRef} visible={false}>
         {Array.from({ length: 7 }, (_, i) => (
           <mesh key={i}>
-            <sphereGeometry args={[0.01, 10, 10]} />
+            <sphereGeometry args={[0.0095, 10, 10]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={2.6} />
+          </mesh>
+        ))}
+      </group>
+      <group ref={electronRedRef} visible={false}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <mesh key={i}>
+            <sphereGeometry args={[0.0095, 10, 10]} />
             <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={2.6} />
           </mesh>
         ))}
       </group>
 
-      {/* Bể thủy tinh điện phân */}
+      {/* Bể điện phân */}
       <group position={[0.25, 0, 0]}>
         <mesh position={[0, 0.15, 0]} castShadow>
           <boxGeometry args={[0.42, 0.3, 0.26]} />
-          <meshPhysicalMaterial color="#f0f9ff" transparent opacity={0.28} transmission={0.76} ior={1.47} roughness={0.04} clearcoat={1} />
+          <meshPhysicalMaterial color="#f0f9ff" transparent opacity={0.24} roughness={0.04} clearcoat={1} envMapIntensity={1.6} depthWrite={false} />
         </mesh>
         <mesh position={[0, 0.115, 0]}>
           <boxGeometry args={[0.39, 0.21, 0.23]} />
-          <meshPhysicalMaterial color={data.color} transparent opacity={0.66} roughness={0.08} ior={1.333} />
+          <meshPhysicalMaterial color={data.color} transparent opacity={0.62} roughness={0.08} depthWrite={false} />
         </mesh>
-
-        {/* Thanh giá đỡ điện cực gác ngang trên miệng bể */}
         <mesh position={[0, 0.305, 0]}>
           <boxGeometry args={[0.44, 0.012, 0.04]} />
           <meshStandardMaterial color="#1e293b" roughness={0.4} />
@@ -492,7 +535,7 @@ export function ElectrolysisStation({
             <meshStandardMaterial color="#334155" metalness={0.45} roughness={0.45} />
           </mesh>
           <group ref={anodeBubblesRef} visible={false}>
-            {seeds.map((_, i) => (
+            {anodeSeeds.map((_, i) => (
               <mesh key={i}>
                 <sphereGeometry args={[0.0062, 8, 8]} />
                 <meshStandardMaterial color={data.anodeGas || '#fff'} emissive={data.anodeGas || '#fff'} emissiveIntensity={0.4} transparent opacity={0.85} />
@@ -501,18 +544,14 @@ export function ElectrolysisStation({
           </group>
         </group>
 
-        {/* Catot (−) có mạ đồng đỏ nếu CuSO4 */}
+        {/* Catot (−) có mạ đồng bền vững */}
         <group position={[0.1, 0, 0]}>
           <mesh ref={platingRef} position={[0, 0.18, 0]}>
             <cylinderGeometry args={[0.014, 0.014, 0.3, 14]} />
-            <meshStandardMaterial
-              color={active && data.platesCopper ? '#c26938' : '#475569'}
-              metalness={active && data.platesCopper ? 0.88 : 0.45}
-              roughness={0.28}
-            />
+            <meshStandardMaterial ref={platingMatRef} color="#475569" metalness={0.45} roughness={0.28} />
           </mesh>
           <group ref={cathodeBubblesRef} visible={false}>
-            {seeds.map((_, i) => (
+            {cathodeSeeds.map((_, i) => (
               <mesh key={i}>
                 <sphereGeometry args={[0.0062, 8, 8]} />
                 <meshStandardMaterial color={data.cathodeGas || '#fff'} transparent opacity={0.85} />
@@ -525,7 +564,7 @@ export function ElectrolysisStation({
   );
 }
 
-/* ---------- 5. BỆ HOLOGRAM PHÂN TỬ 3D VSEPR & XOẮN KÉP DNA ---------- */
+/* ---------- 5. BỆ HOLOGRAM PHÂN TỬ 3D VSEPR (HỖ TRỢ NỐI ĐƠN / ĐÔI / BA) & DNA ---------- */
 function BondCylinder({ a, b, order = 1 }) {
   const { mid, quat, len } = useMemo(() => {
     const va = new THREE.Vector3(...a);
@@ -537,6 +576,18 @@ function BondCylinder({ a, b, order = 1 }) {
     return { mid: midpoint, quat: q, len: length };
   }, [a, b]);
 
+  if (order === 3) {
+    return (
+      <group position={mid} quaternion={quat}>
+        {[-0.044, 0, 0.044].map((ox, i) => (
+          <mesh key={i} position={[ox, 0, 0]}>
+            <cylinderGeometry args={[0.018, 0.018, len, 10]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.38} roughness={0.28} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
   if (order === 2) {
     return (
       <group position={mid} quaternion={quat}>
@@ -604,6 +655,7 @@ export function MoleculeHologramStation({
   moleculeId = 'H2O',
   spaceFill = false,
   onSelectStation,
+  onHoverTip,
 }) {
   const molRef = useRef();
   const mol = useMemo(() => MOLECULES_3D.find((m) => m.id === moleculeId) || MOLECULES_3D[0], [moleculeId]);
@@ -619,10 +671,9 @@ export function MoleculeHologramStation({
       position={position}
       rotation={rotation}
       onClick={(e) => { e.stopPropagation(); onSelectStation?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`Bệ Hologram Phân tử (${mol.formula}) — bấm để phóng to`); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Bàn phụ bên phải chạm sàn chuẩn */}
       <mesh position={[0, -0.025, 0]} receiveShadow castShadow>
         <boxGeometry args={[1.36, 0.05, 0.7]} />
         <meshStandardMaterial color="#182230" roughness={0.22} metalness={0.18} />
@@ -631,7 +682,6 @@ export function MoleculeHologramStation({
         <boxGeometry args={[1.24, 0.43, 0.6]} />
         <meshStandardMaterial color="#334155" roughness={0.62} />
       </mesh>
-
       <mesh position={[0, 0.035, 0]} castShadow>
         <cylinderGeometry args={[0.28, 0.32, 0.07, 36]} />
         <meshStandardMaterial color="#0f172a" metalness={0.78} roughness={0.22} />
@@ -663,15 +713,15 @@ export function MoleculeHologramStation({
   );
 }
 
-/* ---------- 6. TRẠM QUANG HỌC LASER–LĂNG KÍNH & CON LẮC ĐƠN 3D ---------- */
+/* ---------- 6. TRẠM QUANG HỌC LASER–LĂNG KÍNH (NEO ĐÚNG TÂM) & CON LẮC ĐƠN ---------- */
 const RAINBOW_RAYS = [
-  { color: '#ef4444', dy: 0.06, dz: -0.01 },
-  { color: '#f97316', dy: 0.04, dz: 0 },
-  { color: '#eab308', dy: 0.02, dz: 0.005 },
-  { color: '#22c55e', dy: 0, dz: 0.01 },
-  { color: '#06b6d4', dy: -0.02, dz: 0.015 },
-  { color: '#3b82f6', dy: -0.04, dz: 0.02 },
-  { color: '#8b5cf6', dy: -0.06, dz: 0.025 },
+  { color: '#ef4444', angle: 0.14, dz: -0.015 },
+  { color: '#f97316', angle: 0.09, dz: -0.01 },
+  { color: '#eab308', angle: 0.045, dz: -0.005 },
+  { color: '#22c55e', angle: 0, dz: 0 },
+  { color: '#06b6d4', angle: -0.045, dz: 0.005 },
+  { color: '#3b82f6', angle: -0.095, dz: 0.01 },
+  { color: '#8b5cf6', angle: -0.145, dz: 0.015 },
 ];
 
 export function OpticsPhysicsStation({
@@ -681,11 +731,17 @@ export function OpticsPhysicsStation({
   pendulumLength = 0.42,
   gravity = 9.81,
   pendulumRunning = true,
+  pendulumResetSeq = 0,
   onSelectStation,
+  onHoverTip,
 }) {
   const stringRef = useRef();
   const bobRef = useRef();
   const stateRef = useRef({ theta: 0.52, omega: 0 });
+
+  useEffect(() => {
+    stateRef.current = { theta: 0.52, omega: 0 };
+  }, [pendulumResetSeq]);
 
   useFrame((_, dt) => {
     if (!stringRef.current || !bobRef.current) return;
@@ -694,7 +750,7 @@ export function OpticsPhysicsStation({
       const L = Math.max(0.22, pendulumLength);
       const alpha = -(gravity / (L * 2.2)) * Math.sin(stateRef.current.theta);
       stateRef.current.omega += alpha * step;
-      stateRef.current.omega *= 0.9992;
+      stateRef.current.omega *= 0.9996;
       stateRef.current.theta += stateRef.current.omega * step;
     }
     const th = stateRef.current.theta;
@@ -707,17 +763,20 @@ export function OpticsPhysicsStation({
   });
 
   const singleRayColor = laserMode === 'red' ? '#ef4444' : laserMode === 'green' ? '#22c55e' : '#3b82f6';
-  const singleDeflect = laserMode === 'red' ? 0.05 : laserMode === 'green' ? 0 : -0.055;
+  const singleAngle = laserMode === 'red' ? 0.13 : laserMode === 'green' ? 0 : -0.14;
   const angleRad = (prismAngle * Math.PI) / 180;
+  const prismX = 0.02;
+  const beamY = 0.132;
+  const screenX = 0.58;
+  const dxScreen = screenX - prismX;
 
   return (
     <group
       position={position}
       onClick={(e) => { e.stopPropagation(); onSelectStation?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Trạm Quang học Lăng kính & Con lắc đơn — bấm để phóng to'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Bàn Quang học – Vật lý chạm sàn chuẩn */}
       <mesh position={[0, -0.025, 0]} receiveShadow castShadow>
         <boxGeometry args={[2.56, 0.05, 0.74]} />
         <meshStandardMaterial color="#182230" roughness={0.22} metalness={0.18} />
@@ -733,19 +792,20 @@ export function OpticsPhysicsStation({
           <boxGeometry args={[1.34, 0.03, 0.11]} />
           <meshStandardMaterial color="#475569" metalness={0.85} roughness={0.25} />
         </mesh>
-        <group position={[-0.56, 0.14, 0]}>
+        <group position={[-0.56, beamY, 0]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
             <cylinderGeometry args={[0.032, 0.036, 0.16, 18]} />
             <meshStandardMaterial color="#0f172a" metalness={0.68} roughness={0.28} />
           </mesh>
-          <mesh position={[0, -0.07, 0]}>
-            <cylinderGeometry args={[0.012, 0.016, 0.12, 12]} />
+          <mesh position={[0, -0.064, 0]}>
+            <cylinderGeometry args={[0.012, 0.016, 0.115, 12]} />
             <meshStandardMaterial color="#94a3b8" metalness={0.8} />
           </mesh>
         </group>
 
-        <mesh position={[-0.24, 0.14, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.005, 0.005, 0.48, 8]} />
+        {/* Tia tới đi thẳng vào tâm lăng kính */}
+        <mesh position={[-0.27, beamY, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.005, 0.005, 0.56, 8]} />
           <meshStandardMaterial
             color={laserMode === 'white' ? '#ffffff' : singleRayColor}
             emissive={laserMode === 'white' ? '#f8fafc' : singleRayColor}
@@ -753,45 +813,64 @@ export function OpticsPhysicsStation({
           />
         </mesh>
 
-        {/* Đế xoay chia độ đặt dưới lăng kính */}
-        <mesh position={[0.02, 0.036, 0]}>
+        {/* Đế xoay & Lăng kính thủy tinh đặt khít lên đế (không hở đáy) */}
+        <mesh position={[prismX, 0.036, 0]}>
           <cylinderGeometry args={[0.105, 0.11, 0.012, 28]} />
           <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
         </mesh>
-        <group position={[0.02, 0.14, 0]} rotation={[0, angleRad, 0]}>
+        <group position={[prismX, beamY, 0]} rotation={[0, angleRad, 0]}>
           <mesh castShadow>
             <cylinderGeometry args={[0.092, 0.092, 0.18, 3]} />
-            <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.44} transmission={0.88} ior={1.54} roughness={0.03} clearcoat={1} />
+            <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.42} roughness={0.03} clearcoat={1} envMapIntensity={2.0} />
           </mesh>
         </group>
 
+        {/* Các tia khúc xạ neo chính xác tại tâm lăng kính (prismX, beamY) */}
         {laserMode === 'white' ? (
-          RAINBOW_RAYS.map((r, idx) => (
-            <group key={idx}>
-              <mesh
-                position={[0.31, 0.14 + r.dy * 0.55 - angleRad * 0.06, r.dz]}
-                rotation={[0, 0, Math.PI / 2 + r.dy * 1.15 - angleRad * 0.25]}
-              >
-                <cylinderGeometry args={[0.0042, 0.0042, 0.54, 8]} />
-                <meshStandardMaterial color={r.color} emissive={r.color} emissiveIntensity={3.0} />
-              </mesh>
-              <mesh position={[0.57, 0.14 + r.dy * 1.15 - angleRad * 0.12, r.dz]}>
-                <boxGeometry args={[0.008, 0.024, 0.09]} />
-                <meshStandardMaterial color={r.color} emissive={r.color} emissiveIntensity={2.4} />
-              </mesh>
-            </group>
-          ))
+          RAINBOW_RAYS.map((r, idx) => {
+            const totalAng = r.angle - angleRad * 0.24;
+            const len = dxScreen / Math.max(0.7, Math.cos(totalAng));
+            const hitY = beamY + Math.tan(totalAng) * dxScreen;
+            const clampedY = Math.max(0.055, Math.min(0.31, hitY));
+            return (
+              <group key={idx}>
+                <group position={[prismX, beamY, r.dz]} rotation={[0, 0, totalAng]}>
+                  <mesh position={[len / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.004, 0.004, len, 8]} />
+                    <meshStandardMaterial color={r.color} emissive={r.color} emissiveIntensity={3.0} />
+                  </mesh>
+                </group>
+                <mesh position={[screenX - 0.01, clampedY, r.dz]}>
+                  <boxGeometry args={[0.008, 0.022, 0.09]} />
+                  <meshStandardMaterial color={r.color} emissive={r.color} emissiveIntensity={2.5} />
+                </mesh>
+              </group>
+            );
+          })
         ) : (
-          <mesh
-            position={[0.31, 0.14 + singleDeflect * 0.6 - angleRad * 0.06, 0]}
-            rotation={[0, 0, Math.PI / 2 + singleDeflect * 1.2 - angleRad * 0.25]}
-          >
-            <cylinderGeometry args={[0.005, 0.005, 0.54, 8]} />
-            <meshStandardMaterial color={singleRayColor} emissive={singleRayColor} emissiveIntensity={3.2} />
-          </mesh>
+          (() => {
+            const totalAng = singleAngle - angleRad * 0.24;
+            const len = dxScreen / Math.max(0.7, Math.cos(totalAng));
+            const hitY = Math.max(0.055, Math.min(0.31, beamY + Math.tan(totalAng) * dxScreen));
+            return (
+              <group>
+                <group position={[prismX, beamY, 0]} rotation={[0, 0, totalAng]}>
+                  <mesh position={[len / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.005, 0.005, len, 8]} />
+                    <meshStandardMaterial color={singleRayColor} emissive={singleRayColor} emissiveIntensity={3.2} />
+                  </mesh>
+                </group>
+                {/* Chấm sáng laser đơn sắc rõ nét trên màn chắn */}
+                <mesh position={[screenX - 0.01, hitY, 0]} rotation={[0, -Math.PI / 2, 0]}>
+                  <circleGeometry args={[0.018, 20]} />
+                  <meshStandardMaterial color={singleRayColor} emissive={singleRayColor} emissiveIntensity={3.2} />
+                </mesh>
+              </group>
+            );
+          })()
         )}
 
-        <mesh position={[0.58, 0.18, 0]}>
+        <mesh position={[screenX, 0.18, 0]}>
           <boxGeometry args={[0.018, 0.28, 0.24]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.85} />
         </mesh>
@@ -828,15 +907,15 @@ export function OpticsPhysicsStation({
   );
 }
 
-/* ---------- 7. KÍNH HIỂN VI QUANG HỌC 3D (BẤM ĐỂ SOI MẪU VẬT) ---------- */
-export function MicroscopeProp({ position = [1.98, 0.48, -0.32], onOpen }) {
+/* ---------- 7. KÍNH HIỂN VI QUANG HỌC 3D ---------- */
+export function MicroscopeProp({ position = [1.98, 0.48, -0.32], onOpen, onHoverTip }) {
   return (
     <group
       position={position}
       rotation={[0, -0.4, 0]}
       onClick={(e) => { e.stopPropagation(); onOpen?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Kính hiển vi quang học — bấm để soi mẫu vật'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
       <mesh position={[0, 0.018, 0]} castShadow>
         <boxGeometry args={[0.16, 0.036, 0.22]} />

@@ -330,16 +330,23 @@
 }
 
 /* ── Dark Theme Support ── */
+[data-theme='dark'] .comp-radar-container,
 [data-theme='dark'] .comp-radar-card {
   background: rgba(15, 23, 42, 0.88);
   border-color: rgba(148, 163, 184, 0.18);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
 
+[data-theme='dark'] .comp-radar-top {
+  border-bottom-color: rgba(148, 163, 184, 0.16);
+}
+
+[data-theme='dark'] .comp-radar-title-wrap h4,
 [data-theme='dark'] .comp-radar-title {
   color: #f1f5f9;
 }
 
+[data-theme='dark'] .comp-radar-title-wrap p,
 [data-theme='dark'] .comp-radar-sub,
 [data-theme='dark'] .comp-axis-benchmark,
 [data-theme='dark'] .comp-gauss-sub,
@@ -348,15 +355,18 @@
   color: #94a3b8;
 }
 
+[data-theme='dark'] .comp-radar-tabs,
 [data-theme='dark'] .comp-tabs {
   background: rgba(30, 41, 59, 0.9);
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
 
+[data-theme='dark'] .comp-radar-tab-btn,
 [data-theme='dark'] .comp-tab-btn {
   color: #94a3b8;
 }
 
+[data-theme='dark'] .comp-radar-tab-btn.active,
 [data-theme='dark'] .comp-tab-btn.active {
   background: #2563eb;
   color: #ffffff;
@@ -364,6 +374,7 @@
 }
 
 [data-theme='dark'] .comp-radar-svg-box,
+[data-theme='dark'] .comp-axis-row,
 [data-theme='dark'] .comp-axis-item,
 [data-theme='dark'] .comp-gauss-pill,
 [data-theme='dark'] .comp-bell-box {
@@ -371,11 +382,16 @@
   border-color: rgba(148, 163, 184, 0.16);
 }
 
+[data-theme='dark'] .comp-axis-row:hover {
+  background: rgba(51, 65, 85, 0.72);
+}
+
 [data-theme='dark'] .comp-axis-name,
 [data-theme='dark'] .comp-gauss-val {
   color: #f1f5f9;
 }
 
+[data-theme='dark'] .comp-axis-bar,
 [data-theme='dark'] .comp-axis-track {
   background: rgba(148, 163, 184, 0.2);
 }

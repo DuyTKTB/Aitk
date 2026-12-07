@@ -2811,7 +2811,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
 
               <div className="wde-matrix-body" style={{ padding: '20px' }}>
                 <div style={{ marginBottom: 14 }}>
-                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--wde-ink-2)', marginBottom: 6 }}>
                     Chọn lớp nhận bài kiểm tra:
                   </label>
                   <select
@@ -2836,7 +2836,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: 14 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--wde-ink-2)', marginBottom: 6 }}>
                       Thời gian làm bài:
                     </label>
                     <select
@@ -2851,17 +2851,17 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                     </select>
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: '#334155', marginBottom: 6 }}>
+                    <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 600, color: 'var(--wde-ink-2)', marginBottom: 6 }}>
                       Quy mô đề thi:
                     </label>
-                    <div style={{ padding: '8px 10px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', fontSize: '12.5px', color: '#1e293b' }}>
+                    <div style={{ padding: '8px 10px', background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '6px', fontSize: '12.5px', color: 'var(--wde-ink)' }}>
                       {questions.length} câu ({matrixStats.totalScore}đ)
                     </div>
                   </div>
                 </div>
 
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', marginBottom: 16 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#1e293b', marginBottom: 8, cursor: 'pointer' }}>
+                <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '8px', padding: '12px', marginBottom: 16 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: 'var(--wde-ink)', marginBottom: 8, cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={assignShuffle}
@@ -2869,7 +2869,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                     />
                     Tự động chia 4 mã đề (101, 102, 103, 104) chống nhìn bài
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#1e293b', cursor: 'pointer' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: 'var(--wde-ink)', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
                       checked={assignAntiCheat}
@@ -2879,7 +2879,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                   </label>
                 </div>
 
-                <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                <div style={{ fontSize: '11.5px', color: 'var(--wde-ink-muted)' }}>
                   Học sinh trong lớp chỉ cần vào mục "Phòng Thi", nhập mã đề hoặc bấm vào bài kiểm tra để bắt đầu làm bài. Điểm số sẽ tự động đồng bộ vào Bảng Điểm Lớp.
                 </div>
               </div>
@@ -2940,7 +2940,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                       return (
                         <>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--wde-ink)' }}>
                               Mã đề {curVar.code} • {curQs.length} câu hỏi • Đã hoán vị câu & đáp án
                             </span>
                             <button
@@ -2971,10 +2971,10 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                             </button>
                           </div>
 
-                          <div style={{ maxHeight: '320px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '6px', background: '#f8fafc', padding: '10px' }}>
+                          <div style={{ maxHeight: '320px', overflowY: 'auto', border: '1px solid var(--wde-border)', borderRadius: '6px', background: 'var(--wde-surface-2)', padding: '10px' }}>
                             <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse' }}>
                               <thead>
-                                <tr style={{ background: '#e2e8f0', textAlign: 'left' }}>
+                                <tr style={{ background: 'var(--wde-surface-hover)', textAlign: 'left', color: 'var(--wde-ink)' }}>
                                   <th style={{ padding: '6px 8px', width: '60px' }}>Câu</th>
                                   <th style={{ padding: '6px 8px' }}>Nội dung câu hỏi tóm tắt</th>
                                   <th style={{ padding: '6px 8px', width: '80px' }}>Đáp án</th>
@@ -2982,10 +2982,10 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                               </thead>
                               <tbody>
                                 {curQs.slice(0, 15).map((q, idx) => (
-                                  <tr key={q.id || idx} style={{ borderBottom: '1px solid #edf2f7' }}>
-                                    <td style={{ padding: '6px 8px', fontWeight: 600 }}>Câu {idx + 1}</td>
-                                    <td style={{ padding: '6px 8px', color: '#475569' }}>{q.q ? q.q.slice(0, 80) : ''}...</td>
-                                    <td style={{ padding: '6px 8px', fontWeight: 700, color: '#185abd' }}>
+                                  <tr key={q.id || idx} style={{ borderBottom: '1px solid var(--wde-border)' }}>
+                                    <td style={{ padding: '6px 8px', fontWeight: 600, color: 'var(--wde-ink)' }}>Câu {idx + 1}</td>
+                                    <td style={{ padding: '6px 8px', color: 'var(--wde-ink-2)' }}>{q.q ? q.q.slice(0, 80) : ''}...</td>
+                                    <td style={{ padding: '6px 8px', fontWeight: 700, color: 'var(--wde-accent-ink)' }}>
                                       {q.part === 2 || q.type === 'true_false'
                                         ? 'Đ/S 4 ý'
                                         : q.part === 3 || q.type === 'short_answer'
@@ -3077,68 +3077,68 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                     <>
                       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, Math.max(1, cardCount))}, 1fr)`, gap: '10px', marginBottom: 16 }}>
                         {!isPureLit && (
-                          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '11px', color: '#166534', fontWeight: 600 }}>Phần I (Nhiều Lựa Chọn)</div>
-                            <div style={{ fontSize: '18px', fontWeight: 700, color: '#15803d' }}>
+                          <div style={{ background: 'var(--wde-emerald-soft)', border: '1px solid var(--wde-emerald-border)', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-emerald-ink)', fontWeight: 600 }}>Phần I (Nhiều Lựa Chọn)</div>
+                            <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--wde-emerald-ink)' }}>
                               {matrixStats.p1}{matrixStats.expP1 > 0 ? ` / ${matrixStats.expP1}` : ''} câu
                             </div>
-                            <div style={{ fontSize: '11px', color: '#4b5563' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-ink-muted)' }}>
                               {(matrixStats.p1 * p1Unit).toFixed(2)}{matrixStats.expP1 > 0 ? ` / ${(matrixStats.expP1 * p1Unit).toFixed(2)}` : ''} điểm
                             </div>
                           </div>
                         )}
                         {showP2 && !isPureLit && (
-                          <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '11px', color: '#1e40af', fontWeight: 600 }}>Phần II (Đúng/Sai)</div>
-                            <div style={{ fontSize: '18px', fontWeight: 700, color: '#1d4ed8' }}>
+                          <div style={{ background: 'var(--wde-accent-soft)', border: '1px solid var(--wde-accent-border)', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-accent-ink)', fontWeight: 600 }}>Phần II (Đúng/Sai)</div>
+                            <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--wde-accent-ink)' }}>
                               {matrixStats.p2}{matrixStats.expP2 > 0 ? ` / ${matrixStats.expP2}` : ''} câu
                             </div>
-                            <div style={{ fontSize: '11px', color: '#4b5563' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-ink-muted)' }}>
                               {(matrixStats.p2 * 1.0).toFixed(2)}{matrixStats.expP2 > 0 ? ` / ${(matrixStats.expP2 * 1.0).toFixed(2)}` : ''} điểm
                             </div>
                           </div>
                         )}
                         {showP3 && !isPureLit && (
-                          <div style={{ background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '11px', color: '#6b21a8', fontWeight: 600 }}>Phần III (Trả Lời Ngắn)</div>
-                            <div style={{ fontSize: '18px', fontWeight: 700, color: '#7e22ce' }}>
+                          <div style={{ background: 'var(--wde-violet-soft)', border: '1px solid var(--wde-violet-border)', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-violet-ink)', fontWeight: 600 }}>Phần III (Trả Lời Ngắn)</div>
+                            <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--wde-violet-ink)' }}>
                               {matrixStats.p3}{matrixStats.expP3 > 0 ? ` / ${matrixStats.expP3}` : ''} câu
                             </div>
-                            <div style={{ fontSize: '11px', color: '#4b5563' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-ink-muted)' }}>
                               {(matrixStats.p3 * p3Unit).toFixed(2)}{matrixStats.expP3 > 0 ? ` / ${(matrixStats.expP3 * p3Unit).toFixed(2)}` : ''} điểm
                             </div>
                           </div>
                         )}
                         {showP4 && (
-                          <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
-                            <div style={{ fontSize: '11px', color: '#9a3412', fontWeight: 600 }}>{isPureLit ? 'Đề Tự luận (Đọc hiểu + Viết)' : 'Phần Tự luận'}</div>
-                            <div style={{ fontSize: '18px', fontWeight: 700, color: '#c2410c' }}>
+                          <div style={{ background: 'var(--wde-amber-soft)', border: '1px solid var(--wde-amber-border)', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-amber-ink)', fontWeight: 600 }}>{isPureLit ? 'Đề Tự luận (Đọc hiểu + Viết)' : 'Phần Tự luận'}</div>
+                            <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--wde-amber-ink)' }}>
                               {matrixStats.p4} câu
                             </div>
-                            <div style={{ fontSize: '11px', color: '#4b5563' }}>
+                            <div style={{ fontSize: '11px', color: 'var(--wde-ink-muted)' }}>
                               {Number(matrixStats.p4Score || 0).toFixed(2)} điểm
                             </div>
                           </div>
                         )}
                       </div>
 
-                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '12px', marginBottom: 14 }}>
+                      <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '8px', padding: '12px', marginBottom: 14 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                          <span style={{ fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>Tổng điểm đề thi ({matrixStats.subjectLabel}):</span>
-                          <span style={{ fontSize: '14px', fontWeight: 700, color: Math.abs(matrixStats.totalScore - 10) < 0.01 ? '#15803d' : '#b45309' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--wde-ink)' }}>Tổng điểm đề thi ({matrixStats.subjectLabel}):</span>
+                          <span style={{ fontSize: '14px', fontWeight: 700, color: Math.abs(matrixStats.totalScore - 10) < 0.01 ? 'var(--wde-emerald-ink)' : 'var(--wde-amber-ink)' }}>
                             {matrixStats.totalScore.toFixed(2)} / 10.00 điểm {Math.abs(matrixStats.totalScore - 10) < 0.01 ? '(Chuẩn tuyệt đối)' : '(Chưa tròn 10 điểm)'}
                           </span>
                         </div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                        <div style={{ fontSize: '12px', color: 'var(--wde-ink-muted)' }}>
                           Phân bố Bloom: Nhận biết: {matrixStats.nbPct}% • Thông hiểu: {matrixStats.thPct}% • Vận dụng: {matrixStats.vdPct}% • Vận dụng cao: {matrixStats.vdcPct}%
                         </div>
                       </div>
 
-                      <div style={{ border: '1px solid #fee2e2', background: '#fff5f5', borderRadius: '8px', padding: '12px' }}>
-                        <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#b91c1c', marginBottom: 4 }}>
+                      <div style={{ border: '1px solid rgba(239, 68, 68, 0.3)', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', padding: '12px' }}>
+                        <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--t-status-err, #b91c1c)', marginBottom: 4 }}>
                           Đánh giá chất lượng đề chuẩn Bộ GD&amp;ĐT (QĐ 764 / CV 7991) cho môn {matrixStats.subjectLabel}:
                         </div>
-                        <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: '#7f1d1d' }}>
+                        <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: 'var(--wde-ink-2)' }}>
                           {isPureLit ? (
                             <>
                               {matrixStats.p4 < 5 && <li>Đề Ngữ văn QĐ 764/QĐ-BGDĐT thường gồm Phần I Đọc hiểu (4–5 câu: 4,0đ) và Phần II Viết (2 câu: đoạn ~200 chữ 2,0đ + bài ~600 chữ 4,0đ).</li>}
@@ -3214,9 +3214,9 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                 ) : simResults ? (
                   <div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', marginBottom: 16 }}>
-                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>Điểm trung bình</div>
-                        <div style={{ fontSize: '20px', fontWeight: 700, color: '#185abd' }}>{simResults.avg}</div>
+                      <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--wde-ink-muted)' }}>Điểm trung bình</div>
+                        <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--wde-accent-ink)' }}>{simResults.avg}</div>
                       </div>
                       <div style={{ background: 'var(--t-ok-soft, rgba(5, 150, 105, 0.1))', border: '1px solid rgba(5, 150, 105, 0.3)', borderRadius: '8px', padding: '10px', textAlign: 'center' }}>
                         <div style={{ fontSize: '11px', color: 'var(--t-ok, #166534)' }}>Tỷ lệ đạt (&gt;= 5.0)</div>
@@ -3417,7 +3417,7 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
               </div>
 
               <div className="wde-matrix-body" style={{ padding: '20px' }}>
-                <p style={{ fontSize: '13px', color: '#475569', marginBottom: '16px' }}>
+                <p style={{ fontSize: '13px', color: 'var(--wde-ink-2)', marginBottom: '16px' }}>
                   Chọn khung cấu trúc định dạng chuẩn GDPT 2025 để hệ thống tự động sinh cấu trúc câu hỏi 3 phần tròn 10.00 điểm:
                 </p>
 
@@ -3431,39 +3431,39 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
                         key={tplKey}
                         onClick={() => setSelectedTemplateId(tplKey)}
                         style={{
-                          border: isSelected ? '2px solid #185abd' : '1px solid #cbd5e1',
+                          border: isSelected ? '2px solid var(--wde-accent)' : '1px solid var(--wde-border-strong)',
                           borderRadius: '8px',
                           padding: '14px 16px',
-                          background: isSelected ? '#f0f7ff' : '#ffffff',
+                          background: isSelected ? 'var(--wde-accent-soft)' : 'var(--wde-surface)',
                           cursor: 'pointer',
                           transition: 'all 0.15s ease',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px' }}>
-                          <span style={{ fontSize: '14px', fontWeight: 700, color: isSelected ? '#185abd' : '#1e293b' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 700, color: isSelected ? 'var(--wde-accent-ink)' : 'var(--wde-ink)' }}>
                             {tpl.name}
                           </span>
-                          <span style={{ fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', background: isSelected ? '#dbeafe' : '#f1f5f9', color: isSelected ? '#1e40af' : '#475569', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px', background: isSelected ? 'var(--wde-accent-soft)' : 'var(--wde-surface-2)', color: isSelected ? 'var(--wde-accent-ink)' : 'var(--wde-ink-2)', whiteSpace: 'nowrap' }}>
                             {tpl.duration} phút • {totalQ} câu • {tpl.tag || '10.0đ'}
                           </span>
                         </div>
-                        <div style={{ fontSize: '12.5px', color: '#475569', marginBottom: '8px' }}>
+                        <div style={{ fontSize: '12.5px', color: 'var(--wde-ink-muted)', marginBottom: '8px' }}>
                           {tpl.desc}
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: c.essay ? 'repeat(1, 1fr)' : 'repeat(3, 1fr)', gap: '8px', fontSize: '11.5px', color: '#64748b' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: c.essay ? 'repeat(1, 1fr)' : 'repeat(3, 1fr)', gap: '8px', fontSize: '11.5px', color: 'var(--wde-ink-2)' }}>
                           {c.essay ? (
-                            <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                            <div style={{ background: 'var(--wde-surface-2)', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--wde-border)' }}>
                               Tự luận: <strong>{c.essay} câu</strong> (10.0 đ)
                             </div>
                           ) : (
                             <>
-                              <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                              <div style={{ background: 'var(--wde-surface-2)', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--wde-border)' }}>
                                 Phần I: <strong>{c.p1 || 0} câu</strong>
                               </div>
-                              <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                              <div style={{ background: 'var(--wde-surface-2)', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--wde-border)' }}>
                                 Phần II: <strong>{c.p2 || 0} câu</strong>
                               </div>
-                              <div style={{ background: '#f8fafc', padding: '6px 8px', borderRadius: '4px', border: '1px solid #e2e8f0' }}>
+                              <div style={{ background: 'var(--wde-surface-2)', padding: '6px 8px', borderRadius: '4px', border: '1px solid var(--wde-border)' }}>
                                 Phần III: <strong>{c.p3 || 0} câu</strong>
                               </div>
                             </>
@@ -3507,49 +3507,49 @@ Chỉ trả về JSON mảng danh sách các câu đã chuẩn hóa theo đúng 
               </div>
 
               <div className="wde-matrix-body" style={{ padding: '20px' }}>
-                <p style={{ fontSize: '13px', color: '#334155', marginBottom: '14px', lineHeight: '1.5' }}>
+                <p style={{ fontSize: '13px', color: 'var(--wde-ink-2)', marginBottom: '14px', lineHeight: '1.5' }}>
                   Hệ thống tự động biên soạn và nén 1 tệp ZIP duy nhất chứa đầy đủ toàn bộ hồ sơ khảo thí theo quy chế thi THPT hiện hành:
                 </p>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '16px' }}>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: '#1e293b', marginBottom: '4px' }}>
+                  <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '6px', padding: '10px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: 'var(--wde-ink)', marginBottom: '4px' }}>
                       4 Mã Đề Hoán Vị (.docx)
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    <div style={{ fontSize: '11.5px', color: 'var(--wde-ink-muted)' }}>
                       Mã 101, 102, 103, 104 in sẵn tiêu đề Sở/Trường, không lộ đáp án cho học sinh.
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: '#1e293b', marginBottom: '4px' }}>
+                  <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '6px', padding: '10px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: 'var(--wde-ink)', marginBottom: '4px' }}>
                       Đáp Án Chi Tiết (.docx)
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    <div style={{ fontSize: '11.5px', color: 'var(--wde-ink-muted)' }}>
                       4 file đề thi tích hợp sẵn bảng đáp án và lời giải sư phạm cho ban giám khảo.
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: '#1e293b', marginBottom: '4px' }}>
+                  <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '6px', padding: '10px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: 'var(--wde-ink)', marginBottom: '4px' }}>
                       Khung Ma Trận &amp; Bản Đặc Tả
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    <div style={{ fontSize: '11.5px', color: 'var(--wde-ink-muted)' }}>
                       Định dạng chuẩn Bloom (Nhận biết, Thông hiểu, Vận dụng, Vận dụng cao) 10.0 điểm.
                     </div>
                   </div>
 
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '10px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: '#1e293b', marginBottom: '4px' }}>
+                  <div style={{ background: 'var(--wde-surface-2)', border: '1px solid var(--wde-border)', borderRadius: '6px', padding: '10px' }}>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: 'var(--wde-ink)', marginBottom: '4px' }}>
                       Phiếu Trả Lời OMR Chuẩn A4
                     </div>
-                    <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                    <div style={{ fontSize: '11.5px', color: 'var(--wde-ink-muted)' }}>
                       Tệp HTML có sẵn 4 góc fiducial mark để in ra giấy cho học sinh tô bút chì.
                     </div>
                   </div>
                 </div>
 
-                <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '10px 14px', fontSize: '12.5px', color: '#1e40af' }}>
+                <div style={{ background: 'var(--wde-accent-soft)', border: '1px solid var(--wde-accent-border)', borderRadius: '6px', padding: '10px 14px', fontSize: '12.5px', color: 'var(--wde-accent-ink)' }}>
                   Đề thi hiện tại: <strong>{examName}</strong> | Môn: <strong>{subject}</strong> | Khối: <strong>{grade}</strong> ({questions.length} câu, {matrixStats.totalScore.toFixed(2)} điểm)
                 </div>
               </div>

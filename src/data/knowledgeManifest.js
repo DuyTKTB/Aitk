@@ -844,6 +844,17 @@ export const KNOWLEDGE_INFOGRAPHICS = {
       tags: ['Chu kì tim 0,8s', 'Hệ mạch máu', 'Synapse hóa học', 'Insulin · Miễn dịch'],
     },
   ],
+  'sinh-c7c-sinhtruong-sinhsan': [
+    {
+      id: 'sinh11-c3-infographic',
+      title: 'Sinh trưởng, Phát triển & Sinh sản ở Sinh vật (Hormone · Thụ tinh kép)',
+      url: '/img/knowledge/sinh/11/sinh11-c3-sinh-truong-sinh-san.svg',
+      desc: '5 nhóm hormone thực vật, GH – Thyroxine – Ecdysone/Juvenile ở động vật, sinh sản vô tính – nuôi cấy mô và thụ tinh kép 2n/3n.',
+      grade: 11,
+      subject: 'sinh',
+      tags: ['Auxin · Cytokinin', 'GH · Thyroxine', 'Thụ tinh kép', 'GnRH · FSH · LH'],
+    },
+  ],
   'sinh-c1-phantu': [
     {
       id: 'sinh12-c1-infographic',

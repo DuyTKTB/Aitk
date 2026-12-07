@@ -245,15 +245,17 @@ export async function createClass({
     });
   const cleanYear = String(schoolYear || '').trim().slice(0, 24);
   const cleanDesc = String(description || '').trim().slice(0, 200);
+  const cleanRole = classRole === 'subject' ? 'subject' : 'homeroom';
+  const defaultSubjLabel = cleanRole === 'subject' ? 'Chuyên môn' : 'Đa môn (Chủ nhiệm)';
   const data = {
     name: String(name || 'Lớp mới').trim().slice(0, 48),
-    subject: String(subject || 'Hóa học').trim().slice(0, 40),
+    subject: String(subject || defaultSubjLabel).trim().slice(0, 40),
     ...(Number.isFinite(parsedGrade) && parsedGrade >= 1 && parsedGrade <= 12 ? { grade: parsedGrade } : {}),
     ...(cleanYear ? { schoolYear: cleanYear } : {}),
     ...(cleanDesc ? { description: cleanDesc } : {}),
     teacherId,
     teacherName,
-    classRole: classRole === 'subject' ? 'subject' : 'homeroom',
+    classRole: cleanRole,
     key: generateClassKey(name),
     members: cleanedMembers,
     memberIds: cleanedMembers.map((m) => m.id),
@@ -460,6 +462,59 @@ export async function joinClassByKey(classKey, student) {
   }
 }
 
+/**
+ * Tự động thêm học sinh đã đăng nhập vào đúng lớp gắn với đề thi công khai (`visibility === 'public'`).
+ * Tuân thủ đúng Firestore rule `selfJoin()` (chỉ tự thêm chính mình, tối đa 500 HS).
+ */
+export async function autoJoinClassFromPublicExam({ classId, student }) {
+  if (!classId || !student?.id) return { ok: false, skipped: true };
+  try {
+    const cls = await getClassById(classId);
+    if (!cls) return { ok: false, error: 'Lớp không tồn tại.' };
+    if (cls.teacherId === student.id) return { ok: true, class: cls, isTeacher: true };
+
+    const memberIds = Array.isArray(cls.memberIds) ? cls.memberIds : [];
+    const existingMembers = Array.isArray(cls.members) ? cls.members : [];
+    if (memberIds.includes(student.id) || existingMembers.some((m) => (m?.id || m?.uid) === student.id)) {
+      return { ok: true, class: cls, already: true };
+    }
+    if (memberIds.length >= 500) {
+      return { ok: false, limitReached: true, class: cls };
+    }
+
+    const matchedRoster = findMatchingRosterPlaceholder(existingMembers, student);
+    const joinedAt = new Date().toISOString();
+    const member = {
+      id: student.id,
+      name: student.name || student.email || 'Học sinh',
+      email: student.email || '',
+      role: 'member',
+      joinedAt,
+      joinedVia: 'public-exam',
+      ...(matchedRoster?.sbd ? { sbd: matchedRoster.sbd, studentCode: matchedRoster.sbd, code: matchedRoster.sbd } : {}),
+    };
+
+    const ref = doc(db, 'classes', cls.id);
+    const pendingIds = Array.isArray(cls.pendingIds) ? cls.pendingIds : [];
+    const patch = {
+      members: arrayUnion(member),
+      memberIds: arrayUnion(student.id),
+    };
+    if (pendingIds.includes(student.id)) {
+      patch.pendingIds = pendingIds.filter((id) => id !== student.id);
+      patch.pendingMembers = (Array.isArray(cls.pendingMembers) ? cls.pendingMembers : []).filter(
+        (m) => (m?.id || m?.uid) !== student.id
+      );
+    }
+
+    await updateDoc(ref, patch);
+    return { ok: true, class: cls, joinedNow: true };
+  } catch (e) {
+    console.warn('[autoJoinClassFromPublicExam] không thể tự động vào lớp:', e?.code || e?.message);
+    return { ok: false, error: e?.message || 'Không thể tự động vào lớp.' };
+  }
+}
+
 export async function approveMember(classId, studentId, opts = {}) {
   try {
     const cls = await getClassById(classId);
@@ -656,6 +711,7 @@ export async function updateClass(classId, patch = {}) {
   const data = {};
   if (typeof patch.name === 'string' && patch.name.trim()) data.name = patch.name.trim().slice(0, 48);
   if (typeof patch.subject === 'string') data.subject = patch.subject.trim().slice(0, 40);
+  if (patch.classRole === 'homeroom' || patch.classRole === 'subject') data.classRole = patch.classRole;
   if (typeof patch.schoolYear === 'string') data.schoolYear = patch.schoolYear.trim().slice(0, 24);
   if (typeof patch.description === 'string') data.description = patch.description.trim().slice(0, 200);
   if (patch.grade !== undefined && patch.grade !== null) {

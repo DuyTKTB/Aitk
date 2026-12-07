@@ -16,8 +16,9 @@ import { loadReviewQuestions, loadQuestionsByIds } from '../../lib/roadmapEviden
 import { readStore, saveSession, sessionsToEvents } from '../../lib/roadmapStore.js';
 import { masteryOf, questionStats, reviewQueue, summarizeEvents } from '../../lib/roadmapEngine.js';
 import { LEVEL_META } from '../../data/roadmapExercises.js';
-import { build50QuestionPack } from '../../data/roadmapPractice50Engine.js';
-import { recordWrongAnswers } from '../../lib/wrongQuestionService.js';
+import { build50QuestionPack, lookupPractice50FullQuestion } from '../../data/roadmapPractice50Engine.js';
+import { getChapterMeta, SUBJECT_META } from '../../data/curriculumDag.js';
+import { recordWrongAnswers, markWrongQuestionsMasteredByIds } from '../../lib/wrongQuestionService.js';
 import { recordActivity } from '../../lib/progress.js';
 import { recordGamificationResult } from '../../hooks/useGamification.js';
 import MathText from '../MathText.jsx';
@@ -64,6 +65,111 @@ function scoreTrueFalseRubric(correctSubCount) {
   return 0;
 }
 
+function gradeDraftAnswer(q, draft) {
+  if (!q) return { qid: null, type: 'mcq', ok: false, score: 0, picked: null };
+  const t = q.type || 'mcq';
+  if (!draft || draft.picked === undefined || draft.picked === null || draft.picked === '') {
+    return { qid: q.id, type: t, ok: false, score: 0, picked: null };
+  }
+  if (t === 'mcq') {
+    const ok = draft.picked === q.correct;
+    return { qid: q.id, type: 'mcq', ok, score: ok ? 1 : 0, picked: draft.picked };
+  }
+  if (t === 'true_false') {
+    const sts = q.statements || [];
+    const pickedObj = draft.picked || {};
+    let rightSubs = 0;
+    sts.forEach((s, si) => {
+      if (typeof pickedObj[si] === 'boolean' && pickedObj[si] === Boolean(s.isTrue)) {
+        rightSubs += 1;
+      }
+    });
+    const earned = scoreTrueFalseRubric(rightSubs);
+    const ok = sts.length > 0 && rightSubs === sts.length;
+    return {
+      qid: q.id,
+      type: 'true_false',
+      ok,
+      partial: rightSubs > 0 && rightSubs < sts.length,
+      rightSubs,
+      totalSubs: sts.length,
+      score: earned,
+      picked: { ...pickedObj },
+    };
+  }
+  const ok = checkShortAnswer(draft.picked, q);
+  return {
+    qid: q.id,
+    type: 'short_answer',
+    ok,
+    score: ok ? 1 : 0,
+    picked: String(draft.picked).trim(),
+  };
+}
+
+/**
+ * Ưu tiên chọn câu CHƯA TỪNG LÀM trước, sau đó đến câu TỪNG SAI / làm lâu nhất.
+ * Giữ nguyên thứ tự gốc khi các câu cùng độ ưu tiên (stable sort).
+ */
+export function selectFreshPracticeQuestions(pool, priorStats = {}, activeSize = 50, activeType = 'all') {
+  if (!Array.isArray(pool) || pool.length === 0) return [];
+  const stats = priorStats || {};
+
+  const rankOf = (q) => {
+    const st = stats[q.id];
+    if (!st || !st.seen) return { seen: 0, wrongPenalty: 0, lastAt: 0 };
+    const wrongRate = st.seen > 0 ? (st.wrong || 0) / st.seen : 0;
+    const isCurrentlyWrong = st.lastOk === false ? 0 : 1;
+    return {
+      seen: 1,
+      wrongPenalty: isCurrentlyWrong - wrongRate, // nhỏ hơn = ưu tiên ôn trước
+      lastAt: st.lastAt || 0,
+    };
+  };
+
+  const sortUnseenFirst = (arr) => arr
+    .map((item, idx) => ({ item, idx, r: rankOf(item) }))
+    .sort((a, b) => {
+      if (a.r.seen !== b.r.seen) return a.r.seen - b.r.seen;
+      if (a.r.seen === 1) {
+        if (Math.abs(a.r.wrongPenalty - b.r.wrongPenalty) > 0.001) {
+          return a.r.wrongPenalty - b.r.wrongPenalty;
+        }
+        if (a.r.lastAt !== b.r.lastAt) return a.r.lastAt - b.r.lastAt;
+      }
+      return a.idx - b.idx;
+    })
+    .map((x) => x.item);
+
+  if (activeSize >= pool.length) {
+    if (activeType === 'all') {
+      const mcqs = sortUnseenFirst(pool.filter((x) => (x.type || 'mcq') === 'mcq'));
+      const tfs = sortUnseenFirst(pool.filter((x) => x.type === 'true_false'));
+      const sas = sortUnseenFirst(pool.filter((x) => x.type === 'short_answer'));
+      return [...mcqs, ...tfs, ...sas];
+    }
+    return sortUnseenFirst(pool);
+  }
+
+  if (activeType === 'all') {
+    const mcqs = sortUnseenFirst(pool.filter((x) => (x.type || 'mcq') === 'mcq'));
+    const tfs = sortUnseenFirst(pool.filter((x) => x.type === 'true_false'));
+    const sas = sortUnseenFirst(pool.filter((x) => x.type === 'short_answer'));
+    const tfTake = activeSize >= 25 ? Math.min(4, tfs.length) : Math.min(2, tfs.length);
+    const saTake = activeSize >= 25 ? Math.min(4, sas.length) : Math.min(2, sas.length);
+    const mcqTake = Math.min(mcqs.length, Math.max(0, activeSize - tfTake - saTake));
+    const chosen = [...mcqs.slice(0, mcqTake), ...tfs.slice(0, tfTake), ...sas.slice(0, saTake)];
+    if (chosen.length < activeSize) {
+      const pickedIds = new Set(chosen.map((x) => x.id));
+      const rest = sortUnseenFirst(pool.filter((x) => !pickedIds.has(x.id)));
+      chosen.push(...rest.slice(0, activeSize - chosen.length));
+    }
+    return chosen;
+  }
+
+  return sortUnseenFirst(pool).slice(0, activeSize);
+}
+
 const TYPE_META = {
   mcq: { label: 'Trắc nghiệm', short: 'TN' },
   true_false: { label: 'Đúng / Sai (4 ý)', short: 'Đ/S' },
@@ -91,10 +197,14 @@ export default function PracticeRunner({
   const [activeLevel, setActiveLevel] = useState(level || 'all');
   const [activeType, setActiveType] = useState('all'); // 'all' | 'mcq' | 'true_false' | 'short_answer'
   const [activeSize, setActiveSize] = useState(size >= 50 ? 50 : size);
+  /* Chế độ phòng luyện: 'tutor' (chấm ngay) | 'exam' (phòng thi hẹn giờ, nộp mới chấm) */
+  const [examStyle, setExamStyle] = useState('tutor');
 
   /* Trạng thái trả lời từng câu (Map theo qIndex để nhảy tự do 1..50!) */
   const [answerMap, setAnswerMap] = useState({});
-  /* Trạng thái tạm cho Đúng/Sai & Trả lời ngắn trước khi bấm Kiểm tra */
+  /* Bản nháp bài làm cho chế độ Phòng thi (lưu tạm chưa chấm điểm) */
+  const [examDrafts, setExamDrafts] = useState({});
+  /* Trạng thái tạm cho Đúng/Sai & Trả lời ngắn ở chế độ Gia sư trước khi bấm Kiểm tra */
   const [tfDraft, setTfDraft] = useState({}); // { 0: true, 1: false, ... }
   const [saDraft, setSaDraft] = useState('');
 
@@ -115,6 +225,21 @@ export default function PracticeRunner({
     return build50QuestionPack(chapterId, lesson);
   }, [chapterId, lesson]);
 
+  /* Độ phủ ngân hàng câu hỏi của chương */
+  const coverage = useMemo(() => {
+    const total = fullPack.questions.length;
+    if (!total) return { covered: 0, total: 0, pct: 0 };
+    const covered = fullPack.questions.filter((it) => (priorStats[it.id]?.seen || 0) > 0).length;
+    return { covered, total, pct: Math.round((covered / total) * 100) };
+  }, [fullPack, priorStats]);
+
+  const examLimitSec = useMemo(() => {
+    const count = questions.length || activeSize || 10;
+    if (count <= 10) return 15 * 60;
+    if (count <= 25) return 35 * 60;
+    return 50 * 60;
+  }, [questions.length, activeSize]);
+
   const load = useCallback((customIds = null) => {
     runId.current += 1;
     const myRun = runId.current;
@@ -122,6 +247,7 @@ export default function PracticeRunner({
     setError(null);
     setIdx(0);
     setAnswerMap({});
+    setExamDrafts({});
     setTfDraft({});
     setSaDraft('');
     setResult(null);
@@ -164,23 +290,69 @@ export default function PracticeRunner({
 
     if (mode === 'review') {
       const queue = reviewQueue(stats, { topicId: chapterId, limit: activeSize });
-      loadReviewQuestions(chapterId, { wrongIds: queue.map((x) => x.qid), limit: activeSize, level: activeLevel })
+      const wrongIds = queue.map((x) => x.qid);
+      /* Ưu tiên tìm trực tiếp trong fullPack (cả MCQ, Đúng/Sai, Trả lời ngắn) + lookup p50/dl trước */
+      const localFound = [];
+      const seenLocal = new Set();
+      wrongIds.forEach((qid) => {
+        const inPack = fullPack.questions.find((item) => String(item.id) === String(qid));
+        const resolved = inPack || lookupPractice50FullQuestion(qid, chapterId);
+        if (resolved && !seenLocal.has(String(resolved.id))) {
+          if (activeLevel === 'all' || !activeLevel || (resolved.level || resolved.difficulty) === activeLevel) {
+            localFound.push(resolved);
+            seenLocal.add(String(resolved.id));
+          }
+        }
+      });
+
+      const missingIds = wrongIds.filter((qid) => !seenLocal.has(String(qid)));
+      const needMore = Math.max(0, activeSize - localFound.length);
+
+      if (missingIds.length === 0 && needMore === 0) {
+        setQuestions(localFound.slice(0, activeSize));
+        startedAt.current = Date.now();
+        setState('run');
+        return;
+      }
+
+      loadReviewQuestions(chapterId, { wrongIds: missingIds, limit: Math.max(needMore, 1), level: activeLevel })
         .then((r) => {
           if (!alive.current || myRun !== runId.current) return;
-          if (!r.questions.length) { setState('empty'); return; }
-          setQuestions(r.questions);
+          const merged = [...localFound];
+          (r.questions || []).forEach((item) => {
+            if (!seenLocal.has(String(item.id))) {
+              merged.push(item);
+              seenLocal.add(String(item.id));
+            }
+          });
+          if (!merged.length) {
+            /* Fallback về câu trong gói 50 câu cùng chương nếu chưa có câu sai tồn đọng */
+            const fallbackPool = fullPack.questions
+              .filter((item) => activeLevel === 'all' || !activeLevel || (item.level || item.difficulty) === activeLevel)
+              .slice(0, activeSize);
+            if (!fallbackPool.length) { setState('empty'); return; }
+            setQuestions(fallbackPool);
+          } else {
+            setQuestions(merged.slice(0, activeSize));
+          }
           startedAt.current = Date.now();
           setState('run');
         })
         .catch((e) => {
           if (!alive.current || myRun !== runId.current) return;
+          if (localFound.length > 0) {
+            setQuestions(localFound.slice(0, activeSize));
+            startedAt.current = Date.now();
+            setState('run');
+            return;
+          }
           setError(e?.message || 'Lỗi không xác định');
           setState('error');
         });
       return;
     }
 
-    /* Chế độ fresh: dùng kho 50 câu chuẩn GDPT 2026 */
+    /* Chế độ fresh: dùng kho 50 câu chuẩn GDPT 2026 + ưu tiên câu CHƯA LÀM trước */
     let pool = fullPack.questions.slice();
     if (activeLevel && activeLevel !== 'all') {
       pool = pool.filter((item) => (item.level || item.difficulty) === activeLevel);
@@ -194,26 +366,12 @@ export default function PracticeRunner({
       return;
     }
 
-    /* Nếu chọn 10 hoặc 25 câu và không lọc dạng: lấy đều cả MCQ + Đúng/Sai + Trả lời ngắn */
-    let selected = pool;
-    if (activeSize < pool.length) {
-      if (activeType === 'all') {
-        const mcqs = pool.filter((x) => (x.type || 'mcq') === 'mcq');
-        const tfs = pool.filter((x) => x.type === 'true_false');
-        const sas = pool.filter((x) => x.type === 'short_answer');
-        const tfTake = activeSize >= 25 ? Math.min(4, tfs.length) : Math.min(2, tfs.length);
-        const saTake = activeSize >= 25 ? Math.min(4, sas.length) : Math.min(2, sas.length);
-        const mcqTake = Math.max(0, activeSize - tfTake - saTake);
-        selected = [...mcqs.slice(0, mcqTake), ...tfs.slice(0, tfTake), ...sas.slice(0, saTake)];
-      } else {
-        selected = pool.slice(0, activeSize);
-      }
-    }
+    const selected = selectFreshPracticeQuestions(pool, stats, activeSize, activeType);
 
     setQuestions(selected);
     startedAt.current = Date.now();
     setState('run');
-  }, [chapterId, mode, activeSize, activeLevel, activeType, uid, fullPack]);
+  }, [chapterId, mode, activeSize, activeLevel, activeType, examStyle, uid, fullPack]);
 
   useEffect(() => {
     alive.current = true;
@@ -221,84 +379,97 @@ export default function PracticeRunner({
     return () => { alive.current = false; };
   }, [load]);
 
-  /* Reset draft mỗi khi nhảy sang câu khác */
-  useEffect(() => {
-    setTfDraft({});
-    setSaDraft('');
-  }, [idx]);
+  const isExamMode = examStyle === 'exam';
 
-  /* Đồng hồ đếm thời gian làm bài */
+  /* Reset draft (hoặc nạp lại nháp khi đang ở chế độ Phòng thi) mỗi khi nhảy câu */
   useEffect(() => {
-    if (state !== 'run') return undefined;
-    const t = setInterval(() => {
-      setElapsedSec(Math.floor((Date.now() - startedAt.current) / 1000));
-    }, 1000);
-    return () => clearInterval(t);
-  }, [state]);
+    if (isExamMode) {
+      const existing = examDrafts[idx];
+      if (existing?.type === 'true_false') {
+        setTfDraft(existing.picked || {});
+        setSaDraft('');
+      } else if (existing?.type === 'short_answer') {
+        setTfDraft({});
+        setSaDraft(String(existing.picked ?? ''));
+      } else {
+        setTfDraft({});
+        setSaDraft('');
+      }
+    } else {
+      setTfDraft({});
+      setSaDraft('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, isExamMode]);
 
   const q = questions[idx] || null;
   const qType = q?.type || 'mcq';
-  const curAns = answerMap[idx] || null;
-  const answeredCount = Object.keys(answerMap).length;
+  const curAns = isExamMode ? null : (answerMap[idx] || null);
+  const curDraft = isExamMode ? (examDrafts[idx] || null) : null;
+
+  const isDraftAnswered = (draft, item) => {
+    if (!draft) return false;
+    const t = item?.type || 'mcq';
+    if (t === 'mcq') return typeof draft.picked === 'number';
+    if (t === 'true_false') {
+      const sts = item?.statements || [];
+      return sts.length > 0 && sts.some((_, si) => typeof draft.picked?.[si] === 'boolean');
+    }
+    return String(draft.picked ?? '').trim().length > 0;
+  };
+
+  const answeredCount = isExamMode
+    ? questions.reduce((acc, item, i) => acc + (isDraftAnswered(examDrafts[i], item) ? 1 : 0), 0)
+    : Object.keys(answerMap).length;
 
   /* 1. Xử lý chọn đáp án MCQ */
   const pickMcq = useCallback((optionIndex) => {
-    if (curAns || !q || (q.type || 'mcq') !== 'mcq') return;
+    if (!q || (q.type || 'mcq') !== 'mcq') return;
+    if (isExamMode) {
+      setExamDrafts((prev) => ({
+        ...prev,
+        [idx]: { type: 'mcq', picked: optionIndex },
+      }));
+      return;
+    }
+    if (curAns) return;
     const ok = optionIndex === q.correct;
     setAnswerMap((prev) => ({
       ...prev,
       [idx]: { qid: q.id, type: 'mcq', ok, score: ok ? 1 : 0, picked: optionIndex },
     }));
-  }, [curAns, q, idx]);
+  }, [curAns, q, idx, isExamMode]);
 
   /* 2. Xử lý chấm Đúng / Sai 4 ý */
   const submitTrueFalse = useCallback(() => {
-    if (curAns || !q || q.type !== 'true_false') return;
+    if (isExamMode || curAns || !q || q.type !== 'true_false') return;
     const sts = q.statements || [];
     if (sts.some((_, si) => typeof tfDraft[si] !== 'boolean')) return;
-    let rightSubs = 0;
-    sts.forEach((s, si) => {
-      if (tfDraft[si] === Boolean(s.isTrue)) rightSubs += 1;
-    });
-    const earned = scoreTrueFalseRubric(rightSubs);
-    const ok = rightSubs === sts.length;
+    const graded = gradeDraftAnswer(q, { type: 'true_false', picked: tfDraft });
     setAnswerMap((prev) => ({
       ...prev,
-      [idx]: {
-        qid: q.id,
-        type: 'true_false',
-        ok,
-        partial: rightSubs > 0 && rightSubs < sts.length,
-        rightSubs,
-        totalSubs: sts.length,
-        score: earned,
-        picked: { ...tfDraft },
-      },
+      [idx]: graded,
     }));
-  }, [curAns, q, idx, tfDraft]);
+  }, [isExamMode, curAns, q, idx, tfDraft]);
 
   /* 3. Xử lý chấm Trả lời ngắn */
   const submitShortAnswer = useCallback(() => {
-    if (curAns || !q || q.type !== 'short_answer') return;
+    if (isExamMode || curAns || !q || q.type !== 'short_answer') return;
     if (!saDraft.trim()) return;
-    const ok = checkShortAnswer(saDraft, q);
+    const graded = gradeDraftAnswer(q, { type: 'short_answer', picked: saDraft });
     setAnswerMap((prev) => ({
       ...prev,
-      [idx]: {
-        qid: q.id,
-        type: 'short_answer',
-        ok,
-        score: ok ? 1 : 0,
-        picked: saDraft.trim(),
-      },
+      [idx]: graded,
     }));
-  }, [curAns, q, idx, saDraft]);
+  }, [isExamMode, curAns, q, idx, saDraft]);
 
   /* Hoàn thành & nộp phiên luyện */
   const finishSession = useCallback(() => {
     if (saved.current) return;
     saved.current = true;
-    const answersArr = questions.map((item, i) => answerMap[i] || { qid: item.id, ok: false, score: 0, picked: null });
+    const answersArr = isExamMode
+      ? questions.map((item, i) => gradeDraftAnswer(item, examDrafts[i]))
+      : questions.map((item, i) => answerMap[i] || { qid: item.id, type: item.type || 'mcq', ok: false, score: 0, picked: null });
     const correct = answersArr.filter((a) => a.ok).length;
     const earnedPoints = Number(answersArr.reduce((acc, a) => acc + (a.score || 0), 0).toFixed(2));
     const durationMs = Date.now() - startedAt.current;
@@ -308,11 +479,14 @@ export default function PracticeRunner({
       total: questions.length,
       correct,
       durationMs,
-      source: mode === 'review' ? 'review' : 'practice',
+      source: mode === 'review' ? 'review' : (isExamMode ? 'exam' : 'practice'),
       answers: answersArr.map((a) => ({ qid: a.qid, ok: a.ok })),
     });
 
     try {
+      const dagMeta = getChapterMeta(chapterId);
+      const subKey = dagMeta?.subject || (String(chapterId || '').startsWith('ly-') ? 'ly' : String(chapterId || '').startsWith('sinh-') ? 'sinh' : 'hoa');
+      const subName = SUBJECT_META[subKey]?.name || 'Hóa học';
       const wrongItems = questions
         .map((item, i) => {
           const a = answersArr[i];
@@ -320,14 +494,22 @@ export default function PracticeRunner({
             question: item,
             userPicked: a ? a.picked : null,
             isCorrect: a ? a.ok : false,
-            examTitle: `Luyện 50 câu · ${chapterName || chapterId}`,
+            examTitle: `Luyện ${subName} · ${chapterName || chapterId}`,
             examId: chapterId,
             source: `roadmap:${chapterId}`,
             topicId: chapterId,
+            subject: subKey,
+            subjectName: subName,
           };
         })
         .filter((it) => !it.isCorrect);
       recordWrongAnswers(uid, wrongItems);
+
+      /* Đồng bộ 2 chiều: câu trả lời ĐÚNG lại sẽ tự đánh dấu mastered trong WrongNotebook */
+      const rightQids = answersArr.filter((a) => a && a.ok && a.qid).map((a) => a.qid);
+      if (rightQids.length > 0) {
+        markWrongQuestionsMasteredByIds(uid, rightQids);
+      }
     } catch (err) {
       console.warn('[PracticeRunner] recordWrongAnswers error:', err);
     }
@@ -344,7 +526,23 @@ export default function PracticeRunner({
     setResult({ correct, earnedPoints, total: questions.length, durationMs, rec, before: beforeScore, after, answersArr });
     setState('done');
     onDone?.(rec);
-  }, [questions, answerMap, uid, chapterId, chapterName, mode, beforeScore, onDone]);
+  }, [isExamMode, examDrafts, questions, answerMap, uid, chapterId, chapterName, mode, beforeScore, onDone]);
+
+  /* Đồng hồ đếm thời gian làm bài (đếm ngược & tự nộp bài khi hết giờ ở chế độ Phòng thi) */
+  useEffect(() => {
+    if (state !== 'run') return undefined;
+    const t = setInterval(() => {
+      const nextSec = Math.floor((Date.now() - startedAt.current) / 1000);
+      setElapsedSec(nextSec);
+      if (isExamMode && nextSec >= examLimitSec) {
+        clearInterval(t);
+        finishSession();
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [state, isExamMode, examLimitSec, finishSession]);
+
+  const remainingSec = Math.max(0, examLimitSec - elapsedSec);
 
   const goNext = useCallback(() => {
     if (idx + 1 < questions.length) {
@@ -354,7 +552,7 @@ export default function PracticeRunner({
     finishSession();
   }, [idx, questions.length, finishSession]);
 
-  /* Phím tắt: 1–4 chọn MCQ, Enter sang câu tiếp */
+  /* Phím tắt: 1–4 chọn MCQ, ←/→ chuyển câu, Enter sang câu tiếp */
   useEffect(() => {
     if (state !== 'run') return undefined;
     const onKey = (e) => {
@@ -366,13 +564,17 @@ export default function PracticeRunner({
       if (qType === 'mcq' && /^[1-4]$/.test(e.key)) {
         const i = Number(e.key) - 1;
         if (q && i < (q.options || []).length) pickMcq(i);
-      } else if (e.key === 'Enter' && curAns) {
+      } else if (e.key === 'ArrowLeft') {
+        setIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === 'ArrowRight') {
+        setIdx((i) => Math.min(questions.length - 1, i + 1));
+      } else if (e.key === 'Enter' && (curAns || (isExamMode && idx + 1 < questions.length))) {
         goNext();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state, confirmClose, q, qType, curAns, pickMcq, goNext]);
+  }, [state, confirmClose, q, qType, curAns, isExamMode, idx, questions.length, pickMcq, goNext]);
 
   const handleRequestClose = () => {
     if (state === 'run' && answeredCount > 0) {
@@ -386,9 +588,9 @@ export default function PracticeRunner({
     ? result.after - result.before
     : null;
 
-  const wrongIdsInSession = questions
-    .filter((_, i) => answerMap[i] && !answerMap[i].ok)
-    .map((item) => item.id);
+  const wrongIdsInSession = (state === 'done' && result?.answersArr)
+    ? questions.filter((_, i) => result.answersArr[i] && !result.answersArr[i].ok).map((item) => item.id)
+    : questions.filter((_, i) => answerMap[i] && !answerMap[i].ok).map((item) => item.id);
 
   const lvMeta = q ? LEVEL_META[q.level || q.difficulty] : null;
   const qHistory = q ? priorStats[q.id] : null;
@@ -415,8 +617,17 @@ export default function PracticeRunner({
       <div className="rm-practice-head ns9-practice-head">
         <div>
           <small>
-            {mode === 'review' ? 'Ôn câu từng sai · ' : 'Phòng luyện tập chuẩn GDPT 2026 · '}
+            {mode === 'review'
+              ? 'Ôn câu từng sai · '
+              : isExamMode
+                ? 'Phòng thi hẹn giờ (nộp mới chấm) · '
+                : 'Phòng luyện tập chuẩn GDPT 2026 · '}
             {chapterName}
+            {coverage.total > 0 && (
+              <span style={{ marginLeft: 8, opacity: 0.85 }}>
+                · Đã phủ {coverage.covered}/{coverage.total} câu ({coverage.pct}%)
+              </span>
+            )}
           </small>
           {state === 'run' && (
             <b>
@@ -427,13 +638,19 @@ export default function PracticeRunner({
           {state === 'loading' && <b>Đang chuẩn bị bộ 50 câu ôn tập…</b>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {state === 'run' && answeredCount > 0 && (
+          {state === 'run' && (answeredCount > 0 || isExamMode) && (
             <button type="button" className="p50-finish-early-btn" onClick={finishSession}>
-              Nộp bài ({answeredCount}/{questions.length})
+              {isExamMode ? `Nộp bài & Chấm (${answeredCount}/${questions.length})` : `Nộp bài (${answeredCount}/${questions.length})`}
             </button>
           )}
           {state === 'run' && (
-            <span className="rm-session-timer ns9-timer-pill" aria-label="Thời gian đã làm">⏱ {fmtTimer(elapsedSec)}</span>
+            <span
+              className="rm-session-timer ns9-timer-pill"
+              aria-label={isExamMode ? 'Thời gian còn lại' : 'Thời gian đã làm'}
+              style={isExamMode && remainingSec <= 120 ? { background: 'rgba(220,38,38,.14)', color: '#dc2626', fontWeight: 700 } : undefined}
+            >
+              {isExamMode ? `⏳ Còn ${fmtTimer(remainingSec)}` : `⏱ ${fmtTimer(elapsedSec)}`}
+            </span>
           )}
           <button type="button" className="rm-x ns9-quiz-exit-btn" onClick={handleRequestClose} aria-label="Đóng phần luyện tập" title="Quay lại">
             <IconClose size={18} />
@@ -441,9 +658,30 @@ export default function PracticeRunner({
         </div>
       </div>
 
-      {/* BỘ LỌC NGANG: MỨC ĐỘ (NB · TH · VD · NÂNG CAO) + DẠNG CÂU (TN · ĐÚNG/SAI · TRẢ LỜI NGẮN) + SỐ CÂU */}
+      {/* BỘ LỌC NGANG: MỨC ĐỘ (NB · TH · VD · NÂNG CAO) + DẠNG CÂU (TN · ĐÚNG/SAI · TRẢ LỜI NGẮN) + SỐ CÂU + CHẾ ĐỘ */}
       {mode === 'fresh' && state !== 'done' && (
         <div className="p50-filter-bar" aria-label="Bộ lọc bộ 50 câu ôn tập">
+          <div className="p50-filter-row">
+            <span className="p50-filter-lbl">Chế độ:</span>
+            <div className="p50-pill-strip">
+              <button
+                type="button"
+                className={`p50-pill ${!isExamMode ? 'is-on' : ''}`}
+                onClick={() => setExamStyle('tutor')}
+              >
+                Gia sư · Chấm ngay
+              </button>
+              <button
+                type="button"
+                className={`p50-pill ${isExamMode ? 'is-on-teal' : ''}`}
+                onClick={() => setExamStyle('exam')}
+                title="Đếm ngược thời gian, cho phép sửa đáp án tự do, nộp bài mới chấm toàn bộ"
+              >
+                Phòng thi · Hẹn giờ ({Math.round(examLimitSec / 60)}p)
+              </button>
+            </div>
+          </div>
+
           <div className="p50-filter-row">
             <span className="p50-filter-lbl">Mức độ:</span>
             <div className="p50-pill-strip">
@@ -510,12 +748,15 @@ export default function PracticeRunner({
           </div>
           <div className="ns9-q-dots p50-palette" aria-label="Bảng chọn nhanh câu hỏi">
             {questions.map((item, qIndex) => {
-              const ans = answerMap[qIndex];
+              const ans = isExamMode ? null : answerMap[qIndex];
+              const hasDraft = isExamMode && isDraftAnswered(examDrafts[qIndex], item);
               const tShort = TYPE_META[item.type || 'mcq']?.short || 'TN';
               let dotCls = 'ns9-q-dot p50-dot';
               if (qIndex === idx) dotCls += ' is-cur';
               if (ans) {
                 dotCls += ans.ok ? ' is-ok' : ans.partial ? ' is-partial' : ' is-bad';
+              } else if (hasDraft) {
+                dotCls += ' is-partial';
               }
               return (
                 <button
@@ -523,7 +764,7 @@ export default function PracticeRunner({
                   type="button"
                   className={dotCls}
                   onClick={() => setIdx(qIndex)}
-                  title={`Câu ${qIndex + 1} · ${TYPE_META[item.type || 'mcq']?.label || 'Trắc nghiệm'}`}
+                  title={`Câu ${qIndex + 1} · ${TYPE_META[item.type || 'mcq']?.label || 'Trắc nghiệm'}${hasDraft ? ' (đã chọn)' : ''}`}
                 >
                   <span>{qIndex + 1}</span>
                   <small className="p50-dot-tag">{tShort}</small>
@@ -599,12 +840,12 @@ export default function PracticeRunner({
           {qType === 'mcq' && (
             <div className="rm-quiz-opts ns9-quiz-opts" role="radiogroup" aria-label="Chọn đáp án">
               {(q.options || []).map((text, i) => {
-                const isPicked = curAns?.picked === i;
-                const isRight = Boolean(curAns) && i === q.correct;
+                const isPicked = isExamMode ? curDraft?.picked === i : curAns?.picked === i;
+                const isRight = !isExamMode && Boolean(curAns) && i === q.correct;
                 const cls = 'rm-quiz-opt ns9-quiz-opt'
                   + (isPicked ? ' is-picked' : '')
                   + (isRight ? ' is-right' : '')
-                  + (isPicked && i !== q.correct ? ' is-wrong' : '');
+                  + (!isExamMode && isPicked && i !== q.correct ? ' is-wrong' : '');
                 return (
                   <button
                     key={i}
@@ -613,12 +854,12 @@ export default function PracticeRunner({
                     role="radio"
                     aria-checked={isPicked}
                     onClick={() => pickMcq(i)}
-                    disabled={Boolean(curAns)}
+                    disabled={!isExamMode && Boolean(curAns)}
                   >
                     <span className="rm-quiz-key ns9-quiz-key">{String.fromCharCode(65 + i)}</span>
                     <span className="ns9-opt-txt"><MathText as="span">{text}</MathText></span>
                     {isRight && <span className="rm-quiz-mark ok" aria-hidden="true">✓ Đúng</span>}
-                    {isPicked && i !== q.correct && <span className="rm-quiz-mark bad" aria-hidden="true">✕ Sai</span>}
+                    {!isExamMode && isPicked && i !== q.correct && <span className="rm-quiz-mark bad" aria-hidden="true">✕ Sai</span>}
                   </button>
                 );
               })}
@@ -631,30 +872,39 @@ export default function PracticeRunner({
               {(q.statements || []).map((st, si) => {
                 const chosen = curAns ? curAns.picked?.[si] : tfDraft[si];
                 const isSubCorrect = curAns ? chosen === Boolean(st.isTrue) : null;
+                const setTfChoice = (val) => {
+                  setTfDraft((prev) => {
+                    const next = { ...prev, [si]: val };
+                    if (isExamMode) {
+                      setExamDrafts((d) => ({ ...d, [idx]: { type: 'true_false', picked: next } }));
+                    }
+                    return next;
+                  });
+                };
                 return (
                   <div
                     key={st.id || si}
                     className={`p50-tf-row ${curAns ? (isSubCorrect ? 'is-ok' : 'is-bad') : ''}`}
                   >
                     <div className="p50-tf-main">
-                      <span className="p50-tf-letter">{st.letter || String.fromCharCode(97 + si)})</span>
+                      <span className="p50-tf-letter">{st.letter || st.key || String.fromCharCode(97 + si)})</span>
                       <div className="p50-tf-text">
                         <MathText as="div">{st.text}</MathText>
                       </div>
-                      <div className="p50-tf-btns" role="group" aria-label={`Chọn Đúng hoặc Sai cho ý ${st.letter || si}`}>
+                      <div className="p50-tf-btns" role="group" aria-label={`Chọn Đúng hoặc Sai cho ý ${st.letter || st.key || si}`}>
                         <button
                           type="button"
                           className={`p50-tf-btn ${chosen === true ? 'is-selected is-true' : ''}`}
-                          disabled={Boolean(curAns)}
-                          onClick={() => setTfDraft((prev) => ({ ...prev, [si]: true }))}
+                          disabled={!isExamMode && Boolean(curAns)}
+                          onClick={() => setTfChoice(true)}
                         >
                           Đúng
                         </button>
                         <button
                           type="button"
                           className={`p50-tf-btn ${chosen === false ? 'is-selected is-false' : ''}`}
-                          disabled={Boolean(curAns)}
-                          onClick={() => setTfDraft((prev) => ({ ...prev, [si]: false }))}
+                          disabled={!isExamMode && Boolean(curAns)}
+                          onClick={() => setTfChoice(false)}
                         >
                           Sai
                         </button>
@@ -671,7 +921,7 @@ export default function PracticeRunner({
                 );
               })}
 
-              {!curAns && (
+              {!isExamMode && !curAns && (
                 <div className="p50-submit-row">
                   <button
                     type="button"
@@ -696,17 +946,23 @@ export default function PracticeRunner({
                   className={`p50-sa-input ${curAns ? (curAns.ok ? 'is-ok' : 'is-bad') : ''}`}
                   placeholder="Nhập đáp án số (VD: 63,54 hoặc 200)..."
                   value={curAns ? (curAns.picked || '') : saDraft}
-                  disabled={Boolean(curAns)}
-                  onChange={(e) => setSaDraft(e.target.value)}
+                  disabled={!isExamMode && Boolean(curAns)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setSaDraft(val);
+                    if (isExamMode) {
+                      setExamDrafts((d) => ({ ...d, [idx]: { type: 'short_answer', picked: val } }));
+                    }
+                  }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !curAns && saDraft.trim()) {
+                    if (e.key === 'Enter' && !isExamMode && !curAns && saDraft.trim()) {
                       e.preventDefault();
                       submitShortAnswer();
                     }
                   }}
                 />
                 {q.unit && <span className="p50-sa-unit">{q.unit}</span>}
-                {!curAns && (
+                {!isExamMode && !curAns && (
                   <button
                     type="button"
                     className="rm-btn primary p50-check-btn"
@@ -718,7 +974,9 @@ export default function PracticeRunner({
                 )}
               </div>
               <small className="p50-sa-hint">
-                Hỗ trợ nhập cả dấu phẩy (<code>,</code>) và dấu chấm (<code>.</code>) thập phân.
+                {isExamMode
+                  ? 'Đáp án tự động lưu nháp. Bạn có thể quay lại sửa tự do trước khi bấm Nộp bài & Chấm.'
+                  : <>Hỗ trợ nhập cả dấu phẩy (<code>,</code>) và dấu chấm (<code>.</code>) thập phân.</>}
               </small>
             </div>
           )}
@@ -805,11 +1063,11 @@ export default function PracticeRunner({
                 ← Câu trước
               </button>
               <span className="rm-hint p50-key-hint">
-                {qType === 'mcq' ? '⌨ Phím 1–4 chọn · Enter tiếp' : 'Nhấn vào số 1–50 phía trên để nhảy nhanh'}
+                {qType === 'mcq' ? '⌨ Phím 1–4 chọn · ←/→ chuyển câu · Enter tiếp' : '⌨ ←/→ chuyển câu · Nhấn số phía trên để nhảy nhanh'}
               </span>
             </div>
             <button type="button" className="rm-btn primary ns9-next-q-btn" onClick={goNext}>
-              {idx + 1 < questions.length ? 'Câu tiếp theo →' : 'Hoàn thành & Xem điểm →'}
+              {idx + 1 < questions.length ? 'Câu tiếp theo →' : (isExamMode ? 'Nộp bài & Chấm điểm →' : 'Hoàn thành & Xem điểm →')}
             </button>
           </div>
         </div>
@@ -859,7 +1117,7 @@ export default function PracticeRunner({
                 ? item.options?.[item.correct]
                 : t === 'short_answer'
                   ? `${item.answer}${item.unit ? ` ${item.unit}` : ''}`
-                  : (item.statements || []).map((s) => `${s.letter}-${s.isTrue ? 'Đ' : 'S'}`).join(' · ');
+                  : (item.statements || []).map((s, si) => `${s.letter || s.key || String.fromCharCode(97 + si)}-${s.isTrue ? 'Đ' : 'S'}`).join(' · ');
               return (
                 <li key={item.id || i} className={a?.ok ? 'ok' : 'bad'}>
                   <div className="rm-done-q">

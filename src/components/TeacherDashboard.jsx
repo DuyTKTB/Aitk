@@ -14,6 +14,19 @@ import { useAuth } from '../hooks/useAuth.jsx';
 import { isAdmin as checkAdmin } from '../lib/isAdmin.js';
 import { buildClassInsights } from '../lib/classInsights.js';
 import { getDefaultSchoolYear, normalizeSubjectOption } from '../lib/classRosterParser.js';
+import {
+  TEACHER_PREFS_EVENT,
+  HOMEROOM_MULTI_SUBJECT,
+  splitTeacherClasses,
+  readTeacherProfileLocal,
+  loadTeacherPreferencesFromCloud,
+  saveTeacherPreferences,
+  dismissTeacherQuickSetup,
+  resolveTeacherPrimarySubject,
+  needsTeacherQuickSetup,
+  getTeachingRoleMeta,
+  normalizeTeachingRole,
+} from '../lib/teacherPreferences.js';
 import { listMyLinkedClasses } from '../lib/classTeachers.js';
 import { notifyClassOwner } from '../lib/notices.js';
 import {
@@ -92,7 +105,9 @@ const WordDocxEditor = lazy(() => import('./teacher/WordDocxEditor.jsx'));
 const ClassroomToolkitModal = lazy(() => import('./teacher/ClassroomToolkitModal.jsx'));
 const CreateClassModal = lazy(() => import('./teacher/CreateClassModal.jsx'));
 const HomeroomWorkspace = lazy(() => import('./teacher/HomeroomWorkspace.jsx'));
+const TeacherSetupModal = lazy(() => import('./teacher/TeacherSetupModal.jsx'));
 import TeacherFloatingChat from './teacher/TeacherFloatingChat.jsx';
+import '../styles/teacher-setup-modal.css';
 import { ElecFlaskBrandSvg, ElecMascot } from './teacher/ElecBrandMark.jsx';
 import TeacherVipLock from './teacher/TeacherVipLock.jsx';
 import { useTeacherPro } from '../hooks/useTeacherPro.js';
@@ -805,7 +820,7 @@ function FloeWorkflowCard({
     ? Math.max(0, (liveSession.stats?.joined || 0) - (liveSession.stats?.submitted || 0))
     : 0;
 
-  const subject = exam.subject || cls?.subject || 'Hóa học';
+  const subject = exam.subject || cls?.subject || 'Chuyên môn';
   const gradClass = getSubjectGradClass(subject);
 
   return (
@@ -978,13 +993,50 @@ export default function TeacherDashboard({ onExit } = {}) {
   /* Lớp đã liên kết (giáo viên bộ môn) — để thẻ đề hiện đúng tên lớp, môn, chủ nhiệm */
   const [linkedClasses, setLinkedClasses] = useState([]);
 
-  /* Danh sách hợp nhất Lớp chủ nhiệm + Lớp bộ môn (dùng chung cho Ngân hàng, Chấm A4, Mô phỏng) */
-  const allTeacherClasses = useMemo(() => {
-    const map = new Map();
-    classes.forEach((c) => { if (c?.id) map.set(c.id, c); });
-    linkedClasses.forEach((c) => { if (c?.id && !map.has(c.id)) map.set(c.id, c); });
-    return [...map.values()];
-  }, [classes, linkedClasses]);
+  /* Phân tách rạch ròi 2 vai trò: Lớp Chủ nhiệm vs Lớp Dạy bộ môn (tự tạo + liên kết) */
+  const {
+    homeroomClasses,
+    selfSubjectClasses,
+    subjectClasses,
+    allClasses: allTeacherClasses,
+  } = useMemo(() => splitTeacherClasses(classes, linkedClasses), [classes, linkedClasses]);
+
+  /* Hồ sơ chuyên môn & vai trò giảng dạy (nguồn sự thật duy nhất, đồng bộ localStorage ↔ Firestore) */
+  const [teacherProfile, setTeacherProfile] = useState(() => readTeacherProfileLocal(user?.uid));
+  const [setupModalOpen, setSetupModalOpen] = useState(false);
+  const [setupFirstTime, setSetupFirstTime] = useState(false);
+  const setupAutoCheckedRef = useRef(false);
+  const classTabUserTouchedRef = useRef(false);
+
+  const teachingRole = normalizeTeachingRole(teacherProfile?.teachingRole);
+  const teachingRoleMeta = getTeachingRoleMeta(teachingRole);
+
+  useEffect(() => {
+    let alive = true;
+    setTeacherProfile(readTeacherProfileLocal(user?.uid));
+    setupAutoCheckedRef.current = false;
+    loadTeacherPreferencesFromCloud(user?.uid).then((merged) => {
+      if (!alive) return;
+      if (merged) setTeacherProfile(merged);
+      if (!setupAutoCheckedRef.current && user?.uid) {
+        setupAutoCheckedRef.current = true;
+        if (needsTeacherQuickSetup(merged)) {
+          setSetupFirstTime(true);
+          setSetupModalOpen(true);
+        }
+      }
+    });
+    const onPrefs = (e) => {
+      if (!e?.detail) return;
+      if (e.detail.uid && user?.uid && e.detail.uid !== user.uid) return;
+      if (e.detail.profile) setTeacherProfile(e.detail.profile);
+    };
+    window.addEventListener(TEACHER_PREFS_EVENT, onPrefs);
+    return () => {
+      alive = false;
+      window.removeEventListener(TEACHER_PREFS_EVENT, onPrefs);
+    };
+  }, [user?.uid]);
 
   /* Chuông thông báo (notices: liên kết mới / gỡ liên kết / đề mới) */
   /* Đề đang lưu chế độ công khai (chặn bấm nhiều lần) */
@@ -1045,7 +1097,18 @@ export default function TeacherDashboard({ onExit } = {}) {
   const [simulatorInitialExam, setSimulatorInitialExam] = useState(null);
 
   /* Trạng thái nâng cấp Mục C & D4: Lọc, Sắp xếp, Chế độ Lưới/Danh sách, Đặt lịch, Duyệt hàng loạt */
-  const [classSectionTab, setClassSectionTab] = useState('my'); // 'my' | 'linked'
+  const [classSectionTab, setClassSectionTab] = useState(() => (
+    normalizeTeachingRole(readTeacherProfileLocal(user?.uid)?.teachingRole) === 'subject' ? 'linked' : 'my'
+  )); // 'my' | 'linked'
+
+  useEffect(() => {
+    if (classTabUserTouchedRef.current) return;
+    if (teachingRole === 'subject' && homeroomClasses.length === 0) {
+      setClassSectionTab('linked');
+    } else if (teachingRole === 'homeroom') {
+      setClassSectionTab('my');
+    }
+  }, [teachingRole, homeroomClasses.length]);
   const [classViewMode, setClassViewMode] = useState('grid'); // 'grid' | 'list'
   const [classSort, setClassSort] = useState('name'); // 'name' | 'members' | 'exams'
   const [classFilter, setClassFilter] = useState('all'); // 'all' | 'pending' | 'hasExams'
@@ -1110,15 +1173,18 @@ export default function TeacherDashboard({ onExit } = {}) {
     return false;
   }, [isTeacherVip, openTeacherUpgrade, say]);
 
-  const openCreateClassGuarded = useCallback((defaultRole = 'homeroom') => {
-    const roleVal = typeof defaultRole === 'string' && defaultRole === 'subject' ? 'subject' : 'homeroom';
+  const openCreateClassGuarded = useCallback((defaultRole = null) => {
+    const fallbackRole = teachingRole === 'subject' ? 'subject' : 'homeroom';
+    const roleVal = typeof defaultRole === 'string' && (defaultRole === 'subject' || defaultRole === 'homeroom')
+      ? defaultRole
+      : fallbackRole;
     if (!isTeacherVip && classes.length >= FREE_TEACHER_LIMITS.maxClasses) {
       guardTeacherVip(`Tài khoản Giáo viên Free tạo tối đa ${FREE_TEACHER_LIMITS.maxClasses} lớp học. Nâng cấp Giáo viên VIP (${TEACHER_VIP_PRICE_TEXT}/năm) để tạo không giới hạn lớp học.`);
       return;
     }
     setCreateClassDefaultRole(roleVal);
     setShowCreateClass(true);
-  }, [isTeacherVip, classes.length, guardTeacherVip]);
+  }, [isTeacherVip, classes.length, guardTeacherVip, teachingRole]);
 
   const toggleAiChatGuarded = useCallback(() => {
     setAiChatOpen((v) => !v);
@@ -1637,10 +1703,11 @@ export default function TeacherDashboard({ onExit } = {}) {
 
   const handleCreateClass = async (payload = null) => {
     const clsName = String(payload?.name ?? newClassName ?? '').trim();
-    const clsSubject = normalizeSubjectOption(
-      payload?.subject || newClassSubject || primarySubject || 'Hóa học',
-      'Hóa học'
-    );
+    const clsRole = payload?.classRole === 'subject' ? 'subject' : 'homeroom';
+    const rawSubject = payload?.subject || (clsRole === 'subject' ? (primarySubject || newClassSubject) : '');
+    const clsSubject = rawSubject
+      ? (rawSubject === HOMEROOM_MULTI_SUBJECT ? HOMEROOM_MULTI_SUBJECT : normalizeSubjectOption(rawSubject, rawSubject))
+      : (clsRole === 'homeroom' ? HOMEROOM_MULTI_SUBJECT : (primarySubject || 'Chuyên môn'));
     const clsGrade = payload?.grade || newClassGrade || '10';
     const clsYear = payload?.schoolYear || getDefaultSchoolYear();
     const clsDescription = String(payload?.description || '').trim();
@@ -1663,14 +1730,15 @@ export default function TeacherDashboard({ onExit } = {}) {
         teacherName: user.displayName || user.email,
         requireApproval,
         maxStudents: isTeacherVip ? null : FREE_TEACHER_LIMITS.maxStudentsPerClass,
-        classRole: payload?.classRole === 'subject' ? 'subject' : 'homeroom',
+        classRole: clsRole,
       });
       if (createdCls?.id) {
         setClasses((prev) => [createdCls, ...prev.filter((c) => c.id !== createdCls.id)]);
       }
       setNewClassName('');
-      if (clsSubject) setNewClassSubject(clsSubject);
+      if (clsSubject && clsSubject !== HOMEROOM_MULTI_SUBJECT) setNewClassSubject(clsSubject);
       if (clsGrade) setNewClassGrade(String(clsGrade));
+      setClassSectionTab(clsRole === 'subject' ? 'linked' : 'my');
       const countNote = createdCls?.members?.length ? ` · ${createdCls.members.length} học sinh` : '';
       if (createdCls?._localOnly) {
         say(
@@ -1770,7 +1838,7 @@ export default function TeacherDashboard({ onExit } = {}) {
         description: assignPayload?.description || '',
         duration: Number(assignPayload?.duration) || 45,
         questions: assignPayload?.questions || [],
-        subject: assignPayload?.subject || 'Hóa học',
+        subject: assignPayload?.subject || primarySubject || 'Chuyên môn',
         grade: assignPayload?.grade || '12',
         gradeType: assignPayload?.gradeType || '',
         shuffle: assignPayload?.shuffle ?? true,
@@ -1849,6 +1917,7 @@ export default function TeacherDashboard({ onExit } = {}) {
         try {
           await deleteExamFs(exam.id);
           setExams((prev) => prev.filter((e) => e.id !== exam.id));
+          setDetailExamModal((cur) => (cur?.id === exam.id ? null : cur));
           delete subsCacheRef.current[exam.id];
           say(`Đã xóa đề “${exam.title}”`, 'success', {
             undoLabel: 'Hoàn tác',
@@ -2092,6 +2161,57 @@ export default function TeacherDashboard({ onExit } = {}) {
     const r = await updateClass(cls.id, { name: next });
     say(r.ok ? 'Đã đổi tên lớp' : r.error, r.ok ? 'success' : 'error');
     if (r.ok) { setRenameDraft(''); await reloadClass(cls.id); await refresh(); }
+  };
+
+  const handleUpdateClassSettings = async (cls, patch = {}) => {
+    if (!cls?.id) return;
+    const r = await updateClass(cls.id, patch);
+    if (!r.ok) {
+      say(r.error || 'Không cập nhật được thông tin lớp', 'error');
+      return;
+    }
+    setClasses((prev) => prev.map((c) => (c.id === cls.id ? { ...c, ...patch } : c)));
+    setSelectedClass((cur) => (cur?.id === cls.id ? { ...cur, ...patch } : cur));
+    if (patch.classRole === 'subject' && cls.classRole !== 'subject') {
+      setClassSectionTab('linked');
+      say(`Đã chuyển lớp ${patch.name || cls.name} sang Lớp Dạy bộ môn (${patch.subject || cls.subject})`, 'success');
+    } else if (patch.classRole === 'homeroom' && cls.classRole === 'subject') {
+      setClassSectionTab('my');
+      say(`Đã chuyển lớp ${patch.name || cls.name} sang Lớp Chủ nhiệm (GVCN)`, 'success');
+    } else {
+      say('Đã cập nhật thông tin lớp học', 'success');
+    }
+    await reloadClass(cls.id);
+    await refresh();
+  };
+
+  const handleSaveTeacherSetup = async (prefsPatch) => {
+    const next = await saveTeacherPreferences(user?.uid, prefsPatch, { user, syncExamPrefs: true });
+    setTeacherProfile(next);
+    setSetupModalOpen(false);
+    setSetupFirstTime(false);
+    if (next.mainSubject) setNewClassSubject(next.mainSubject);
+    if (next.teachingRole === 'subject') {
+      classTabUserTouchedRef.current = false;
+      setClassSectionTab('linked');
+    } else if (next.teachingRole === 'homeroom') {
+      classTabUserTouchedRef.current = false;
+      setClassSectionTab('my');
+    }
+    const roleMeta = getTeachingRoleMeta(next.teachingRole);
+    say(
+      next.mainSubject
+        ? `Đã lưu cài đặt: ${roleMeta.shortLabel} · Môn mặc định ${next.mainSubject}`
+        : `Đã lưu cài đặt: ${roleMeta.shortLabel}`,
+      'success'
+    );
+  };
+
+  const handleDismissTeacherSetup = async () => {
+    setSetupModalOpen(false);
+    setSetupFirstTime(false);
+    const next = await dismissTeacherQuickSetup(user?.uid, { user });
+    setTeacherProfile(next);
   };
 
   const handleRegenKey = (cls) => {
@@ -2464,6 +2584,18 @@ export default function TeacherDashboard({ onExit } = {}) {
     say(`Đã xuất bảng điểm Excel lớp ${cls.name}`, 'success');
   }, [say, guardTeacherVip]);
 
+  /* Môn dạy chính lấy từ nguồn sự thật thống nhất (Hồ sơ GV ↔ lớp/đề hiện có, không ép cứng Hóa học) */
+  const primarySubject = useMemo(
+    () => resolveTeacherPrimarySubject({
+      profile: teacherProfile,
+      classes,
+      linkedClasses,
+      availableSubjects,
+      fallback: '',
+    }),
+    [teacherProfile, classes, linkedClasses, availableSubjects]
+  );
+
   /* ---------- EARLY RETURN ---------- */
   if (viewingSessionId && isTeacherVip) {
     const vs = sessions.find((s) => s.id === viewingSessionId);
@@ -2514,18 +2646,18 @@ export default function TeacherDashboard({ onExit } = {}) {
       label: 'Lớp học',
       Icon: IcoUsers,
       badge: totalPendingMembers > 0 ? totalPendingMembers : null,
-      count: (classes.length + linkedClasses.length) || null,
+      count: allTeacherClasses.length || null,
       live: totalPendingMembers > 0,
       group: 'Giảng dạy',
     },
-    {
+    ...(teachingRole !== 'subject' || homeroomClasses.length > 0 ? [{
       key: 'homeroom',
-      shortLabel: 'Chủ nhiệm',
-      label: 'Chủ nhiệm',
+      shortLabel: 'Sổ GVCN',
+      label: 'Sổ GVCN',
       Icon: IcoSchool,
-      count: classes.filter((c) => c.classRole !== 'subject').length || null,
+      count: homeroomClasses.length || null,
       group: 'Giảng dạy',
-    },
+    }] : []),
     {
       key: 'toolkit',
       shortLabel: 'Công cụ',
@@ -2577,18 +2709,6 @@ export default function TeacherDashboard({ onExit } = {}) {
     }] : []),
   ];
 
-  /* Môn dạy chính tự động lấy từ Hồ sơ giáo viên hoặc lớp/đề hiện có */
-  const primarySubject = (() => {
-    try {
-      const raw = localStorage.getItem(`cs-teacher-profile-v1:${user?.uid || 'guest'}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed?.mainSubject) return parsed.mainSubject;
-      }
-    } catch { /* ignore */ }
-    return classes[0]?.subject || availableSubjects[0] || 'Hóa học';
-  })();
-
   const examsWithStatus = exams.map((ex) => {
     const liveSession = sessions.find((s) => s.examId === ex.id && s.status === 'live' && timeRemaining(s, now) > 0);
     return { ex, liveSession, st: examStatus(ex, liveSession, now) };
@@ -2624,7 +2744,7 @@ export default function TeacherDashboard({ onExit } = {}) {
     },
     classes: {
       title: 'Lớp học của tôi',
-      subtitle: `${classes.length} lớp chủ nhiệm · ${linkedClasses.length} lớp bộ môn · ${classes.reduce((a, c) => a + (c.members?.length || 0), 0)} học sinh`,
+      subtitle: `${homeroomClasses.length} lớp chủ nhiệm · ${subjectClasses.length} lớp bộ môn · ${classes.reduce((a, c) => a + (c.members?.length || 0), 0)} học sinh`,
       onSearch: setSearch,
       placeholder: 'Tìm tên lớp hoặc mã lớp...',
     },
@@ -2938,7 +3058,9 @@ export default function TeacherDashboard({ onExit } = {}) {
       onOpenAiCopilot={toggleAiChatGuarded}
       user={user}
       roleLabel={isTeacherVip
-        ? (linkedClasses.length > 0 ? `GV VIP · ${classes.length} CN · ${linkedClasses.length} BM` : `GV VIP · ${classes.length} lớp`)
+        ? (subjectClasses.length > 0 || homeroomClasses.length > 0
+          ? `GV VIP · ${homeroomClasses.length} CN · ${subjectClasses.length} BM`
+          : 'GV VIP')
         : `GV Free · ${classes.length}/${FREE_TEACHER_LIMITS.maxClasses} lớp`}
       quickAction={isTeacherVip
         ? { label: 'Tạo đề AI', mobileLabel: 'Tạo đề', onClick: () => openNewExam({ initialTab: 'ai' }) }
@@ -2975,6 +3097,24 @@ export default function TeacherDashboard({ onExit } = {}) {
       <Topbar
         {...topProps}
         onOpenAiCopilot={toggleAiChatGuarded}
+        right={(
+          <button
+            type="button"
+            className={`t-quick-context-btn${!primarySubject ? ' is-unset' : ''}`}
+            onClick={() => {
+              setSetupFirstTime(false);
+              setSetupModalOpen(true);
+            }}
+            title="Bấm để đổi môn dạy mặc định hoặc vai trò Chủ nhiệm / Bộ môn"
+          >
+            <span className="t-qctx-role">{teachingRoleMeta.badge}</span>
+            <span className="t-qctx-sep" aria-hidden="true">·</span>
+            <span>{primarySubject ? `Môn: ${primarySubject}` : 'Chọn môn dạy'}</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        )}
         search={section !== 'create' && section !== 'simulator' && section !== 'bank' && section !== 'profile' && section !== 'analytics' && section !== 'link' && section !== 'homeroom' ? search : undefined}
         bell={section !== 'create' && section !== 'bank' ? {
           on: liveSessions.length > 0 || totalPendingRetry > 0 || totalPendingMembers > 0 || unreadNotices > 0,
@@ -3008,7 +3148,8 @@ export default function TeacherDashboard({ onExit } = {}) {
                 <div>
                   <h1 className="tc-greeting">Chào {greetingName}</h1>
                   <p className="tc-sub">
-                    {classes.length} lớp chủ nhiệm · {linkedClasses.length} lớp bộ môn · {ownedStudentsCount} HS chính thức
+                    {homeroomClasses.length} lớp chủ nhiệm · {subjectClasses.length} lớp bộ môn · {ownedStudentsCount} HS chính thức
+                    {primarySubject ? ` · Môn chính: ${primarySubject}` : ''}
                   </p>
                 </div>
                 {(liveSessions.length > 0 || totalPendingRetry > 0 || totalPendingMembers > 0) && (
@@ -3125,8 +3266,8 @@ export default function TeacherDashboard({ onExit } = {}) {
               <div className="tc-kpi-bar" role="region" aria-label="Số liệu tổng quan">
                 <button type="button" className="tc-kpi-col" onClick={() => goSection('classes')}>
                   <span className="tc-kpi-label">Lớp học</span>
-                  <span className="tc-kpi-val">{combinedClasses.length}</span>
-                  <span className="tc-kpi-sub">{classes.length} CN · {linkedClasses.length} BM</span>
+                  <span className="tc-kpi-val">{allTeacherClasses.length}</span>
+                  <span className="tc-kpi-sub">{homeroomClasses.length} CN · {subjectClasses.length} BM</span>
                 </button>
                 <button type="button" className="tc-kpi-col" onClick={() => goSection('classes')}>
                   <span className="tc-kpi-label">Học sinh</span>
@@ -3179,14 +3320,15 @@ export default function TeacherDashboard({ onExit } = {}) {
                           onClick={() => {
                             setSelectedClass(c);
                             setDetailTab('overview');
-                            setClassSectionTab(c._linked ? 'linked' : 'my');
+                            classTabUserTouchedRef.current = true;
+                            setClassSectionTab(isLinkedCls ? 'linked' : 'my');
                             goSection('classes');
                           }}
                         >
                           <span className={`tc-class-stripe ${isLinkedCls ? 'is-muted' : ''}`} aria-hidden="true" />
                           <h3 className="tc-class-name" title={c.name}>{c.name}</h3>
                           <p className="tc-class-meta">
-                            {c.subject || primarySubject} · {members.length} HS · {classExams.length} đề
+                            {isLinkedCls ? 'Bộ môn' : 'Chủ nhiệm'} · {c.subject || primarySubject || 'Đa môn'} · {members.length} HS · {classExams.length} đề
                           </p>
 
                           <div className="tc-class-actions" onClick={(e) => e.stopPropagation()}>
@@ -3197,7 +3339,8 @@ export default function TeacherDashboard({ onExit } = {}) {
                                 if (members.length === 0) {
                                   setSelectedClass(c);
                                   setDetailTab('members');
-                                  setClassSectionTab(c._linked ? 'linked' : 'my');
+                                  classTabUserTouchedRef.current = true;
+                                  setClassSectionTab(isLinkedCls ? 'linked' : 'my');
                                   goSection('classes');
                                   return;
                                 }
@@ -3231,7 +3374,8 @@ export default function TeacherDashboard({ onExit } = {}) {
                               onClick={() => {
                                 setSelectedClass(c);
                                 setDetailTab('overview');
-                                setClassSectionTab(c._linked ? 'linked' : 'my');
+                                classTabUserTouchedRef.current = true;
+                                setClassSectionTab(isLinkedCls ? 'linked' : 'my');
                                 goSection('classes');
                               }}
                             >
@@ -3376,9 +3520,8 @@ export default function TeacherDashboard({ onExit } = {}) {
       )}
 
       {section === 'classes' && (() => {
-        const homeroomOwnedClasses = classes.filter((c) => c.classRole !== 'subject');
-        const selfSubjectOwnedClasses = classes.filter((c) => c.classRole === 'subject');
-        const totalSubjectClassesCount = linkedClasses.length + selfSubjectOwnedClasses.length;
+        const homeroomOwnedClasses = homeroomClasses;
+        const totalSubjectClassesCount = subjectClasses.length;
         const filteredClasses = homeroomOwnedClasses
           .filter((c) => {
             if (q && !c.name?.toLowerCase().includes(q) && !c.key?.toLowerCase().includes(q)) return false;
@@ -3406,7 +3549,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                   role="tab"
                   aria-selected={classSectionTab === 'my'}
                   className={`t-classes-tab ${classSectionTab === 'my' ? 'active' : ''}`}
-                  onClick={() => setClassSectionTab('my')}
+                  onClick={() => { classTabUserTouchedRef.current = true; setClassSectionTab('my'); }}
                 >
                   <IcoSchool size={14} /> Lớp chủ nhiệm ({homeroomOwnedClasses.length})
                 </button>
@@ -3415,7 +3558,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                   role="tab"
                   aria-selected={classSectionTab === 'linked'}
                   className={`t-classes-tab ${classSectionTab === 'linked' ? 'active' : ''}`}
-                  onClick={() => setClassSectionTab('linked')}
+                  onClick={() => { classTabUserTouchedRef.current = true; setClassSectionTab('linked'); }}
                 >
                   <IcoBook size={14} /> Lớp dạy bộ môn ({totalSubjectClassesCount})
                 </button>
@@ -3451,13 +3594,13 @@ export default function TeacherDashboard({ onExit } = {}) {
               renderUnifiedLinkedClassesHub()
             ) : (
               <>
-                {(classes.length >= 2 || totalPendingMembers > 0 || Boolean(q)) && (
+                {(homeroomOwnedClasses.length >= 2 || totalPendingMembers > 0 || Boolean(q)) && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
                   <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                     {[
-                      { k: 'all', label: `Tất cả (${classes.length})` },
-                      { k: 'pending', label: `Có HS chờ duyệt (${classes.filter((c) => (c.pendingMembers?.length || 0) > 0).length})` },
-                      { k: 'hasExams', label: `Đang có đề (${classes.filter((c) => exams.some((e) => e.classId === c.id)).length})` },
+                      { k: 'all', label: `Tất cả (${homeroomOwnedClasses.length})` },
+                      { k: 'pending', label: `Có HS chờ duyệt (${homeroomOwnedClasses.filter((c) => (c.pendingMembers?.length || 0) > 0).length})` },
+                      { k: 'hasExams', label: `Đang có đề (${homeroomOwnedClasses.filter((c) => exams.some((e) => e.classId === c.id)).length})` },
                     ].map((f) => (
                       <button
                         key={f.k}
@@ -3542,13 +3685,13 @@ export default function TeacherDashboard({ onExit } = {}) {
                       textAlign: 'center',
                       minHeight: 180,
                     }}
-                    onClick={openCreateClassGuarded}
+                    onClick={() => openCreateClassGuarded('homeroom')}
                   >
                     <div className="t-kpi-icon-box" style={{ width: 42, height: 42 }}>
                       <IcoPlus size={20} />
                     </div>
                     <b style={{ color: 'var(--t-ink)', fontSize: '0.95rem' }}>
-                      Tạo lớp mới <span className="t-kbd-hint">(Phím N)</span>
+                      Tạo lớp chủ nhiệm <span className="t-kbd-hint">(Phím N)</span>
                     </b>
                     <small style={{ color: 'var(--t-ink-3)' }}>Cấp mã lớp cho học sinh tự tham gia</small>
                   </button>
@@ -4289,7 +4432,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                       description: presetData?.description || 'Nhập từ bộ Trộn Đề Thi',
                       duration: Number(presetData?.duration) || 45,
                       questions: presetData?.questions || [],
-                      subject: presetData?.subject || 'Hóa học',
+                      subject: presetData?.subject || primarySubject || 'Chuyên môn',
                       grade: presetData?.grade || '12',
                       shuffle: true,
                       showAnswerAfter: true,
@@ -4879,11 +5022,28 @@ export default function TeacherDashboard({ onExit } = {}) {
                       <button
                         type="button"
                         className="vt-chip"
-                        style={{ cursor: 'pointer', padding: '4px 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                        disabled={savingVis === ex.id}
+                        style={{
+                          cursor: savingVis === ex.id ? 'wait' : 'pointer',
+                          padding: '4px 12px',
+                          borderRadius: 999,
+                          fontSize: 13,
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          ...(isPublic
+                            ? { background: 'rgba(16, 185, 129, 0.14)', color: '#047857', borderColor: 'rgba(16, 185, 129, 0.35)' }
+                            : {}),
+                        }}
                         onClick={() => toggleVisibility(ex)}
                         title="Bấm để chuyển đổi giữa Riêng tư và Công khai"
                       >
-                        {isPublic ? <><IcoGlobe size={13} /> Công khai</> : <><IcoLock size={13} /> Riêng tư</>}
+                        {savingVis === ex.id
+                          ? 'Đang lưu...'
+                          : isPublic
+                            ? <><IcoGlobe size={13} /> Công khai</>
+                            : <><IcoLock size={13} /> Riêng tư</>}
                       </button>
                     ) : (
                       <span className="vt-chip" style={{ padding: '4px 12px', borderRadius: 999, fontSize: 13, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -5080,7 +5240,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                           type="button"
                           className="vt-edm-tool-btn"
                           style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
-                          onClick={() => { setDetailExamModal(null); openScheduleModal(ex); }}
+                          onClick={() => openScheduleModal(ex)}
                         >
                           <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-accent-subtle)', color: 'var(--t-accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             <IcoCalendar size={20} />
@@ -5097,7 +5257,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                       type="button"
                       className="vt-edm-tool-btn"
                       style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
-                      onClick={() => { setDetailExamModal(null); handleDuplicateExam(ex); }}
+                      onClick={() => handleDuplicateExam(ex)}
                     >
                       <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-surface-2)', color: 'var(--t-ink-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <IcoCopy size={20} />
@@ -5118,7 +5278,6 @@ export default function TeacherDashboard({ onExit } = {}) {
                           const defaultCls = allTargets.find((c) => c.id !== ex.classId) || allTargets[0];
                           setCopyTargetClassId(defaultCls?.id || '');
                           setCopyExamTarget(ex);
-                          setDetailExamModal(null);
                         }}
                       >
                         <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-surface-2)', color: 'var(--t-ink-2)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -5170,7 +5329,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                         type="button"
                         className="vt-edm-tool-btn danger"
                         style={{ minHeight: 74, padding: '14px 18px', borderRadius: 16, justifyContent: 'flex-start', textAlign: 'left', gap: 14, fontSize: 15.5 }}
-                        onClick={() => { setDetailExamModal(null); handleDeleteExam(ex); }}
+                        onClick={() => handleDeleteExam(ex)}
                       >
                         <span style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--t-status-err-subtle)', color: 'var(--t-status-err)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           <IcoTrash size={20} />
@@ -5277,11 +5436,30 @@ export default function TeacherDashboard({ onExit } = {}) {
         </div>
       )}
 
+      {/* ============ THIẾT LẬP NHANH VAI TRÒ & MÔN DẠY MẶC ĐỊNH ============ */}
+      {setupModalOpen && (
+        <Suspense fallback={null}>
+          <TeacherSetupModal
+            open={setupModalOpen}
+            isFirstTime={setupFirstTime}
+            initialSubject={teacherProfile?.mainSubject || primarySubject || ''}
+            initialRole={teachingRole}
+            initialSubSubjects={teacherProfile?.subSubjects || []}
+            onSave={handleSaveTeacherSetup}
+            onDismiss={handleDismissTeacherSetup}
+            onClose={() => {
+              setSetupModalOpen(false);
+              setSetupFirstTime(false);
+            }}
+          />
+        </Suspense>
+      )}
+
       {/* ============ TẠO LỚP ============ */}
       {showCreateClass && (
         <Suspense fallback={null}>
           <CreateClassModal
-            defaultSubject={newClassSubject || primarySubject || 'Hóa học'}
+            defaultSubject={primarySubject || newClassSubject || ''}
             defaultGrade={newClassGrade || '10'}
             defaultSchoolYear={getDefaultSchoolYear()}
             defaultClassRole={createClassDefaultRole}
@@ -5510,6 +5688,7 @@ export default function TeacherDashboard({ onExit } = {}) {
           retryRequests={retryRequestsForClass}
           allowances={allowances}
           onRename={handleRenameClass}
+          onUpdateClass={handleUpdateClassSettings}
           onRegenKey={handleRegenKey}
           onDeleteClass={handleDeleteClass}
           onShareKey={(cls) => setShareClass(cls)}
@@ -5610,7 +5789,7 @@ export default function TeacherDashboard({ onExit } = {}) {
                     setAtRiskModalOpen(false);
                     openNewExam({
                       classId: classes[0]?.id || '',
-                      subject: primarySubject || 'Hóa học',
+                      subject: primarySubject || '',
                       title: `Đề ôn tập củng cố (${atRiskStudents.length} HS < 5.0)`,
                       topics: (classInsights?.hardest || []).map((t) => t.topic).filter(Boolean).slice(0, 3),
                       count: 10,
@@ -6107,8 +6286,8 @@ export default function TeacherDashboard({ onExit } = {}) {
           }
           try {
             const resolvedSubject = normalizeSubjectOption(
-              subject || newClassSubject || primarySubject || 'Hóa học',
-              'Hóa học'
+              subject || primarySubject || newClassSubject || HOMEROOM_MULTI_SUBJECT,
+              HOMEROOM_MULTI_SUBJECT
             );
             const createdCls = await createClass({
               name: (name || 'Lớp mới').trim(),

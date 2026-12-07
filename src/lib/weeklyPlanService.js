@@ -4,6 +4,11 @@
    Focus Pomodoro, nhắc nhở nhiệm vụ hàng ngày qua Trợ lý ELEC AI.
    ============================================================ */
 
+import {
+  buildLearnerProfile,
+  buildPersonalizedWeeklyTasksFromIntel,
+} from './learnerIntelligence.js';
+
 const STORAGE_PREFIX = 'elec_weekly_plan_v1_';
 
 export const WEEKDAYS = [
@@ -138,34 +143,41 @@ export function getTodayPendingTasks(uid = 'guest') {
 }
 
 /**
- * Tự động tạo kế hoạch 7 ngày mẫu theo mục tiêu tuyển sinh
+ * Tự động tạo kế hoạch 7 ngày cá nhân hóa theo hồ sơ khảo sát & mục tiêu tuyển sinh
  */
 export function generateAiWeeklyPlan(uid = 'guest', targetLabel = 'Mục tiêu Đại học') {
   const current = getWeeklyPlan(uid);
-  const templateTasks = [
-    { dayIndex: 0, text: 'Ôn tập Este - Lipit & cấu trúc phân tử', subject: 'Hóa học', durationMin: 15 },
-    { dayIndex: 1, text: 'Giải đề thi trắc nghiệm Đúng/Sai 4 ý môn Hóa', subject: 'Hóa học', durationMin: 25 },
-    { dayIndex: 2, text: 'Rà soát 5 câu sai trong Sổ lỗi sai', subject: 'KHTN', durationMin: 15 },
-    { dayIndex: 3, text: 'Luyện phương pháp bảo toàn electron & khối lượng', subject: 'Hóa học', durationMin: 20 },
-    { dayIndex: 4, text: 'Luyện tập câu hỏi trả lời ngắn Phần III', subject: 'Toán', durationMin: 25 },
-    { dayIndex: 5, text: 'Thi thử 1 đề bấm giờ 50 phút Phòng thi ảo', subject: 'Thi thử', durationMin: 50 },
-    { dayIndex: 6, text: 'Tổng kết tuần & xem dự đoán điểm Elo', subject: 'Tổng kết', durationMin: 15 },
-  ];
+  const intel = buildLearnerProfile(uid);
 
-  const now = Date.now();
-  const newTasks = templateTasks.map((tpl, i) => ({
-    id: `task_ai_${now}_${i}`,
-    dayIndex: tpl.dayIndex,
-    text: tpl.text,
-    subject: tpl.subject,
-    durationMin: tpl.durationMin,
-    completed: false,
-    createdAt: new Date().toISOString(),
-  }));
+  let newTasks = null;
+  if (intel?.isCompleted) {
+    newTasks = buildPersonalizedWeeklyTasksFromIntel(intel);
+  } else {
+    const templateTasks = [
+      { dayIndex: 0, text: 'Ôn tập Este - Lipit & cấu trúc phân tử', subject: 'Hóa học', durationMin: 15 },
+      { dayIndex: 1, text: 'Giải đề thi trắc nghiệm Đúng/Sai 4 ý môn Hóa', subject: 'Hóa học', durationMin: 25 },
+      { dayIndex: 2, text: 'Rà soát 5 câu sai trong Sổ lỗi sai', subject: 'KHTN', durationMin: 15 },
+      { dayIndex: 3, text: 'Luyện phương pháp bảo toàn electron & khối lượng', subject: 'Hóa học', durationMin: 20 },
+      { dayIndex: 4, text: 'Luyện tập câu hỏi trả lời ngắn Phần III', subject: 'Toán', durationMin: 25 },
+      { dayIndex: 5, text: 'Thi thử 1 đề bấm giờ 50 phút Phòng thi ảo', subject: 'Thi thử', durationMin: 50 },
+      { dayIndex: 6, text: 'Tổng kết tuần & xem dự đoán điểm Elo', subject: 'Tổng kết', durationMin: 15 },
+    ];
+    const now = Date.now();
+    newTasks = templateTasks.map((tpl, i) => ({
+      id: `task_ai_${now}_${i}`,
+      dayIndex: tpl.dayIndex,
+      text: tpl.text,
+      subject: tpl.subject,
+      durationMin: tpl.durationMin,
+      completed: false,
+      createdAt: new Date().toISOString(),
+    }));
+  }
 
   const nextPlan = {
     ...current,
     targetAspirationId: targetLabel,
+    focusMinutes: intel?.dailyMinutes ? Math.min(50, Math.max(20, intel.dailyMinutes >= 50 ? 45 : 25)) : current.focusMinutes,
     tasks: newTasks,
   };
   saveWeeklyPlan(uid, nextPlan);

@@ -51,12 +51,23 @@ export function buildLeaderboard({
     };
   });
 
-  const ranked = rows
+  const sortedRanked = rows
     .filter((r) => r.avgPct !== null && r.attempts >= Math.max(1, minAttempts))
     .sort((a, b) => (b.avgPct - a.avgPct)
       || (b.attempts - a.attempts)
-      || a.name.localeCompare(b.name, 'vi'))
-    .map((r, i) => ({ ...r, rank: i + 1 }));
+      || a.name.localeCompare(b.name, 'vi'));
+
+  // Chuẩn đồng hạng Olympic (1, 2, 2, 4) khi điểm TB và số bài bằng nhau
+  let lastKey = null;
+  let lastRank = 0;
+  const ranked = sortedRanked.map((r, i) => {
+    const key = `${r.avgPct}|${r.attempts}`;
+    const isTied = lastKey !== null && key === lastKey;
+    const rank = isTied ? lastRank : i + 1;
+    lastKey = key;
+    lastRank = rank;
+    return { ...r, rank, isTied };
+  });
 
   const unranked = rows
     .filter((r) => r.avgPct === null || r.attempts < Math.max(1, minAttempts))

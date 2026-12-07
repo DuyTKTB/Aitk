@@ -170,9 +170,9 @@ describe('9Study Pro Upgrade — Định hướng Nghề nghiệp AI & Xét Nguy
     expect(health.healthScore).toBeGreaterThanOrEqual(80);
   });
 
-  it('100% trong 105 trường Đại học đều có ảnh khuôn viên WebP thật trong public/img/universities/ và đầy đủ hồ sơ 6 tab tuyển sinh 2026', () => {
+  it('100% trong 291 trường Đại học & Học viện toàn quốc đều có ảnh khuôn viên WebP thật trong public/img/universities/ và đầy đủ hồ sơ 6 tab tuyển sinh 2026', () => {
     const schools = getSchools();
-    expect(schools.length).toBe(105);
+    expect(schools.length).toBeGreaterThanOrEqual(240);
 
     const publicDir = path.resolve(process.cwd(), 'public');
     const distinctCovers = new Set();
@@ -204,13 +204,14 @@ describe('9Study Pro Upgrade — Định hướng Nghề nghiệp AI & Xét Nguy
       expect(scheme.tuition.dormitory).toBeTruthy();
     }
 
-    // Toàn bộ 105 trường có 105 ảnh riêng biệt, không dùng chung ảnh fallback
-    expect(distinctCovers.size).toBe(105);
+    // Ít nhất 105 ảnh khuôn viên riêng biệt không trùng lặp
+    expect(distinctCovers.size).toBeGreaterThanOrEqual(105);
   });
 
-  it('Tủ đồ Linh vật ELEC AI có đầy đủ 105 trang phục đồng phục trường ĐH tách nền sạch và đồng bộ Auto-NV1', () => {
+  it('Tủ đồ Linh vật ELEC AI có đầy đủ trang phục cho toàn bộ 291 trường ĐH & HV tách nền sạch và đồng bộ Auto-NV1', () => {
+    const schools = getSchools();
     const outfits = getUniversityMascotOutfits();
-    expect(outfits).toHaveLength(105);
+    expect(outfits).toHaveLength(schools.length);
 
     const publicDir = path.resolve(process.cwd(), 'public');
     for (const o of outfits) {

@@ -7,10 +7,41 @@
    Phím: Space = lật, 1/2/3 = mức ghi nhớ, Enter = thẻ tiếp.
    ============================================================ */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadPracticeQuestions, loadQuestionsByIds } from '../../lib/roadmapEvidence.js';
-import { rateMany, LEVELS, readCards } from '../../lib/flashcardStore.js';
-import { IconClose, IconCheck, IconZap } from '../Icons.jsx';
+import { rateManyFsrs, previewFsrsIntervals, LEVELS, readCards } from '../../lib/flashcardStore.js';
+import { IconClose } from '../Icons.jsx';
+import MathText from '../MathText.jsx';
+
+const FSRS_BUTTONS = [
+  { rating: 1, level: 1, label: 'Quên hẳn', tone: 'rm-rate-1' },
+  { rating: 2, level: 2, label: 'Hơi khó', tone: 'rm-rate-2' },
+  { rating: 3, level: 3, label: 'Nhớ tốt', tone: 'rm-rate-3' },
+  { rating: 4, level: 3, label: 'Rất dễ', tone: 'rm-rate-3' },
+];
+
+function getCardAnswerContent(card) {
+  if (!card) return { main: '—', lines: [] };
+  if (card.type === 'true_false' && Array.isArray(card.statements)) {
+    const lines = card.statements.map((st, i) => {
+      const letter = st.letter || st.key || String.fromCharCode(97 + i);
+      return `${letter}) ${st.text || st.statement || ''} → ${st.isTrue ? 'ĐÚNG' : 'SAI'}`;
+    });
+    const summary = card.statements
+      .map((st, i) => `${st.letter || st.key || String.fromCharCode(97 + i)}:${st.isTrue ? 'Đ' : 'S'}`)
+      .join(' · ');
+    return { main: summary, lines };
+  }
+  if (card.type === 'short_answer') {
+    const main = `${card.answer ?? card.correctAnswer ?? '—'}${card.unit ? ` ${card.unit}` : ''}`.trim();
+    return { main, lines: card.formula ? [`Công thức: $${card.formula}$`] : [] };
+  }
+  if (Array.isArray(card.options) && card.options.length > 0) {
+    const idx = Number.isInteger(card.correct) && card.correct >= 0 && card.correct < card.options.length ? card.correct : 0;
+    return { main: card.options[idx] || card.options[0], lines: [] };
+  }
+  return { main: card.correctAnswer || card.answer || 'Xem phần giải thích bên dưới', lines: [] };
+}
 
 /* qids: nếu truyền vào → ôn đúng các thẻ đến hạn (có thể thuộc nhiều chương) thay vì lấy thẻ mới */
 export default function FlashcardSession({
@@ -70,17 +101,21 @@ export default function FlashcardSession({
 
   const card = cards[idx] || null;
   const prevCard = card ? priorMap[card.id] : null;
+  const fsrsPreview = useMemo(() => previewFsrsIntervals(prevCard || {}), [prevCard]);
+  const cardAnswer = useMemo(() => getCardAnswerContent(card), [card]);
 
-  const rate = useCallback((level) => {
+  const rate = useCallback((ratingVal) => {
     if (!card || !flipped) return;
-    const next = [...ratings, { qid: card.id, level, topicId: card.topicId || chapterId || null }];
+    const g = Math.max(1, Math.min(4, Number(ratingVal) || 3));
+    const level = g === 1 ? 1 : g === 2 ? 2 : 3;
+    const next = [...ratings, { qid: card.id, rating: g, level, topicId: card.topicId || chapterId || null }];
     setRatings(next);
     if (idx + 1 < cards.length) {
       setIdx(idx + 1);
       setFlipped(false);
       return;
     }
-    const saved = rateMany(uid, next);
+    const saved = rateManyFsrs(uid, next);
     const counts = { 1: 0, 2: 0, 3: 0 };
     next.forEach((r) => { counts[r.level] += 1; });
     setResult({ counts, saved });
@@ -101,7 +136,7 @@ export default function FlashcardSession({
       } else if (e.key === 'Enter') {
         if (onButton) return;
         if (flipped) rate(3);
-      } else if (['1', '2', '3'].includes(e.key)) {
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
         rate(Number(e.key));
       }
     };
@@ -166,36 +201,43 @@ export default function FlashcardSession({
             >
               <span className="rm-flip-inner">
                 <span className="rm-flip-face front">
-                  <small>Câu hỏi</small>
-                  <b>{card.q}</b>
+                  <small>Câu hỏi {card.type === 'true_false' ? '· Đúng/Sai' : card.type === 'short_answer' ? '· Trả lời ngắn' : ''}</small>
+                  <b><MathText text={card.q} /></b>
                   <em>Bấm hoặc Space để xem đáp án</em>
                 </span>
                 <span className="rm-flip-face back">
                   <small>Đáp án</small>
-                  <b>{card.options[card.correct]}</b>
-                  {card.explain && <span className="rm-flip-expl">{card.explain}</span>}
+                  <b><MathText text={cardAnswer.main} /></b>
+                  {cardAnswer.lines.length > 0 && (
+                    <span className="rm-flip-expl" style={{ display: 'grid', gap: 4, textAlign: 'left' }}>
+                      {cardAnswer.lines.map((ln, i) => (
+                        <span key={i}><MathText text={ln} /></span>
+                      ))}
+                    </span>
+                  )}
+                  {card.explain && <span className="rm-flip-expl"><MathText text={card.explain} /></span>}
                   <em>Bấm hoặc Space để quay lại câu hỏi</em>
                 </span>
               </span>
             </button>
           </div>
 
-          <div className={'rm-flash-rate' + (flipped ? '' : ' is-locked')}>
-            {[1, 2, 3].map((lv) => (
+          <div className={'rm-flash-rate' + (flipped ? '' : ' is-locked')} style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+            {FSRS_BUTTONS.map((btn) => (
               <button
-                key={lv}
+                key={btn.rating}
                 type="button"
-                className={`rm-btn rm-rate-${lv}`}
-                onClick={() => rate(lv)}
+                className={`rm-btn ${btn.tone}`}
+                onClick={() => rate(btn.rating)}
                 disabled={!flipped}
               >
-                {LEVELS[lv].label}
-                <i>+{LEVELS[lv].days} ngày</i>
+                {btn.label}
+                <i>+{fsrsPreview[btn.rating] || 1} ngày</i>
               </button>
             ))}
           </div>
           <p className="rm-hint">
-            {flipped ? 'Phím 1 / 2 / 3 để chọn mức ghi nhớ · Enter = nhớ tốt' : 'Lật thẻ trước khi tự đánh giá'}
+            {flipped ? 'FSRS v4.5 · Phím 1 / 2 / 3 / 4 để đánh giá · Enter = nhớ tốt' : 'Lật thẻ trước khi tự đánh giá'}
           </p>
         </>
       )}

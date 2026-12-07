@@ -526,3 +526,297 @@
     justify-content: center !important;
   }
 }
+
+/* ============================================================
+   COMPACT MODE — THU GỌN THẺ "LỘ TRÌNH CỦA EM" TRÊN TRANG CHỦ
+   Kết hợp hài hòa ngay phía trên Bảng Xếp Hạng Vinh Danh lớn
+   ============================================================ */
+.ns9-roadmap-card.is-compact {
+  padding: 14px 18px !important;
+  border-radius: 20px !important;
+  gap: 11px !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-card-top {
+  padding-bottom: 0 !important;
+  gap: 8px !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-ct-title-row {
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-ct-title-row h3 {
+  font-size: 1.02rem !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-header-badge {
+  padding: 2.5px 8px !important;
+  font-size: 0.66rem !important;
+}
+
+.ns9-ct-inline-target {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ns9-ct-inline-target b {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+[data-theme="dark"] .ns9-ct-inline-target {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .ns9-ct-inline-target b {
+  color: #60a5fa;
+}
+
+.ns9-roadmap-card.is-compact .ns9-card-top-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ns9-roadmap-card.is-compact .ns9-countdown-pill-btn {
+  padding: 5px 10px !important;
+  font-size: 0.73rem !important;
+}
+
+.ns9-compact-toggle-btn,
+.ns9-compact-roadmap-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.ns9-compact-toggle-btn:hover,
+.ns9-compact-toggle-btn.is-on,
+.ns9-compact-roadmap-link:hover {
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.28);
+  color: #1d4ed8;
+}
+
+[data-theme="dark"] .ns9-compact-toggle-btn,
+[data-theme="dark"] .ns9-compact-roadmap-link {
+  background: rgba(30, 41, 59, 0.75);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .ns9-compact-toggle-btn:hover,
+[data-theme="dark"] .ns9-compact-toggle-btn.is-on,
+[data-theme="dark"] .ns9-compact-roadmap-link:hover {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+/* 4 KPI siêu gọn trên 1 hàng */
+.ns9-roadmap-card.is-compact .ns9-metrics-row {
+  gap: 9px !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-metric-box {
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  gap: 4px !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-metric-label {
+  font-size: 0.72rem !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-metric-value strong {
+  font-size: 1.24rem !important;
+  line-height: 1.1 !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-metric-value small {
+  font-size: 0.72rem !important;
+}
+
+.ns9-roadmap-card.is-compact .ns9-metric-sub {
+  font-size: 0.69rem !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ns9-roadmap-card.is-compact .ns9-status-tag {
+  padding: 3px 9px !important;
+  font-size: 0.73rem !important;
+}
+
+/* Thanh hành động gọn 1 hàng thay thế 2 box lớn */
+.ns9-compact-action-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.065) 0%, rgba(14, 165, 233, 0.05) 100%);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+}
+
+[data-theme="dark"] .ns9-compact-action-strip {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.16) 0%, rgba(14, 165, 233, 0.1) 100%);
+  border-color: rgba(96, 165, 250, 0.22);
+}
+
+.ns9-compact-ai-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ns9-compact-ai-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ns9-compact-ai-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ns9-compact-ai-copy b {
+  font-size: 0.79rem;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="dark"] .ns9-compact-ai-copy b {
+  color: #f8fafc;
+}
+
+.ns9-compact-ai-copy span {
+  font-size: 0.72rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-theme="dark"] .ns9-compact-ai-copy span {
+  color: #94a3b8;
+}
+
+.ns9-compact-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1d4ed8;
+  font-size: 0.71rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+[data-theme="dark"] .ns9-compact-refresh-btn {
+  background: rgba(15, 23, 42, 0.7);
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.25);
+}
+
+.ns9-compact-ctas {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.ns9-compact-sec-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(37, 99, 235, 0.24);
+  background: #ffffff;
+  color: #1d4ed8;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ns9-compact-play-btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -6px rgba(37, 99, 235, 0.58);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.ns9-compact-play-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+/* Tổ hợp Lộ trình gọn + BXH lớn trên Trang chủ */
+.s9-home-arena-combo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+@media (max-width: 780px) {
+  .ns9-compact-action-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+  }
+  .ns9-compact-ctas {
+    justify-content: flex-end;
+  }
+  .ns9-compact-play-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}

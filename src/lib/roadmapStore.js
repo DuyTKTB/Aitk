@@ -19,7 +19,8 @@
 import { recordDailyStreak } from '../hooks.js';
 
 const VERSION = 1;
-const MAX_SESSIONS = 300;
+const MAX_SESSIONS = 1000;
+const INLINE_MERGE_WINDOW_MS = 20 * 60 * 1000;
 const EVT = 'cs-roadmap';
 
 const keyOf = (uid) => `cs-roadmap-v${VERSION}:${uid || 'guest'}`;
@@ -48,28 +49,17 @@ export function saveStageCheckpoint(uid, { stageId, subjectKey, scorePct, passed
     chapterIds: Array.isArray(chapterIds) ? chapterIds : [],
   };
   const next = { ...cur, [stageId]: rec };
+  const cpKey = checkpointKeyOf(uid);
   try {
-    localStorage.setItem(checkpointKeyOf(uid), JSON.stringify(next));
+    localStorage.setItem(cpKey, JSON.stringify(next));
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: cpKey }));
+    }
   } catch { /* ignore quota */ }
 
-  // Nếu vượt Checkpoint >= 85%, ghi bằng chứng kiểm chứng cho các chương trong chặng
-  if (rec.passed && uid && rec.chapterIds.length > 0) {
-    rec.chapterIds.forEach((cid) => {
-      saveSession(uid, {
-        topicId: cid,
-        total: 6,
-        correct: 6,
-        durationMs: 45000,
-        source: 'checkpoint',
-        answers: Array.from({ length: 6 }, (_, i) => ({
-          qid: `cp-${stageId}-${cid}-${i + 1}`,
-          ok: true,
-        })),
-      });
-    });
-  } else {
-    try { window.dispatchEvent(new Event(EVT)); } catch { /* SSR/test */ }
-  }
+  /* Không chế tạo bằng chứng 6/6 ảo — câu trả lời thật của bài Checkpoint
+     được ghi trực tiếp qua DiagnosticTestModal -> saveSession để tránh tính trùng. */
+  try { window.dispatchEvent(new Event(EVT)); } catch { /* SSR/test */ }
   return rec;
 }
 
@@ -92,18 +82,22 @@ export function readStore(uid) {
 }
 
 function writeStore(uid, next) {
+  const lsKey = keyOf(uid);
   try {
-    localStorage.setItem(keyOf(uid), JSON.stringify(next));
+    localStorage.setItem(lsKey, JSON.stringify(next));
   } catch (e) {
     /* Hết dung lượng / chế độ riêng tư: bỏ phiên cũ nhất rồi thử lại 1 lần */
     try {
-      const trimmed = { ...next, sessions: next.sessions.slice(0, 50) };
-      localStorage.setItem(keyOf(uid), JSON.stringify(trimmed));
+      const trimmed = { ...next, sessions: next.sessions.slice(0, 120) };
+      localStorage.setItem(lsKey, JSON.stringify(trimmed));
     } catch {
       console.warn('[roadmapStore] không lưu được:', e && e.message);
     }
   }
-  try { window.dispatchEvent(new Event(EVT)); } catch { /* SSR/test */ }
+  try {
+    window.dispatchEvent(new Event(EVT));
+    window.dispatchEvent(new CustomEvent('cs-ls', { detail: lsKey }));
+  } catch { /* SSR/test */ }
 }
 
 /* ============================================================
@@ -139,6 +133,51 @@ export function saveSession(uid, session) {
   return rec;
 }
 
+/* Ghi câu trả lời inline trong bài học (gom vào cùng phiên trong 20 phút để không xả 300 phiên rác) */
+export function recordInlineAnswer(uid, { topicId, qid, ok, durationMs = 25000, source = 'lesson_2026' } = {}) {
+  if (!topicId || !qid) return null;
+  const now = Date.now();
+  const store = readStore(uid);
+  const qidStr = String(qid);
+  const isOk = ok === true;
+  const top = store.sessions[0];
+
+  if (
+    top
+    && top.topicId === String(topicId)
+    && top.source === source
+    && (now - (Number(top.at) || 0)) <= INLINE_MERGE_WINDOW_MS
+  ) {
+    const prevAnswers = Array.isArray(top.answers) ? top.answers.slice() : [];
+    const existingIdx = prevAnswers.findIndex((a) => String(a.qid) === qidStr);
+    if (existingIdx >= 0) {
+      prevAnswers[existingIdx] = { qid: qidStr, ok: isOk };
+    } else {
+      prevAnswers.push({ qid: qidStr, ok: isOk });
+    }
+    const updated = {
+      ...top,
+      at: now,
+      total: prevAnswers.length,
+      correct: prevAnswers.filter((a) => a.ok === true).length,
+      durationMs: (Number(top.durationMs) || 0) + Math.max(0, Math.round(Number(durationMs) || 0)),
+      answers: prevAnswers,
+    };
+    const nextSessions = [updated, ...store.sessions.slice(1)].slice(0, MAX_SESSIONS);
+    writeStore(uid, { ...store, sessions: nextSessions });
+    return updated;
+  }
+
+  return saveSession(uid, {
+    topicId,
+    total: 1,
+    correct: isOk ? 1 : 0,
+    durationMs,
+    source,
+    answers: [{ qid: qidStr, ok: isOk }],
+  });
+}
+
 export function setWeeklyGoal(uid, goal) {
   const store = readStore(uid);
   const g = Number(goal);
@@ -148,6 +187,54 @@ export function setWeeklyGoal(uid, goal) {
 export function clearSessions(uid) {
   const store = readStore(uid);
   writeStore(uid, { ...store, sessions: [] });
+}
+
+/* ============================================================
+   Lịch sử bài Đánh giá năng lực (Diagnostic History · per uid)
+   ============================================================ */
+const DIAG_HISTORY_PREFIX = 'cs-roadmap-diag-history-v1:';
+const MAX_DIAG_HISTORY = 30;
+
+export function readDiagnosticHistory(uid, subjectKey = null) {
+  try {
+    const raw = localStorage.getItem(`${DIAG_HISTORY_PREFIX}${uid || 'guest'}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed : [];
+    if (!subjectKey) return list;
+    return list.filter((it) => it && it.subjectKey === subjectKey);
+  } catch {
+    return [];
+  }
+}
+
+export function saveDiagnosticHistoryEntry(uid, entry = {}) {
+  const list = readDiagnosticHistory(uid);
+  const rec = {
+    id: `diag_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    at: Number(entry.at) || Date.now(),
+    subjectKey: String(entry.subjectKey || 'hoa'),
+    formatMode: entry.formatMode === 'gdpt2026' ? 'gdpt2026' : 'mcq',
+    total: Math.max(0, Number(entry.total) || 0),
+    correct: Math.max(0, Number(entry.correct) || 0),
+    score10: Number.isFinite(Number(entry.score10)) ? Math.round(Number(entry.score10) * 100) / 100 : 0,
+    accuracyPct: Math.max(0, Math.min(100, Math.round(Number(entry.accuracyPct) || 0))),
+    durationSec: Math.max(0, Math.round(Number(entry.durationSec) || 0)),
+    partScores: entry.partScores && typeof entry.partScores === 'object' ? entry.partScores : null,
+    weakCount: Math.max(0, Number(entry.weakCount) || 0),
+  };
+  const next = [rec, ...list].slice(0, MAX_DIAG_HISTORY);
+  try {
+    const lsKey = `${DIAG_HISTORY_PREFIX}${uid || 'guest'}`;
+    localStorage.setItem(lsKey, JSON.stringify(next));
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: lsKey }));
+      window.dispatchEvent(new Event(EVT));
+    }
+  } catch {
+    /* ignore storage quota */
+  }
+  return rec;
 }
 
 /* ============================================================

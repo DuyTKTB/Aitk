@@ -11,6 +11,8 @@
 import { chapterGuide } from '../data/roadmapExercises.js';
 import { FORMULAS } from '../components/formulaData.js';
 import { getInfographicsForTopic } from '../data/knowledgeManifest.js';
+import { getChapterMeta } from '../data/curriculumDag.js';
+import { findLessonsByChapter } from '../data/dedicatedLessonsData.js';
 
 export const PEDAGOGY_TOPICS = {
   /* ============================================================
@@ -390,16 +392,80 @@ export const PEDAGOGY_TOPICS = {
   },
 };
 
+function defaultAlgorithmsForSubject(subjectKey = 'hoa') {
+  if (subjectKey === 'ly') {
+    return [
+      {
+        step: 1,
+        title: 'Phân tích hiện tượng & tóm tắt hệ đơn vị SI',
+        instruction: 'Xác định mô hình vật lí, chọn hệ quy chiếu/chiều dương và đổi toàn bộ đại lượng về chuẩn SI (m, kg, s, K, Pa, rad).',
+      },
+      {
+        step: 2,
+        title: 'Thiết lập phương trình định luật & bảo toàn',
+        instruction: 'Chọn định luật cốt lõi (Newton, bảo toàn cơ năng/động lượng, Ohm, Clapeyron, Faraday–Lenz hoặc phóng xạ) phù hợp dữ kiện đề bài.',
+      },
+      {
+        step: 3,
+        title: 'Kiểm tra dấu, đồ thị & rà soát bẫy Đúng/Sai',
+        instruction: 'Đối chiếu dấu đại lượng (nhiệt/công, pha dao động, chiều cảm ứng từ) và thử giá trị biên trước khi chốt kết quả.',
+      },
+    ];
+  }
+  if (subjectKey === 'sinh') {
+    return [
+      {
+        step: 1,
+        title: 'Đọc bản chất cơ chế sinh học ở đúng cấp độ tổ chức',
+        instruction: 'Phân biệt rõ cấp độ đang xét (phân tử DNA/RNA, tế bào, cơ thể, quần thể hay hệ sinh thái) và các nhân tố chi phối.',
+      },
+      {
+        step: 2,
+        title: 'Mô hình hóa tỉ lệ, sơ đồ lai hoặc đồ thị sinh lí',
+        instruction: 'Tách riêng từng cặp tính trạng/nhân tố, áp dụng quy tắc nhân xác suất hoặc công thức định lượng (N, H, Hardy–Weinberg, hiệu suất 10%).',
+      },
+      {
+        step: 3,
+        title: 'Kiểm định từ khóa tuyệt đối trong 4 mệnh đề Đúng/Sai',
+        instruction: 'Soi kỹ các từ khóa dễ bẫy ("chỉ", "luôn luôn", "không phụ thuộc", "tất cả") và đối chiếu với ngoại lệ chuẩn SGK GDPT 2018.',
+      },
+    ];
+  }
+  return [
+    {
+      step: 1,
+      title: 'Nắm vững bản chất phản ứng & danh pháp IUPAC',
+      instruction: 'Xác định nhóm chức/cặp oxi hóa–khử, điều kiện phản ứng và viết đúng hệ số tỉ lượng theo chuẩn GDPT 2018.',
+    },
+    {
+      step: 2,
+      title: 'Áp dụng các định luật bảo toàn & số liệu đkc (24,79 L)',
+      instruction: 'Kết hợp bảo toàn khối lượng, nguyên tố, điện tích và bảo toàn electron để lập phương trình tính nhanh (1 mol khí đkc = 24,79 L).',
+    },
+    {
+      step: 3,
+      title: 'Rèn phản xạ 3 định dạng đề thi (TN · Đúng/Sai · Điền số)',
+      instruction: 'Kiểm tra bẫy thí nghiệm thực tiễn, tỉ lệ NaOH/ester phenol, hiệu suất tính theo chất hết và làm tròn đúng yêu cầu.',
+    },
+  ];
+}
+
 /**
- * Lấy dữ liệu sư phạm chuẩn 4 trụ cột cho một chương
+ * Lấy dữ liệu sư phạm chuẩn 4 trụ cột cho một chương (đủ 50/50 chuyên đề Hóa · Lý · Sinh)
  */
 export function getChapterPedagogy(chapterId, fallbackName = '') {
   const infographics = getInfographicsForTopic(chapterId);
+  const dagMeta = chapterId ? getChapterMeta(chapterId) : null;
+  const subjectKey = dagMeta?.subject
+    || (String(chapterId || '').startsWith('ly-') ? 'ly'
+      : String(chapterId || '').startsWith('sinh-') ? 'sinh'
+      : 'hoa');
 
   if (chapterId && PEDAGOGY_TOPICS[chapterId]) {
     const item = PEDAGOGY_TOPICS[chapterId];
     return {
       hasRichData: true,
+      subjectKey,
       concepts: item.concepts || [],
       algorithms: item.algorithms || [],
       formulas: item.formulas || [],
@@ -409,58 +475,123 @@ export function getChapterPedagogy(chapterId, fallbackName = '') {
     };
   }
 
-  // Fallback thông minh: Đọc từ chapterGuide trong roadmapExercises
+  /* Ưu tiên tổng hợp dữ liệu sư phạm thật từ DEDICATED_LESSONS + CURRICULUM_NODES (đủ 100% Hóa/Lý/Sinh) */
+  const lessons = chapterId ? findLessonsByChapter(dagMeta?.dedicatedChapterId || chapterId) : [];
   const guide = chapterId ? chapterGuide(chapterId) : null;
+
+  const dedConcepts = [];
+  const dedAlgorithms = [];
+  const dedFormulas = [];
+  const dedTraps = [];
+
+  lessons.forEach((les) => {
+    (les.concepts || []).forEach((c) => {
+      if (c?.title && c?.desc && dedConcepts.length < 6) {
+        dedConcepts.push({
+          title: c.title,
+          desc: c.desc,
+          keywords: c.keywords || [],
+        });
+      }
+    });
+    (les.algorithms || []).forEach((a) => {
+      if (a?.title && a?.instruction && dedAlgorithms.length < 5) {
+        dedAlgorithms.push({
+          step: dedAlgorithms.length + 1,
+          title: a.title,
+          instruction: a.instruction,
+          tip: a.tip || '',
+        });
+      }
+    });
+    (les.formulas || []).forEach((f, idx) => {
+      const latex = f?.displayLatex || f?.formula;
+      if (f?.label && latex && dedFormulas.length < 5) {
+        dedFormulas.push({
+          id: f.id || `ded-f-${chapterId}-${dedFormulas.length + idx}`,
+          name: f.label,
+          displayLatex: latex,
+          symbols: f.symbols || [],
+          notes: f.notes || '',
+          example: f.example || '',
+        });
+      }
+    });
+    (les.traps || []).forEach((t) => {
+      if (t?.trap && dedTraps.length < 5) {
+        dedTraps.push({
+          title: t.title || `Bẫy sai cần tránh #${dedTraps.length + 1}`,
+          trap: t.trap,
+          why: t.why || 'Sai sót hay xuất hiện trong câu hỏi phân loại Phần II Đúng/Sai.',
+          advice: t.avoid || t.advice || 'Đối chiếu chặt chẽ điều kiện và bản chất SGK GDPT 2018.',
+        });
+      }
+    });
+  });
+
   const points = guide?.points || [];
   const mistakes = guide?.mistakes || [];
 
-  // Tìm các công thức liên quan trong FORMULAS
-  const relatedFormulas = FORMULAS.filter((f) => {
-    if (!fallbackName) return false;
-    const nameNorm = fallbackName.toLowerCase();
-    return f.name.toLowerCase().includes(nameNorm) || (f.notes && f.notes.toLowerCase().includes(nameNorm));
-  }).slice(0, 3).map((f) => ({
-    id: f.id,
-    name: f.name,
-    displayLatex: f.formula,
-    symbols: f.symbols || [],
-    notes: f.notes || '',
-    example: f.example ? `${f.example.problem} -> ${f.example.steps?.join(' -> ')}` : '',
-  }));
+  const concepts = dedConcepts.length > 0
+    ? dedConcepts
+    : points.map((p, idx) => ({
+      title: `Trọng tâm ${idx + 1}`,
+      desc: p,
+      keywords: [],
+    }));
 
-  const concepts = points.map((p, idx) => ({
-    title: `Trọng tâm ${idx + 1}`,
-    desc: p,
-    keywords: [],
-  }));
+  const relatedFormulas = dedFormulas.length > 0
+    ? dedFormulas
+    : (dagMeta?.formulas?.length
+      ? dagMeta.formulas.map((f, idx) => ({
+        id: `dag-f-${chapterId}-${idx}`,
+        name: `Công thức trọng tâm #${idx + 1}`,
+        displayLatex: f,
+        symbols: [],
+        notes: dagMeta.bridge || '',
+        example: '',
+      }))
+      : FORMULAS.filter((f) => {
+        if (!fallbackName) return false;
+        const nameNorm = fallbackName.toLowerCase();
+        return f.name.toLowerCase().includes(nameNorm) || (f.notes && f.notes.toLowerCase().includes(nameNorm));
+      }).slice(0, 3).map((f) => ({
+        id: f.id,
+        name: f.name,
+        displayLatex: f.formula,
+        symbols: f.symbols || [],
+        notes: f.notes || '',
+        example: f.example ? `${f.example.problem} -> ${f.example.steps?.join(' -> ')}` : '',
+      })));
 
-  const traps = mistakes.map((m, idx) => ({
-    title: `Bẫy thường gặp ${idx + 1}`,
-    trap: m,
-    why: 'Sai sót phổ biến khi làm bài trắc nghiệm nhanh.',
-    advice: 'Hãy đọc kĩ dữ kiện đề bài và chú ý các ngoại lệ trọng tâm.',
-  }));
+  const traps = dedTraps.length > 0
+    ? dedTraps
+    : [
+      ...(dagMeta?.keyTrap ? [{
+        title: 'Bẫy trọng tâm đề THPT 2025–2026',
+        trap: dagMeta.keyTrap,
+        why: 'Điểm phân hóa phổ biến trong đề chuẩn GDPT 2018.',
+        advice: 'Đọc kỹ dữ kiện điều kiện và kiểm tra lại trước khi chốt đáp án.',
+      }] : []),
+      ...mistakes.map((m, idx) => ({
+        title: `Bẫy thường gặp ${idx + 1}`,
+        trap: m,
+        why: 'Sai sót phổ biến khi làm bài trắc nghiệm nhanh.',
+        advice: 'Hãy đọc kĩ dữ kiện đề bài và chú ý các ngoại lệ trọng tâm.',
+      })),
+    ];
+
+  const algorithms = dedAlgorithms.length > 0
+    ? dedAlgorithms
+    : defaultAlgorithmsForSubject(subjectKey);
+
+  const hasRichData = dedConcepts.length >= 2 && (dedFormulas.length > 0 || dedTraps.length > 0);
 
   return {
-    hasRichData: false,
+    hasRichData,
+    subjectKey,
     concepts,
-    algorithms: [
-      {
-        step: 1,
-        title: 'Nắm vững lý thuyết trọng tâm',
-        instruction: 'Đọc kỹ các định nghĩa, quy tắc và bản chất hóa học của chuyên đề.',
-      },
-      {
-        step: 2,
-        title: 'Thiết lập mối quan hệ định lượng',
-        instruction: 'Áp dụng các định luật bảo toàn (khối lượng, nguyên tố, điện tích, electron) để lập phương trình.',
-      },
-      {
-        step: 3,
-        title: 'Rèn phản xạ trắc nghiệm',
-        instruction: 'Luyện tập các câu hỏi nhận biết - thông hiểu trước khi nâng lên các câu vận dụng phân loại.',
-      },
-    ],
+    algorithms,
     formulas: relatedFormulas,
     traps,
     infographics,

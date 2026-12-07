@@ -131,6 +131,46 @@ export function dueCardsByRetention(uid, { now = Date.now(), thresholdPct = 90, 
     .slice(0, limit);
 }
 
+/** Ghi cả phiên một lần theo chuẩn FSRS v4.5 (1=Quên, 2=Khó, 3=Tốt, 4=Rất dễ) */
+export function rateManyFsrs(uid, ratings = [], now = Date.now(), desiredRetention = 0.9) {
+  const all = readCards(uid);
+  const out = [];
+  ratings.forEach(({ qid, rating, level, topicId }) => {
+    const g = Math.round(Number(rating ?? (level === 1 ? 1 : level === 2 ? 2 : 3)));
+    if (!qid || g < 1 || g > 4) return;
+    const prev = all.cards[qid] || { interval: 0, seen: 0 };
+    const fsrs = fsrsSchedule(prev, g, now, desiredRetention);
+    const rec = {
+      qid: String(qid),
+      topicId: topicId || prev.topicId || null,
+      level: g === 1 ? 1 : g === 2 ? 2 : 3,
+      fsrsRating: g,
+      interval: fsrs.interval,
+      seen: (prev.seen || 0) + 1,
+      lastAt: now,
+      dueAt: fsrs.dueAt,
+      stability: fsrs.stability,
+      difficulty: fsrs.difficulty,
+      lapses: fsrs.lapses,
+      fsrsDueAt: fsrs.dueAt,
+    };
+    all.cards[qid] = rec;
+    out.push(rec);
+  });
+  write(uid, all.cards);
+  return out;
+}
+
+export function previewFsrsIntervals(cardState = {}, now = Date.now()) {
+  const safe = cardState && typeof cardState === 'object' ? cardState : {};
+  return {
+    1: fsrsSchedule(safe, 1, now).interval,
+    2: fsrsSchedule(safe, 2, now).interval,
+    3: fsrsSchedule(safe, 3, now).interval,
+    4: fsrsSchedule(safe, 4, now).interval,
+  };
+}
+
 /** Ghi cả phiên một lần (ít ghi localStorage hơn) */
 export function rateMany(uid, ratings = [], now = Date.now()) {
   const all = readCards(uid);

@@ -71,6 +71,30 @@ export function savePlanSettings(uid, settings) {
     ? {}
     : cur.done;
   write(uid, { settings: nextSettings, done: nextDone });
+
+  /* Đồng bộ 2 chiều về elec_ai_roadmap_schedule_v1 để Countdown & Lịch 4 tuần khớp với StudyPlanCard */
+  try {
+    const schedKey = `elec_ai_roadmap_schedule_v1:${uid || 'guest'}`;
+    const rawSched = localStorage.getItem(schedKey);
+    const prevSched = rawSched ? JSON.parse(rawSched) : {};
+    const studyDaysPerWeek = Math.max(1, 7 - (Array.isArray(nextSettings.restDays) ? nextSettings.restDays.length : 1));
+    const derivedHours = Math.min(
+      20,
+      Math.max(1.5, Math.round(((Number(nextSettings.minutesPerDay) || 60) * studyDaysPerWeek / 60) * 2) / 2),
+    );
+    const nextSched = {
+      ...prevSched,
+      weeklyFreeHours: derivedHours,
+      examDate: nextSettings.examDate || prevSched.examDate,
+      configuredOnce: true,
+    };
+    if (prevSched.examDate !== nextSched.examDate || prevSched.weeklyFreeHours !== nextSched.weeklyFreeHours) {
+      localStorage.setItem(schedKey, JSON.stringify(nextSched));
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('cs-ls', { detail: schedKey }));
+      }
+    }
+  } catch { /* ignore */ }
 }
 
 export const doneKey = (date, chapterId) => `${date}|${chapterId}`;

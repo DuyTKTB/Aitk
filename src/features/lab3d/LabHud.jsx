@@ -1,16 +1,13 @@
 /* ============================================================
-   LabHud.jsx — GIAO DIỆN PHÒNG LAB CHUYÊN SÂU PHONG CÁCH
-   LABSTER 2024+ × PRAXILABS × APPLE SCIENTIFIC STUDIO
-   - 3 cụm đảo nổi siêu gọn trên đỉnh (90% viewport mở thoáng cho cảnh 3D)
-   - Thanh công cụ dọc 52px bên trái (Hóa chất · Trạm 3D · LabPad · Bài học · Nhật ký)
-   - Ngăn kéo LabPad trượt mượt (mặc định đóng để ngắm toàn cảnh phòng Lab)
-   - Thẻ thông số dụng cụ Live gọn góc phải trên (mL · pH · °C)
-   - Dock thao tác đáy cảm ứng: Chọn dụng cụ · Phản ứng đẹp · Chọn chất · 10/20/30/50mL · Rót vào
+   LabHud.jsx — GIAO DIỆN PHÒNG LAB CHUYÊN SÂU (v3 Pro)
+   - Hỗ trợ 11 Thí nghiệm 1-Click, 14 bài thực hành GDPT 2018
+   - Công tắc Chế độ Tủ hút an toàn (mô phỏng Na + H2O)
+   - Con lắc đơn có nút Thả lại + hiển thị chu kỳ T = 2π√(L/g)
+   - Truy cập Toàn phòng / WASD cả trên màn hình nhỏ (<1100px)
    ============================================================ */
 import { CHEMS, FLAME_IONS, ELECTROLYTES, MOLECULES_3D, chemLabel, volumeOf } from './engine.js';
 import { LiveTelemetryChart } from './LabModals.jsx';
 
-/* ---------- BỘ ICON SVG SẮC NÉT (1.8px STROKE) ---------- */
 const Ic = {
   back: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>,
   flask: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 2v7.31L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45L14 9.31V2" /><path d="M8.5 2h7" /><path d="M7 16h10" /></svg>,
@@ -34,12 +31,17 @@ const RAIL_ITEMS = [
   { id: 'chems', label: 'Hóa chất', Icon: Ic.flask },
   { id: 'stations', label: 'Trạm 3D', Icon: Ic.atom },
   { id: 'monitor', label: 'LabPad', Icon: Ic.chart },
-  { id: 'guide', label: '12 Bài', Icon: Ic.list },
+  { id: 'guide', label: '14 Bài', Icon: Ic.list },
   { id: 'log', label: 'Sổ & Lưu', Icon: Ic.book },
 ];
 
 const SHOWCASE_DEMOS = [
   ['golden-rain', 'Mưa Vàng PbI₂', '#eab308'],
+  ['blood-red', 'Đỏ máu Fe(SCN)₃', '#991b1b'],
+  ['dichromate-shift', 'Đổi màu K₂Cr₂O₇', '#f97316'],
+  ['silver-mirror', 'Tráng gương bạc', '#cbd5e1'],
+  ['carbon-snake', 'Rắn đen Cacbon', '#18181b'],
+  ['sodium-water', 'Natri + Nước', '#fb923c'],
   ['volcano', 'Núi lửa CO₂', '#0ea5e9'],
   ['oxygen-burst', 'Oxy già O₂', '#3b82f6'],
   ['royal-complex', 'Phức xanh lam', '#1d4ed8'],
@@ -53,18 +55,18 @@ export default function LabHud({
   aiOpen, setAiOpen, onOpenScope, undoLast, historyCount, fullscreen,
   activeDrawer, toggleDrawer, setActiveDrawer,
   containers, selected, selectVessel, selectedContainer,
-  curVol, curPH, curSolid, curTotalMass, telemetry,
+  curVol, curPH, curSolid, curTotalMass, telemetry, onClearTelemetry,
   chem, setChem, searchQuery, setSearchQuery, catFilter, setCatFilter,
-  catFilters, filteredChems, suggestions,
+  catFilters, filteredChems, suggestions, safeSodiumMode, setSafeSodiumMode,
   amount, setAmount, pour, transferTarget, setTransferTarget, pourBetweenVessels,
-  measurePH, stir, burnerLit, setBurnerLit, washSelected, resetSession,
+  measurePH, stir, burnerLit, onToggleBurner, washSelected, resetSession,
   showcaseOpen, setShowcaseOpen, runShowcaseReaction,
   buretteTitrant, setBuretteTitrant, buretteLevel, setBuretteLevel, dripFromBurette,
   flameIon, pickFlameIon, curFlame,
   electrolyteId, setElectrolyteId, electrolysisVoltage, setElectrolysisVoltage, curElectrolyte,
   moleculeId, setMoleculeId, moleculeSpaceFill, setMoleculeSpaceFill, curMolecule, onLogMolecule,
   laserMode, setLaserMode, prismAngle, setPrismAngle, gravity, setGravity,
-  pendulumLength, setPendulumLength, pendulumRunning, setPendulumRunning, onLogOptics,
+  pendulumLength, setPendulumLength, pendulumRunning, setPendulumRunning, onResetPendulum, onLogOptics,
   experiments, experiment, experimentId, setExperimentId, setSession, session, stepStatus,
   log, quality, setQuality, sound, setSound, saveState, saveCloud, loadLast, exportLabReport,
   onClickSfx,
@@ -72,10 +74,12 @@ export default function LabHud({
   const activeChem = CHEMS[chem];
   const isSolidChem = activeChem?.state === 'solid';
   const isIndChem = activeChem?.state === 'indicator';
+  const realPendulumL = pendulumLength * 2.2;
+  const pendulumPeriod = 2 * Math.PI * Math.sqrt(realPendulumL / Math.max(0.5, gravity));
 
   return (
     <>
-      {/* ===== 1. THANH ĐỈNH 3 CỤM ĐẢO NỔI (PHONG CÁCH LABSTER × APPLE STUDIO) ===== */}
+      {/* ===== 1. THANH ĐỈNH 3 CỤM ĐẢO NỔI ===== */}
       <header className="ls-topbar">
         <div className="ls-island ls-brand-island">
           <button
@@ -130,7 +134,7 @@ export default function LabHud({
           >
             {lightMode === 'day' ? <Ic.sun /> : <Ic.moon />}
           </button>
-          <button type="button" className="ls-icon-btn" onClick={onOpenScope} title="Kính hiển vi quang học 4×–100×">
+          <button type="button" className="ls-icon-btn" onClick={onOpenScope} title="Kính hiển vi quang học 4×–100× (soi mẫu Live)">
             <Ic.scope />
           </button>
           <button type="button" className="ls-icon-btn" onClick={undoLast} disabled={!historyCount} title={`Hoàn tác (${historyCount})`}>
@@ -158,7 +162,7 @@ export default function LabHud({
         </div>
       </header>
 
-      {/* ===== 2. THANH ICON DỌC BÊN TRÁI (52px — LABSTER / FIGMA RAIL) ===== */}
+      {/* ===== 2. THANH ICON DỌC BÊN TRÁI ===== */}
       <aside className="ls-rail" aria-label="Bảng công cụ phòng thí nghiệm">
         {RAIL_ITEMS.map(({ id, label, Icon }) => (
           <button
@@ -174,12 +178,12 @@ export default function LabHud({
         ))}
       </aside>
 
-      {/* ===== 3. NGĂN KÉO LABPAD DUY NHẤT (TRƯỢT RA KHI CẦN — KHÔNG CHE CẢNH 3D) ===== */}
+      {/* ===== 3. NGĂN KÉO LABPAD DUY NHẤT ===== */}
       {activeDrawer && (
         <section className="ls-drawer" aria-label="Bảng điều khiển LabPad">
           <div className="ls-drawer-head">
             <h3>
-              {activeDrawer === 'chems' && 'Kho hóa chất chuẩn THPT'}
+              {activeDrawer === 'chems' && 'Kho hóa chất GDPT 2018'}
               {activeDrawer === 'stations' && 'Điều khiển Đa trạm 3D'}
               {activeDrawer === 'monitor' && 'LabPad · Đo đạc & Đồ thị'}
               {activeDrawer === 'guide' && `Bài thực hành (${experiments.length} bài)`}
@@ -197,7 +201,7 @@ export default function LabHud({
                 <div className="ls-search-box">
                   <input
                     className="ls-input"
-                    placeholder="Tìm tên hoặc công thức (PbI2, H2O2, CuSO4)..."
+                    placeholder="Tìm tên hoặc công thức (KSCN, Glucose, PbI2)..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -218,6 +222,15 @@ export default function LabHud({
                     </button>
                   ))}
                 </div>
+
+                <label className="ls-safe-toggle">
+                  <input
+                    type="checkbox"
+                    checked={safeSodiumMode}
+                    onChange={(e) => setSafeSodiumMode(e.target.checked)}
+                  />
+                  <span>Chế độ Tủ hút an toàn (mở khóa mô phỏng <b>Na + H₂O</b>)</span>
+                </label>
 
                 <div className="ls-chem-grid">
                   {filteredChems.map((c) => (
@@ -260,6 +273,17 @@ export default function LabHud({
             {/* --- TAB 2: ĐIỀU KHIỂN 5 TRẠM 3D --- */}
             {activeDrawer === 'stations' && (
               <div className="ls-stack">
+                <div className="ls-card">
+                  <div className="ls-card-head">
+                    <b>Di chuyển nhanh góc nhìn</b>
+                  </div>
+                  <div className="ls-chip-row">
+                    <button type="button" className={'ls-chip' + (view === 'bench' ? ' on' : '')} onClick={() => jumpToStation('bench')}>Bàn Hóa</button>
+                    <button type="button" className={'ls-chip' + (view === 'room' ? ' on' : '')} onClick={() => jumpToStation('room')}>Toàn phòng</button>
+                    <button type="button" className={'ls-chip' + (walk ? ' on' : '')} onClick={() => setWalk((w) => !w)}>{walk ? 'Dừng WASD' : 'Đi bộ WASD'}</button>
+                  </div>
+                </div>
+
                 <div className="ls-card">
                   <div className="ls-card-head">
                     <b>Burette chuẩn độ 50 mL</b>
@@ -352,12 +376,15 @@ export default function LabHud({
                   </div>
                   <label className="ls-label">Góc xoay lăng kính: {prismAngle}°</label>
                   <input className="ls-range" type="range" min="-25" max="25" step="1" value={prismAngle} onChange={(e) => setPrismAngle(Number(e.target.value))} />
-                  <label className="ls-label">Trọng trường & dây con lắc ({(pendulumLength * 2.2).toFixed(2)} m)</label>
+                  <label className="ls-label">
+                    Con lắc đơn: L = {realPendulumL.toFixed(2)} m · Chu kỳ T ≈ <b>{pendulumPeriod.toFixed(2)} s</b>
+                  </label>
                   <div className="ls-chip-row">
                     <button type="button" className={'ls-chip' + (gravity === 9.81 ? ' on' : '')} onClick={() => setGravity(9.81)}>Trái Đất</button>
                     <button type="button" className={'ls-chip' + (gravity === 1.62 ? ' on' : '')} onClick={() => setGravity(1.62)}>Mặt Trăng</button>
                     <button type="button" className={'ls-chip' + (gravity === 3.71 ? ' on' : '')} onClick={() => setGravity(3.71)}>Sao Hỏa</button>
                     <button type="button" className="ls-chip" onClick={() => setPendulumRunning((r) => !r)}>{pendulumRunning ? 'Dừng' : 'Chạy'}</button>
+                    <button type="button" className="ls-chip" onClick={onResetPendulum}>Thả lại</button>
                   </div>
                   <input className="ls-range" type="range" min="0.24" max="0.52" step="0.02" value={pendulumLength} onChange={(e) => setPendulumLength(Number(e.target.value))} />
                 </div>
@@ -393,13 +420,20 @@ export default function LabHud({
                     {(selectedContainer?.precipitates || []).map((p, idx) => (
                       <span key={'p' + idx} className="ls-tag precip">↓ {p.formula}</span>
                     ))}
+                    {selectedContainer?.silverMirror && <span className="ls-tag precip">Gương bạc Ag</span>}
+                    {selectedContainer?.carbonSnake && <span className="ls-tag precip">Rắn đen Cacbon</span>}
+                    {selectedContainer?.topLayer && <span className="ls-tag precip">Lớp nổi: {selectedContainer.topLayer.label}</span>}
                     {!(selectedContainer?.contents?.length || selectedContainer?.precipitates?.length) && (
                       <span className="ls-empty">Dụng cụ đang trống</span>
                     )}
                   </div>
                 </div>
 
-                <LiveTelemetryChart points={telemetry} />
+                <LiveTelemetryChart
+                  points={telemetry}
+                  vesselName={selectedContainer?.shortName}
+                  onClear={onClearTelemetry}
+                />
 
                 <div className="ls-card">
                   <div className="ls-card-title">Phương trình ghi nhận</div>
@@ -416,7 +450,7 @@ export default function LabHud({
               </div>
             )}
 
-            {/* --- TAB 4: 12 BÀI THỰC HÀNH --- */}
+            {/* --- TAB 4: 14 BÀI THỰC HÀNH --- */}
             {activeDrawer === 'guide' && (
               <div className="ls-stack">
                 <select
@@ -502,8 +536,14 @@ export default function LabHud({
         </section>
       )}
 
-      {/* ===== 4. THẺ THÔNG SỐ DỤNG CỤ LIVE GỌN GÓC PHẢI TRÊN (KHÔNG CHE CẢNH 3D) ===== */}
-      <div className="ls-live-pill" onClick={() => toggleDrawer('monitor')} role="button" tabIndex={0}>
+      {/* ===== 4. THẺ THÔNG SỐ DỤNG CỤ LIVE GÓC PHẢI TRÊN ===== */}
+      <div
+        className="ls-live-pill"
+        onClick={() => toggleDrawer('monitor')}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDrawer('monitor'); } }}
+        role="button"
+        tabIndex={0}
+      >
         <div className="ls-live-head">
           <span className="ls-dot lg" style={{ background: curVol > 0 ? selectedContainer?.color : '#94a3b8' }} />
           <b>{selectedContainer?.shortName}</b>
@@ -519,7 +559,7 @@ export default function LabHud({
         </div>
       </div>
 
-      {/* ===== 5. DOCK THAO TÁC ĐÁY PHONG CÁCH APPLE STUDIO × LABSTER ===== */}
+      {/* ===== 5. DOCK THAO TÁC ĐÁY ===== */}
       <footer className="ls-dock">
         {showcaseOpen && (
           <div className="ls-showcase-pop">
@@ -538,7 +578,6 @@ export default function LabHud({
           </div>
         )}
 
-        {/* Dải 6 dụng cụ + nút Phản ứng đẹp */}
         <div className="ls-dock-vessels">
           {Object.values(containers).map((v) => (
             <button
@@ -562,7 +601,6 @@ export default function LabHud({
           </button>
         </div>
 
-        {/* Hàng thao tác chính gọn gàng, nút bấm sắc nét */}
         <div className="ls-dock-actions">
           <button
             type="button"
@@ -622,9 +660,9 @@ export default function LabHud({
           </div>
 
           <button type="button" className="ls-btn sm" onClick={stir}>Khuấy</button>
-          <button type="button" className={'ls-btn sm' + (burnerLit ? ' flame-on' : '')} onClick={() => setBurnerLit((b) => !b)}>
+          <button type="button" className={'ls-btn sm' + (burnerLit ? ' flame-on' : '')} onClick={onToggleBurner}>
             <Ic.flame />
-            <span>{burnerLit ? 'Tắt đèn' : 'Đèn cồn'}</span>
+            <span>{burnerLit ? 'Tắt đèn' : 'Đèn Bunsen'}</span>
           </button>
           <button type="button" className="ls-btn sm" onClick={measurePH}>Đo pH</button>
           <button type="button" className="ls-btn sm" onClick={washSelected}>Rửa</button>

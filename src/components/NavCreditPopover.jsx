@@ -178,38 +178,37 @@ export default function NavCreditPopover({ userId, credits = 0 }) {
 
       {open && (
         <div className="elec-cp-popover" role="dialog" aria-label="Thông tin ELEC Credit">
-          {/* HERO COBALT + LINH VẬT ELEC */}
+          {/* HEADER CERAMIC COBALT GLASS */}
           <div className="elec-cp-hero">
+            <div className="elec-cp-toprow">
+              <span className="elec-cp-kicker">ELEC CREDIT · 1Đ = 1 CREDIT</span>
+              <span className={`elec-cp-status tone-${tone}`}>
+                <i className="elec-cp-dot" aria-hidden="true" />
+                {mascotMeta.label}
+              </span>
+            </div>
+
             <div className="elec-cp-hero-main">
               <div className="elec-cp-mascot-ring">
                 <img
                   src={mascotMeta.src}
                   alt="Linh vật ELEC AI"
                   className="elec-cp-mascot"
-                  width="56"
-                  height="56"
+                  width="42"
+                  height="42"
                 />
               </div>
 
               <div className="elec-cp-hero-info">
-                <div className="elec-cp-kicker-row">
-                  <span className="elec-cp-kicker">ELEC CREDIT · 1 CREDIT = 1 Đ</span>
-                  <span className={`elec-cp-status tone-${tone}`}>
-                    <i className="elec-cp-dot" aria-hidden="true" />
-                    {mascotMeta.label}
-                  </span>
-                </div>
-
                 <div className="elec-cp-balance-row">
                   <strong className="elec-cp-balance-num">{formatCredits(bal)}</strong>
                   <span className="elec-cp-unit">Credit</span>
                 </div>
+                <div className="elec-cp-promise-bar">
+                  <SvgShieldCheck size={12} />
+                  <span>Trừ đúng giá · Hoàn 100% nếu AI lỗi</span>
+                </div>
               </div>
-            </div>
-
-            <div className="elec-cp-promise-bar">
-              <SvgShieldCheck size={13} />
-              <span>Trừ đúng giá hiển thị · Tự động hoàn 100% nếu AI lỗi</span>
             </div>
           </div>
 
@@ -223,7 +222,7 @@ export default function NavCreditPopover({ userId, credits = 0 }) {
                 className={tab === 'tariff' ? 'is-active' : ''}
                 onClick={() => setTab('tariff')}
               >
-                <SvgTag size={13} />
+                <SvgTag size={12} />
                 <span>Bảng giá AI</span>
               </button>
               <button
@@ -233,7 +232,7 @@ export default function NavCreditPopover({ userId, credits = 0 }) {
                 className={tab === 'history' ? 'is-active' : ''}
                 onClick={() => setTab('history')}
               >
-                <SvgClock size={13} />
+                <SvgClock size={12} />
                 <span>Lịch sử dùng</span>
               </button>
             </div>
@@ -258,12 +257,12 @@ export default function NavCreditPopover({ userId, credits = 0 }) {
               <div className="elec-cp-history">
                 {loadingHistory ? (
                   <div className="elec-cp-empty-state">
-                    <img src="/img/elec/elec-think.png" alt="" width="44" height="44" />
+                    <img src="/img/elec/elec-think.png" alt="" width="40" height="40" />
                     <p>Đang tải lịch sử giao dịch...</p>
                   </div>
                 ) : history.length === 0 ? (
                   <div className="elec-cp-empty-state">
-                    <img src="/img/elec/elec-hello.png" alt="" width="48" height="48" />
+                    <img src="/img/elec/elec-hello.png" alt="" width="42" height="42" />
                     <p>Chưa có giao dịch Credit nào gần đây.</p>
                   </div>
                 ) : (
@@ -291,9 +290,9 @@ export default function NavCreditPopover({ userId, credits = 0 }) {
             <div className="elec-cp-foot">
               <button type="button" className="elec-cp-cta" onClick={openTopUp}>
                 <SvgPlus size={14} />
-                <span>Mua thêm ELEC Credit (VietQR tự động)</span>
+                <span>Nạp thêm ELEC Credit (VietQR)</span>
               </button>
-              <div className="elec-pop-copy">© 2026 ELEC Science AI · Nguyễn Thế Duy (Duy TK)</div>
+              <div className="elec-pop-copy">© 2026 ELEC Science AI · Duy TK</div>
             </div>
           </div>
         </div>

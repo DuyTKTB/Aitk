@@ -20,6 +20,7 @@ import { supabase } from './supabase.js';
 import { getSubmissionsByStudent, getExamById } from './classroom.js';
 import { readStore, sessionsToEvents } from './roadmapStore.js';
 import { builtinQuestions, builtinByIds, isBuiltinId } from '../data/roadmapExercises.js';
+import { lookupPractice50FullQuestion } from '../data/roadmapPractice50Engine.js';
 
 const CACHE_PREFIX = 'cs-roadmap-ev:';
 const TTL = 10 * 60 * 1000;
@@ -352,16 +353,23 @@ export function mapQuestionRows(rows = []) {
   return clean;
 }
 
+const isLocalSyntheticId = (id = '') => /^(?:bi-|p50-|dl-|lc-|cp-)/i.test(String(id || ''));
+
 /* Lấy đúng danh sách câu theo id (dùng cho phiên ôn "câu từng sai" và thẻ ghi nhớ đến hạn).
-   Hỗ trợ cả id từ ngân hàng Supabase lẫn id tích hợp "bi-<topicId>-<số>". */
-export async function loadQuestionsByIds(ids = []) {
+   Hỗ trợ trọn bộ: ngân hàng Supabase, câu tích hợp bi-*, gói 50 câu p50-* và chẩn đoán dl-*. */
+export async function loadQuestionsByIds(ids = [], { topicId = null } = {}) {
   if (!ids.length) return { questions: [], error: null };
   const strIds = ids.map((id) => String(id));
   const builtinIds = strIds.filter((id) => isBuiltinId(id));
-  const remoteIds = strIds.filter((id) => !isBuiltinId(id));
+  const localP50OrDlIds = strIds.filter((id) => !isBuiltinId(id) && /^(?:p50-|dl-)/i.test(id));
+  const remoteIds = strIds.filter((id) => !isLocalSyntheticId(id));
 
   const byId = new Map();
   builtinByIds(builtinIds).forEach((q) => byId.set(q.id, q));
+  localP50OrDlIds.forEach((id) => {
+    const found = lookupPractice50FullQuestion(id, topicId);
+    if (found) byId.set(id, found);
+  });
 
   let error = null;
   if (remoteIds.length && supabase) {
@@ -388,13 +396,13 @@ export async function loadQuestionsByIds(ids = []) {
   return { questions: ordered, error: ordered.length ? null : error };
 }
 
-/* Phiên ôn: câu từng sai trước, sau đó bù bằng câu khác cùng chương */
+/* Phiên ôn: câu từng sai trước (cả MCQ, Đúng/Sai, Trả lời ngắn), sau đó bù bằng câu khác cùng chương */
 export async function loadReviewQuestions(topicId, { wrongIds = [], limit = 10, level = 'all' } = {}) {
   const want = (wrongIds || []).slice(0, limit);
   let picked = [];
   let error = null;
   if (want.length) {
-    const r = await loadQuestionsByIds(want);
+    const r = await loadQuestionsByIds(want, { topicId });
     picked = level === 'all' || !level
       ? r.questions
       : r.questions.filter((q) => (q.level || q.difficulty) === level);

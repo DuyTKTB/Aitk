@@ -100,25 +100,86 @@ export function useLocalStorage(key, initial) {
 }
 
 /* ============================================================
-   Ngày theo GIỜ ĐỊA PHƯƠNG
+   Ngày theo GIỜ VIỆT NAM (UTC+7) — đồng bộ tuyệt đối với chatStreak & BXH
    ============================================================ */
+const VN_OFFSET_MS = 7 * 3600 * 1000;
 const p2 = (n) => String(n).padStart(2, '0');
 export const dayKey = (t = Date.now()) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const d = new Date(t + VN_OFFSET_MS);
+  return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
 };
 
+const FREEZE_COUNT_KEY = 'cs-streak-freeze-count';
+
+function parseDayKeyUtcMs(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+  if (!m) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function dayDiffFromKey(olderKey, newerKey) {
+  const a = parseDayKeyUtcMs(olderKey);
+  const b = parseDayKeyUtcMs(newerKey);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return NaN;
+  return Math.round((b - a) / 864e5);
+}
+
+/**
+ * Tự động kích hoạt 1 Khiên Đóng Băng nếu người dùng quên học đúng 1 ngày (cách đây 2 ngày).
+ * Trả về object streak đã được bảo vệ (last = hôm qua) và trừ 1 khiên trong localStorage.
+ */
+function tryAutoConsumeFreezeShield(cur) {
+  if (!cur || !(Number(cur.n) > 0) || !cur.last) return cur;
+  const today = dayKey();
+  const diff = dayDiffFromKey(cur.last, today);
+  if (diff !== 2) return cur; // Chỉ cứu khi lỡ đúng 1 ngày (hôm qua quên học)
+
+  try {
+    const rawFreeze = localStorage.getItem(FREEZE_COUNT_KEY);
+    const freezeCount = rawFreeze !== null ? Math.max(0, Number(rawFreeze) || 0) : 1;
+    if (freezeCount <= 0) return cur;
+
+    const yesterday = dayKey(Date.now() - 864e5);
+    const rescued = {
+      ...cur,
+      last: yesterday,
+      rescuedOn: yesterday,
+    };
+    const nextFreeze = freezeCount - 1;
+    localStorage.setItem(FREEZE_COUNT_KEY, String(nextFreeze));
+    const raw = JSON.stringify(rescued);
+    localStorage.setItem(STREAK_KEY, raw);
+    localStorage.setItem(LEGACY_STREAK_KEY, raw);
+    try {
+      if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('cs-ls', { detail: FREEZE_COUNT_KEY }));
+        window.dispatchEvent(new CustomEvent('cs-ls', { detail: STREAK_KEY }));
+        window.dispatchEvent(new CustomEvent('cs-streak-ui-sync'));
+      }
+    } catch { /* ignore */ }
+    return rescued;
+  } catch {
+    return cur;
+  }
+}
+
 export function studyToday(s) {
-  if (s.last === dayKey()) return s;
+  const today = dayKey();
+  if (s.last === today) return s;
+  const yesterday = dayKey(Date.now() - 864e5);
   return {
-    last: dayKey(),
-    n: s.last === dayKey(Date.now() - 864e5) ? s.n + 1 : 1,
-    total: (s.total || 0) + 1,
+    last: today,
+    n: s.last === yesterday ? (Number(s.n) || 0) + 1 : 1,
+    total: (Number(s.total) || 0) + 1,
   };
 }
 
-export const liveStreak = (s) =>
-  s.last === dayKey() || s.last === dayKey(Date.now() - 864e5) ? s.n : 0;
+export const liveStreak = (s) => {
+  if (!s || typeof s !== 'object') return 0;
+  const today = dayKey();
+  const yesterday = dayKey(Date.now() - 864e5);
+  return s.last === today || s.last === yesterday ? Math.max(0, Number(s.n) || 0) : 0;
+};
 
 export const STREAK_KEY = 'cs-streak-v2';
 export const LEGACY_STREAK_KEY = 'cs-streak';
@@ -148,10 +209,12 @@ export function getStreakData() {
           const n1 = Number(p1.n) || 0;
           const total1 = Number(p1.total) || n1;
           const last1 = p1.last || '';
-          if (n1 > cur.n || total1 > cur.total || (!cur.last && last1)) {
+          const v2Live = liveStreak(cur);
+          const v1Live = liveStreak({ last: last1, n: n1 });
+          if (v1Live > v2Live || (!cur.last && last1)) {
             cur = {
-              last: cur.last || last1,
-              n: Math.max(cur.n, n1),
+              last: last1 || cur.last,
+              n: v1Live > v2Live ? n1 : Math.max(cur.n, n1),
               total: Math.max(cur.total, total1),
             };
             localStorage.setItem(STREAK_KEY, JSON.stringify(cur));
@@ -159,6 +222,8 @@ export function getStreakData() {
         }
       } catch { /* ignore */ }
     }
+    // Tự động dùng Khiên Đóng Băng cứu chuỗi nếu người dùng lỡ quên đúng 1 ngày
+    cur = tryAutoConsumeFreezeShield(cur);
     return cur;
   } catch {
     return { last: '', n: 0, total: 0 };
@@ -187,29 +252,53 @@ export function recordDailyStreak() {
 
 export function useLiveStreak() {
   const [streakObj, setStreakObj] = useState(getStreakData);
+  const [dayTick, setDayTick] = useState(() => dayKey());
 
   useEffect(() => {
-    const sync = () => setStreakObj(getStreakData());
+    const sync = () => {
+      setStreakObj(getStreakData());
+      setDayTick(dayKey());
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'visible') sync();
+    };
+    // Tự kiểm tra sang ngày mới mỗi 60 giây (nếu mở tab xuyên qua 00:00)
+    const timer = setInterval(() => {
+      const nowKey = dayKey();
+      setDayTick((prev) => {
+        if (prev !== nowKey) {
+          setStreakObj(getStreakData());
+          return nowKey;
+        }
+        return prev;
+      });
+    }, 60 * 1000);
+
     window.addEventListener(STREAK_CHANGE_EVENT, sync);
     window.addEventListener('cs-cloud-sync-update', sync);
+    window.addEventListener('cs-streak-ui-sync', sync);
+    document.addEventListener('visibilitychange', onVis);
     const onCsLs = (e) => {
-      if (e.detail === STREAK_KEY || e.detail === LEGACY_STREAK_KEY) sync();
+      if (e.detail === STREAK_KEY || e.detail === LEGACY_STREAK_KEY || e.detail === FREEZE_COUNT_KEY) sync();
     };
     window.addEventListener('cs-ls', onCsLs);
     const onStorage = (e) => {
-      if (e.key === STREAK_KEY || e.key === LEGACY_STREAK_KEY) sync();
+      if (e.key === STREAK_KEY || e.key === LEGACY_STREAK_KEY || e.key === FREEZE_COUNT_KEY) sync();
     };
     window.addEventListener('storage', onStorage);
     return () => {
+      clearInterval(timer);
       window.removeEventListener(STREAK_CHANGE_EVENT, sync);
       window.removeEventListener('cs-cloud-sync-update', sync);
+      window.removeEventListener('cs-streak-ui-sync', sync);
+      document.removeEventListener('visibilitychange', onVis);
       window.removeEventListener('cs-ls', onCsLs);
       window.removeEventListener('storage', onStorage);
     };
   }, []);
 
   const count = liveStreak(streakObj);
-  const isToday = streakObj?.last === dayKey();
+  const isToday = streakObj?.last === dayTick;
   return { count, streakObj, isToday, setStreakObj, recordDailyStreak };
 }
 

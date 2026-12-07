@@ -30,6 +30,11 @@ import { runTools, verifyToolResults } from './aiTools.js';
 import { retrieve, formatContext, citationsOf } from './aiKnowledge.js';
 import { buildAdmissionGrounding } from './aiAdmissionGrounding.js';
 import { loadProfile, buildMemoryBlock, compressHistory, extractAndRememberFromText } from './aiMemory.js';
+import {
+  resolveActiveUid,
+  buildGlobalAiLearnerContext,
+  buildLearnerProfile,
+} from './learnerIntelligence.js';
 import { ocrImages } from './aiOcr.js';
 import { findAppGuideAnswer } from './appGuideKnowledge.js';
 
@@ -717,14 +722,18 @@ export function buildRequestPlan(history, opts = {}) {
     toolBlock = r.summary;
   }
 
-  const memUid = opts.uid || 'guest';
+  const memUid = resolveActiveUid(opts.uid);
   if (useContext && lastText && opts.noMemory !== true) {
     extractAndRememberFromText(memUid, lastText);
   }
   const profile = opts.noMemory === true ? null : loadProfile(memUid);
+  const learnerIntel = opts.noMemory === true ? null : buildLearnerProfile(memUid);
   const keep = opts.keepTurns || 8;
   const { recent, olderSummary } = compressHistory(historyArr, { keep });
   const memoryBlock = buildMemoryBlock({ profile, olderSummary });
+  const learnerContextBlock = opts.noMemory === true
+    ? ''
+    : buildGlobalAiLearnerContext(memUid, { compact: Boolean(customSystemPrompt) });
 
   const isDeepThink = Boolean(opts.deepThink);
   const isFastMode = Boolean(opts.fast) && !isDeepThink;
@@ -754,13 +763,17 @@ export function buildRequestPlan(history, opts = {}) {
     } catch { /* ignore */ }
   }
 
-  const mergedExtra = [memoryBlock, admissionBlock, opts.extra].filter(Boolean).join('\n\n');
+  const mergedExtra = [learnerContextBlock, memoryBlock, admissionBlock, opts.extra].filter(Boolean).join('\n\n');
+  const resolvedGrade = opts.grade || (learnerIntel?.grade && /^Lớp (10|11|12)$/.test(learnerIntel.grade) ? learnerIntel.grade : '');
+  const resolvedMode = opts.mode && opts.mode !== 'auto'
+    ? opts.mode
+    : (opts.mode === 'auto' && learnerIntel?.isCompleted && learnerIntel?.aiStyleId === 'socratic' ? 'auto' : (opts.mode || 'auto'));
 
   const systemPrompt = customSystemPrompt
     ? [customSystemPrompt, mergedExtra].filter(Boolean).join('\n\n')
     : buildSystemPrompt({
-      mode: opts.mode || 'auto',
-      grade: opts.grade ?? '',
+      mode: resolvedMode,
+      grade: resolvedGrade,
       hard: task.hard || isDeepThink,
       subject: opts.subject || 'all',
       deepThink: isDeepThink,

@@ -7,6 +7,7 @@ import { submitExamSafe } from '../lib/submitQueue.js';
 import {
   getExamByToken,
   getClassById,
+  autoJoinClassFromPublicExam,
   submitExam,
   gradeAnswers,
   gradePracticeExam,
@@ -32,12 +33,14 @@ import {
   listenSession,
   timeRemaining,
 } from '../lib/examSession.js';
+import { startStudentWebRTCResponder } from '../lib/proctorRtdb.js';
 import { useExamGuard } from '../hooks/useExamGuard.js';
 import useMobileGuard from '../hooks/useMobileGuard.js';
 import { useProctorCamera, useCameraPreflight } from '../hooks/useProctorCamera.js';
 import { useAudioGuard } from '../hooks/useAudioGuard.js';
 import useMotionGuard, { requestMotionPermission } from '../hooks/useMotionGuard.js';
 import { serverNow } from '../lib/serverClock.js';
+import { setPostAuthRedirect } from '../lib/userRole.js';
 import ExamResult from './ExamResult.jsx';
 import ViolationOverlay, { unlockAlertAudio } from './ViolationOverlay.jsx';
 import MathText, { MathTextConfigContext } from './MathText.jsx';
@@ -737,9 +740,23 @@ export default function ExamJoin({ token, onExit }) {
   const [retryModalOpen, setRetryModalOpen] = useState(false);
   const [sendingRetry, setSendingRetry] = useState(false);
   const [guestAuthRequired, setGuestAuthRequired] = useState(false);
+  const [autoJoinedClass, setAutoJoinedClass] = useState(null);
   const [guestName, setGuestName] = useState(() => {
     try { return localStorage.getItem('cs_guest_name') || ''; } catch { return ''; }
   });
+
+  const cleanExamToken = useMemo(() => {
+    let raw = String(token || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+    try { raw = decodeURIComponent(raw); } catch { /* ignore */ }
+    return raw.split('?')[0].replace(/[.,;!?)\]"']+$/, '').trim();
+  }, [token]);
+
+  const goToLoginForExam = useCallback(() => {
+    if (cleanExamToken) {
+      setPostAuthRedirect(`exam/${cleanExamToken}`);
+    }
+    window.location.hash = 'login';
+  }, [cleanExamToken]);
 
   const startTimeRef = useRef(null);
   const submittedRef = useRef(false);
@@ -795,20 +812,28 @@ export default function ExamJoin({ token, onExit }) {
     (async () => {
       setLoading(true);
       setGuestAuthRequired(false);
+      setAutoJoinedClass(null);
       try {
-        const cleanToken = String(token || '').split('?')[0].trim();
+        const cleanToken = cleanExamToken;
 
         if (!user?.uid) {
-          const resp = await fetch(`/api/public-exam?token=${encodeURIComponent(cleanToken)}`);
-          const data = await resp.json().catch(() => ({}));
+          let resp = null;
+          let data = {};
+          try {
+            resp = await fetch(`/api/public-exam?token=${encodeURIComponent(cleanToken)}`);
+            data = await resp.json().catch(() => ({}));
+          } catch {
+            resp = null;
+          }
           if (cancelled) return;
-          if (resp.status === 403 && data?.requiresAuth) {
-            setGuestAuthRequired(true);
-            setExam(null);
-          } else if (resp.ok && data?.exam) {
+          if (resp?.ok && data?.exam) {
             setExam(data.exam);
             setTimeLeft((Number(data.exam.duration) || 45) * 60);
+          } else if (resp?.status === 404 && data?.error === 'not_found') {
+            setExam(null);
           } else {
+            /* Đề riêng tư hoặc máy chủ public-exam chưa sẵn sàng -> hướng dẫn đăng nhập 1 chạm để tải thẳng từ Firestore và tự động vào lớp */
+            setGuestAuthRequired(true);
             setExam(null);
           }
           setPermitChecked(true);
@@ -820,6 +845,25 @@ export default function ExamJoin({ token, onExit }) {
         setExam(ex);
         if (ex) {
           setTimeLeft(ex.duration * 60);
+
+          /* Đề CÔNG KHAI có gắn lớp: tự động thêm học sinh đã đăng nhập vào đúng lớp đó luôn */
+          if (ex.visibility === 'public' && ex.classId && user?.uid && user.uid !== ex.teacherId) {
+            autoJoinClassFromPublicExam({
+              classId: ex.classId,
+              student: {
+                id: user.uid,
+                name: user.displayName || user.email || 'Học sinh',
+                email: user.email || '',
+              },
+            }).then((joinRes) => {
+              if (!cancelled && joinRes?.ok && joinRes?.class?.name) {
+                setAutoJoinedClass({
+                  name: joinRes.class.name,
+                  joinedNow: Boolean(joinRes.joinedNow),
+                });
+              }
+            }).catch(() => {});
+          }
 
           /* Đề RIÊNG TƯ: chỉ thành viên lớp / giáo viên phụ trách mới vào được.
              Rules để đọc mở (vì query theo token), nên chặn ở đây. */
@@ -1051,7 +1095,7 @@ export default function ExamJoin({ token, onExit }) {
       guardRef.current?.exitFullscreen?.();
       setConfirmOpen(false);
 
-      if (res.ok || res.queued) {
+      if (res.ok) {
         /* Ghi nhận câu sai vào Sổ tay lỗi dùng chung (WrongNotebook) */
         try {
           const detailList = res.detail || [];
@@ -1432,14 +1476,26 @@ export default function ExamJoin({ token, onExit }) {
 
   useEffect(() => {
     if (stage === 'exam' && timeLeft === 0 && exam && !paused) {
-      finishExam({
-        auto: true,
-        /* resume_expired: mở lại một lần làm bài cũ chưa nộp (đã quá giờ từ lâu) */
-        reason: attemptRef.current?.restored ? 'resume_expired' : 'time',
-        violationCount: guardRef.current?.violations ?? 0,
-        cameraStatus: proctor.status,
-      });
+      const reason = attemptRef.current?.restored ? 'resume_expired' : 'time';
+      const trigger = () => {
+        if (submittedRef.current) return;
+        finishExam({
+          auto: true,
+          /* resume_expired: mở lại một lần làm bài cũ chưa nộp (đã quá giờ từ lâu) */
+          reason,
+          violationCount: guardRef.current?.violations ?? 0,
+          cameraStatus: proctor.status,
+        });
+      };
+      /* Khi hết giờ đồng loạt (600 HS cùng 00:00), rải nhẹ 0–3.5s để tránh dồn nghẽn 1 mili-giây */
+      if (reason === 'time') {
+        const jitterMs = Math.floor(Math.random() * 3500);
+        const timerId = setTimeout(trigger, jitterMs);
+        return () => clearTimeout(timerId);
+      }
+      trigger();
     }
+    return undefined;
   }, [stage, timeLeft, exam, finishExam, proctor.status, paused]);
 
   const persistAnswers = useCallback((next) => {
@@ -1695,7 +1751,7 @@ export default function ExamJoin({ token, onExit }) {
       }
 
       const isActive = now < activeUntilRef.current;
-      const interval = isActive ? 8000 : 20000;
+      const interval = isActive ? 4500 : 12000;
 
       if (now - lastUploadAt >= interval) {
         lastUploadAt = now;
@@ -1722,6 +1778,19 @@ export default function ExamJoin({ token, onExit }) {
       clearTimeout(warmupId);
       clearInterval(intervalId);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, sessionId, user?.uid, cameraEnabled, joinReady]);
+
+  /* Video trực tiếp WebRTC P2P (24–30 FPS mượt): chỉ chạy thụ động khi giáo viên bấm xem thí sinh này */
+  useEffect(() => {
+    if (stage !== 'exam' || !sessionId || !user?.uid || !cameraEnabled || !joinReady) {
+      return undefined;
+    }
+    return startStudentWebRTCResponder({
+      sessionId,
+      studentId: user.uid,
+      getStream: () => proctor.videoRef?.current?.srcObject || null,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, sessionId, user?.uid, cameraEnabled, joinReady]);
 
@@ -2131,20 +2200,17 @@ export default function ExamJoin({ token, onExit }) {
     return (
       <div className="ej-notfound">
         <IcoWarning size={56} />
-        <h2>Yêu cầu đăng nhập</h2>
+        <h2>Đăng nhập để vào phòng thi</h2>
         <p>
-          Đề thi này đang ở chế độ riêng tư. Bạn cần đăng nhập tài khoản học sinh để làm bài và nộp bài kiểm tra này.
+          Đăng nhập tài khoản học sinh để mở đề thi, <b>tự động vào đúng lớp của giáo viên</b> (nếu đề công khai) và lưu điểm vào bảng điểm chính thức.
         </p>
         <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '1rem' }}>
           <button
             className="td-btn primary"
             type="button"
-            onClick={() => {
-              sessionStorage.setItem('cs_auth_redirect', `exam/${token}`);
-              window.location.hash = 'login';
-            }}
+            onClick={goToLoginForExam}
           >
-            Đăng nhập ngay
+            Đăng nhập &amp; vào thi ngay
           </button>
           <button className="td-btn" type="button" onClick={onExit}>Về trang chủ</button>
         </div>
@@ -2173,10 +2239,16 @@ export default function ExamJoin({ token, onExit }) {
         <h2>Không mở được đề này</h2>
         <p>
           Link có thể đã hết hạn, đề đã bị xoá, hoặc đây là <b>đề riêng tư</b> của lớp
-          mà bạn chưa tham gia. Hãy nhập key lớp để vào lớp trước, hoặc xin giáo viên
-          chuyển đề sang chế độ công khai.
+          mà bạn chưa tham gia. Hãy kiểm tra lại đường link hoặc đăng nhập đúng tài khoản học sinh.
         </p>
-        <button className="td-btn primary" onClick={onExit} type="button">Về trang chủ</button>
+        <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '.75rem' }}>
+          {!user && (
+            <button className="td-btn primary" onClick={goToLoginForExam} type="button">
+              Đăng nhập ngay
+            </button>
+          )}
+          <button className={user ? 'td-btn primary' : 'td-btn'} onClick={onExit} type="button">Về trang chủ</button>
+        </div>
       </div>
     );
   }
@@ -2385,19 +2457,43 @@ export default function ExamJoin({ token, onExit }) {
                 placeholder="Nhập họ tên để giáo viên ghi nhận kết quả..."
                 maxLength={80}
               />
-              <span style={{ fontSize: '0.8rem', color: 'var(--mut)' }}>
-                Không cần đăng nhập vẫn làm bài được. Hoặc{' '}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.2rem' }}>
+                <span style={{ fontSize: '0.8rem', color: 'var(--mut)' }}>
+                  {exam.className
+                    ? <>Đăng nhập để <b>tự động vào lớp {exam.className}</b> và lưu điểm vào hồ sơ.</>
+                    : 'Đăng nhập để tự động vào đúng lớp của giáo viên và lưu điểm vào hồ sơ.'}
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    sessionStorage.setItem('cs_auth_redirect', `exam/${token}`);
-                    window.location.hash = 'login';
-                  }}
-                  style={{ background: 'none', border: 'none', padding: 0, color: 'var(--acc)', fontWeight: 700, cursor: 'pointer', textDecoration: 'underline' }}
+                  className="td-btn primary"
+                  onClick={goToLoginForExam}
+                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem' }}
                 >
-                  đăng nhập
-                </button>{' '}
-                để lưu kết quả vào hồ sơ học tập.
+                  Đăng nhập &amp; tự vào lớp
+                </button>
+              </div>
+            </div>
+          )}
+
+          {user && autoJoinedClass?.name && (
+            <div style={{
+              marginBottom: '0.85rem',
+              padding: '0.65rem 0.95rem',
+              borderRadius: 12,
+              background: 'rgba(16, 185, 129, 0.1)',
+              border: '1px solid rgba(16, 185, 129, 0.28)',
+              color: '#047857',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+            }}>
+              <span>✓</span>
+              <span>
+                {autoJoinedClass.joinedNow
+                  ? <>Đã tự động tham gia lớp <b>{autoJoinedClass.name}</b> từ link thi công khai.</>
+                  : <>Bạn đang làm bài trong lớp <b>{autoJoinedClass.name}</b>.</>}
               </span>
             </div>
           )}

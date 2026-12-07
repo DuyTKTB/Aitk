@@ -102,8 +102,9 @@ export function processFriendStreakUpdate(streakData = null, senderUid, peerUid,
 
   // Nếu đã sang ngày mới
   if (currentDay !== today) {
-    // Nếu ngày cũ trước hôm qua -> chuỗi bị đứt
-    if (currentDay && currentDay !== yesterday) {
+    // Kiểm tra ngày hoàn thành gần nhất (cả 2 đều nhắn); fallback currentDay cho dữ liệu cũ
+    const effectiveDoneDay = bothCompletedDate || currentDay;
+    if (effectiveDoneDay && effectiveDoneDay !== yesterday) {
       count = 0;
     }
     participants = {};
@@ -142,14 +143,15 @@ export function getFriendStreakStatus(streakData, myUid, peerUid, peerName = 'B�
   const data = streakData || { count: 0, record: 0, lastDate: '', todayParticipants: {} };
 
   const isToday = data.lastDate === today;
-  const isYesterday = data.lastDate === yesterday;
+  const effectiveDoneDay = data.bothCompletedDate || data.lastDate || '';
+  const isAlive = effectiveDoneDay === today || effectiveDoneDay === yesterday;
   const participants = isToday ? (data.todayParticipants || {}) : {};
 
   const myDone = !!participants[myUid];
   const peerDone = !!participants[peerUid];
   const bothDone = myDone && peerDone;
 
-  const count = (isToday || isYesterday) ? (Number(data.count) || 0) : 0;
+  const count = isAlive ? (Number(data.count) || 0) : 0;
   const record = Math.max(Number(data.record) || 0, count);
   const urgent = isUrgentCountdown() && !bothDone;
   const remainingTimeStr = formatHoursRemaining();
@@ -251,16 +253,17 @@ export function getClassStreakStatus(classObj, myUid) {
   const streak = classObj?.streak || { count: 0, record: 0, lastDate: '', todayActive: [] };
 
   const isToday = streak.lastDate === today;
-  const isYesterday = streak.lastDate === yesterday;
+  const effectiveDoneDay = streak.completedDate || streak.lastDate || '';
+  const isAlive = effectiveDoneDay === today || effectiveDoneDay === yesterday;
 
-  const count = (isToday || isYesterday) ? (Number(streak.count) || 0) : 0;
+  const count = isAlive ? (Number(streak.count) || 0) : 0;
   const record = Math.max(Number(streak.record) || 0, count);
 
   const activeMembers = isToday ? (Array.isArray(streak.todayActive) ? streak.todayActive : []) : [];
   const memberCount = Number(classObj?.memberCount) || 1;
   const target = calculateClassTarget(memberCount);
   const activeCount = activeMembers.length;
-  const completedToday = activeCount >= target;
+  const completedToday = streak.completedDate === today || activeCount >= target;
   const remainingNeeded = Math.max(0, target - activeCount);
   const urgent = isUrgentCountdown() && !completedToday;
   const remainingTimeStr = formatHoursRemaining();

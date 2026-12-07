@@ -15,6 +15,8 @@ import { MarkdownLike } from './ChatMarkdown.jsx';
 import { getVirtualExamHistory } from '../data/virtualExamsBank.js';
 import { getWrongQuestions } from '../lib/wrongQuestionService.js';
 import { getStudentElo, getStudentCombatPower, loadTargetUniversity } from '../lib/studentAnalytics.js';
+import { buildLearnerProfile, LEARNER_INTEL_SYNC_EVENT } from '../lib/learnerIntelligence.js';
+import { USER_PROFILE_CHANGE_EVENT } from '../lib/userProfileService.js';
 import '../styles/student-v9-upgrades.css';
 
 const AI_PERSONAS = [
@@ -113,7 +115,23 @@ export default function StudentAiContextDock({ page = 'home' }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [persona, setPersona] = useState('fast');
+  const [learnerTick, setLearnerTick] = useState(0);
+  const learnerIntel = useMemo(() => buildLearnerProfile(uid, user), [uid, user, open, learnerTick]);
+  const [persona, setPersona] = useState(() => buildLearnerProfile(uid, user)?.mappedDockPersona || 'fast');
+
+  useEffect(() => {
+    const onSync = () => {
+      const next = buildLearnerProfile(uid, user);
+      setLearnerTick((t) => t + 1);
+      if (next?.mappedDockPersona) setPersona(next.mappedDockPersona);
+    };
+    window.addEventListener(USER_PROFILE_CHANGE_EVENT, onSync);
+    window.addEventListener(LEARNER_INTEL_SYNC_EVENT, onSync);
+    return () => {
+      window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onSync);
+      window.removeEventListener(LEARNER_INTEL_SYNC_EVENT, onSync);
+    };
+  }, [uid, user]);
   const [msgs, setMsgs] = useState([]);
   const [copiedId, setCopiedId] = useState(null);
   const [speakingId, setSpeakingId] = useState(null);
@@ -158,10 +176,21 @@ export default function StudentAiContextDock({ page = 'home' }) {
         text: `Mục tiêu ${nv1.major} — ${nv1.uni} (chuẩn ${nv1.s2025 ?? nv1.s2024 ?? '--'}). Nhờ AI thiết kế chiến lược bám sát điểm chuẩn ngay!`,
         prompt: `Mục tiêu NV1 của mình là ngành ${nv1.major} trường ${nv1.uni} (điểm chuẩn tham khảo ${nv1.s2025 ?? nv1.s2024 ?? ''}). Hãy lập chiến lược phân bổ điểm 3 môn và lịch luyện đề mỗi tuần.`,
       };
+    } else if (learnerIntel?.isCompleted) {
+      const ch1 = learnerIntel.priorityChapters?.[0]?.name || learnerIntel.weakAreas?.[0];
+      proactive = {
+        badge: `${learnerIntel.goalShort} · ${learnerIntel.targetScore10}đ`,
+        text: ch1
+          ? `Hồ sơ của bạn đang ưu tiên vá "${ch1}" (${learnerIntel.dailyMinutes}p/ngày). Bấm để AI lên bài học ngay!`
+          : `Mục tiêu ${learnerIntel.goalShort} (${learnerIntel.currentScore10} → ${learnerIntel.targetScore10}đ). Bấm để AI gợi ý bước học ${learnerIntel.dailyMinutes}p tối nay!`,
+        prompt: ch1
+          ? `Dựa vào hồ sơ của mình (${learnerIntel.grade || 'THPT'}, hiện ${learnerIntel.currentScore10}đ → đích ${learnerIntel.targetScore10}đ, ${learnerIntel.dailyMinutes}p/ngày), hãy giảng trọng tâm chuyên đề "${ch1}" và cho 3 câu luyện nhanh.`
+          : `Lập lịch học nhanh ${learnerIntel.dailyMinutes} phút tối nay giúp mình kéo điểm từ ${learnerIntel.currentScore10} lên ${learnerIntel.targetScore10}đ cho mục tiêu ${learnerIntel.goalLabel}.`,
+      };
     }
 
     return { elo, power, nv1, wrongCount, proactive };
-  }, [uid, open]);
+  }, [uid, open, learnerIntel]);
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -246,7 +275,7 @@ Hãy trả lời sắc nét, dễ đọc, có gạch đầu dòng rõ ràng, KH�
               setMsgs((prev) => prev.map((m) => (m.id === botId ? { ...m, text: partial } : m)));
             },
             null,
-            { systemPrompt: sysPrompt }
+            { uid, systemPrompt: sysPrompt }
           );
           reqRef.current = req;
           try {

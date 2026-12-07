@@ -3,6 +3,8 @@ import '../styles/home-apple-bento.css';
 import AIMark from './AIMark.jsx';
 import { askAI, useGreeting } from './HomePlus.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { useLiveStreak } from '../hooks.js';
+import { formatCredits } from '../lib/creditService.js';
 import { useProgress } from '../lib/progress.js';
 import { DEFAULT_LEVEL, getLevel } from '../data/roadmap.js';
 import { readStore, sessionsToEvents, subscribeRoadmap } from '../lib/roadmapStore.js';
@@ -11,6 +13,7 @@ import { dueSummary } from '../lib/reviewQueue.js';
 import { summarizeEvents, buildChapterViews } from '../lib/roadmapEngine.js';
 import { getUserAspirationsState, subscribeAspirationChanges } from '../lib/aspirationService.js';
 import AspirationRoadmapHub from './roadmap/AspirationRoadmapHub.jsx';
+import ElecLeaderboardShowcase from './ElecLeaderboardShowcase.jsx';
 import AspirationAiStrategyModal from './aspiration/AspirationAiStrategyModal.jsx';
 import ElecTutorOnboardingModal from './aspiration/ElecTutorOnboardingModal.jsx';
 import DiagnosticTestModal from './roadmap/DiagnosticTestModal.jsx';
@@ -18,6 +21,12 @@ import SpeedDuelModal from './SpeedDuelModal.jsx';
 import { useCurrentSubject } from './SubjectSwitcher.jsx';
 import { getUniversityCover, getBaoElecUniversityUrl } from '../data/universityCovers.js';
 import { getUserProfile, USER_PROFILE_CHANGE_EVENT } from '../lib/userProfileService.js';
+import {
+  buildLearnerProfile,
+  buildPersonalizedStarterPrompts,
+  gradeStringToRoadmapLevelKey,
+  LEARNER_INTEL_SYNC_EVENT,
+} from '../lib/learnerIntelligence.js';
 import { getVirtualExamHistory } from '../data/virtualExamsBank.js';
 import { getWrongQuestions, WRONG_UPDATE_EVENT } from '../lib/wrongQuestionService.js';
 import {
@@ -198,15 +207,32 @@ function UnifiedAiCampusHero({ hello, name, activeAsp, onOpenWishHero }) {
   const { user } = useAuth();
   const uid = user?.uid || null;
   const [profile, setProfile] = useState(() => getUserProfile(uid));
+  const [intelTick, setIntelTick] = useState(0);
 
   useEffect(() => {
-    const onProfile = () => setProfile(getUserProfile(uid));
+    const onProfile = () => {
+      setProfile(getUserProfile(uid));
+      setIntelTick((t) => t + 1);
+    };
     window.addEventListener(USER_PROFILE_CHANGE_EVENT, onProfile);
-    return () => window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onProfile);
+    window.addEventListener(LEARNER_INTEL_SYNC_EVENT, onProfile);
+    return () => {
+      window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onProfile);
+      window.removeEventListener(LEARNER_INTEL_SYNC_EVENT, onProfile);
+    };
   }, [uid]);
 
+  const learnerIntel = useMemo(() => buildLearnerProfile(uid, user), [uid, user, intelTick]);
   const { subject } = useCurrentSubject();
-  const pills = SUBJECT_PROMPT_PILLS[subject] || SUBJECT_PROMPT_PILLS.all;
+  const pills = useMemo(() => {
+    if (learnerIntel?.isCompleted) {
+      const custom = buildPersonalizedStarterPrompts(learnerIntel);
+      if (custom.length >= 4) {
+        return custom.map((c) => ({ label: c.title, prompt: c.prompt }));
+      }
+    }
+    return SUBJECT_PROMPT_PILLS[subject] || SUBJECT_PROMPT_PILLS.all;
+  }, [learnerIntel, subject]);
 
   const inferSubjectTag = (text = '') => {
     const t = String(text).toLowerCase();
@@ -1401,13 +1427,65 @@ function DailyDiscoverySection() {
    5. PHÒNG THI & LỚP HỌC TRỰC TUYẾN (CLASSROOM QUICK JOIN)
    ============================================================ */
 function parseExamToken(raw) {
-  const m = /exam\/([^\s?#/]+)/i.exec(raw || '');
-  return m ? decodeURIComponent(m[1]) : null;
+  const cleaned = String(raw || '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .trim();
+  const m = /exam\/([^\s?#/<>"']+)/i.exec(cleaned);
+  if (m) {
+    return decodeURIComponent(m[1]).replace(/[.,;!?)\]"']+$/, '').trim();
+  }
+  return cleaned.replace(/[.,;!?)\]"']+$/, '').split(/[?#\s]/)[0] || null;
 }
 
-function ClassroomAndJoinBar({ countdown, elo, eloRank, completedCount = 0, totalCount = 3 }) {
+function formatCompactCredits(val) {
+  const bal = Math.max(0, Number(val) || 0);
+  if (bal >= 1_000_000) return `${(bal / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (bal >= 10_000) return `${(bal / 1_000).toFixed(bal % 1000 === 0 ? 0 : 1)}k`;
+  return formatCredits(bal);
+}
+
+function ClassroomAndJoinBar({
+  uid = '',
+  countdown,
+  elo,
+  eloRank,
+  completedCount = 0,
+  totalCount = 3,
+  streakCount = 0,
+  hasStreakToday = false,
+  credits = null,
+}) {
   const [val, setVal] = useState('');
   const [err, setErr] = useState('');
+  const [myRankInfo, setMyRankInfo] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('elec_my_global_rank_v1');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && (!uid || parsed.uid === uid)) return parsed;
+    } catch { /* ignore */ }
+    return null;
+  });
+
+  useEffect(() => {
+    const onRankUpdate = (e) => {
+      const d = e?.detail;
+      if (!d) return;
+      if (uid && d.uid && d.uid !== uid) return;
+      setMyRankInfo(d);
+    };
+    window.addEventListener('elec-lb-my-rank', onRankUpdate);
+    return () => window.removeEventListener('elec-lb-my-rank', onRankUpdate);
+  }, [uid]);
+
+  const handleOpenLeaderboard = () => {
+    const el = document.getElementById('home-leaderboard-showcase');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    window.location.hash = 'leaderboard';
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -1421,48 +1499,113 @@ function ClassroomAndJoinBar({ countdown, elo, eloRank, completedCount = 0, tota
   };
 
   return (
-    <section className="ns9-classroom-hub-card ns9-join-top-bar" aria-label="Phòng thi và lớp học trực tuyến">
-      <div className="ns9-ch-brand">
-        <div className="ns9-ch-icon-badge" aria-hidden="true">
-          <IcoUsers size={20} />
-        </div>
-        <div className="ns9-ch-left">
-          <div className="ns9-ch-title-row">
-            <h3>Vào phòng thi của giáo viên</h3>
-            <span className="ns9-ch-live-pill">LIVE</span>
-            {countdown?.days != null && (
-              <span className="ns9-ch-stat-pill">Còn <b>{countdown.days}</b> ngày · THPTQG {countdown.targetYear}</span>
-            )}
-            {elo != null && (
-              <span className="ns9-ch-stat-pill">ELO <b>{elo.toLocaleString('vi-VN')}</b>{eloRank?.label ? ` · ${eloRank.label}` : ''}</span>
-            )}
-            <span className="ns9-ch-stat-pill">Nhiệm vụ <b>{completedCount}/{totalCount}</b></span>
+    <div className="ns9-top-bento-row">
+      <section className="ns9-classroom-hub-card ns9-join-top-bar" aria-label="Phòng thi và lớp học trực tuyến">
+        <div className="ns9-ch-brand">
+          <div className="ns9-ch-icon-badge" aria-hidden="true">
+            <IcoUsers size={20} />
           </div>
-          <p>Dán link hoặc mã đề thầy/cô gửi để vào làm bài ngay.</p>
+          <div className="ns9-ch-left">
+            <div className="ns9-ch-title-row">
+              <h3>Vào phòng thi của giáo viên</h3>
+              <span className="ns9-ch-live-pill">LIVE</span>
+              {countdown?.days != null && (
+                <span className="ns9-ch-stat-pill">Còn <b>{countdown.days}</b> ngày · THPTQG {countdown.targetYear}</span>
+              )}
+              {elo != null && (
+                <span className="ns9-ch-stat-pill">ELO <b>{elo.toLocaleString('vi-VN')}</b>{eloRank?.label ? ` · ${eloRank.label}` : ''}</span>
+              )}
+              <span className="ns9-ch-stat-pill">Nhiệm vụ <b>{completedCount}/{totalCount}</b></span>
+            </div>
+            <p>Dán link hoặc mã đề thầy/cô gửi để vào làm bài ngay.</p>
+          </div>
         </div>
-      </div>
 
-      <form className="ns9-ch-form" onSubmit={submit}>
-        <div className="ns9-ch-pill">
-          <IcoLink size={17} />
-          <input
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            value={val}
-            placeholder="Dán link đề hoặc nhập mã phòng thi..."
-            onChange={(e) => {
-              setVal(e.target.value);
-              if (err) setErr('');
-            }}
-          />
-          <button type="submit" disabled={!val.trim()}>
-            Vào thi ngay
-          </button>
-        </div>
-        {err && <p className="bento-err" style={{ margin: '6px 0 0 12px' }}>{err}</p>}
-      </form>
-    </section>
+        <form className="ns9-ch-form" onSubmit={submit}>
+          <div className="ns9-ch-pill">
+            <IcoLink size={17} />
+            <input
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              value={val}
+              placeholder="Dán link đề hoặc nhập mã phòng thi..."
+              onChange={(e) => {
+                setVal(e.target.value);
+                if (err) setErr('');
+              }}
+            />
+            <button type="submit" disabled={!val.trim()}>
+              Vào thi ngay
+            </button>
+          </div>
+          {err && <p className="bento-err" style={{ margin: '6px 0 0 12px' }}>{err}</p>}
+        </form>
+      </section>
+
+      <div className="ns9-top-kpi-tiles" aria-label="Chuỗi học tập, Xếp hạng và số dư Credit">
+        <button
+          type="button"
+          className={`ns9-kpi-square is-streak ${hasStreakToday ? 'is-active' : ''}`}
+          onClick={() => window.dispatchEvent(new CustomEvent('elec-open-streak-modal'))}
+          title={`Chuỗi học tập hiện tại: ${streakCount} ngày — Bấm xem chi tiết`}
+        >
+          <span className="ns9-kpi-sq-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12.7 2.2c.3 2.5-1.1 4.4-2.5 5.9-1.3 1.4-2.7 2.9-2.7 5.4 0 3 2.2 5.3 5 5.3 3.2 0 5.5-2.6 5.5-6 0-2.6-1.2-5-3.1-6.8-.2 1.2-.8 2.2-1.7 2.8.5-2.2.3-4.6-.5-6.6Z" />
+            </svg>
+          </span>
+          <strong className="ns9-kpi-sq-val">
+            {streakCount}
+            <small>ngày</small>
+          </strong>
+          <span className="ns9-kpi-sq-lbl">Chuỗi học</span>
+        </button>
+
+        <button
+          type="button"
+          className={`ns9-kpi-square is-rank ${myRankInfo?.rank && myRankInfo.rank <= 3 ? 'is-top3' : ''}`}
+          onClick={handleOpenLeaderboard}
+          title={
+            myRankInfo?.rank
+              ? `Bạn đang ở Hạng #${myRankInfo.rank}${myRankInfo.total ? ` / ${myRankInfo.total}` : ''} — Bấm xem Bảng xếp hạng`
+              : 'Xem Bảng xếp hạng của bạn trên toàn hệ thống ELEC AI'
+          }
+        >
+          <span className="ns9-kpi-sq-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+              <path d="M4 22h16" />
+              <path d="M10 14.66V17c0 .55-.45 1-1 1H7" />
+              <path d="M14 14.66V17c0 .55.45 1 1 1h2" />
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            </svg>
+          </span>
+          <strong className="ns9-kpi-sq-val">
+            {myRankInfo?.rank ? `#${myRankInfo.rank}` : '—'}
+          </strong>
+          <span className="ns9-kpi-sq-lbl">Xếp hạng</span>
+        </button>
+
+        <button
+          type="button"
+          className="ns9-kpi-square is-credit"
+          onClick={() => window.dispatchEvent(new CustomEvent('elec-open-credit-topup'))}
+          title={`Số dư: ${formatCredits(Math.max(0, Number(credits) || 0))} ELEC Credit — Bấm xem & nạp thêm`}
+        >
+          <span className="ns9-kpi-sq-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13.3 2.3 4.9 13.2h6.3l-1 8.5L19.1 10.8h-6.3l.5-8.5Z" />
+            </svg>
+          </span>
+          <strong className="ns9-kpi-sq-val">
+            {credits != null ? formatCompactCredits(credits) : '—'}
+          </strong>
+          <span className="ns9-kpi-sq-lbl">ELEC Credit</span>
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -1512,9 +1655,10 @@ function HomeQuickShortcuts({ wrongCount = 0, onOpenDuel }) {
 /* ============================================================
    TRANG CHỦ TỔNG THỂ (HOÀN CHỈNH BENTO GRID)
    ============================================================ */
-export default function Home() {
+export default function Home({ credits = null } = {}) {
   const { hello, name } = useGreeting();
   const { user } = useAuth();
+  const { count: streakCount, isToday: hasStreakToday } = useLiveStreak();
   const uid = user?.uid || null;
   useProgress(); // Giữ đồng bộ tiến trình học tập
 
@@ -1533,11 +1677,15 @@ export default function Home() {
     window.addEventListener('cs-cloud-sync-update', onWrong);
     window.addEventListener('elec-student-analytics-change', onWrong);
     window.addEventListener('elec-exam-history-changed', onWrong);
+    window.addEventListener(USER_PROFILE_CHANGE_EVENT, onWrong);
+    window.addEventListener(LEARNER_INTEL_SYNC_EVENT, onWrong);
     return () => {
       window.removeEventListener(WRONG_UPDATE_EVENT, onWrong);
       window.removeEventListener('cs-cloud-sync-update', onWrong);
       window.removeEventListener('elec-student-analytics-change', onWrong);
       window.removeEventListener('elec-exam-history-changed', onWrong);
+      window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onWrong);
+      window.removeEventListener(LEARNER_INTEL_SYNC_EVENT, onWrong);
     };
   }, []);
   useEffect(() => {
@@ -1546,13 +1694,18 @@ export default function Home() {
     return () => window.removeEventListener('elec-open-aspirations-modal', onOpenAsp);
   }, []);
 
+  const homeLearnerIntel = useMemo(() => buildLearnerProfile(uid, user), [uid, user, tick]);
+
   const gradeKey = useMemo(() => {
     try {
-      return localStorage.getItem('cs-home-grade') || DEFAULT_LEVEL;
+      const saved = localStorage.getItem('cs-home-grade');
+      if (saved) return saved;
+      if (homeLearnerIntel?.grade) return gradeStringToRoadmapLevelKey(homeLearnerIntel.grade);
+      return DEFAULT_LEVEL;
     } catch {
       return DEFAULT_LEVEL;
     }
-  }, [tick]);
+  }, [tick, homeLearnerIntel?.grade]);
 
   const level = useMemo(() => getLevel(gradeKey), [gradeKey]);
 
@@ -1640,11 +1793,15 @@ export default function Home() {
       <div className="ns9-home-container">
         {/* 0. FOCUS COMMAND BAR: VÀO PHÒNG THI GV + CHỈ SỐ HỌC TẬP TRÊN CÙNG */}
         <ClassroomAndJoinBar
+          uid={uid}
           countdown={countdown}
           elo={roadmapSnapshot.elo}
           eloRank={roadmapSnapshot.eloRank}
           completedCount={roadmapSnapshot.dailyMissions.completedCount}
           totalCount={roadmapSnapshot.dailyMissions.totalCount}
+          streakCount={streakCount}
+          hasStreakToday={hasStreakToday}
+          credits={credits}
         />
 
         {/* 1. UNIFIED AI CAMPUS HERO: AI-FIRST COMPOSER + POSTER NGUYỆN VỌNG 1 */}
@@ -1681,6 +1838,17 @@ export default function Home() {
                     NV1: <b>{roadmapSnapshot.pinnedUni?.uni || roadmapSnapshot.activeAsp?.school?.name || 'Mục tiêu ĐH'}</b>
                   </a>
                 )}
+                <button
+                  type="button"
+                  className="s9-hm-pill"
+                  style={{ cursor: 'pointer', background: 'rgba(37, 99, 235, 0.08)', border: '1px solid rgba(37, 99, 235, 0.22)' }}
+                  onClick={() => window.dispatchEvent(new CustomEvent('elec-open-onboarding-survey'))}
+                  title="Cập nhật hồ sơ khảo sát để toàn bộ AI và Lộ trình hiểu bạn sâu hơn"
+                >
+                  {homeLearnerIntel?.isCompleted
+                    ? <>Hồ sơ AI: <b>{homeLearnerIntel.goalShort} · {homeLearnerIntel.targetScore10}đ · {homeLearnerIntel.dailyMinutes}p/ngày</b></>
+                    : <><b>Làm khảo sát AI</b> để cá nhân hóa lộ trình</>}
+                </button>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -1694,14 +1862,18 @@ export default function Home() {
               <button
                 type="button"
                 className="s9-hm-ai-plan-btn"
-                onClick={() =>
+                onClick={() => {
+                  const mins = homeLearnerIntel?.dailyMinutes || 30;
+                  const weakLine = homeLearnerIntel?.weakAreas?.length
+                    ? `\n- Chuyên đề ưu tiên từ khảo sát: ${homeLearnerIntel.weakAreas.slice(0, 3).join(', ')}`
+                    : '';
                   askAI(
-                    `Hãy lập kế hoạch học tập tối nay trong 30 phút cho mình:\n- Còn ${countdown.days} ngày tới kỳ thi THPTQG ${countdown.targetYear}\n- Điểm ELO hiện tại: ${roadmapSnapshot.elo} (${roadmapSnapshot.eloRank.label})\n- Số câu sai cần vá: ${roadmapSnapshot.wrongCount} câu\n- Mục tiêu NV1: ${roadmapSnapshot.pinnedUni ? `${roadmapSnapshot.pinnedUni.major} - ${roadmapSnapshot.pinnedUni.uni} (${roadmapSnapshot.pinnedUni.s2025 ?? ''}đ)` : (roadmapSnapshot.activeAsp?.school?.name || 'THPTQG mục tiêu')}\nChia rõ thành 3 chặng 10 phút thật cụ thể, dễ làm ngay.`,
+                    `Hãy lập kế hoạch học tập tối nay trong đúng ${mins} phút cho mình:\n- Mục tiêu: ${homeLearnerIntel?.goalLabel || 'Ôn thi THPTQG'} (${homeLearnerIntel?.currentScore10 || 6.5}đ → ${homeLearnerIntel?.targetScore10 || 8.5}đ)\n- Còn ${countdown.days} ngày tới kỳ thi THPTQG ${countdown.targetYear}\n- Điểm ELO hiện tại: ${roadmapSnapshot.elo} (${roadmapSnapshot.eloRank.label})\n- Số câu sai cần vá: ${roadmapSnapshot.wrongCount} câu${weakLine}\n- Mục tiêu NV1: ${roadmapSnapshot.pinnedUni ? `${roadmapSnapshot.pinnedUni.major} - ${roadmapSnapshot.pinnedUni.uni} (${roadmapSnapshot.pinnedUni.s2025 ?? ''}đ)` : (roadmapSnapshot.activeAsp?.school?.name || 'THPTQG mục tiêu')}\nChia rõ thành 3 chặng cụ thể, dễ làm ngay.`,
                     gradeKey
-                  )
-                }
+                  );
+                }}
               >
-                <IcoSpark size={14} /> AI lập lịch 30p tối nay
+                <IcoSpark size={14} /> AI lập lịch {homeLearnerIntel?.dailyMinutes || 30}p tối nay
               </button>
             </div>
           </div>
@@ -1726,22 +1898,31 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 3. THẺ "LỘ TRÌNH CỦA EM": 4 CHỈ SỐ VÀNG + BIỂU ĐỒ NĂNG LỰC */}
-        <AspirationRoadmapHub
-          uid={uid}
-          overview={roadmapSnapshot.view.overview}
-          chapters={roadmapSnapshot.view.chapters}
-          dueTotal={roadmapSnapshot.dueTotal}
-          cardsDue={roadmapSnapshot.cardsDue}
-          events={roadmapSnapshot.events}
-          hideTopBanner
-          hideQuickNavTrio
-          onOpenChapter={handleOpenChapterFromHome}
-          onPracticeChapter={handleOpenChapterFromHome}
-          onReviewChapter={handleOpenChapterFromHome}
-          onAiStrategy={handleAiStrategyFromHome}
-          onOpenDiagnostic={() => setHomeDiagOpen(true)}
-        />
+        {/* 3. KẾT HỢP: THẺ "LỘ TRÌNH CỦA EM" SIÊU GỌN + BẢNG XẾP HẠNG VINH DANH LỚN */}
+        <section className="s9-home-arena-combo" aria-label="Lộ trình cá nhân và Bảng xếp hạng">
+          <AspirationRoadmapHub
+            uid={uid}
+            overview={roadmapSnapshot.view.overview}
+            chapters={roadmapSnapshot.view.chapters}
+            dueTotal={roadmapSnapshot.dueTotal}
+            cardsDue={roadmapSnapshot.cardsDue}
+            events={roadmapSnapshot.events}
+            hideTopBanner
+            hideQuickNavTrio
+            compact
+            onOpenChapter={handleOpenChapterFromHome}
+            onPracticeChapter={handleOpenChapterFromHome}
+            onReviewChapter={handleOpenChapterFromHome}
+            onAiStrategy={handleAiStrategyFromHome}
+            onOpenDiagnostic={() => setHomeDiagOpen(true)}
+          />
+
+          <ElecLeaderboardShowcase
+            embedded
+            initialTab="global"
+            duelTick={tick}
+          />
+        </section>
 
         {/* 4. CÔNG CỤ THEO MÔN HỌC (DẠNG TAB GỌN) */}
         <ChemistryStudyMatrix />

@@ -35,6 +35,10 @@ import {
   secondsSinceUpdate,
 } from '../lib/examSession.js';
 import {
+  initProctorRtdbSession,
+  connectTeacherWebRTCStream,
+} from '../lib/proctorRtdb.js';
+import {
   IcoDot, IcoBroadcast, IcoCameraOff, IcoVideo, IcoAlert, IcoShield,
   IcoStop, IcoDownload, IcoUserKick, IcoBell, IcoClock, IcoUsers,
   IcoCheckCircle, IcoChart, IcoChevronRight,
@@ -50,7 +54,7 @@ import { exportStyledWorkbook } from '../lib/excelExport.js';
 /* ============================================================
    HELPERS
    ============================================================ */
-const STALE_SEC = 12;
+const STALE_SEC = 18;
 
 const QUICK_WARNS = [
   'Hãy tự làm bài của mình.',
@@ -272,10 +276,15 @@ const CamCard = memo(function CamCard({ st, now, total, pinned, highlight, camer
 /* ============================================================
    STUDENT MODAL
    ============================================================ */
-function StudentModal({ student, total, cameraEnabled = false, isEnded = false, onClose, onKick, onWarn, onTogglePause, onPrev, onNext, index, count, requestKick, requestForceSubmit, actioning }) {
+function StudentModal({ sessionId, teacherId, student, total, cameraEnabled = false, isEnded = false, onClose, onKick, onWarn, onTogglePause, onPrev, onNext, index, count, requestKick, requestForceSubmit, actioning }) {
   const [text, setText] = useState('');
   const [sent, setSent] = useState(false);
   const [previewImg, setPreviewImg] = useState(null);
+  const [liveEnabled, setLiveEnabled] = useState(true);
+  const [liveState, setLiveState] = useState('idle'); // 'idle' | 'connecting' | 'live' | 'fallback' | 'closed'
+  const [liveStream, setLiveStream] = useState(null);
+  const [retrySeq, setRetrySeq] = useState(0);
+  const liveVideoRef = useRef(null);
   const online = isStudentOnline(student);
   const violations = student.violations || [];
   const progress = total > 0 ? Math.min(100, Math.round(((student.answered || 0) / total) * 100)) : null;
@@ -284,6 +293,37 @@ function StudentModal({ student, total, cameraEnabled = false, isEnded = false, 
     ? QUICK_WARNS
     : QUICK_WARNS.filter((w) => !w.includes('khuôn mặt'));
   const showCamShot = cameraEnabled || Boolean(student.thumbnail);
+
+  /* Kết nối Video trực tiếp WebRTC P2P (24–30 FPS mượt) khi giáo viên mở xem thí sinh online */
+  useEffect(() => {
+    setLiveStream(null);
+    if (isEnded || !online || !showCamShot || !liveEnabled || !sessionId || !student?.id) {
+      setLiveState('idle');
+      return undefined;
+    }
+    const stop = connectTeacherWebRTCStream({
+      sessionId,
+      studentId: student.id,
+      teacherId,
+      onStream: (stream) => setLiveStream(stream),
+      onState: (st) => setLiveState(st),
+    });
+    return () => {
+      stop();
+      setLiveStream(null);
+    };
+  }, [sessionId, teacherId, student?.id, isEnded, online, showCamShot, liveEnabled, retrySeq]);
+
+  useEffect(() => {
+    const el = liveVideoRef.current;
+    if (!el) return;
+    if (liveStream) {
+      if (el.srcObject !== liveStream) el.srcObject = liveStream;
+      el.play?.().catch(() => {});
+    } else if (el.srcObject) {
+      el.srcObject = null;
+    }
+  }, [liveStream]);
 
   useEffect(() => {
     const h = (e) => {
@@ -331,10 +371,104 @@ function StudentModal({ student, total, cameraEnabled = false, isEnded = false, 
         <div className="vt-sm-left">
           {showCamShot ? (
             <div className="vt-sm-shot">
-              {student.thumbnail ? <img src={student.thumbnail} alt="" /> : (
+              {liveStream && liveState === 'live' ? (
+                <video
+                  ref={liveVideoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              ) : student.thumbnail ? (
+                <img src={student.thumbnail} alt="" />
+              ) : (
                 <div className="vt-cam-none big"><IcoCameraOff size={44} /><p>Chưa có ảnh từ camera</p></div>
               )}
-              {student.thumbnailAtMs && (
+
+              {!isEnded && online && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 10,
+                    left: 10,
+                    right: 10,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    pointerEvents: 'none',
+                    zIndex: 3,
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: '0.02em',
+                      color: '#fff',
+                      background:
+                        liveState === 'live'
+                          ? 'rgba(16, 185, 129, 0.9)'
+                          : liveState === 'connecting'
+                            ? 'rgba(245, 158, 11, 0.9)'
+                            : 'rgba(15, 23, 42, 0.72)',
+                      backdropFilter: 'blur(6px)',
+                    }}
+                  >
+                    {liveState === 'live'
+                      ? '● VIDEO MƯỢT (P2P)'
+                      : liveState === 'connecting'
+                        ? '◌ Đang nối video mượt…'
+                        : !liveEnabled
+                          ? 'Ảnh trực tiếp RTDB'
+                          : 'Ảnh trực tiếp RTDB (P2P bị chặn)'}
+                  </span>
+
+                  <div style={{ display: 'inline-flex', gap: 6, pointerEvents: 'auto' }}>
+                    {liveEnabled && liveState === 'fallback' && (
+                      <button
+                        type="button"
+                        onClick={() => setRetrySeq((n) => n + 1)}
+                        style={{
+                          padding: '4px 9px',
+                          borderRadius: 999,
+                          border: '1px solid rgba(255,255,255,0.28)',
+                          background: 'rgba(37, 99, 235, 0.88)',
+                          color: '#fff',
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Thử nối lại Video
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setLiveEnabled((v) => !v)}
+                      style={{
+                        padding: '4px 9px',
+                        borderRadius: 999,
+                        border: '1px solid rgba(255,255,255,0.25)',
+                        background: 'rgba(15, 23, 42, 0.72)',
+                        color: '#fff',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {liveEnabled ? 'Chế độ ảnh' : 'Bật video mượt'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {liveState !== 'live' && student.thumbnailAtMs && (
                 <span className="vt-sm-time"><IcoClock size={11} /> {fmtClock(student.thumbnailAtMs)}</span>
               )}
               <div className="vt-sm-nav">
@@ -399,11 +533,11 @@ function StudentModal({ student, total, cameraEnabled = false, isEnded = false, 
                 <span style={{ fontSize: '0.8rem', fontWeight: 900, color: aiSeverityOf(student).color }}>
                   Đánh giá AI Giám thị: Mức độ {aiSeverityOf(student).label}
                 </span>
-                <span style={{ fontSize: '0.88rem', background: 'rgba(0,0,0,0.06)', padding: '2px 8px', borderRadius: 99, fontWeight: 700, color: '#0f172a' }}>
+                <span style={{ fontSize: '0.88rem', background: 'var(--t-surface-2, rgba(148,163,184,0.16))', padding: '2px 8px', borderRadius: 99, fontWeight: 700, color: 'var(--t-ink, #0f172a)' }}>
                   Độ tin cậy bài làm: {Math.max(10, 100 - hardCount(student) * 25 - softCount(student) * 10)}%
                 </span>
               </div>
-              <small style={{ color: '#475569', fontSize: '0.88rem', marginTop: 3, display: 'block' }}>
+              <small style={{ color: 'var(--t-ink-muted, #475569)', fontSize: '0.88rem', marginTop: 3, display: 'block' }}>
                 {hardCount(student) >= 1
                   ? 'Khuyến nghị: Phát hiện vi phạm nặng hoặc nhiều lần. Giáo viên nên rà soát lại bài làm.'
                   : softCount(student) >= 1
@@ -629,6 +763,12 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
     if (!sessionId) return undefined;
     return listenSession(sessionId, (s) => setSession(s));
   }, [sessionId]);
+
+  /* Đảm bảo phiên cũ tạo trước đợt nâng cấp cũng có meta/teacherId trên RTDB để rules cho phép đọc */
+  useEffect(() => {
+    if (!sessionId || !session?.teacherId || session?.status === 'ended') return;
+    initProctorRtdbSession({ sessionId, teacherId: session.teacherId }).catch(() => {});
+  }, [sessionId, session?.teacherId, session?.status]);
 
   useEffect(() => {
     if (!sessionId) return undefined;
@@ -1651,6 +1791,8 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
       {/* MODAL CHI TIẾT HS */}
       {selected && (
         <StudentModal
+          sessionId={sessionId}
+          teacherId={session?.teacherId}
           student={selected}
           total={totalQuestions}
           cameraEnabled={cameraEnabled}

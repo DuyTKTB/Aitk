@@ -16,6 +16,12 @@ import TeacherVipLock from './teacher/TeacherVipLock.jsx';
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useTeacherPro } from '../hooks/useTeacherPro.js';
 import { resolveEntitlements } from '../lib/entitlements.js';
+import {
+  CLASS_GRADE_OPTIONS,
+  CLASS_SUBJECT_OPTIONS,
+  getSchoolYearOptions,
+} from '../lib/classRosterParser.js';
+import { HOMEROOM_MULTI_SUBJECT } from '../lib/teacherPreferences.js';
 import '../styles/class-detail.css';
 
 const Svg = ({ size = 18, sw = 1.8, children, title }) => (
@@ -258,6 +264,7 @@ export default function ClassDetailModal({
   onDenyRetry,
   onToggleAllowance,
   onRename,
+  onUpdateClass,
   onRegenKey,
   onDeleteClass,
   onShareKey,
@@ -273,10 +280,13 @@ export default function ClassDetailModal({
     ? isTeacherVip
     : resolveEntitlements({ user, pro, tier, userRole: 'teacher' }).isTeacherVip;
   const isClassOwner = !classInfo?._linked && (!classInfo?.teacherId || !user?.uid || classInfo.teacherId === user.uid);
+  const isHomeroomOwned = isClassOwner && classInfo?.classRole !== 'subject';
+  const isSelfSubjectOwned = isClassOwner && classInfo?.classRole === 'subject';
   const mapInitialTab = (t) => {
     if (t === 'pending' || t === 'retry') return 'members';
     if (t === 'analytics') return 'scores';
-    if (!isClassOwner && (t === 'teachers' || t === 'settings')) return 'overview';
+    if (!isHomeroomOwned && t === 'teachers') return 'overview';
+    if (!isClassOwner && t === 'settings') return 'overview';
     return t || 'overview';
   };
   const [tab, setTab] = useState(() => mapInitialTab(initialTab));
@@ -300,10 +310,48 @@ export default function ClassDetailModal({
   const [retryNote, setRetryNote] = useState({});
   const [retryActioning, setRetryActioning] = useState(null);
   const [renameVal, setRenameVal] = useState(classInfo?.name || '');
+  const [roleVal, setRoleVal] = useState(classInfo?.classRole === 'subject' ? 'subject' : 'homeroom');
+  const [subjectVal, setSubjectVal] = useState(() => {
+    const s = String(classInfo?.subject || '').trim();
+    if (!s) return classInfo?.classRole === 'subject' ? '' : HOMEROOM_MULTI_SUBJECT;
+    if (s === HOMEROOM_MULTI_SUBJECT || CLASS_SUBJECT_OPTIONS.includes(s)) return s;
+    return '__custom__';
+  });
+  const [customSubjectVal, setCustomSubjectVal] = useState(() => {
+    const s = String(classInfo?.subject || '').trim();
+    if (!s || s === HOMEROOM_MULTI_SUBJECT || CLASS_SUBJECT_OPTIONS.includes(s)) return '';
+    return s;
+  });
+  const [gradeVal, setGradeVal] = useState(classInfo?.grade ? String(classInfo.grade) : '');
+  const [yearVal, setYearVal] = useState(classInfo?.schoolYear || '');
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  const schoolYearChoices = useMemo(() => {
+    const base = getSchoolYearOptions();
+    if (classInfo?.schoolYear && !base.includes(classInfo.schoolYear)) {
+      return [classInfo.schoolYear, ...base];
+    }
+    return base;
+  }, [classInfo?.schoolYear]);
 
   useEffect(() => {
     setRenameVal(classInfo?.name || '');
-  }, [classInfo?.id, classInfo?.name]);
+    const nextRole = classInfo?.classRole === 'subject' ? 'subject' : 'homeroom';
+    setRoleVal(nextRole);
+    const s = String(classInfo?.subject || '').trim();
+    if (!s) {
+      setSubjectVal(nextRole === 'subject' ? '' : HOMEROOM_MULTI_SUBJECT);
+      setCustomSubjectVal('');
+    } else if (s === HOMEROOM_MULTI_SUBJECT || CLASS_SUBJECT_OPTIONS.includes(s)) {
+      setSubjectVal(s);
+      setCustomSubjectVal('');
+    } else {
+      setSubjectVal('__custom__');
+      setCustomSubjectVal(s);
+    }
+    setGradeVal(classInfo?.grade ? String(classInfo.grade) : '');
+    setYearVal(classInfo?.schoolYear || '');
+  }, [classInfo?.id, classInfo?.name, classInfo?.classRole, classInfo?.subject, classInfo?.grade, classInfo?.schoolYear]);
 
   const members = classInfo?.members || [];
   const pending = classInfo?.pendingMembers || [];
@@ -510,8 +558,10 @@ export default function ClassDetailModal({
     },
     { key: 'exams', label: 'Đề thi', Icon: IconBook, badge: exams.length },
     { key: 'scores', label: 'Bảng điểm & AI', Icon: IconTable },
-    ...(isClassOwner ? [
+    ...(isHomeroomOwned ? [
       { key: 'teachers', label: 'GV bộ môn', Icon: IconUserPlus },
+    ] : []),
+    ...(isClassOwner ? [
       { key: 'settings', label: 'Cài đặt', Icon: IconLock },
     ] : []),
   ];
@@ -592,7 +642,9 @@ export default function ClassDetailModal({
               )}
             </div>
             <p>
-              GVCN: <b>{classInfo?.teacherName || 'Giáo viên'}</b>
+              {isSelfSubjectOwned ? 'GV Bộ môn: ' : 'GVCN: '}
+              <b>{classInfo?.teacherName || 'Giáo viên'}</b>
+              {isSelfSubjectOwned ? ' · Nhóm Bộ môn tự tạo' : (!classInfo?._linked ? ' · Lớp Chủ nhiệm' : ' · Lớp Liên kết GVBM')}
               {` · ${members.length} học sinh · ${exams.length} đề`}
               {classInfo?.description ? ` · ${classInfo.description}` : ''}
             </p>
@@ -662,7 +714,7 @@ export default function ClassDetailModal({
         </nav>
 
         <div className="cd-body">
-          {tab === 'teachers' && isClassOwner && (
+          {tab === 'teachers' && isHomeroomOwned && (
             vipUnlocked ? (
               <SubjectTeacherPanel
                 classInfo={classInfo}
@@ -1802,36 +1854,177 @@ export default function ClassDetailModal({
             </div>
           )}
 
-          {tab === 'settings' && isClassOwner && (
+          {tab === 'settings' && isClassOwner && (() => {
+            const effectiveSubject = subjectVal === '__custom__'
+              ? customSubjectVal.trim()
+              : (subjectVal || (roleVal === 'homeroom' ? HOMEROOM_MULTI_SUBJECT : ''));
+            const currentRole = classInfo?.classRole === 'subject' ? 'subject' : 'homeroom';
+            const hasMetaChanges = (
+              renameVal.trim() !== String(classInfo?.name || '').trim()
+              || roleVal !== currentRole
+              || effectiveSubject !== String(classInfo?.subject || '').trim()
+              || String(gradeVal || '') !== String(classInfo?.grade || '')
+              || String(yearVal || '') !== String(classInfo?.schoolYear || '')
+            );
+            const canSaveSettings = (
+              !savingSettings
+              && Boolean(renameVal.trim())
+              && (subjectVal !== '__custom__' || Boolean(customSubjectVal.trim()))
+              && (roleVal === 'homeroom' || Boolean(effectiveSubject))
+              && hasMetaChanges
+            );
+
+            const handleSaveClassSettings = async () => {
+              if (!canSaveSettings) return;
+              setSavingSettings(true);
+              try {
+                if (onUpdateClass) {
+                  await onUpdateClass(classInfo, {
+                    name: renameVal.trim(),
+                    classRole: roleVal,
+                    subject: effectiveSubject || HOMEROOM_MULTI_SUBJECT,
+                    ...(gradeVal ? { grade: Number(gradeVal) } : {}),
+                    schoolYear: yearVal,
+                  });
+                } else if (onRename && renameVal.trim() !== classInfo?.name) {
+                  await onRename(classInfo, renameVal.trim());
+                }
+              } finally {
+                setSavingSettings(false);
+              }
+            };
+
+            return (
             <div className="cd-settings-grid">
               <section className="cd-card">
                 <div className="cd-card-head-row">
-                  <h3><IconLock size={15} /> Thông tin &amp; Mã tham gia lớp</h3>
+                  <h3><IconLock size={15} /> Thông tin, Vai trò &amp; Môn học của lớp</h3>
                 </div>
+
                 <label className="cd-field">
                   <span>Tên lớp học</span>
-                  <div className="cd-field-inline">
+                  <input
+                    type="text"
+                    className="cd-text-input"
+                    value={renameVal}
+                    maxLength={48}
+                    placeholder="Nhập tên lớp..."
+                    onChange={(e) => setRenameVal(e.target.value)}
+                    aria-label="Tên lớp"
+                  />
+                </label>
+
+                <div className="cd-field" style={{ marginTop: 12 }}>
+                  <span>Vai trò của bạn tại lớp này</span>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8, marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className={`vt-btn sm ${roleVal === 'homeroom' ? 'primary' : ''}`}
+                      style={{ justifyContent: 'center', padding: '0.55rem 0.75rem' }}
+                      onClick={() => {
+                        setRoleVal('homeroom');
+                        if (!subjectVal) setSubjectVal(HOMEROOM_MULTI_SUBJECT);
+                      }}
+                    >
+                      Lớp Chủ nhiệm (GVCN)
+                    </button>
+                    <button
+                      type="button"
+                      className={`vt-btn sm ${roleVal === 'subject' ? 'primary' : ''}`}
+                      style={{ justifyContent: 'center', padding: '0.55rem 0.75rem' }}
+                      onClick={() => {
+                        setRoleVal('subject');
+                        if (subjectVal === HOMEROOM_MULTI_SUBJECT) setSubjectVal('');
+                      }}
+                    >
+                      Lớp Dạy bộ môn (GVBM)
+                    </button>
+                  </div>
+                  <small style={{ display: 'block', marginTop: 6, fontSize: 12.5, color: 'var(--t-ink-muted)' }}>
+                    {roleVal === 'homeroom'
+                      ? 'Lớp sẽ xuất hiện trong mục Chủ nhiệm (có Sổ GVCN & tab mời GV Bộ môn).'
+                      : 'Lớp sẽ xuất hiện trong mục Lớp dạy bộ môn, tách gọn khỏi Sổ Chủ nhiệm.'}
+                  </small>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginTop: 12 }}>
+                  <label className="cd-field">
+                    <span>{roleVal === 'homeroom' ? 'Môn dạy tại lớp (tuỳ chọn)' : 'Môn học phụ trách *'}</span>
+                    <select
+                      className="cd-text-input"
+                      value={subjectVal}
+                      onChange={(e) => setSubjectVal(e.target.value)}
+                      aria-label="Môn học của lớp"
+                    >
+                      {roleVal === 'homeroom' ? (
+                        <option value={HOMEROOM_MULTI_SUBJECT}>{HOMEROOM_MULTI_SUBJECT}</option>
+                      ) : (
+                        !subjectVal && <option value="">-- Chọn môn học --</option>
+                      )}
+                      {CLASS_SUBJECT_OPTIONS.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                      <option value="__custom__">Môn khác (tự nhập)...</option>
+                    </select>
+                  </label>
+
+                  <label className="cd-field">
+                    <span>Khối lớp</span>
+                    <select
+                      className="cd-text-input"
+                      value={gradeVal}
+                      onChange={(e) => setGradeVal(e.target.value)}
+                      aria-label="Khối lớp"
+                    >
+                      <option value="">Chưa gắn khối</option>
+                      {CLASS_GRADE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>Khối {g}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="cd-field">
+                    <span>Năm học</span>
+                    <select
+                      className="cd-text-input"
+                      value={yearVal}
+                      onChange={(e) => setYearVal(e.target.value)}
+                      aria-label="Năm học"
+                    >
+                      <option value="">Chưa chọn</option>
+                      {schoolYearChoices.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                {subjectVal === '__custom__' && (
+                  <label className="cd-field" style={{ marginTop: 10 }}>
+                    <span>Tên môn học tự nhập *</span>
                     <input
                       type="text"
                       className="cd-text-input"
-                      value={renameVal}
-                      maxLength={48}
-                      placeholder="Nhập tên lớp..."
-                      onChange={(e) => setRenameVal(e.target.value)}
-                      aria-label="Tên lớp"
+                      value={customSubjectVal}
+                      maxLength={40}
+                      placeholder="VD: Khoa học tự nhiên, Bồi dưỡng HSG..."
+                      onChange={(e) => setCustomSubjectVal(e.target.value)}
                     />
-                    <button
-                      type="button"
-                      className="vt-btn sm primary"
-                      disabled={!renameVal.trim() || renameVal.trim() === classInfo?.name}
-                      onClick={() => onRename?.(classInfo, renameVal)}
-                    >
-                      Lưu tên
-                    </button>
-                  </div>
-                </label>
+                  </label>
+                )}
 
-                <div className="cd-code-row">
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
+                  <button
+                    type="button"
+                    className="vt-btn sm primary"
+                    disabled={!canSaveSettings}
+                    onClick={handleSaveClassSettings}
+                  >
+                    {savingSettings ? 'Đang lưu…' : 'Lưu thay đổi lớp'}
+                  </button>
+                </div>
+
+                <div className="cd-code-row" style={{ marginTop: 16 }}>
                   <div className="cd-code-info">
                     <small>Mã tham gia lớp</small>
                     <code>{classInfo?.key || '—'}</code>
@@ -1886,7 +2079,8 @@ export default function ClassDetailModal({
                 </div>
               </section>
             </div>
-          )}
+            );
+          })()}
         </div>
       </div>
 

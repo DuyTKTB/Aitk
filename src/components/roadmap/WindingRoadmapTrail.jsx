@@ -18,6 +18,7 @@ import {
   getCurriculumStages,
   SUBJECT_META,
 } from '../../data/curriculumDag.js';
+import { MASTERED_SCORE, MIN_ANSWERS } from '../../lib/roadmapEngine.js';
 import { formatMathAndChemSymbols } from '../../lib/chemFormulaFormatter.js';
 
 const SvgIcon = ({ size = 15, className = '', children }) => (
@@ -98,10 +99,10 @@ const IcoShield = ({ size = 13 }) => (
 function getNodeState(c) {
   const answers = c.answers ?? c.summary?.answers ?? 0;
   const mastery = c.masteryPct ?? c.mastery?.score ?? 0;
-  if (c.review?.isDue) return { kind: 'decay', stars: mastery >= 75 ? 2 : 1 };
-  if (answers >= 6 && mastery >= 85) return { kind: 'mastered', stars: 3 };
-  if (answers >= 6 && mastery >= 78) return { kind: 'mastered', stars: 2 };
-  if (answers > 0 && mastery < 55) return { kind: 'weak', stars: 1 };
+  if (c.review?.isDue) return { kind: 'decay', stars: mastery >= MASTERED_SCORE ? 2 : 1 };
+  if (answers >= MIN_ANSWERS && mastery >= 90) return { kind: 'mastered', stars: 3 };
+  if (answers >= MIN_ANSWERS && mastery >= MASTERED_SCORE) return { kind: 'mastered', stars: 2 };
+  if (answers > 0 && mastery < 60) return { kind: 'weak', stars: 1 };
   if (answers > 0) return { kind: 'active', stars: mastery >= 65 ? 2 : 1 };
   return { kind: 'ready', stars: 0 };
 }
@@ -139,7 +140,7 @@ export default function WindingRoadmapTrail({
         const masteredCount = items.filter((it) => {
           const ans = it.answers ?? it.summary?.answers ?? 0;
           const m = it.masteryPct ?? it.mastery?.score ?? 0;
-          return ans >= 6 && m >= 78;
+          return ans >= MIN_ANSWERS && m >= MASTERED_SCORE;
         }).length;
         const pct = items.length ? Math.round((masteredCount / items.length) * 100) : 0;
         const cp = checkpoints?.[stage.id] || null;
@@ -242,7 +243,7 @@ export default function WindingRoadmapTrail({
                         subjectKey,
                         chapterIds: stageChapterIds,
                       })}
-                      title="Làm bài kiểm tra nhanh 8 câu (≥85%) để xác nhận vững chặng này"
+                      title="Làm bài kiểm tra nhanh 12 câu (≥85%) để xác nhận vững chặng này"
                     >
                       <IcoFlag size={12} />
                       <span>Checkpoint nhảy cóc</span>

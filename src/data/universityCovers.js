@@ -387,7 +387,7 @@ export const UNIVERSITY_ADDRESS_DIRECTORY = {
   CSS: { address: '179A Kha Vạn Cân, Phường Linh Tây, TP. Thủ Đức, TP.HCM', foundedYear: 1976 },
 };
 
-/* ── Khởi tạo danh mục UNIVERSITY_COVERS đầy đủ cho toàn bộ 105 trường ── */
+/* ── Khởi tạo danh mục UNIVERSITY_COVERS đầy đủ cho toàn bộ 291 trường ĐH & HV toàn quốc ── */
 function buildFullUniversityCoversMap() {
   const map = {};
   const schools = referenceData.schools || [];
@@ -397,6 +397,8 @@ function buildFullUniversityCoversMap() {
     const fileKey = id === 'HCMUT' ? 'qsb' : id.toLowerCase().replace(/[^a-z0-9-_]/g, '');
     const rich = UNIVERSITY_RICH_PROFILES[id] || {};
     const dir = UNIVERSITY_ADDRESS_DIRECTORY[id] || {};
+    const resolvedCover = sch.coverAsset || `/img/universities/${fileKey}.webp`;
+    const resolvedOutfit = sch.outfitAsset || `/img/elec/outfits/${id.toLowerCase()}.webp`;
 
     const entry = {
       id,
@@ -404,29 +406,32 @@ function buildFullUniversityCoversMap() {
       admissionCode: sch.admissionCode || sch.code || id,
       name: sch.name,
       shortName: sch.shortName || sch.name,
-      cover: `/img/universities/${fileKey}.webp`,
-      fallbackCover: `/img/universities/${fileKey}.webp`,
+      slug: sch.slug || '',
+      cover: resolvedCover,
+      fallbackCover: resolvedCover,
+      outfitAsset: resolvedOutfit,
       accentColor: sch.coverColor || '#2563eb',
-      location: rich.address || dir.address || `Trụ sở chính tại ${sch.city || 'Việt Nam'}`,
+      location: rich.address || sch.address || dir.address || `Trụ sở chính tại ${sch.city || 'Việt Nam'}`,
       city: sch.city || 'Hà Nội',
       region: sch.region || 'Miền Bắc',
       group: sch.group || 'Đa ngành',
       type: sch.type || 'Công lập',
       website: sch.website || 'https://moet.gov.vn',
       cutoffRange: sch.cutoffRange || '20.00 – 27.50',
+      tuition: sch.tuition || '',
       totalMajors: sch.totalMajors || 32,
       creditsPerYear: sch.creditsPerYear || 34,
-      foundedYear: rich.foundedYear || dir.foundedYear || (/Y |Sư Phạm|Bách Khoa|Kinh Tế Quốc Dân|Thái Nguyên|Vinh|Huế|Cần Thơ/i.test(sch.name) ? 1960 : 1995),
-      studentScale: rich.studentScale || '12.000 – 20.000+ sinh viên',
-      employmentRate: rich.employmentRate || '95.8% có việc làm sau 12 tháng',
-      hotline: rich.hotline || '024 / 028 · Phòng Đào tạo & Tuyển sinh',
-      email: rich.email || `tuyensinh@${(sch.website || 'edu.vn').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}`,
-      dormitory: rich.dormitory || `Ký túc xá sinh viên tại ${sch.city || 'trường'} (500.000 – 1.200.000đ/tháng)`,
-      highlights: rich.highlights || [
+      foundedYear: rich.foundedYear || sch.foundedYear || dir.foundedYear || (/Y |Sư Phạm|Bách Khoa|Kinh Tế Quốc Dân|Thái Nguyên|Vinh|Huế|Cần Thơ/i.test(sch.name) ? 1960 : 1995),
+      studentScale: rich.studentScale || sch.studentScale || '12.000 – 20.000+ sinh viên',
+      employmentRate: rich.employmentRate || sch.employmentRate || '95.8% có việc làm sau 12 tháng',
+      hotline: rich.hotline || sch.hotline || '024 / 028 · Phòng Đào tạo & Tuyển sinh',
+      email: rich.email || sch.email || `tuyensinh@${(sch.website || 'edu.vn').replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}`,
+      dormitory: rich.dormitory || sch.dormitory || `Ký túc xá sinh viên tại ${sch.city || 'trường'} (500.000 – 1.200.000đ/tháng)`,
+      highlights: rich.highlights || (Array.isArray(sch.highlights) && sch.highlights.length >= 3 ? sch.highlights : [
         `${sch.name} là cơ sở đào tạo đại học ${sch.type || 'công lập'} uy tín hàng đầu tại ${sch.city || 'Việt Nam'} thuộc khối ${sch.group || 'Đa ngành'}.`,
         sch.admissionNote || `Tuyển sinh đa phương thức: Điểm thi tốt nghiệp THPT, Đánh giá năng lực (HSA / V-ACT / TSA), Xét tuyển kết hợp chứng chỉ quốc tế & Học bạ.`,
         `Đội ngũ giảng viên giàu kinh nghiệm, chương trình đào tạo cập nhật chuẩn kiểm định chất lượng Bộ GD&ĐT và mạng lưới doanh nghiệp đối tác rộng khắp.`,
-      ],
+      ]),
     };
 
     map[id] = entry;
@@ -492,7 +497,8 @@ export function getBaoElecUniversityUrl(schoolCode) {
   const info = getUniversityInfo(schoolCode);
   const resolvedCode = String(info?.code || info?.id || schoolCode || 'NEU').trim().toUpperCase();
   const rawKey = String(schoolCode || '').trim().toUpperCase();
-  const slug = BAOELEC_SLUG_BY_CODE[resolvedCode]
+  const slug = info?.slug
+    || BAOELEC_SLUG_BY_CODE[resolvedCode]
     || BAOELEC_SLUG_BY_CODE[rawKey]
     || BAOELEC_SLUG_BY_CODE[CODE_ALIASES[rawKey]]
     || 'kinh-te-quoc-dan';

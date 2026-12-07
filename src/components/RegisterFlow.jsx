@@ -22,8 +22,15 @@ import { VIETNAM_PROVINCES, GRADES_LIST } from '../lib/userProfileService.js';
 import {
   getUserRole,
   setPostAuthRedirect,
+  peekPostAuthRedirect,
   clearPostAuthRedirect,
 } from '../lib/userRole.js';
+
+const clearNonExamPostAuthRedirect = () => {
+  if (!peekPostAuthRedirect().startsWith('exam/')) {
+    clearPostAuthRedirect();
+  }
+};
 import '../styles/register-flow.css';
 
 function readInitialRole() {
@@ -225,9 +232,11 @@ export default function RegisterFlow({ onDone, onBack }) {
     setBusy(true);
     setErr('');
     if (res.normalized.role === 'teacher') {
-      setPostAuthRedirect('classroom');
+      if (!peekPostAuthRedirect().startsWith('exam/')) {
+        setPostAuthRedirect('classroom');
+      }
     } else {
-      clearPostAuthRedirect();
+      clearNonExamPostAuthRedirect();
     }
     try {
       await register(res.normalized.email, form.password, res.normalized.name, {
@@ -241,14 +250,14 @@ export default function RegisterFlow({ onDone, onBack }) {
         termsAcceptedAt: Date.now(),
       });
 
-      if (res.normalized.role === 'teacher') {
+      if (res.normalized.role === 'teacher' && !peekPostAuthRedirect().startsWith('exam/')) {
         setPostAuthRedirect('classroom');
       }
       saveLock(emptyLockState());
       setLock(emptyLockState());
       onDone?.();
     } catch (e) {
-      clearPostAuthRedirect();
+      clearNonExamPostAuthRedirect();
       const st = nextFailure(lock, Date.now());
       saveLock(st);
       setLock(st);
@@ -261,9 +270,10 @@ export default function RegisterFlow({ onDone, onBack }) {
   const handleGoogleQuick = async () => {
     setErr('');
     setBusy(true);
-    if (form.role === 'teacher') {
+    const hasExamRedirect = peekPostAuthRedirect().startsWith('exam/');
+    if (form.role === 'teacher' && !hasExamRedirect) {
       setPostAuthRedirect('classroom');
-    } else {
+    } else if (!hasExamRedirect) {
       clearPostAuthRedirect();
     }
     try {
@@ -272,21 +282,23 @@ export default function RegisterFlow({ onDone, onBack }) {
         forceRole: form.role === 'teacher' ? 'teacher' : undefined,
         school: form.school.trim(),
         termsAcceptedAt: Date.now(),
-        redirectTarget: form.role === 'teacher' ? 'classroom' : '',
+        redirectTarget: form.role === 'teacher' && !hasExamRedirect ? 'classroom' : '',
       });
       if (signedInUser) {
-        if (form.role === 'teacher' || getUserRole(signedInUser) === 'teacher') {
-          setPostAuthRedirect('classroom');
-          if (typeof window !== 'undefined' && window.location.hash !== '#classroom') {
-            window.location.hash = 'classroom';
+        if (!peekPostAuthRedirect().startsWith('exam/')) {
+          if (form.role === 'teacher' || getUserRole(signedInUser) === 'teacher') {
+            setPostAuthRedirect('classroom');
+            if (typeof window !== 'undefined' && window.location.hash !== '#classroom') {
+              window.location.hash = 'classroom';
+            }
+          } else {
+            clearPostAuthRedirect();
           }
-        } else {
-          clearPostAuthRedirect();
         }
         onDone?.();
       }
     } catch (e2) {
-      clearPostAuthRedirect();
+      clearNonExamPostAuthRedirect();
       const code = String(e2?.code || '');
       setErr(code ? translateAuthError(code) : 'Không đăng ký được bằng Google.');
     } finally {

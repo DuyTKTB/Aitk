@@ -761,10 +761,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -779,10 +779,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -797,10 +797,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -816,10 +816,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -839,10 +839,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -857,10 +857,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -879,10 +879,10 @@ export default function TeacherSimulatorHub({
                   style={{
                     padding: '8px 10px',
                     borderRadius: 8,
-                    border: '1px solid #cbd5e1',
+                    border: '1px solid var(--t-border-strong, #cbd5e1)',
                     fontSize: '0.88rem',
                     fontWeight: 700,
-                    color: '#0f172a',
+                    color: 'var(--t-ink, #0f172a)',
                     background: 'var(--t-surface-0, var(--panel, #fff))',
                   }}
                 />
@@ -911,7 +911,7 @@ export default function TeacherSimulatorHub({
               3. CẤU HÌNH TRỘN
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.83rem', fontWeight: 700, color: '#0f172a' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.83rem', fontWeight: 700, color: 'var(--t-ink, #0f172a)' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
                 <input
                   type="checkbox"
@@ -974,10 +974,10 @@ export default function TeacherSimulatorHub({
                   width: '100%',
                   padding: '9px 12px',
                   borderRadius: 8,
-                  border: '1px solid #cbd5e1',
+                  border: '1px solid var(--t-border-strong, #cbd5e1)',
                   fontSize: '0.88rem',
                   fontWeight: 700,
-                  color: '#0f172a',
+                  color: 'var(--t-ink, #0f172a)',
                   background: 'var(--t-surface-0, var(--panel, #fff))',
                 }}
               >

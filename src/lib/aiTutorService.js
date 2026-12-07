@@ -125,14 +125,17 @@ function extractJsonObject(rawText) {
   }
 }
 
-async function callSingleTurnJson(promptText) {
+async function callSingleTurnJson(promptText, uid = null) {
   let fullText = '';
   const history = [{ role: 'user', parts: [{ text: promptText }] }];
   const res = await callAiEngine(
     history,
     (chunk) => { fullText = chunk; },
     null,
-    `${ELEC_TUTOR_SYSTEM_PROMPT}\nCHỈ TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ, KHÔNG THÊM LỜI DẪN BÊN NGOÀI.`,
+    {
+      uid: uid || undefined,
+      systemPrompt: `${ELEC_TUTOR_SYSTEM_PROMPT}\nCHỈ TRẢ VỀ DUY NHẤT 1 ĐỐI TƯỢNG JSON HỢP LỆ, KHÔNG THÊM LỜI DẪN BÊN NGOÀI.`,
+    },
   );
   return fullText || res?.text || '';
 }
@@ -174,7 +177,7 @@ export async function executeWithSchemaRetry({
     charged = cr.cost || 0;
   }
 
-  const caller = customCaller || callSingleTurnJson;
+  const caller = customCaller || ((p) => callSingleTurnJson(p, effectiveUid));
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const retryNote = attempt === 1
@@ -243,6 +246,8 @@ export function localProgressCommentary(autoRoadmap = {}) {
   const {
     activeAsp,
     hasEvidence,
+    subjectLabel = 'Hóa học',
+    learnerProfile = null,
     predictedChem10 = 5.5,
     targetChem10 = 8.5,
     chemGap10 = 3.0,
@@ -254,17 +259,25 @@ export function localProgressCommentary(autoRoadmap = {}) {
 
   const schoolLabel = activeAsp
     ? `${activeAsp.school.code} (${activeAsp.major.name})`
-    : 'Nguyện vọng 1';
+    : (learnerProfile?.targetSchoolName || learnerProfile?.goalShort || 'Nguyện vọng 1');
 
   const topWeak = priorityChapters.slice(0, 2).map((c) => c.chapter?.name || c.name).filter(Boolean);
   const topStrong = masteredChapters.slice(0, 2).map((c) => c.chapter?.name || c.name).filter(Boolean);
+  const dailyMin = learnerProfile?.dailyMinutes || 15;
 
   if (!hasEvidence) {
     return {
-      headline: `Mình đã sẵn sàng đồng hành cùng bạn chinh phục ${schoolLabel} (Mục tiêu Hóa ${targetChem10}/10đ)!`,
+      headline: `Mình đã sẵn sàng đồng hành cùng bạn chinh phục ${schoolLabel} (Mục tiêu ${subjectLabel} ${targetChem10}/10đ)!`,
       status: 'Đúng tiến độ',
-      strengths: ['Đã thiết lập rõ ràng trường nguyện vọng và mốc điểm mục tiêu'],
-      weakPoints: ['Chưa làm bài kiểm tra đầu vào để đo điểm xuất phát thực tế'],
+      strengths: [
+        learnerProfile?.isCompleted
+          ? `Đã có hồ sơ mục tiêu ${learnerProfile.goalShort} (${dailyMin}p/ngày)`
+          : 'Đã thiết lập rõ ràng trường nguyện vọng và mốc điểm mục tiêu',
+      ],
+      weakPoints: [
+        ...(learnerProfile?.weakAreas?.length ? [`Chuyên đề ưu tiên từ khảo sát: ${learnerProfile.weakAreas.slice(0, 2).join(', ')}`] : []),
+        'Chưa làm bài kiểm tra đầu vào để đo điểm xuất phát thực tế',
+      ],
       nextAction: 'Bạn hãy bấm nút "Đánh giá năng lực đầu vào (12 câu)" ngay bên dưới để mình đo chính xác điểm dự đoán và khoanh vùng chương yếu nhé.',
       encouragement: 'Chỉ mất khoảng 8–10 phút làm 12 câu là lộ trình của bạn sẽ được cá nhân hóa 100%!',
     };
@@ -272,8 +285,8 @@ export function localProgressCommentary(autoRoadmap = {}) {
 
   return {
     headline: chemGap10 > 0
-      ? `Hiện điểm Hóa dự đoán của bạn là ${predictedChem10}/10đ — còn cách mục tiêu ${schoolLabel} +${chemGap10} điểm.`
-      : `Tuyệt vời! Điểm Hóa dự đoán (${predictedChem10}/10đ) của bạn đang đạt và vượt mốc mục tiêu ${schoolLabel}.`,
+      ? `Hiện điểm ${subjectLabel} dự đoán của bạn là ${predictedChem10}/10đ — còn cách mục tiêu ${schoolLabel} +${chemGap10} điểm.`
+      : `Tuyệt vời! Điểm ${subjectLabel} dự đoán (${predictedChem10}/10đ) của bạn đang đạt và vượt mốc mục tiêu ${schoolLabel}.`,
     status: ['Cần tăng tốc', 'Đúng tiến độ', 'Vượt tiến độ'].includes(paceStatus) ? paceStatus : 'Đúng tiến độ',
     strengths: topStrong.length
       ? [`Đã nắm vững: ${topStrong.join(', ')}`]
@@ -283,18 +296,22 @@ export function localProgressCommentary(autoRoadmap = {}) {
       ...(dueTotal > 0 ? [`Đang có ${dueTotal} câu trả lời sai cần ôn lại trong Sổ lỗi sai`] : []),
     ],
     nextAction: topWeak.length
-      ? `Hôm nay bạn hãy dành 15 phút làm ${autoRoadmap.recommendedQuestionsPerSession || 10} câu chuyên đề "${topWeak[0]}" để kéo điểm dự đoán nhanh nhất.`
-      : 'Hôm nay bạn hãy duy trì làm 10 câu vận dụng để giữ vững phong độ nhé.',
+      ? `Hôm nay bạn hãy dành ${Math.min(30, dailyMin)} phút làm ${autoRoadmap.recommendedQuestionsPerSession || 10} câu chuyên đề "${topWeak[0]}" để kéo điểm dự đoán nhanh nhất.`
+      : `Hôm nay bạn hãy duy trì làm 10 câu vận dụng môn ${subjectLabel} để giữ vững phong độ nhé.`,
     encouragement: 'Mình luôn theo sát từng câu trả lời của bạn. Cứ giải chắc từng chuyên đề là điểm chuẩn sẽ nằm trong tầm tay!',
   };
 }
 
 export async function getProgressCommentaryWithAI(autoRoadmap = {}, customCaller = null) {
   const fallback = () => localProgressCommentary(autoRoadmap);
-  const prompt = `Nhận xét tiến độ môn Hóa cho học sinh (xưng mình - bạn):
-- Nguyện vọng: ${autoRoadmap.activeAsp ? `${autoRoadmap.activeAsp.school.code} - ${autoRoadmap.activeAsp.major.name}` : 'Chưa chọn'}
+  const subName = autoRoadmap.subjectLabel || 'Hóa học';
+  const intel = autoRoadmap.learnerProfile || null;
+  const prompt = `Nhận xét tiến độ môn ${subName} cho học sinh (xưng mình - bạn):
+- Nguyện vọng / Mục tiêu: ${autoRoadmap.activeAsp ? `${autoRoadmap.activeAsp.school.code} - ${autoRoadmap.activeAsp.major.name}` : (intel?.goalLabel || 'Chưa chọn')}
 - Điểm dự đoán: ${autoRoadmap.predictedChem10}/10, Điểm mục tiêu: ${autoRoadmap.targetChem10}/10
 - Trạng thái: ${autoRoadmap.paceStatus}
+- Nhịp học mục tiêu: ${intel?.dailyMinutes || 30} phút/ngày
+- Chuyên đề ưu tiên: ${(autoRoadmap.priorityChapters || []).slice(0, 3).map((c) => c.chapter?.name || c.name).filter(Boolean).join(', ') || 'Đang đánh giá'}
 - Số câu sai tồn đọng: ${autoRoadmap.dueTotal || 0}
 Trả về đúng JSON:
 {

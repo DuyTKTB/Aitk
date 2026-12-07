@@ -319,7 +319,7 @@ export function buildSuggestions(chapterViews, now = Date.now(), limit = 4) {
 /* ============================================================
    8. Ngữ cảnh gửi cho AI (chỉ số liệu THẬT, ngắn, có giới hạn)
    ============================================================ */
-export function buildAiContext({ levelKey, level, chapterViews, overview, extra = {} }) {
+export function buildAiContext({ levelKey, level, chapterViews, overview, extra = {}, subjectName = null }) {
   const rows = chapterViews
     .filter((c) => c.chapter.bank !== false)
     .map((c) => {
@@ -329,8 +329,10 @@ export function buildAiContext({ levelKey, level, chapterViews, overview, extra 
     })
     .join('\n');
 
+  const resolvedSubject = subjectName || extra?.subjectName || level?.subjectName || 'Hoá học';
+
   const head = [
-    `Học sinh đang học chương trình Hoá học ${levelKey}.`,
+    `Học sinh đang học chương trình ${resolvedSubject} ${levelKey}.`,
     `Mục tiêu khối: ${level?.goal || ''}`,
     `Tổng: ${overview.chaptersMastered}/${overview.chaptersTotal} chương đạt ≥${MASTERED_SCORE}%, đã làm ${overview.answered} câu, chính xác ${overview.accuracy ?? '—'}%, ${overview.reviewDue} chương quá hạn ôn.`,
     `Số câu đã làm trong 7 ngày: ${extra.weekCount ?? 0}${extra.weekGoal ? ` (mục tiêu ${extra.weekGoal})` : ''}.`,

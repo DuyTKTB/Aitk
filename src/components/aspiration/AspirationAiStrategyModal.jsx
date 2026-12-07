@@ -355,12 +355,12 @@ export default function AspirationAiStrategyModal({
               </section>
 
               {/* Khuyến nghị AI cốt lõi */}
-              <section className="ai-strat-prob-card" style={{ background: '#f8fafc' }} aria-label="Khuyến nghị cốt lõi">
+              <section className="ai-strat-prob-card" aria-label="Khuyến nghị cốt lõi">
                 <h3 className="ai-strat-section-title" style={{ margin: '0 0 8px' }}>
                   <IcoSparkles />
                   <span>Lời khuyên từ ELEC AI</span>
                 </h3>
-                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.85rem', color: '#475569', lineHeight: 1.6 }}>
+                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '0.85rem', color: 'var(--mut, #475569)', lineHeight: 1.6 }}>
                   {keyRecommendations.map((rec, i) => (
                     <li key={i}>{rec}</li>
                   ))}
@@ -395,10 +395,10 @@ export default function AspirationAiStrategyModal({
                     <small>/100</small>
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#0f172a' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--ink, #0f172a)' }}>
                       Độ bền vững rổ nguyện vọng: <b>{portfolioAnalysis.statusLabel}</b>
                     </h3>
-                    <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#64748b' }}>
+                    <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: 'var(--mut, #64748b)' }}>
                       {portfolioAnalysis.warnings?.[0] || portfolioAnalysis.recommendations?.[0] || 'Danh mục nguyện vọng của bạn đang ở trạng thái tốt.'}
                     </p>
                   </div>
@@ -538,8 +538,8 @@ export default function AspirationAiStrategyModal({
                             <span className="ai-strat-school-badge">{item.school?.code}</span>
                             <strong>{item.school?.name}</strong>
                           </div>
-                          <h4 style={{ margin: '8px 0 4px', fontSize: '0.96rem', color: '#0f172a' }}>{item.majorName}</h4>
-                          <div style={{ fontSize: '0.82rem', color: '#64748b', marginBottom: '8px' }}>
+                          <h4 style={{ margin: '8px 0 4px', fontSize: '0.96rem', color: 'var(--ink, #0f172a)' }}>{item.majorName}</h4>
+                          <div style={{ fontSize: '0.82rem', color: 'var(--mut, #64748b)', marginBottom: '8px' }}>
                             Khối: <b>{item.blocks?.join(', ')}</b> · Học phí: <b>{item.tuition}</b>
                           </div>
                           <div className="ai-strat-comp-score-row">

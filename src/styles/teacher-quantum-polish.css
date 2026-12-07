@@ -1188,6 +1188,13 @@
   color: #0f172a !important;
 }
 
+[data-theme='dark'] .t-shell .aes-sb-rename-input,
+[data-theme='dark'] .aes-sb-rename-input {
+  background: var(--t-surface-2, #192542) !important;
+  color: var(--t-ink, #f8fafc) !important;
+  border-color: var(--t-accent, #60a5fa) !important;
+}
+
 .aes-sb-item-acts {
   position: absolute;
   right: 6px;
@@ -1208,7 +1215,8 @@
   background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #ffffff 26%, #ffffff 100%);
 }
 
-[data-theme='dark'] .aes-sb-item-acts {
+[data-theme='dark'] .aes-sb-item-acts,
+[data-theme='dark'] .aes-sb-item.active .aes-sb-item-acts {
   background: linear-gradient(90deg, rgba(10, 15, 29, 0) 0%, #131c31 26%, #131c31 100%);
 }
 

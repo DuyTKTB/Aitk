@@ -19,6 +19,7 @@ import { ROADMAP_EXPANSION_CHEM_10_11 } from './roadmapExpansionChem1011.js';
 import { ROADMAP_EXPANSION_CHEM_12 } from './roadmapExpansionChem12.js';
 import { ROADMAP_EXPANSION_PHYS } from './roadmapExpansionPhys.js';
 import { ROADMAP_EXPANSION_BIO } from './roadmapExpansionBio.js';
+import { EXTRA_CURATED_CHEM_MCQS } from './roadmapPractice50ShortAnswers.js';
 
 export const LEVEL_META = {
   nb: { label: 'Nhận biết', short: 'NB', tone: 'ok' },
@@ -1000,6 +1001,15 @@ const SUPER_EXPANSION_QS = {
 };
 
 Object.entries(SUPER_EXPANSION_QS).forEach(([topicId, extraQs]) => {
+  if (BANK[topicId] && Array.isArray(extraQs) && extraQs.length > 0) {
+    BANK[topicId] = {
+      ...BANK[topicId],
+      qs: [...BANK[topicId].qs, ...extraQs],
+    };
+  }
+});
+
+Object.entries(EXTRA_CURATED_CHEM_MCQS).forEach(([topicId, extraQs]) => {
   if (BANK[topicId] && Array.isArray(extraQs) && extraQs.length > 0) {
     BANK[topicId] = {
       ...BANK[topicId],

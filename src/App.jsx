@@ -259,7 +259,7 @@ export default function App() {
     if (SEO_ROUTE_BY_APP_PAGE[page]?.kind === 'pillar') {
       return <SeoPillarLanding route={SEO_ROUTE_BY_APP_PAGE[page]} />;
     }
-    if (page === 'home') return <Home />;
+    if (page === 'home') return <Home credits={credits} />;
 
     if (page === 'table') {
       return (
@@ -326,7 +326,7 @@ export default function App() {
       const schoolId = page.startsWith('truong/') ? page.replace('truong/', '') : 'NEU';
       return (
         <>
-          <Home />
+          <Home credits={credits} />
           <UniversityDetailModal
             open={true}
             schoolId={schoolId || 'NEU'}
@@ -365,7 +365,7 @@ export default function App() {
       return <AdminPanel />;
     }
 
-    return <Home />;
+    return <Home credits={credits} />;
   }, [page, navigate, theme, setTheme, user]);
 
   /* ============ GUARDS ============ */

@@ -21,6 +21,10 @@ import { MarkdownLike } from './ChatMarkdown.jsx';
 import { focusSession } from '../lib/focusSessionStore.js';
 import { getUserAspirationsState } from '../lib/aspirationService.js';
 import { getUserProfile, USER_PROFILE_CHANGE_EVENT } from '../lib/userProfileService.js';
+import {
+  buildLearnerProfile,
+  LEARNER_INTEL_SYNC_EVENT,
+} from '../lib/learnerIntelligence.js';
 import { getWrongQuestions } from '../lib/wrongQuestionService.js';
 import { runScientificTools } from '../lib/scientificTools.js';
 import { balanceEquation, molarMass } from '../lib/chemBalance.js';
@@ -98,7 +102,7 @@ const AGENT_PERSONAS = [
 ];
 
 /* Bộ điều phối thông minh: tự động chọn đúng Chuyên gia AI phù hợp nhất trong 0ms */
-function pickBestSpecialist(text = '', hasImg = false, page = 'home') {
+function pickBestSpecialist(text = '', hasImg = false, page = 'home', preferredPersonaId = 'gentle') {
   const v = String(text || '').toLowerCase();
   if (/(điểm chuẩn|nguyện vọng|\bnv[123]\b|đỗ trường|trường đại học|học phí|tuyển sinh|bách khoa|kinh tế quốc dân|ngoại thương|y hà nội|uit|hsa|tsa|v-act)/i.test(v) || page === 'admission' || page === 'career') {
     return AGENT_PERSONAS.find((p) => p.id === 'advisor');
@@ -115,7 +119,7 @@ function pickBestSpecialist(text = '', hasImg = false, page = 'home') {
   if (hasImg || /(casio|bẫy|đúng sai|trả lời ngắn|giải nhanh|chiến thuật|50 phút|vận dụng cao|9\+|bảo toàn|tính|tìm|phương trình)/i.test(v) || page === 'virtual-exams' || page === 'casio') {
     return AGENT_PERSONAS.find((p) => p.id === 'tactical');
   }
-  return AGENT_PERSONAS.find((p) => p.id === 'gentle');
+  return AGENT_PERSONAS.find((p) => p.id === preferredPersonaId) || AGENT_PERSONAS.find((p) => p.id === 'gentle');
 }
 
 function stripMarkdownForSpeech(raw = '') {
@@ -394,11 +398,21 @@ export default function ElecAiAgentSidebar({
   const { count: liveStreak = 0 } = useLiveStreak() || {};
 
   const [userProfile, setUserProfile] = useState(() => getUserProfile(uid, user));
+  const [intelTick, setIntelTick] = useState(0);
   useEffect(() => {
-    const onProf = () => setUserProfile(getUserProfile(uid, user));
+    const onProf = () => {
+      setUserProfile(getUserProfile(uid, user));
+      setIntelTick((t) => t + 1);
+    };
     window.addEventListener(USER_PROFILE_CHANGE_EVENT, onProf);
-    return () => window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onProf);
+    window.addEventListener(LEARNER_INTEL_SYNC_EVENT, onProf);
+    return () => {
+      window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onProf);
+      window.removeEventListener(LEARNER_INTEL_SYNC_EVENT, onProf);
+    };
   }, [uid, user]);
+
+  const learnerIntel = useMemo(() => buildLearnerProfile(uid, user), [uid, user, intelTick]);
 
   const studentName = userProfile?.fullName || user?.displayName || (user?.email ? user.email.split('@')[0] : 'Bạn');
   const SESSIONS_KEY = `cs-elec-companion-sessions:${uid}`;
@@ -997,7 +1011,9 @@ export default function ElecAiAgentSidebar({
 
     // 8. FULL AI AGENT (Multi-Specialist Auto-Orchestrator + 105-Uni Grounding + Scientific Tools + Vision)
     const isAutoRouted = personaId === 'auto';
-    const resolvedPersona = isAutoRouted ? pickBestSpecialist(text, Boolean(currentImg), page) : activePersona;
+    const resolvedPersona = isAutoRouted
+      ? pickBestSpecialist(text, Boolean(currentImg), page, learnerIntel?.mappedSidebarPersona || 'gentle')
+      : activePersona;
     const personaDisplayLabel = isAutoRouted ? `${resolvedPersona.short} · Tự động` : resolvedPersona.short;
 
     const botId = `a_${Date.now()}`;

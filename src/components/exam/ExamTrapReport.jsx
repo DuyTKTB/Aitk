@@ -35,8 +35,8 @@ export default function ExamTrapReport({
 
   if (!report || report.totalErrors === 0) {
     return (
-      <div className="trap-report-container" style={{ background: '#f0fdf4', borderColor: '#bbf7d0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#166534' }}>
+      <div className="trap-report-container" style={{ background: 'var(--ok-bg, rgba(34, 197, 94, 0.12))', borderColor: 'rgba(34, 197, 94, 0.32)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--ok, #16a34a)' }}>
           <IcoSparkle />
           <strong>Xuất sắc! Bạn không mắc bất kỳ bẫy trắc nghiệm hay lỗi tính toán nào trong bài thi.</strong>
         </div>
@@ -74,7 +74,7 @@ export default function ExamTrapReport({
       </div>
 
       {/* Lời khuyên tổng quan */}
-      <div style={{ padding: '10px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', marginBottom: 14, fontSize: '0.84rem', color: '#334155', lineHeight: 1.5 }}>
+      <div style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--surface-2, #f8fafc)', border: '1px solid var(--line, #e2e8f0)', marginBottom: 14, fontSize: '0.84rem', color: 'var(--ink, #334155)', lineHeight: 1.5 }}>
         <strong>Nhận xét AI:</strong> {report.summaryAdvice}
       </div>
 

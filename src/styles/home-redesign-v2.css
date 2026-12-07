@@ -28,13 +28,30 @@
   --home-card-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.55);
 }
 
+/* Căn thẳng mép trên Trang chủ (#home) ngang hàng với cột ELEC AI sidebar (top: 70px), bỏ hoàn toàn khoảng trắng thừa */
+@media (min-width: 769px) {
+  [data-page="home"] > main#main {
+    padding-top: 70px !important;
+  }
+
+  .db-bento-wrap.ns9-home-wrap {
+    padding-top: 0 !important;
+  }
+}
+
 /* Nhịp dọc đồng bộ toàn bộ trang Home */
 .ns9-home-wrap .ns9-home-container {
   display: flex !important;
   flex-direction: column !important;
   gap: 18px !important;
-  padding-top: 14px !important;
+  padding-top: 0 !important;
   padding-bottom: 36px !important;
+}
+
+@media (max-width: 768px) {
+  .ns9-home-wrap .ns9-home-container {
+    padding-top: 8px !important;
+  }
 }
 
 /* ── 1. THANH VÀO PHÒNG THI CỦA GIÁO VIÊN (TRÊN CÙNG) ── */
@@ -363,6 +380,251 @@
   background: #1e293b;
   color: #cbd5e1;
   border-color: rgba(148, 163, 184, 0.18);
+}
+
+/* ── HÀNG TRÊN CÙNG: THẺ VÀO PHÒNG THI + 2 Ô VUÔNG BENTO (CHUỖI & CREDIT) ── */
+.ns9-top-bento-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.ns9-top-kpi-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(92px, 104px));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.ns9-kpi-square {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 98px;
+  padding: 12px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--home-card-border);
+  background: var(--home-card-bg);
+  box-shadow: var(--home-card-shadow);
+  color: #0f172a;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.ns9-kpi-square:hover {
+  transform: translateY(-2px);
+}
+
+.ns9-kpi-square.is-streak {
+  background:
+    radial-gradient(120px 80px at 50% 0%, rgba(249, 115, 22, 0.12), transparent 72%),
+    var(--home-card-bg);
+  border-color: rgba(249, 115, 22, 0.22);
+}
+
+.ns9-kpi-square.is-streak:hover {
+  border-color: rgba(249, 115, 22, 0.45);
+  box-shadow: 0 14px 28px -16px rgba(249, 115, 22, 0.35);
+}
+
+.ns9-kpi-square.is-credit {
+  background:
+    radial-gradient(120px 80px at 50% 0%, rgba(37, 99, 235, 0.12), transparent 72%),
+    var(--home-card-bg);
+  border-color: rgba(37, 99, 235, 0.22);
+}
+
+.ns9-kpi-square.is-credit:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  box-shadow: 0 14px 28px -16px rgba(37, 99, 235, 0.35);
+}
+
+.ns9-kpi-square.is-rank {
+  background:
+    radial-gradient(120px 80px at 50% 0%, rgba(79, 70, 229, 0.12), transparent 72%),
+    var(--home-card-bg);
+  border-color: rgba(79, 70, 229, 0.22);
+}
+
+.ns9-kpi-square.is-rank:hover {
+  border-color: rgba(79, 70, 229, 0.45);
+  box-shadow: 0 14px 28px -16px rgba(79, 70, 229, 0.35);
+}
+
+.ns9-kpi-square.is-rank .ns9-kpi-sq-ico {
+  background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+  color: #4f46e5;
+  border: 1px solid rgba(79, 70, 229, 0.22);
+}
+
+.ns9-kpi-square.is-rank.is-top3 .ns9-kpi-sq-ico {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 14px -6px rgba(245, 158, 11, 0.6);
+}
+
+.ns9-kpi-square.is-rank .ns9-kpi-sq-val {
+  color: #4338ca;
+}
+
+.ns9-kpi-square.is-rank.is-top3 .ns9-kpi-sq-val {
+  color: #d97706;
+}
+
+.ns9-kpi-sq-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ns9-kpi-square.is-streak .ns9-kpi-sq-ico {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  color: #ea580c;
+  border: 1px solid rgba(249, 115, 22, 0.22);
+}
+
+.ns9-kpi-square.is-streak.is-active .ns9-kpi-sq-ico {
+  background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 14px -6px rgba(234, 88, 12, 0.55);
+}
+
+.ns9-kpi-square.is-credit .ns9-kpi-sq-ico {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #2563eb;
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
+
+.ns9-kpi-sq-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ns9-kpi-sq-val small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.ns9-kpi-square.is-streak .ns9-kpi-sq-val {
+  color: #c2410c;
+}
+
+.ns9-kpi-square.is-credit .ns9-kpi-sq-val {
+  color: #1d4ed8;
+}
+
+.ns9-kpi-sq-lbl {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .ns9-kpi-square {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-streak {
+  background:
+    radial-gradient(120px 80px at 50% 0%, rgba(249, 115, 22, 0.2), transparent 72%),
+    var(--home-card-bg);
+  border-color: rgba(251, 146, 60, 0.28);
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-streak .ns9-kpi-sq-ico {
+  background: rgba(249, 115, 22, 0.18);
+  color: #fb923c;
+  border-color: rgba(251, 146, 60, 0.3);
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-streak .ns9-kpi-sq-val {
+  color: #fdba74;
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-credit {
+  background:
+    radial-gradient(120px 80px at 50% 0%, rgba(59, 130, 246, 0.22), transparent 72%),
+    var(--home-card-bg);
+  border-color: rgba(96, 165, 250, 0.28);
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-credit .ns9-kpi-sq-ico {
+  background: rgba(37, 99, 235, 0.22);
+  color: #60a5fa;
+  border-color: rgba(96, 165, 250, 0.32);
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-credit .ns9-kpi-sq-val {
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-rank {
+  background:
+    radial-gradient(120px 80px at 50% 0%, rgba(99, 102, 241, 0.24), transparent 72%),
+    var(--home-card-bg);
+  border-color: rgba(129, 140, 248, 0.3);
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-rank .ns9-kpi-sq-ico {
+  background: rgba(99, 102, 241, 0.22);
+  color: #a5b4fc;
+  border-color: rgba(129, 140, 248, 0.34);
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-rank .ns9-kpi-sq-val {
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .ns9-kpi-square.is-rank.is-top3 .ns9-kpi-sq-val {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .ns9-kpi-sq-lbl {
+  color: #94a3b8;
+}
+
+@media (max-width: 960px) {
+  .ns9-top-bento-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ns9-top-kpi-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ns9-kpi-square {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 60px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+
+  .ns9-kpi-sq-lbl {
+    margin-left: auto;
+  }
 }
 
 /* Dải 4 lối tắt nhanh chuẩn Apple Bento */

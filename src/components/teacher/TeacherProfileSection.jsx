@@ -18,6 +18,14 @@ import {
 import { auth, db } from '../../lib/firebase.js';
 import { createExam } from '../../lib/classroom.js';
 import { SUBJECTS } from '../../lib/subjects.js';
+import {
+  TEACHER_PREFS_EVENT,
+  TEACHING_ROLES,
+  splitTeacherClasses,
+  saveTeacherPreferences,
+  normalizeTeachingRole,
+  getTeachingRoleMeta,
+} from '../../lib/teacherPreferences.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { useTeacherPro } from '../../hooks/useTeacherPro.js';
 import { resolveEntitlements } from '../../lib/entitlements.js';
@@ -48,20 +56,21 @@ const DEPARTMENT_SUGGESTIONS = [
 const DEFAULT_PROFILE = {
   displayName: '',
   avatarUrl: '',
-  school: 'THPT Chuyên',
-  department: 'Tổ Khoa học Tự nhiên',
-  mainSubject: 'Hóa học',
+  school: 'Trường THPT',
+  department: 'Tổ Chuyên môn',
+  mainSubject: '',
+  teachingRole: 'both',
   subSubjects: [],
   grades: ['Khối 10', 'Khối 11', 'Khối 12'],
-  bio: 'Giáo viên bộ môn tâm huyết với phương pháp kiểm tra đánh giá năng lực và cá nhân hóa lộ trình học tập.',
+  bio: 'Giáo viên tâm huyết với phương pháp kiểm tra đánh giá năng lực và cá nhân hóa lộ trình học tập.',
 };
 
 const DEFAULT_EXAM_PREFS = {
-  defaultSubject: 'Hóa học',
+  defaultSubject: '',
   gradingScale: '10', // '10' | '100'
   headerDeptName: 'SỞ GIÁO DỤC VÀ ĐÀO TẠO',
-  headerSchoolName: 'TRƯỜNG THPT CHUYÊN',
-  headerSubjectGroup: 'TỔ KHOA HỌC TỰ NHIÊN',
+  headerSchoolName: 'TRƯỜNG THPT',
+  headerSubjectGroup: 'TỔ CHUYÊN MÔN',
   headerExamMotto: 'ĐỀ KIỂM TRA ĐỊNH KỲ NĂM HỌC 2025 - 2026',
   footerSignature: 'Chúc các em bình tĩnh, tự tin và làm bài đạt kết quả cao nhất!',
   footerTeacherSign: '',
@@ -523,19 +532,17 @@ export default function TeacherProfileSection({
     setAvatarFailed(false);
   }, [profile.avatarUrl]);
 
-  /* Hợp nhất Lớp Chủ nhiệm + Lớp Bộ môn liên kết (không trùng id) */
-  const allClasses = useMemo(() => {
-    const map = new Map();
-    [...classes, ...linkedClasses].forEach((c) => {
-      if (c && c.id && !map.has(c.id)) map.set(c.id, c);
-    });
-    return [...map.values()];
-  }, [classes, linkedClasses]);
+  /* Tách rạch ròi Lớp Chủ nhiệm vs Lớp Dạy bộ môn (liên kết + tự tạo) */
+  const {
+    homeroomClasses,
+    subjectClasses,
+    allClasses,
+  } = useMemo(() => splitTeacherClasses(classes, linkedClasses), [classes, linkedClasses]);
 
   /* Số liệu chuẩn xác đồng bộ trực tiếp từ hệ thống */
   const profileMetrics = useMemo(() => {
-    const homeroomStudents = countUniqueStudentsInClasses(classes);
-    const linkedStudents = countUniqueStudentsInClasses(linkedClasses);
+    const homeroomStudents = countUniqueStudentsInClasses(homeroomClasses);
+    const linkedStudents = countUniqueStudentsInClasses(subjectClasses);
     const uniqueStudents = countUniqueStudentsInClasses(allClasses);
     const totalQuestionsFromExams = exams.reduce(
       (sum, ex) =>
@@ -581,8 +588,8 @@ export default function TeacherProfileSection({
     const readyExams = Math.max(0, exams.length - draftExams);
 
     return {
-      homeroomCount: classes.length,
-      linkedCount: linkedClasses.length,
+      homeroomCount: homeroomClasses.length,
+      linkedCount: subjectClasses.length,
       totalClasses: allClasses.length,
       homeroomStudents,
       linkedStudents,
@@ -596,7 +603,7 @@ export default function TeacherProfileSection({
       liveSessionsCount,
       totalSessionsCount: sessions.length,
     };
-  }, [classes, linkedClasses, allClasses, exams, submissionsMap, questionsCount, sessions]);
+  }, [homeroomClasses, subjectClasses, allClasses, exams, submissionsMap, questionsCount, sessions]);
 
   useEffect(() => {
     let active = true;
@@ -630,7 +637,21 @@ export default function TeacherProfileSection({
         })
         .catch(() => { /* fallback localStorage */ });
     }
-    return () => { active = false; };
+    const onPrefsChanged = (e) => {
+      if (!active || !e?.detail?.profile) return;
+      if (e.detail.uid && uid && e.detail.uid !== uid) return;
+      const incoming = { ...DEFAULT_PROFILE, ...mergedLocal, ...e.detail.profile };
+      setProfile(incoming);
+      setProfileDraft(incoming);
+      if (incoming.mainSubject) {
+        setExamPrefs((prev) => ({ ...prev, defaultSubject: incoming.mainSubject }));
+      }
+    };
+    window.addEventListener(TEACHER_PREFS_EVENT, onPrefsChanged);
+    return () => {
+      active = false;
+      window.removeEventListener(TEACHER_PREFS_EVENT, onPrefsChanged);
+    };
   }, [uid, profileStorageKey, user?.displayName, user?.email, user?.photoURL]);
 
   const { tier } = useAuth();
@@ -670,32 +691,34 @@ export default function TeacherProfileSection({
     const prevProfile = { ...profile };
     const nextProfile = {
       ...profileDraft,
-      displayName: String(profileDraft.displayName || '').trim() || 'Giáo viên Bộ môn',
+      displayName: String(profileDraft.displayName || '').trim() || 'Giáo viên',
       school: String(profileDraft.school || '').trim() || 'THPT',
       department: String(profileDraft.department || '').trim() || 'Tổ Chuyên môn',
+      teachingRole: normalizeTeachingRole(profileDraft.teachingRole),
+      setupCompleted: true,
     };
     try {
-      localStorage.setItem(profileStorageKey, JSON.stringify(nextProfile));
       if (auth.currentUser && nextProfile.displayName !== user?.displayName) {
         try {
           await updateProfile(auth.currentUser, { displayName: nextProfile.displayName });
         } catch {
-          /* Không chặn lưu localStorage nếu offline */
+          /* Không chặn lưu nếu offline */
         }
       }
-      await persistRemoteTeacherFields({ teacherProfile: nextProfile });
-      setProfile(nextProfile);
+      const savedNext = await saveTeacherPreferences(uid, nextProfile, { user, syncExamPrefs: true });
+      setProfile(savedNext);
+      setProfileDraft(savedNext);
+      if (savedNext.mainSubject) {
+        setExamPrefs((prev) => ({ ...prev, defaultSubject: savedNext.mainSubject }));
+      }
       setEditingProfile(false);
-      showLocalBanner('Đã cập nhật hồ sơ giáo viên bộ môn.', 'ok', () => {
-        try {
-          localStorage.setItem(profileStorageKey, JSON.stringify(prevProfile));
-        } catch { /* ignore */ }
-        persistRemoteTeacherFields({ teacherProfile: prevProfile });
+      showLocalBanner('Đã cập nhật hồ sơ giáo viên & đồng bộ môn dạy mặc định toàn hệ thống.', 'ok', () => {
+        saveTeacherPreferences(uid, prevProfile, { user, syncExamPrefs: true });
         setProfile(prevProfile);
         setProfileDraft(prevProfile);
         showLocalBanner('Đã hoàn tác thông tin hồ sơ trước đó.', 'info');
       });
-      notify('Đã lưu hồ sơ giáo viên bộ môn', 'ok');
+      notify('Đã lưu hồ sơ giáo viên & đồng bộ môn mặc định', 'ok');
     } finally {
       setSavingProfile(false);
     }
@@ -1570,7 +1593,8 @@ export default function TeacherProfileSection({
   );
 
   const avatarInitial = (profile.displayName || 'G').trim().charAt(0).toUpperCase();
-  const activeClassObj = classes.find((c) => c.id === selectedClassForGVBM) || classes[0] || null;
+  const activeClassObj = homeroomClasses.find((c) => c.id === selectedClassForGVBM) || homeroomClasses[0] || null;
+  const roleMeta = getTeachingRoleMeta(profile.teachingRole);
 
   return (
     <section className="tps-root" aria-label="Hồ sơ giáo viên bộ môn">
@@ -1660,9 +1684,12 @@ export default function TeacherProfileSection({
               )}
 
               <div className="tps-chip-row">
+                <span className="tps-chip tps-chip-soft" title="Vai trò công tác">
+                  <b>{roleMeta.shortLabel}</b>
+                </span>
                 <span className="tps-chip tps-chip-primary" title="Môn giảng dạy chính">
                   <SubjectIcon subjectName={profile.mainSubject} size={13} />
-                  <b>{normalizeSubjectName(profile.mainSubject) || profile.mainSubject}</b>
+                  <b>{profile.mainSubject ? (normalizeSubjectName(profile.mainSubject) || profile.mainSubject) : 'Chưa chọn môn'}</b>
                 </span>
                 {(profile.subSubjects || []).slice(0, 2).map((s) => (
                   <span key={s} className="tps-chip tps-chip-soft">
@@ -1695,9 +1722,9 @@ export default function TeacherProfileSection({
             <button
               type="button"
               className="tps-btn tps-btn-sm tps-btn-primary"
-              onClick={() => onNavigate?.('create', { subject: profile.mainSubject })}
+              onClick={() => onNavigate?.('create', profile.mainSubject ? { subject: profile.mainSubject } : null)}
             >
-              <span>+ Soạn đề {profile.mainSubject}</span>
+              <span>{profile.mainSubject ? `+ Soạn đề ${profile.mainSubject}` : '+ Soạn đề AI'}</span>
             </button>
             <button
               type="button"
@@ -1792,11 +1819,26 @@ export default function TeacherProfileSection({
               </label>
 
               <label className="tps-field">
-                <span>Môn dạy chính</span>
+                <span>Vai trò công tác</span>
                 <select
-                  value={profileDraft.mainSubject}
+                  value={normalizeTeachingRole(profileDraft.teachingRole)}
+                  onChange={(e) => setProfileDraft((p) => ({ ...p, teachingRole: e.target.value }))}
+                >
+                  {TEACHING_ROLES.map((r) => (
+                    <option key={r.key} value={r.key}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="tps-field">
+                <span>Môn dạy chính (mặc định toàn hệ thống)</span>
+                <select
+                  value={profileDraft.mainSubject || ''}
                   onChange={(e) => setProfileDraft((p) => ({ ...p, mainSubject: e.target.value }))}
                 >
+                  <option value="">-- Chọn môn giảng dạy chính --</option>
                   {allSubjectLabels.map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -2655,27 +2697,27 @@ export default function TeacherProfileSection({
         </div>
       </div>
 
-      {/* Khung tích hợp Quản lý Giáo viên bộ môn theo lớp (nếu giáo viên có lớp phụ trách) */}
-      {classes.length > 0 && activeClassObj && (
+      {/* Khung tích hợp Quản lý Giáo viên bộ môn theo lớp (chỉ hiển thị cho các Lớp Chủ nhiệm) */}
+      {homeroomClasses.length > 0 && activeClassObj && (
         <div className="tps-section-block">
           <div className="tps-section-head">
             <div>
               <h3 className="tps-section-title">
                 <IcoUsers size={19} />
-                <span>Phối hợp Giáo viên bộ môn theo lớp</span>
+                <span>Phối hợp Giáo viên bộ môn theo lớp chủ nhiệm</span>
               </h3>
               <p className="tps-section-sub">
-                Cấp key liên kết môn học và theo dõi hoạt động giao đề của các giáo viên bộ môn trong lớp
+                Cấp key liên kết môn học và theo dõi hoạt động giao đề của các giáo viên bộ môn trong lớp bạn chủ nhiệm
               </p>
             </div>
             <div className="tps-class-selector">
               <label>
-                <span>Chọn lớp:</span>
+                <span>Chọn lớp chủ nhiệm:</span>
                 <select
                   value={activeClassObj.id}
                   onChange={(e) => setSelectedClassForGVBM(e.target.value)}
                 >
-                  {classes.map((c) => {
+                  {homeroomClasses.map((c) => {
                     const rawName = String(c.name || '').trim();
                     const displayName = rawName.toLowerCase().startsWith('lớp') ? rawName : `Lớp ${rawName}`;
                     return (

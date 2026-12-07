@@ -112,17 +112,37 @@ export const GRADES_LIST = [
 ];
 
 export const DEFAULT_SURVEY = {
+  version: 2,
+  configVersion: 0,
+  skippedConfigVersion: 0,
   completed: false,
   completedAt: 0,
   skippedAt: 0,
   role: '',
   goal: '',
-  subjects: [],
-  examBlock: '',
-  currentLevel: '',
-  aiStyle: '',
-  weakAreas: [],
+  examType: '',        // 'THPTQG' | 'HSA' | 'TSA' | 'V-ACT' | 'SCHOOL' | 'HSG'
+  examHorizon: '',     // '2w' | '1m' | '3m' | '6m' | '1y' | '2y'
+  examDate: '',        // ISO YYYY-MM-DD
+  subjects: [],        // ['hoa_hoc', 'vat_ly', 'sinh_hoc', 'toan']
+  primarySubject: '',  // 'hoa' | 'ly' | 'sinh'
+  examBlock: '',       // 'A00' | 'B00' | 'A01' | 'D07' | 'A02' | 'B08' | 'DGNL' | 'other'
+  currentLevel: '',    // 'mat_goc' | 'trung_binh' | 'kha_gioi' | 'thu_khoa'
+  currentScore10: 0,   // Điểm tự đánh giá hiện tại (thang 10)
+  targetScore10: 0,    // Điểm mục tiêu mỗi môn KHTN (thang 10)
+  targetScore30: 0,    // Tổng điểm mục tiêu 3 môn (thang 30)
+  targetSchoolId: '',
+  targetSchoolCode: '',
+  targetSchoolName: '',
+  targetMajorId: '',
+  targetMajorName: '',
+  aiStyle: '',         // 'step_by_step' | 'socratic' | 'concise' | 'friendly' | 'strict_coach'
+  weakAreas: [],       // Tên các chuyên đề yếu
+  weakTopicIds: [],    // ID chuẩn trong CURRICULUM_NODES
+  studyBlockers: [],   // Rào cản thực tế khi học
+  learningMethod: '',  // 'practice_first' | 'theory_first' | 'flashcard_srs' | 'mixed'
+  studyWindow: '',     // 'morning' | 'afternoon' | 'evening' | 'night'
   dailyMinutes: 30,
+  customNote: '',      // Chia sẻ tự do của học sinh cho toàn bộ AI
 };
 
 export const DEFAULT_PROFILE = {
@@ -199,9 +219,17 @@ export function normalizeUserProfile(parsed = null, userFallback = null) {
     survey: {
       ...DEFAULT_SURVEY,
       ...rawSurvey,
+      configVersion: Number(rawSurvey.configVersion) || 0,
+      skippedConfigVersion: Number(rawSurvey.skippedConfigVersion) || 0,
       subjects: Array.isArray(rawSurvey.subjects) ? rawSurvey.subjects : [],
       weakAreas: Array.isArray(rawSurvey.weakAreas) ? rawSurvey.weakAreas : [],
+      weakTopicIds: Array.isArray(rawSurvey.weakTopicIds) ? rawSurvey.weakTopicIds : [],
+      studyBlockers: Array.isArray(rawSurvey.studyBlockers) ? rawSurvey.studyBlockers : [],
+      currentScore10: Number(rawSurvey.currentScore10) || 0,
+      targetScore10: Number(rawSurvey.targetScore10) || 0,
+      targetScore30: Number(rawSurvey.targetScore30) || 0,
       dailyMinutes: Number(rawSurvey.dailyMinutes) || 30,
+      customNote: String(rawSurvey.customNote || '').trim(),
     },
     updatedAt: Number(src.updatedAt) || 0,
   };
@@ -252,14 +280,27 @@ function syncProfileToAiMemory(uid, profile) {
   try {
     const s = profile.survey || {};
     const patch = {};
+    if (profile.fullName) patch.displayName = profile.fullName;
     if (profile.grade) patch.grade = profile.grade;
     if (s.role) patch.role = s.role;
     if (s.goal) patch.goal = s.goal;
+    if (s.examType) patch.examType = s.examType;
+    if (s.examDate) patch.examDate = s.examDate;
     if (Array.isArray(s.subjects) && s.subjects.length) patch.subjects = s.subjects;
+    if (s.primarySubject) patch.primarySubject = s.primarySubject;
     if (s.examBlock) patch.examBlock = s.examBlock;
     if (s.currentLevel) patch.currentLevel = s.currentLevel;
+    if (s.currentScore10) patch.currentScore10 = s.currentScore10;
+    if (s.targetScore10) patch.targetScore10 = s.targetScore10;
+    if (s.targetScore30) patch.targetScore30 = s.targetScore30;
+    if (s.targetSchoolName) patch.targetSchoolName = s.targetSchoolName;
+    if (s.targetMajorName) patch.targetMajorName = s.targetMajorName;
     if (s.aiStyle) patch.aiStyle = s.aiStyle;
+    if (Array.isArray(s.studyBlockers) && s.studyBlockers.length) patch.studyBlockers = s.studyBlockers;
+    if (s.learningMethod) patch.learningMethod = s.learningMethod;
+    if (s.studyWindow) patch.studyWindow = s.studyWindow;
     if (s.dailyMinutes) patch.dailyMinutes = s.dailyMinutes;
+    if (s.customNote) patch.notes = s.customNote;
     if (Object.keys(patch).length > 0) {
       saveAiMemoryProfile(uid, patch);
     }
@@ -301,24 +342,48 @@ export async function syncUserProfileFromCloud(uid, userFallback = null) {
     const cloudProfile = cloudDoc.profile && typeof cloudDoc.profile === 'object' ? cloudDoc.profile : {};
     const cloudUpdatedAt = Number(cloudProfile.updatedAt || cloudDoc.profileUpdatedAt || 0);
 
-    // Gộp dữ liệu: ưu tiên bản mới hơn, nhưng luôn giữ lại giá trị có thật nếu 1 bên còn trống
+    // Gộp dữ liệu: ưu tiên bản mới hơn, nhưng tôn trọng lệnh Admin đặt lại khảo sát từ Cloud
     const preferCloud = cloudUpdatedAt >= (Number(localProf.updatedAt) || 0);
+    const adminForcedReset = Boolean(
+      preferCloud
+      && cloudProfile.survey
+      && cloudProfile.survey.completed === false
+      && Number(cloudProfile.survey.configVersion || 0) === 0
+      && Number(cloudProfile.survey.skippedConfigVersion || 0) === 0
+      && Number(cloudProfile.survey.skippedAt || 0) === 0
+    );
     const mergedSurvey = {
       ...DEFAULT_SURVEY,
       ...(preferCloud ? localProf.survey : cloudProfile.survey),
       ...(preferCloud ? cloudProfile.survey : localProf.survey),
     };
-    if (localProf.survey?.completed || cloudProfile.survey?.completed) {
-      mergedSurvey.completed = true;
-      mergedSurvey.completedAt = Math.max(
-        Number(localProf.survey?.completedAt) || 0,
-        Number(cloudProfile.survey?.completedAt) || 0
+    if (adminForcedReset) {
+      mergedSurvey.completed = false;
+      mergedSurvey.completedAt = 0;
+      mergedSurvey.configVersion = 0;
+      mergedSurvey.skippedAt = 0;
+      mergedSurvey.skippedConfigVersion = 0;
+    } else {
+      if (localProf.survey?.completed || cloudProfile.survey?.completed) {
+        mergedSurvey.completed = true;
+        mergedSurvey.completedAt = Math.max(
+          Number(localProf.survey?.completedAt) || 0,
+          Number(cloudProfile.survey?.completedAt) || 0
+        );
+      }
+      mergedSurvey.configVersion = Math.max(
+        Number(localProf.survey?.configVersion) || 0,
+        Number(cloudProfile.survey?.configVersion) || 0
       );
-    }
-    if (localProf.survey?.skippedAt || cloudProfile.survey?.skippedAt) {
-      mergedSurvey.skippedAt = Math.max(
-        Number(localProf.survey?.skippedAt) || 0,
-        Number(cloudProfile.survey?.skippedAt) || 0
+      if (localProf.survey?.skippedAt || cloudProfile.survey?.skippedAt) {
+        mergedSurvey.skippedAt = Math.max(
+          Number(localProf.survey?.skippedAt) || 0,
+          Number(cloudProfile.survey?.skippedAt) || 0
+        );
+      }
+      mergedSurvey.skippedConfigVersion = Math.max(
+        Number(localProf.survey?.skippedConfigVersion) || 0,
+        Number(cloudProfile.survey?.skippedConfigVersion) || 0
       );
     }
 

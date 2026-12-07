@@ -5,6 +5,10 @@ import {
   DEFAULT_MONETIZATION_CONFIG,
   applyMonetizationConfig,
 } from '../lib/monetizationConfig.js';
+import {
+  DEFAULT_ONBOARDING_CONFIG,
+  applyOnboardingConfig,
+} from '../lib/onboardingConfig.js';
 
 const KEY = 'app-settings-v1';
 const BASE_TITLE = 'ELEC AI';
@@ -42,6 +46,7 @@ const DEFAULT = {
   promoBannerFit: 'cover',
   promoBannerDismissible: true,
   monetization: DEFAULT_MONETIZATION_CONFIG,
+  onboardingSurvey: DEFAULT_ONBOARDING_CONFIG,
 };
 
 const SettingsContext = createContext({
@@ -89,6 +94,8 @@ export function SettingsProvider({ children }) {
   useEffect(() => {
     // Đồng bộ cấu hình động giá VIP, quyền tính năng, hạn mức Free, biểu giá Credit & Ngân hàng VietQR
     applyMonetizationConfig(settings.monetization);
+    // Đồng bộ cấu hình động Khảo sát đầu vào & Chỉ dẫn AI toàn cục từ Admin
+    applyOnboardingConfig(settings.onboardingSurvey);
     // Giữ nguyên <title> và <meta name="description"> chuẩn SEO thương hiệu "ELEC AI"
     // do useSeoHead.js & prerender-seo-routes.mjs quản lý — không ghi đè bằng siteName/siteDesc từ Firestore.
     document.body.classList.toggle('hide-ai', !settings.enableAI);

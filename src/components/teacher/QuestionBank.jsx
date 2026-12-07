@@ -3921,10 +3921,10 @@ Trả về DUY NHẤT JSON:
                           marginBottom: 10,
                           padding: '0.55rem 0.8rem',
                           borderRadius: 10,
-                          background: '#F5F5F7',
-                          border: '1px solid #E5E5EA',
+                          background: 'var(--t-surface-2, #F5F5F7)',
+                          border: '1px solid var(--t-border, #E5E5EA)',
                           fontSize: '0.82rem',
-                          color: '#1d1d1f',
+                          color: 'var(--t-ink, #1d1d1f)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -3935,7 +3935,7 @@ Trả về DUY NHẤT JSON:
                         <button
                           type="button"
                           onClick={() => onRequestUpgrade?.('Mở khóa Giáo viên VIP để dùng 4 công cụ AI không giới hạn.')}
-                          style={{ border: 'none', background: 'transparent', color: '#0066CC', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                          style={{ border: 'none', background: 'transparent', color: 'var(--t-accent, #0066CC)', fontWeight: 700, cursor: 'pointer', padding: 0 }}
                         >
                           Mở VIP →
                         </button>

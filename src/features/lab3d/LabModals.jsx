@@ -1,16 +1,18 @@
 /* ============================================================
-   LabModals.jsx — Biểu đồ Chuẩn độ pH/Nhiệt độ, Thị kính Hiển vi 4x–100x
+   LabModals.jsx — Biểu đồ Chuẩn độ pH/Nhiệt độ (theo từng cốc),
+   Thị kính Hiển vi 4x–100x (hỗ trợ soi mẫu trực tiếp từ cốc đang chọn)
    & Gia sư Đa AI Bé Elec đọc trực tiếp trạng thái bàn Lab 3D
    ============================================================ */
 import { useEffect, useRef, useState } from 'react';
 import { askAI, getActiveAIProviders } from '../../lib/ai.js';
 import { MarkdownLike } from '../../components/ChatMarkdown.jsx';
+import { CHEMS, volumeOf } from './engine.js';
 
 /* ---------- 1. BIỂU ĐỒ ĐƯỜNG CONG CHUẨN ĐỘ pH & NHIỆT ĐỘ (SVG) ---------- */
-export function LiveTelemetryChart({ points = [] }) {
+export function LiveTelemetryChart({ points = [], vesselName = '', onClear }) {
   const data = points.length >= 2
     ? points.slice(-24)
-    : [{ idx: 0, pH: 7, temp: 25 }, { idx: 1, pH: 7, temp: 25 }];
+    : [{ idx: 0, pH: points[0]?.pH ?? 7, temp: points[0]?.temp ?? 25 }, { idx: 1, pH: points[0]?.pH ?? 7, temp: points[0]?.temp ?? 25 }];
 
   const W = 252;
   const H = 96;
@@ -36,42 +38,60 @@ export function LiveTelemetryChart({ points = [] }) {
   return (
     <div className="lab-telemetry-card">
       <div className="lab-telemetry-head">
-        <b>Đồ thị chuẩn độ pH & Nhiệt độ</b>
+        <b>Đồ thị pH & °C{vesselName ? ` · ${vesselName}` : ''}</b>
         <div className="lab-telemetry-legend">
           <span className="is-ph">pH {Number(last?.pH ?? 7).toFixed(1)}</span>
           <span className="is-temp">{Math.round(last?.temp ?? 25)}°C</span>
+          {onClear && (
+            <button type="button" className="ls-link-btn" onClick={onClear} title="Xóa lịch sử đồ thị của dụng cụ này">
+              Xóa
+            </button>
+          )}
         </div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="lab-telemetry-svg" role="img" aria-label="Biểu đồ pH và nhiệt độ theo thời gian">
-        {/* Lưới ngang pH 14, 7, 0 */}
         <line x1={padX} y1={padY} x2={W - 8} y2={padY} stroke="rgba(148,163,184,0.18)" strokeDasharray="3 3" />
         <line x1={padX} y1={padY + innerH / 2} x2={W - 8} y2={padY + innerH / 2} stroke="rgba(34,197,94,0.38)" strokeDasharray="3 3" />
         <line x1={padX} y1={padY + innerH} x2={W - 8} y2={padY + innerH} stroke="rgba(148,163,184,0.18)" />
         <text x="4" y={padY + 4} fill="#94a3b8" fontSize="8">14</text>
         <text x="8" y={padY + innerH / 2 + 3} fill="#4ade80" fontSize="8">7</text>
         <text x="8" y={padY + innerH + 2} fill="#94a3b8" fontSize="8">0</text>
-
-        {/* Đường nhiệt độ */}
         <polyline fill="none" stroke="#fb923c" strokeWidth="1.6" strokeDasharray="3 2" points={tempCoords} />
-        {/* Đường pH chuẩn độ */}
         <polyline fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" points={phCoords} />
       </svg>
     </div>
   );
 }
 
-/* ---------- 2. THỊ KÍNH KÍNH HIỂN VI QUANG HỌC 4× – 100× ---------- */
+/* ---------- 2. THỊ KÍNH KÍNH HIỂN VI QUANG HỌC 4× – 100× (CÓ SOI MẪU LIVE TỪ BÀN LAB) ---------- */
 const SLIDES = [
-  { id: 'onion', name: 'Tế bào biểu bì hành tây', desc: 'Thành tế bào xenlulozơ hình đa giác xếp khít nhau, nhân bắt màu tím đậm.', stain: '#d8b4fe' },
-  { id: 'blood', name: 'Hồng cầu máu người', desc: 'Tế bào hình đĩa lõm 2 mặt màu đỏ hồng, không nhân, vận chuyển O2.', stain: '#fca5a5' },
-  { id: 'bacteria', name: 'Trực khuẩn E. coli (Gram âm)', desc: 'Vi khuẩn hình que nhỏ, chuyển động nhẹ trong môi trường lỏng.', stain: '#93c5fd' },
-  { id: 'crystal', name: 'Tinh thể muối NaCl', desc: 'Các khối lập phương trong suốt đối xứng tinh thể học bậc cao.', stain: '#e0f2fe' },
+  { id: 'live', name: 'Mẫu từ dụng cụ đang chọn', desc: 'Soi trực tiếp tinh thể kết tủa hoặc hạt vi mô bên trong dụng cụ bạn đang làm thí nghiệm.' },
+  { id: 'onion', name: 'Tế bào biểu bì hành tây', desc: 'Thành tế bào xenlulozơ hình đa giác xếp khít nhau, nhân bắt màu tím đậm.' },
+  { id: 'blood', name: 'Hồng cầu máu người', desc: 'Tế bào hình đĩa lõm 2 mặt màu đỏ hồng, không nhân, vận chuyển O2.' },
+  { id: 'bacteria', name: 'Trực khuẩn E. coli (Gram âm)', desc: 'Vi khuẩn hình que nhỏ, chuyển động nhẹ trong môi trường lỏng.' },
+  { id: 'crystal', name: 'Tinh thể muối NaCl', desc: 'Các khối lập phương trong suốt đối xứng tinh thể học bậc cao.' },
 ];
 
-export function MicroscopeOverlay({ open, onClose }) {
-  const [slideId, setSlideId] = useState('onion');
+function describeLiveSample(vessel) {
+  if (!vessel) return 'Chưa chọn dụng cụ nào.';
+  const precips = vessel.precipitates || [];
+  if (vessel.silverMirror) return `Lớp tinh thể bạc kim loại (Ag) phản chiếu ánh kim cực mịn từ ${vessel.shortName}.`;
+  if (precips.some((p) => p.formula === 'PbI2')) return `Tinh thể hình lục giác dẹt ánh vàng kim của PbI2 (Mưa Vàng) trong ${vessel.shortName}.`;
+  if (precips.some((p) => p.formula === 'Ag')) return `Tinh thể bạc kim loại (Ag) mọc dạng nhánh cây (dendrite) sáng lấp lánh.`;
+  if (precips.some((p) => p.formula === 'Cu' || p.formula === 'Cu2O')) return `Các hạt vi tinh thể đồng đỏ / Cu2O đỏ gạch kết tụ thành cụm trong ${vessel.shortName}.`;
+  if ((vessel.contents || []).some((c) => c.id === 'I2_Starch')) return `Các hạt tinh bột hình bầu dục bắt màu xanh tím đậm do hấp phụ phân tử I2.`;
+  if (precips.length > 0) return `Mạng tinh thể vi mô kết tủa ${precips.map((p) => p.formula).join(', ')} lơ lửng trong ${vessel.shortName}.`;
+  if (volumeOf(vessel) > 0) {
+    const names = (vessel.contents || []).map((c) => CHEMS[c.id]?.formula || c.id).slice(0, 3).join(', ');
+    return `Dung dịch đồng nhất (${names}) trong ${vessel.shortName} — không có hạt kết tủa, chỉ thấy vài vi bọt khí.`;
+  }
+  return `${vessel.shortName} đang trống — hãy thực hiện 1 phản ứng tạo kết tủa (vd: Mưa Vàng PbI2, Tráng bạc, BaSO4) rồi soi lại!`;
+}
+
+export function MicroscopeOverlay({ open, onClose, selectedContainer = null }) {
+  const [slideId, setSlideId] = useState('live');
   const [zoom, setZoom] = useState(40);
-  const [focus, setFocus] = useState(52); // Điểm nét chuẩn = 50
+  const [focus, setFocus] = useState(52);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -80,13 +100,30 @@ export function MicroscopeOverlay({ open, onClose }) {
     const ctx = canvas.getContext('2d');
     let raf = 0;
 
+    const drawHex = (x, y, r, rot) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * Math.PI) / 3;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
     const draw = (time) => {
       const t = time * 0.001;
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // Nền ánh sáng tụ quang
       const bg = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w / 2);
       bg.addColorStop(0, '#f8fafc');
       bg.addColorStop(0.78, '#e2e8f0');
@@ -99,7 +136,96 @@ export function MicroscopeOverlay({ open, onClose }) {
       ctx.translate(w / 2, h / 2);
       ctx.scale(scale, scale);
 
-      if (slideId === 'onion') {
+      if (slideId === 'live') {
+        const precips = selectedContainer?.precipitates || [];
+        const hasPbI2 = precips.some((p) => p.formula === 'PbI2');
+        const hasAg = selectedContainer?.silverMirror || precips.some((p) => p.formula === 'Ag');
+        const hasI2Starch = (selectedContainer?.contents || []).some((c) => c.id === 'I2_Starch');
+        const firstPrecip = precips[0];
+
+        if (hasPbI2) {
+          // Tinh thể lục giác vàng lấp lánh PbI2
+          for (let i = 0; i < 28; i++) {
+            const ang = i * 2.39996 + t * 0.08;
+            const rad = Math.sqrt(i) * 24;
+            const x = Math.cos(ang) * rad;
+            const y = Math.sin(ang) * rad;
+            const shimmer = 0.65 + 0.35 * Math.sin(t * 2.4 + i);
+            ctx.fillStyle = `rgba(234, 179, 8, ${shimmer.toFixed(2)})`;
+            ctx.strokeStyle = '#a16207';
+            ctx.lineWidth = 1.6;
+            drawHex(x, y, 10 + (i % 4) * 3, t * 0.3 + i);
+          }
+        } else if (hasAg) {
+          // Tinh thể bạc nhánh cây (Silver dendrites)
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2.2;
+          for (let b = 0; b < 8; b++) {
+            const baseA = (b / 8) * Math.PI * 2 + 0.2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(baseA) * 95, Math.sin(baseA) * 95);
+            ctx.stroke();
+            for (let k = 1; k <= 4; k++) {
+              const dist = k * 21;
+              const bx = Math.cos(baseA) * dist;
+              const by = Math.sin(baseA) * dist;
+              [-0.65, 0.65].forEach((da) => {
+                ctx.beginPath();
+                ctx.moveTo(bx, by);
+                ctx.lineTo(bx + Math.cos(baseA + da) * (24 - k * 3), by + Math.sin(baseA + da) * (24 - k * 3));
+                ctx.stroke();
+              });
+            }
+          }
+        } else if (hasI2Starch) {
+          // Hạt tinh bột nhuộm xanh tím
+          for (let i = 0; i < 26; i++) {
+            const ang = i * 2.4;
+            const rad = Math.sqrt(i) * 25;
+            const x = Math.cos(ang) * rad;
+            const y = Math.sin(ang) * rad;
+            ctx.fillStyle = 'rgba(30, 27, 75, 0.78)';
+            ctx.strokeStyle = '#4338ca';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.ellipse(x, y, 14 + (i % 3) * 3, 9 + (i % 2) * 3, i, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (firstPrecip) {
+          // Kết tủa vi tinh thể / bông keo
+          const pCol = firstPrecip.color || '#cbd5e1';
+          for (let i = 0; i < 55; i++) {
+            const x = Math.sin(i * 17.3 + t * 0.12) * 118;
+            const y = Math.cos(i * 11.7 + t * 0.1) * 118;
+            ctx.fillStyle = pCol;
+            ctx.strokeStyle = 'rgba(15,23,42,0.28)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(x, y, 4.5 + (i % 5) * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else {
+          // Dung dịch đồng nhất nhuộm theo màu thực tế + vi bọt khí
+          ctx.fillStyle = selectedContainer?.color || '#dbeafe';
+          ctx.globalAlpha = 0.25;
+          ctx.beginPath();
+          ctx.arc(0, 0, 160, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 14; i++) {
+            const x = Math.sin(i * 9.3 + t * 0.25) * 95;
+            const y = Math.cos(i * 7.1 + t * 0.2) * 95;
+            ctx.beginPath();
+            ctx.arc(x, y, 4 + (i % 4) * 2.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      } else if (slideId === 'onion') {
         ctx.strokeStyle = '#6b21a8';
         ctx.lineWidth = 2.4;
         for (let r = -4; r <= 4; r++) {
@@ -111,7 +237,6 @@ export function MicroscopeOverlay({ open, onClose }) {
             ctx.roundRect(x - 35, y - 16, 70, 32, 6);
             ctx.fill();
             ctx.stroke();
-            // Nhân tế bào
             ctx.fillStyle = '#581c87';
             ctx.beginPath();
             ctx.arc(x + ((r * 7 + c * 11) % 14), y + ((r + c) % 4), 5.5, 0, Math.PI * 2);
@@ -148,7 +273,6 @@ export function MicroscopeOverlay({ open, onClose }) {
           ctx.restore();
         }
       } else {
-        // Tinh thể lập phương NaCl
         for (let i = 0; i < 16; i++) {
           const x = ((i % 4) - 1.5) * 68 + Math.sin(i) * 12;
           const y = (Math.floor(i / 4) - 1.5) * 68 + Math.cos(i) * 12;
@@ -168,7 +292,6 @@ export function MicroscopeOverlay({ open, onClose }) {
       }
       ctx.restore();
 
-      // Vạch chia thị kính (reticle)
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.32)';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -180,7 +303,7 @@ export function MicroscopeOverlay({ open, onClose }) {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [open, slideId, zoom]);
+  }, [open, slideId, zoom, selectedContainer]);
 
   if (!open) return null;
   const slide = SLIDES.find((s) => s.id === slideId) || SLIDES[0];
@@ -192,7 +315,7 @@ export function MicroscopeOverlay({ open, onClose }) {
         <div className="lab-scope-head">
           <div>
             <b>Kính hiển vi quang học ELEC Scope</b>
-            <small>{slide.name} · Độ phóng đại {zoom * 10}× (Vật kính {zoom}× · Thị kính 10×)</small>
+            <small>{slideId === 'live' && selectedContainer ? `Mẫu từ ${selectedContainer.shortName}` : slide.name} · Độ phóng đại {zoom * 10}× (Vật kính {zoom}× · Thị kính 10×)</small>
           </div>
           <button type="button" className="lab-ib" onClick={onClose}>Đóng</button>
         </div>
@@ -223,7 +346,7 @@ export function MicroscopeOverlay({ open, onClose }) {
                   </button>
                 ))}
               </div>
-              <p className="lab-scope-desc">{slide.desc}</p>
+              <p className="lab-scope-desc">{slideId === 'live' ? describeLiveSample(selectedContainer) : slide.desc}</p>
             </div>
 
             <div className="lab-scope-group">

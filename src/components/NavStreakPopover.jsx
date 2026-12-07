@@ -187,27 +187,28 @@ export default function NavStreakPopover({ userId, streakCount = 0, hasStreakTod
 
       {open && (
         <div className="elec-sp-popover" role="dialog" aria-label="Chuỗi ngày học ELEC AI">
-          {/* HERO SOLAR-FLAME + LINH VẬT ELEC */}
+          {/* HEADER CERAMIC COBALT GLASS (ĐỒNG BỘ CREDIT POPOVER) */}
           <div className="elec-sp-hero">
+            <div className="elec-sp-toprow">
+              <span className="elec-sp-kicker">CHUỖI HỌC TẬP ELEC</span>
+              <span className={`elec-sp-state-pill ${hasStreakToday ? 'is-done' : 'is-todo'}`}>
+                <i className="elec-cp-dot" aria-hidden="true" />
+                {hasStreakToday ? 'Đã điểm danh' : 'Chưa học hôm nay'}
+              </span>
+            </div>
+
             <div className="elec-sp-hero-main">
               <div className="elec-sp-mascot-ring">
                 <img
                   src={mascot.src}
                   alt={mascot.alt}
                   className="elec-sp-mascot"
-                  width="60"
-                  height="60"
+                  width="42"
+                  height="42"
                 />
               </div>
 
               <div className="elec-sp-hero-info">
-                <div className="elec-sp-kicker-row">
-                  <span className="elec-sp-kicker">CHUỖI HỌC TẬP ELEC</span>
-                  <span className={`elec-sp-state-pill ${hasStreakToday ? 'is-done' : 'is-todo'}`}>
-                    {hasStreakToday ? 'Đã điểm danh' : 'Chưa học hôm nay'}
-                  </span>
-                </div>
-
                 <div className="elec-sp-count-row">
                   <strong>{streakCount}</strong>
                   <span>ngày liên tiếp</span>
@@ -215,8 +216,8 @@ export default function NavStreakPopover({ userId, streakCount = 0, hasStreakTod
 
                 <p className="elec-sp-subtitle">
                   {hasStreakToday
-                    ? 'Phong độ đỉnh cao! Quay lại ngày mai để nhân chuỗi thưởng nhé.'
-                    : 'Làm 1 bài luyện hoặc 5 câu hỏi hôm nay để giữ ngọn lửa cháy sáng!'}
+                    ? 'Phong độ đỉnh cao! Quay lại ngày mai để giữ chuỗi.'
+                    : 'Làm 1 bài luyện hoặc 5 câu hỏi để giữ chuỗi hôm nay.'}
                 </p>
               </div>
             </div>
@@ -233,7 +234,7 @@ export default function NavStreakPopover({ userId, streakCount = 0, hasStreakTod
                 >
                   <span>{dayLabel}</span>
                   <div className="elec-sp-day-dot">
-                    <SvgFlame size={17} active={isDone} />
+                    <SvgFlame size={15} active={isDone} />
                   </div>
                 </div>
               ))}
@@ -249,11 +250,11 @@ export default function NavStreakPopover({ userId, streakCount = 0, hasStreakTod
             <div className="elec-sp-shield-card">
               <div className="elec-sp-shield-left">
                 <div className="elec-sp-shield-ico">
-                  <SvgShield size={17} />
+                  <SvgShield size={15} />
                 </div>
-                <div>
-                  <b>Khiên Đóng Băng ({freezeCount} khiên)</b>
-                  <small>Tự động cứu chuỗi nếu quên học 1 ngày</small>
+                <div className="elec-sp-shield-copy">
+                  <b>Khiên Đóng Băng · {freezeCount}</b>
+                  <small>Tự cứu chuỗi nếu quên học 1 ngày</small>
                 </div>
               </div>
               <button
@@ -278,7 +279,7 @@ export default function NavStreakPopover({ userId, streakCount = 0, hasStreakTod
               <div className="elec-sp-ms-foot">
                 <span>
                   {claimableCount > 0
-                    ? `Bạn có ${claimableCount} phần thưởng mốc sẵn sàng nhận!`
+                    ? `Có ${claimableCount} phần thưởng mốc sẵn sàng nhận!`
                     : `Còn ${Math.max(0, nextMilestone.days - streakCount)} ngày nữa để mở khóa`}
                 </span>
                 <b>{progressPct}%</b>
@@ -286,15 +287,17 @@ export default function NavStreakPopover({ userId, streakCount = 0, hasStreakTod
             </div>
 
             {/* CTA mở bảng đầy đủ */}
-            <button type="button" className="elec-sp-cta" onClick={openFullModal}>
-              <SvgTrophy size={14} />
-              <span>
-                {claimableCount > 0
-                  ? `Nhận ${claimableCount} quà mốc chuỗi ngay`
-                  : 'Xem toàn bộ mốc thưởng & bảo vệ chuỗi →'}
-              </span>
-            </button>
-            <div className="elec-pop-copy">© 2026 ELEC Science AI · Nguyễn Thế Duy (Duy TK)</div>
+            <div className="elec-cp-foot">
+              <button type="button" className="elec-sp-cta" onClick={openFullModal}>
+                <SvgTrophy size={14} />
+                <span>
+                  {claimableCount > 0
+                    ? `Nhận ${claimableCount} quà mốc chuỗi ngay`
+                    : 'Xem mốc thưởng & bảo vệ chuỗi →'}
+                </span>
+              </button>
+              <div className="elec-pop-copy">© 2026 ELEC Science AI · Duy TK</div>
+            </div>
           </div>
         </div>
       )}

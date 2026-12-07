@@ -309,7 +309,7 @@ export default function AdmissionLookup() {
         <div className="ns9-tool-hero tone-indigo" style={{ marginBottom: '1rem' }}>
           <div className="ns9-th-left">
             <span className="ns9-th-badge">
-              <IconTarget size={12} /> TRẠM XÉT NGUYỆN VỌNG ĐẠI HỌC · ĐIỂM CHUẨN 105 TRƯỜNG · LIÊN THÔNG PHÒNG THI
+              <IconTarget size={12} /> TRẠM XÉT NGUYỆN VỌNG ĐẠI HỌC · ĐIỂM CHUẨN 291 TRƯỜNG TOÀN QUỐC · LIÊN THÔNG PHÒNG THI
             </span>
             <h1>Tra cứu Điểm chuẩn &amp; Tối ưu Rổ Nguyện vọng</h1>
             <p>
@@ -758,7 +758,7 @@ export default function AdmissionLookup() {
         <div className="ns9-adm-notice">
           <IconAlert size={16} />
           <small>
-            Số liệu <b>tham khảo 2024–2025 &amp; Đề án 2026</b> tổng hợp từ công bố công khai của 105 trường ĐH — luôn đối chiếu thông báo chính thức của trường trước khi chốt nguyện vọng trên Cổng Bộ GD&amp;ĐT.
+            Số liệu <b>tham khảo 2024–2025 &amp; Đề án 2026</b> tổng hợp từ công bố công khai của 291 trường ĐH &amp; Học viện toàn quốc — luôn đối chiếu thông báo chính thức của trường trước khi chốt nguyện vọng trên Cổng Bộ GD&amp;ĐT.
           </small>
         </div>
 
@@ -777,7 +777,7 @@ export default function AdmissionLookup() {
               style={selStyle}
               aria-label="Chọn phạm vi trường đại học"
             >
-              <option value="all105">Toàn bộ 105 Trường ĐH ({unifiedCatalog.length} ngành)</option>
+              <option value="all105">Toàn bộ 291 Trường ĐH &amp; HV ({unifiedCatalog.length} ngành)</option>
               <option value="flagship">Trường Trọng Điểm ({CUTOFF_DATA.length} ngành hot)</option>
             </select>
             <select value={city} onChange={(e) => setCity(e.target.value)} style={selStyle} aria-label="Lọc theo khu vực">
@@ -846,7 +846,7 @@ export default function AdmissionLookup() {
         {/* ── 5. DANH SÁCH TRƯỜNG & NGÀNH CHUẨN 9STUDY BENTO ── */}
         {unis.length === 0 ? (
           <div className="s9c-card" style={{ padding: '2.2rem', textAlign: 'center', color: 'var(--mut, #64748b)' }}>
-            Không tìm thấy kết quả phù hợp. Thử mở rộng bộ lọc hoặc chuyển sang <b>Toàn bộ 105 Trường ĐH</b> nhé!
+            Không tìm thấy kết quả phù hợp. Thử mở rộng bộ lọc hoặc chuyển sang <b>Toàn bộ 291 Trường ĐH</b> nhé!
           </div>
         ) : (
           unis.map((u) => {

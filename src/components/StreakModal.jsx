@@ -153,6 +153,7 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
   const [claimedList, setClaimedList] = useState(readClaimedMilestones);
   const [noticeMsg, setNoticeMsg] = useState(null);
   const [buyingFreeze, setBuyingFreeze] = useState(false);
+  const [claimingDay, setClaimingDay] = useState(null);
 
   const freezeCost = CREDIT_TARIFF.STREAK_FREEZE;
 
@@ -251,32 +252,37 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
   };
 
   const handleClaimMilestone = async (milestoneDays, rewardLabel, rewardCredits = 0, passTier = null) => {
-    if (streakDays < milestoneDays || claimedList.includes(milestoneDays)) return;
+    if (claimingDay !== null || streakDays < milestoneDays || claimedList.includes(milestoneDays)) return;
     if (!uid || uid === 'guest') {
       setNoticeMsg({ ok: false, text: 'Vui lòng đăng nhập để nhận thưởng cột mốc vào tài khoản.' });
       return;
     }
 
-    if (rewardCredits > 0) {
-      await grantActivationCredits(uid, rewardCredits, `STREAK_${milestoneDays}`).catch(() => {});
-    }
-    if (passTier) {
-      try {
-        const passes = JSON.parse(localStorage.getItem('cs-streak-passes') || '{}');
-        passes[passTier] = (Number(passes[passTier]) || 0) + 1;
-        localStorage.setItem('cs-streak-passes', JSON.stringify(passes));
-        window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'cs-streak-passes' }));
-      } catch { /* ignore */ }
-    }
-
-    const next = [...claimedList, milestoneDays];
-    setClaimedList(next);
+    setClaimingDay(milestoneDays);
     try {
-      localStorage.setItem(CLAIMED_KEY, JSON.stringify(next));
-      window.dispatchEvent(new CustomEvent('cs-ls', { detail: CLAIMED_KEY }));
-      window.dispatchEvent(new CustomEvent('cs-streak-ui-sync'));
-    } catch { /* ignore */ }
-    setNoticeMsg({ ok: true, text: `Chúc mừng bạn đã nhận thưởng cột mốc ${milestoneDays} ngày: ${rewardLabel}!` });
+      if (rewardCredits > 0) {
+        await grantActivationCredits(uid, rewardCredits, `STREAK_${milestoneDays}`).catch(() => {});
+      }
+      if (passTier) {
+        try {
+          const passes = JSON.parse(localStorage.getItem('cs-streak-passes') || '{}');
+          passes[passTier] = (Number(passes[passTier]) || 0) + 1;
+          localStorage.setItem('cs-streak-passes', JSON.stringify(passes));
+          window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'cs-streak-passes' }));
+        } catch { /* ignore */ }
+      }
+
+      const next = Array.from(new Set([...claimedList, milestoneDays]));
+      setClaimedList(next);
+      try {
+        localStorage.setItem(CLAIMED_KEY, JSON.stringify(next));
+        window.dispatchEvent(new CustomEvent('cs-ls', { detail: CLAIMED_KEY }));
+        window.dispatchEvent(new CustomEvent('cs-streak-ui-sync'));
+      } catch { /* ignore */ }
+      setNoticeMsg({ ok: true, text: `Chúc mừng bạn đã nhận thưởng cột mốc ${milestoneDays} ngày: ${rewardLabel}!` });
+    } finally {
+      setClaimingDay(null);
+    }
   };
 
   if (!isOpen || typeof document === 'undefined') return null;
@@ -295,7 +301,7 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
       aria-labelledby="sm-modal-title"
     >
       <div className="sm-card" onClick={(e) => e.stopPropagation()}>
-        {/* HERO SOLAR-FLAME + LINH VẬT ELEC */}
+        {/* HEADER CERAMIC COBALT GLASS */}
         <div className="sm-hero">
           <button
             type="button"
@@ -303,24 +309,23 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
             onClick={handleCloseModal}
             aria-label="Đóng bảng chuỗi học tập"
           >
-            <SvgClose size={17} />
+            <SvgClose size={15} />
           </button>
 
           <div className="sm-hero-top">
             <div className="sm-mascot-stage">
-              <div className="sm-mascot-halo" aria-hidden="true" />
               <img
                 src={mascot.src}
                 alt={mascot.alt}
                 className="sm-mascot-img"
-                width="86"
-                height="86"
+                width="54"
+                height="54"
               />
             </div>
 
             <div className="sm-hero-copy">
-              <span className="sm-kicker">
-                <SvgFlame size={12} active />
+              <span className={`sm-kicker ${hasStreakToday ? 'is-done' : 'is-todo'}`}>
+                <i className="sm-kicker-dot" aria-hidden="true" />
                 {mascot.badge}
               </span>
               <h2 id="sm-modal-title" className="sm-title">
@@ -328,8 +333,8 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
               </h2>
               <p className="sm-desc">
                 {hasStreakToday
-                  ? 'Tuyệt vời! Bạn đã thắp sáng ngọn lửa học tập hôm nay. Hẹn gặp lại ngày mai nhé!'
-                  : 'Bạn chưa học hôm nay. Hoàn thành 1 bài luyện hoặc 5 câu hỏi để giữ chuỗi không bị tắt!'}
+                  ? 'Tuyệt vời! Bạn đã giữ vững chuỗi học hôm nay. Hẹn gặp lại ngày mai nhé!'
+                  : 'Hoàn thành 1 bài luyện hoặc 5 câu hỏi hôm nay để giữ chuỗi không bị tắt.'}
               </p>
             </div>
           </div>
@@ -352,7 +357,7 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
               >
                 <span className="sm-day-lbl">{dayLabel}</span>
                 <div className="sm-day-circle">
-                  <SvgFlame size={19} active={isDone} />
+                  <SvgFlame size={17} active={isDone} />
                 </div>
               </div>
             ))}
@@ -362,10 +367,10 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
           <div className="sm-freeze-card">
             <div className="sm-freeze-left">
               <div className="sm-freeze-ico">
-                <SvgShield size={21} color="#ffffff" />
+                <SvgShield size={18} color="#ffffff" />
               </div>
-              <div>
-                <strong>Khiên Đóng Băng Chuỗi ({freezeCount} khiên)</strong>
+              <div className="sm-freeze-copy">
+                <strong>Khiên Đóng Băng Chuỗi · {freezeCount} khiên</strong>
                 <span>Tự động bảo vệ chuỗi khi bạn bận quên học 1 ngày</span>
               </div>
             </div>
@@ -380,12 +385,13 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
           </div>
 
           {/* Cột mốc nhận thưởng */}
-          <div>
+          <div className="sm-ms-section">
             <div className="sm-section-head">
               <div className="sm-section-title">
-                <SvgTrophy size={16} />
+                <SvgTrophy size={14} />
                 <span>Cột mốc nhận thưởng chuỗi ngày</span>
               </div>
+              <span className="sm-section-meta">{claimedList.length}/{STREAK_MILESTONES.length} mốc</span>
             </div>
 
             <div className="sm-milestones">
@@ -413,9 +419,10 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
                       <button
                         type="button"
                         className="sm-claim-btn"
+                        disabled={claimingDay === m.days}
                         onClick={() => handleClaimMilestone(m.days, m.reward, m.credits, m.passTier)}
                       >
-                        <SvgGift size={12} /> Nhận thưởng
+                        <SvgGift size={12} /> {claimingDay === m.days ? 'Đang nhận…' : 'Nhận thưởng'}
                       </button>
                     ) : (
                       <span className="sm-remain-pill">Còn {m.days - streakDays} ngày</span>
@@ -429,8 +436,8 @@ export default function StreakModal({ isOpen: propIsOpen, onClose: propOnClose }
           {/* Footer */}
           <div className="sm-footer">
             <div className="sm-footer-tip">
-              <img src="/img/elec/elec-wink.png" alt="" aria-hidden="true" width="28" height="28" />
-              <span>Học đều 10 phút mỗi ngày để giữ chuỗi &amp; tích thưởng Credit!</span>
+              <img src="/img/elec/elec-wink.png" alt="" aria-hidden="true" width="22" height="22" />
+              <span>Học đều 10 phút/ngày để giữ chuỗi &amp; tích thưởng Credit!</span>
             </div>
             <button type="button" className="sm-close-btn" onClick={handleCloseModal}>
               Đóng lại

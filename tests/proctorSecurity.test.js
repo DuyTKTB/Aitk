@@ -7,8 +7,19 @@ import {
   isFrameCovered,
   updatePoseCalibration,
   analyzeGazeAndHead,
+  isGazeLookingDown,
   classifyHandNearFace,
 } from '../src/hooks/useProctorCamera.js';
+import {
+  detectHardwareTier,
+  AdaptiveBudgetController,
+  evaluateObjectDetections,
+  computeRoiCrop,
+  remapRoiDetection,
+  PhoneEvidenceTracker,
+  analyzeScreenGlow,
+  MODEL_TIERS,
+} from '../src/lib/phoneDetectionEngine.js';
 
 describe('Proctor configuration & metadata integrity', () => {
   it('defaultProctor enables core lockdown hardening flags safely', () => {
@@ -148,5 +159,174 @@ describe('Proctor anti-cheat precision & false-positive guards', () => {
     const resRaise = classifyHandNearFace([openHand], faceBox);
     expect(resRaise.handRaise).toBe(true);
     expect(resRaise.phoneLike).toBe(false);
+  });
+
+  it('classifyHandNearFace suppresses single-hand chin-rest false positives and detects 2-hand phone posture', () => {
+    const faceBox = { x0: 0.4, y0: 0.30, x1: 0.6, y1: 0.60, w: 0.2, h: 0.3 };
+
+    // 1 tay chống sát cằm khi mắt vẫn nhìn thẳng và không có tín hiệu object/glow -> không báo oan
+    const chinRest = makeHandLandmarks({ curled: true, cx: 0.5, cy: 0.58 });
+    const resChin = classifyHandNearFace([chinRest], faceBox, {
+      gazeDown: false,
+      hasObjectHint: false,
+      screenGlow: false,
+    });
+    expect(resChin.phoneLike).toBe(false);
+
+    // 2 tay chụm gần nhau dưới cằm + mắt nhìn xuống -> bắt tư thế cầm/nhắn tin điện thoại
+    const leftHand = makeHandLandmarks({ curled: true, cx: 0.45, cy: 0.72 });
+    const rightHand = makeHandLandmarks({ curled: true, cx: 0.55, cy: 0.72 });
+    const resTwo = classifyHandNearFace([leftHand, rightHand], faceBox, { gazeDown: true });
+    expect(resTwo.twoHandPhone).toBe(true);
+    expect(resTwo.phoneLike).toBe(true);
+  });
+
+  it('detectHardwareTier keeps AI active on both mobile and desktop (including narrow desktop windows)', () => {
+    // Desktop mở cửa sổ hẹp 800px vẫn được dùng tier desktop (EfficientDet-Lite2 INT8)
+    const desktopNarrow = detectHardwareTier({
+      navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', hardwareConcurrency: 8, deviceMemory: 8 },
+      window: { innerWidth: 800, screen: { width: 1920 }, matchMedia: () => ({ matches: false }) },
+    });
+    expect(desktopNarrow.id).toBe('desktop');
+    expect(desktopNarrow.objectModels[0].path).toContain('efficientdet_lite2_int8');
+    expect(desktopNarrow.objectModels[0].delegates).toEqual(['GPU']);
+
+    // iPhone / Android hiện đại dùng tier mobile (EfficientDet-Lite0 INT8 4.6MB) chứ KHÔNG tắt AI
+    const modernPhone = detectHardwareTier({
+      navigator: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile', hardwareConcurrency: 6, deviceMemory: 4 },
+      window: { innerWidth: 390, screen: { width: 390 }, matchMedia: () => ({ matches: true }) },
+    });
+    expect(modernPhone.id).toBe('mobile');
+    expect(modernPhone.objectModels[0].path).toContain('efficientdet_lite0_int8');
+
+    // Máy siêu yếu 2 core / 2GB RAM -> lowend (vẫn giữ ObjectDetector, bỏ Hand để mượt)
+    const weakPhone = detectHardwareTier({
+      navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 10) Mobile', hardwareConcurrency: 2, deviceMemory: 2 },
+      window: { innerWidth: 360, screen: { width: 360 }, matchMedia: () => ({ matches: true }) },
+    });
+    expect(weakPhone.id).toBe('lowend');
+    expect(weakPhone.allowHand).toBe(false);
+    expect(weakPhone.objectModels.length).toBeGreaterThan(0);
+  });
+
+  it('AdaptiveBudgetController adapts intervals dynamically when mobile/PC slows down', () => {
+    const budget = new AdaptiveBudgetController(MODEL_TIERS.mobile);
+    const fastNormal = budget.getObjectIntervalMs(false);
+    const fastBurst = budget.getObjectIntervalMs(true);
+    expect(fastBurst).toBeLessThan(fastNormal);
+    expect(budget.canUseRoiZoom()).toBe(true);
+
+    // Giả lập máy nóng chậm lên ~360ms/frame -> tự giãn interval & tắt ROI zoom để giữ mượt 60fps
+    for (let i = 0; i < 8; i++) budget.recordLatency('object', 380);
+    expect(budget.getObjectIntervalMs(false)).toBeGreaterThan(fastNormal);
+    expect(budget.canUseRoiZoom()).toBe(false);
+    expect(budget.getYieldGapMs(350)).toBeGreaterThanOrEqual(220);
+  });
+
+  it('PhoneEvidenceTracker detects real phones fast (1-2s), survives 1 dropped frame, and rejects single glitches', () => {
+    const tracker = new PhoneEvidenceTracker();
+    const phoneDet = evaluateObjectDetections(
+      [{
+        boundingBox: { originX: 200, originY: 180, width: 80, height: 140 },
+        categories: [{ categoryName: 'cell phone', score: 0.72 }],
+      }],
+      640,
+      480,
+      { gazeDown: true }
+    );
+    expect(phoneDet).not.toBeNull();
+
+    // 1 frame nhiễu đơn lẻ KHÔNG được báo oan
+    const r1 = tracker.pushObservation(1000, phoneDet, { gazeDown: true });
+    expect(r1.triggered).toBe(false);
+    expect(r1.inBurst).toBe(true);
+
+    // Rớt 1 frame mờ ở giữa KHÔNG làm mất dấu
+    const rDrop = tracker.pushObservation(1400, null, { gazeDown: true });
+    expect(rDrop.triggered).toBe(false);
+    expect(rDrop.hits).toBe(1);
+
+    // Hit thứ 2 ngay sau đó (~0.8s sau hit 1) -> báo phone_detected ngay!
+    const r2 = tracker.pushObservation(1800, phoneDet, { gazeDown: true });
+    expect(r2.triggered).toBe(true);
+    expect(r2.best?.label).toBe('cell phone');
+  });
+
+  it('evaluateObjectDetections filters background noise, requires context for remote, and computes accurate ROI remap', () => {
+    // Khung quá lớn (nền/màn hình > 48% diện tích) -> bị loại
+    const huge = evaluateObjectDetections(
+      [{
+        boundingBox: { originX: 0, originY: 0, width: 500, height: 400 },
+        categories: [{ categoryName: 'cell phone', score: 0.85 }],
+      }],
+      640,
+      480
+    );
+    expect(huge).toBeNull();
+
+    // 'remote' không có tay/nhìn xuống/ánh sáng màn hình -> loại để chống báo oan
+    const strayRemote = evaluateObjectDetections(
+      [{
+        boundingBox: { originX: 100, originY: 100, width: 60, height: 110 },
+        categories: [{ categoryName: 'remote', score: 0.55 }],
+      }],
+      640,
+      480,
+      { gazeDown: false, screenGlow: false }
+    );
+    expect(strayRemote).toBeNull();
+
+    // 'remote' kèm nhìn xuống -> giữ lại để chạy ROI Zoom xác minh
+    const suspectRemote = evaluateObjectDetections(
+      [{
+        boundingBox: { originX: 100, originY: 100, width: 60, height: 110 },
+        categories: [{ categoryName: 'remote', score: 0.55 }],
+      }],
+      640,
+      480,
+      { gazeDown: true }
+    );
+    expect(suspectRemote).not.toBeNull();
+    expect(suspectRemote.needsRoiVerify).toBe(true);
+
+    // ROI crop & remap ngược tọa độ về video gốc chính xác
+    const crop = computeRoiCrop(suspectRemote.box, 640, 480);
+    expect(crop).not.toBeNull();
+    const roiFake = {
+      label: 'cell phone',
+      rawScore: 0.74,
+      effectiveScore: 0.74,
+      box: { x0: 0.25, y0: 0.25, x1: 0.75, y1: 0.75, w: 0.5, h: 0.5, cx: 0.5, cy: 0.5, area: 0.25 },
+    };
+    const remapped = remapRoiDetection(roiFake, crop, 320, 640, 480);
+    expect(remapped).not.toBeNull();
+    expect(remapped.roiVerified).toBe(true);
+    expect(remapped.box.x0).toBeGreaterThanOrEqual(0);
+    expect(remapped.box.x1).toBeLessThanOrEqual(1);
+  });
+
+  it('analyzeScreenGlow & isGazeLookingDown detect lower-screen phone reflection and downward glance', () => {
+    const w = 24, h = 18;
+    const probe = { baseBotBoost: 0, baseBlueDiff: 0 };
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let row = 0; row < h; row++) {
+      for (let col = 0; col < w; col++) {
+        const i = (row * w + col) * 4;
+        if (row < Math.floor(h * 0.55)) {
+          rgba[i] = 80; rgba[i + 1] = 80; rgba[i + 2] = 80; rgba[i + 3] = 255;
+        } else {
+          // Nửa dưới sáng vọt lên kèm sắc xanh của màn hình điện thoại
+          rgba[i] = 105; rgba[i + 1] = 115; rgba[i + 2] = 148; rgba[i + 3] = 255;
+        }
+      }
+    }
+    const glowRes = analyzeScreenGlow(rgba, w, h, probe);
+    expect(glowRes.glow).toBe(true);
+
+    const lm = makeFaceLandmarks();
+    expect(isGazeLookingDown(lm, [
+      { categoryName: 'eyeLookDownLeft', score: 0.65 },
+      { categoryName: 'eyeLookDownRight', score: 0.62 },
+    ])).toBe(true);
   });
 });

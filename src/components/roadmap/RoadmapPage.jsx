@@ -34,8 +34,20 @@ import { dueSummary } from '../../lib/reviewQueue.js';
 import {
   summarizeEvents, buildChapterViews, buildAiContext, weekProgress,
 } from '../../lib/roadmapEngine.js';
-import { buildAutoRoadmapData, saveSubjectTargetOverride } from '../../lib/autoRoadmapEngine.js';
+import {
+  buildAutoRoadmapData,
+  saveScheduleConfig,
+  saveSubjectTargetOverride,
+  saveExternalSubjectScore,
+} from '../../lib/autoRoadmapEngine.js';
+import { WRONG_UPDATE_EVENT } from '../../lib/wrongQuestionService.js';
+import { subscribePlan } from '../../lib/studyPlanStore.js';
 import { subscribeAspirationChanges } from '../../lib/aspirationService.js';
+import { USER_PROFILE_CHANGE_EVENT } from '../../lib/userProfileService.js';
+import {
+  buildLearnerProfile,
+  LEARNER_INTEL_SYNC_EVENT,
+} from '../../lib/learnerIntelligence.js';
 import KnowledgeMap from './KnowledgeMap.jsx';
 import ChapterSheet from './ChapterSheet.jsx';
 import DedicatedLessonView from './DedicatedLessonView.jsx';
@@ -214,10 +226,17 @@ export default function RoadmapPage() {
   const uid = user?.uid || null;
   const { subject: globalSubject, setSubject: setGlobalSubject } = useCurrentSubject();
 
-  const [subjectKey, setSubjectKey] = useState(() => (
-    SUBJECT_META[globalSubject] ? globalSubject : 'hoa'
-  ));
-  const [gradeFilter, setGradeFilter] = useState(readGradeFilter); // 'all' | '10' | '11' | '12'
+  const [subjectKey, setSubjectKey] = useState(() => {
+    if (SUBJECT_META[globalSubject]) return globalSubject;
+    const intel = buildLearnerProfile(uid, user);
+    return SUBJECT_META[intel?.primarySubjectKey] ? intel.primarySubjectKey : 'hoa';
+  });
+  const [gradeFilter, setGradeFilter] = useState(() => {
+    const saved = readGradeFilter();
+    if (saved !== 'all') return saved;
+    const intel = buildLearnerProfile(uid, user);
+    return ['10', '11', '12'].includes(intel?.gradeNum) ? intel.gradeNum : 'all';
+  }); // 'all' | '10' | '11' | '12'
   const [activeTab, setActiveTab] = useState('trail'); // 'trail' | 'dag' | 'timeline' | 'wrong' | 'study'
   const [selectedChapterId, setSelectedChapterId] = useState(null);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
@@ -225,6 +244,8 @@ export default function RoadmapPage() {
   const [dedicatedLessonId, setDedicatedLessonId] = useState(null);
   const [dedicatedSubject, setDedicatedSubject] = useState('hoa');
   const [dedicatedPractice, setDedicatedPractice] = useState(false);
+  const [dedicatedPracticeMode, setDedicatedPracticeMode] = useState('fresh');
+  const [dedicatedPracticeSize, setDedicatedPracticeSize] = useState(50);
 
   const [showHubOverview, setShowHubOverview] = useState(false);
   const [groupFilter, setGroupFilter] = useState('all'); // 'all' | 'priority' | 'learning' | 'mastered'
@@ -259,8 +280,10 @@ export default function RoadmapPage() {
   const load = useCallback((force = false) => {
     setCheckpoints(readStageCheckpoints(uid));
     if (!uid) {
+      /* Hỗ trợ đầy đủ chế độ khách (guest): đọc phiên luyện đã lưu trên thiết bị */
+      const guestStore = readStore(null);
       setData({
-        remoteEvents: [], remoteAttempts: [], sessions: [], goal: null,
+        remoteEvents: [], remoteAttempts: [], sessions: guestStore.sessions || [], goal: guestStore.goal || null,
         issues: [], bank: null, loading: false, error: null,
       });
       return;
@@ -299,13 +322,36 @@ export default function RoadmapPage() {
 
   useEffect(() => subscribeCards(() => setCardTick((n) => n + 1)), []);
   useEffect(() => subscribeAspirationChanges(() => setAspTick((n) => n + 1)), []);
+  useEffect(() => subscribePlan(() => setAspTick((n) => n + 1)), []);
+  useEffect(() => {
+    const onWrongUpdate = () => setAspTick((n) => n + 1);
+    window.addEventListener(WRONG_UPDATE_EVENT, onWrongUpdate);
+    return () => window.removeEventListener(WRONG_UPDATE_EVENT, onWrongUpdate);
+  }, []);
+  useEffect(() => {
+    const onIntelSync = () => {
+      const intel = buildLearnerProfile(uid, user);
+      if (SUBJECT_META[intel?.primarySubjectKey]) {
+        setSubjectKey(intel.primarySubjectKey);
+      }
+      if (['10', '11', '12'].includes(intel?.gradeNum)) {
+        setGradeFilter(intel.gradeNum);
+      }
+      setAspTick((n) => n + 1);
+    };
+    window.addEventListener(LEARNER_INTEL_SYNC_EVENT, onIntelSync);
+    window.addEventListener(USER_PROFILE_CHANGE_EVENT, onIntelSync);
+    return () => {
+      window.removeEventListener(LEARNER_INTEL_SYNC_EVENT, onIntelSync);
+      window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onIntelSync);
+    };
+  }, [uid, user]);
 
   /* Khi người dùng vừa đổi Nguyện vọng (aspTick > 0), tự đồng bộ môn đầu tiên thuộc tổ hợp NV1 */
   const prevAspTickRef = useRef(0);
 
   useEffect(() => subscribeRoadmap(() => {
     setCheckpoints(readStageCheckpoints(uid));
-    if (!uid) return;
     const store = readStore(uid);
     setData((d) => ({ ...d, sessions: store.sessions, goal: store.goal }));
   }), [uid]);
@@ -384,6 +430,7 @@ export default function RoadmapPage() {
   const levelAll = useMemo(() => ({
     key: levelKey,
     grade: gradeFilter === 'all' ? 0 : Number(gradeFilter),
+    subjectName: subjectMeta.name,
     goal: `Lộ trình ${subjectMeta.name} chuẩn GDPT 2018 (${subjectMeta.structureLabel}).`,
     chapters: subjectChaptersAll,
   }), [levelKey, gradeFilter, subjectMeta, subjectChaptersAll]);
@@ -488,19 +535,27 @@ export default function RoadmapPage() {
       setDedicatedSubject(hitLesson.subjectKey);
     }
     setDedicatedPractice(false);
+    setDedicatedPracticeMode('fresh');
+    setDedicatedPracticeSize(50);
     setMobileInspectorOpen(false);
     setActiveTab('study');
     syncChapterHash(id);
   };
 
-  const practiceChapter = (id, practiceMode = 'fresh') => {
+  const practiceChapter = (id, practiceMode = 'fresh', practiceSize = null) => {
     if (!id) return;
     const hitLesson = resolveLessonForChapter(id);
     if (hitLesson) {
       setDedicatedLessonId(hitLesson.id);
       setDedicatedSubject(hitLesson.subjectKey);
     }
-    setDedicatedPractice(practiceMode === 'fresh' || practiceMode === 'review');
+    const normalizedMode = practiceMode === 'review' ? 'review' : 'fresh';
+    const resolvedSize = Number.isFinite(Number(practiceSize)) && Number(practiceSize) > 0
+      ? Number(practiceSize)
+      : (normalizedMode === 'review' ? 10 : 50);
+    setDedicatedPracticeMode(normalizedMode);
+    setDedicatedPracticeSize(resolvedSize);
+    setDedicatedPractice(true);
     setMobileInspectorOpen(false);
     setActiveTab('study');
     syncChapterHash(id);
@@ -545,7 +600,8 @@ export default function RoadmapPage() {
     }
     const ctx = buildAiContext({
       levelKey, level: levelAll, chapterViews: view.chapters, overview: view.overview,
-      extra: { weekCount, weekGoal: data.goal },
+      subjectName: subjectMeta.name,
+      extra: { weekCount, weekGoal: data.goal, subjectName: subjectMeta.name },
     });
     const asp = rmData?.activeAsp;
     const nv1Line = asp
@@ -566,13 +622,19 @@ export default function RoadmapPage() {
   const aiChapter = (chapter, kind = 'summary', qItem = null) => {
     if (!chapter) return;
     if (kind === 'explain' && qItem) {
-      const rightOpt = qItem.options?.[qItem.correct] || '';
+      const hasOpts = Array.isArray(qItem.options) && qItem.options.length > 0;
+      const rightOpt = qItem.correctAnswer
+        || (hasOpts && Number.isInteger(qItem.correct) && qItem.correct >= 0 ? qItem.options[qItem.correct] : '')
+        || '';
+      const optsLine = hasOpts
+        ? `Các lựa chọn: ${qItem.options.map((o, i) => `${String.fromCharCode(65 + i)}) ${o}`).join(' · ')}\n`
+        : '';
       askAI(
-        `Giải thích từng bước câu hỏi trắc nghiệm chuyên đề "${chapter.name}" (${subjectMeta.name}), xưng "mình – bạn":\n`
+        `Giải thích từng bước câu hỏi chuyên đề "${chapter.name}" (${subjectMeta.name}), xưng "mình – bạn":\n`
         + `Câu hỏi: ${qItem.q}\n`
-        + `Các lựa chọn: ${(qItem.options || []).map((o, i) => `${String.fromCharCode(65 + i)}) ${o}`).join(' · ')}\n`
-        + `Đáp án đúng: ${rightOpt}\n`
-        + 'Hãy giải thích vì sao đáp án đó đúng, vì sao các phương án còn lại sai, và nêu mẹo nhớ nhanh.',
+        + optsLine
+        + (rightOpt ? `Đáp án đúng: ${rightOpt}\n` : '')
+        + 'Hãy giải thích vì sao đáp án đó đúng, chỉ ra bẫy thường gặp và nêu mẹo nhớ nhanh.',
         levelKey,
       );
       return;
@@ -611,8 +673,30 @@ export default function RoadmapPage() {
     }
   }, [aspTick, autoRoadmap.suggestedSubjectForBlock, subjectKey, setGlobalSubject]);
 
+  const subjectDueTotal = autoRoadmap.dueTotal ?? 0;
+
   const handleUpdateSubjectTarget = (nextScore) => {
     saveSubjectTargetOverride(uid, subjectKey, nextScore);
+    prevAspTickRef.current = aspTick + 1;
+    setAspTick((n) => n + 1);
+  };
+
+  const handleUpdateExtSubjectScore = (subCode, nextScore) => {
+    saveExternalSubjectScore(uid, subCode, nextScore);
+    prevAspTickRef.current = aspTick + 1;
+    setAspTick((n) => n + 1);
+  };
+
+  const handleUpdateWeeklyHours = (hours) => {
+    saveScheduleConfig(uid, { weeklyFreeHours: Number(hours) });
+    prevAspTickRef.current = aspTick + 1;
+    setAspTick((n) => n + 1);
+  };
+
+  const handleUpdateExamDate = (examDate) => {
+    if (!examDate) return;
+    saveScheduleConfig(uid, { examDate });
+    prevAspTickRef.current = aspTick + 1;
     setAspTick((n) => n + 1);
   };
 
@@ -624,10 +708,14 @@ export default function RoadmapPage() {
           initialLessonId={dedicatedLessonId || 'c10-atom-1'}
           initialSubject={dedicatedSubject || subjectKey}
           initialPractice={dedicatedPractice}
+          initialPracticeMode={dedicatedPracticeMode}
+          initialPracticeSize={dedicatedPracticeSize}
           onBack={() => {
             setActiveTab('trail');
             setDedicatedLessonId(null);
             setDedicatedPractice(false);
+            setDedicatedPracticeMode('fresh');
+            setDedicatedPracticeSize(50);
             syncChapterHash(null);
           }}
           onAi={(prompt) => askAI(prompt, levelKey)}
@@ -645,10 +733,10 @@ export default function RoadmapPage() {
         subjectMeta={subjectMeta}
         masteredCount={autoRoadmap.masteredChapters.length}
         totalCount={autoRoadmap.enrichedChapters.length}
-        dueTotal={dueTotal}
+        dueTotal={subjectDueTotal}
         showHubOverview={showHubOverview}
         onToggleHubOverview={() => setShowHubOverview((v) => !v)}
-        onStartMission={(chId, mode) => practiceChapter(chId, mode)}
+        onStartMission={(chId, mode) => practiceChapter(chId, mode, autoRoadmap.recommendedQuestionsPerSession)}
         onJumpDetour={(rootId) => selectChapterFromUi(rootId)}
         onOpenDiagnostic={() => {
           setCheckpointStage(null);
@@ -656,21 +744,23 @@ export default function RoadmapPage() {
         }}
         onSwitchSubject={pickSubject}
         onUpdateTargetScore={handleUpdateSubjectTarget}
+        onUpdateExtScore={handleUpdateExtSubjectScore}
       />
 
       {/* Biểu đồ tiến bộ Điểm / Elo & Quản lý Nguyện vọng (Mở khi bấm nút "Biểu đồ & NV") */}
       {showHubOverview && (
         <AspirationRoadmapHub
           uid={uid}
+          subjectKey={subjectKey}
           overview={view.overview}
           chapters={view.chapters}
-          dueTotal={dueTotal}
+          dueTotal={subjectDueTotal}
           cardsDue={cards.due}
           events={events}
           now={now}
           onOpenChapter={openChapter}
-          onPracticeChapter={(id) => practiceChapter(id, 'fresh')}
-          onReviewChapter={(id) => practiceChapter(id, 'review')}
+          onPracticeChapter={(id) => practiceChapter(id, 'fresh', autoRoadmap.recommendedQuestionsPerSession)}
+          onReviewChapter={(id) => practiceChapter(id, 'review', 10)}
           onReviewCards={reviewCards}
           onAiStrategy={aiStrategy}
           onOpenDiagnostic={() => {
@@ -808,7 +898,9 @@ export default function RoadmapPage() {
               <img src="/img/elec/elec-wink.png" alt="" className="rm-pro-tab-sticker" aria-hidden="true" />
               <IcoAlertBook />
               <span>Sổ sai</span>
-              {dueTotal > 0 && <span className="rm-pro-mode-badge">{dueTotal}</span>}
+              {(subjectDueTotal > 0 || autoRoadmap.wrongQuestionsList.length > 0) && (
+                <span className="rm-pro-mode-badge">{Math.max(subjectDueTotal, autoRoadmap.wrongQuestionsList.length)}</span>
+              )}
             </button>
 
             <button
@@ -920,8 +1012,36 @@ export default function RoadmapPage() {
             <div>
               <h3>Lộ trình 4 tuần môn {subjectMeta.name} (Mục tiêu {autoRoadmap.targetSubject10}/10đ)</h3>
               <p>
-                Tự động phân bổ dựa trên quỹ thời gian <b>{autoRoadmap.schedule.weeklyFreeHours} giờ/tuần</b> và ưu tiên các chuyên đề trọng số cao nhất trong đề <b>{autoRoadmap.activeExam.name}</b>.
+                Tự động phân bổ theo thứ tự tiên quyết DAG, quỹ thời gian <b>{autoRoadmap.schedule.weeklyFreeHours} giờ/tuần</b> ({autoRoadmap.milestones[0]?.sessionsPerWeek || 4} buổi/tuần) và ưu tiên các chuyên đề trọng số cao nhất trong đề <b>{autoRoadmap.activeExam.name}</b>.
               </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10, alignItems: 'center' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
+                  <span>Quỹ học/tuần:</span>
+                  <select
+                    value={autoRoadmap.schedule.weeklyFreeHours}
+                    onChange={(e) => handleUpdateWeeklyHours(e.target.value)}
+                    style={{ padding: '4px 8px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, fontWeight: 700, background: '#fff' }}
+                    aria-label="Chọn số giờ học mỗi tuần"
+                  >
+                    {[2, 3, 4.5, 6, 8, 10, 12].map((h) => (
+                      <option key={h} value={h}>{h} giờ/tuần</option>
+                    ))}
+                  </select>
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
+                  <span>Ngày thi:</span>
+                  <input
+                    type="date"
+                    value={autoRoadmap.schedule.examDate || ''}
+                    onChange={(e) => handleUpdateExamDate(e.target.value)}
+                    style={{ padding: '3px 8px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, fontWeight: 700, background: '#fff' }}
+                    aria-label="Chọn ngày thi mục tiêu"
+                  />
+                </label>
+                <span style={{ fontSize: 12, color: '#64748b' }}>
+                  (Đồng bộ tự động với Kế hoạch theo ngày bên dưới)
+                </span>
+              </div>
             </div>
             <span className={`ns9-pace-pill tone-${autoRoadmap.paceTone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               {autoRoadmap.isAccelerating ? (
@@ -954,13 +1074,24 @@ export default function RoadmapPage() {
                         <span className="ns9-day-tag">{d.badge}</span>
                       </div>
                       <p className="ns9-day-title">{d.title}</p>
-                      {d.chapterId && (
+                      {(d.actionType === 'diagnostic' || d.chapterId) && (
                         <button
                           type="button"
                           className="ns9-day-action"
-                          onClick={() => practiceChapter(d.chapterId, d.type === 'review' ? 'review' : 'fresh')}
+                          onClick={() => {
+                            if (d.actionType === 'diagnostic') {
+                              setCheckpointStage(null);
+                              setDiagOpen(true);
+                              return;
+                            }
+                            practiceChapter(
+                              d.chapterId,
+                              d.type === 'review' ? 'review' : 'fresh',
+                              d.questionCount || autoRoadmap.recommendedQuestionsPerSession,
+                            );
+                          }}
                         >
-                          <span>Làm ngay ({d.questionCount} câu)</span>
+                          <span>{d.actionType === 'diagnostic' ? `Mở đề tổng hợp (${d.questionCount} câu)` : `Làm ngay (${d.questionCount} câu)`}</span>
                           <IcoArrowRight />
                         </button>
                       )}
@@ -988,14 +1119,14 @@ export default function RoadmapPage() {
             <div>
               <h3>Sổ lỗi sai &amp; Ôn tập chống quên ({subjectMeta.name})</h3>
               <p>
-                Hệ thống tự động gom các câu trả lời sai theo từng chuyên đề {subjectMeta.name} để bạn vá đúng lỗ hổng trước kỳ thi.
+                Hệ thống tự động gom các câu trả lời sai chưa khắc phục thuộc môn {subjectMeta.name} (từ Lộ trình, Đánh giá năng lực và Phòng thi ảo) — câu làm đúng lại sẽ tự động gỡ khỏi sổ.
               </p>
             </div>
             <div className="ns9-wrong-hero-btns">
               <button
                 type="button"
                 className="ns9-primary-cta-btn"
-                onClick={() => practiceChapter(topWrongChapterId, dueTotal > 0 ? 'review' : 'fresh')}
+                onClick={() => practiceChapter(topWrongChapterId, subjectDueTotal > 0 ? 'review' : 'fresh', 10)}
               >
                 <span>Luyện lại 10 câu sai</span>
                 <IcoArrowRight />
@@ -1009,13 +1140,13 @@ export default function RoadmapPage() {
           </div>
 
           <SpacedRepetitionMilestones
-            dueTotal={dueTotal}
+            dueTotal={subjectDueTotal}
             cardsDue={cards.due}
             wrongCount={autoRoadmap.wrongByChapter.length}
-            onTriggerReview={() => practiceChapter(topWrongChapterId, dueTotal > 0 ? 'review' : 'fresh')}
+            onTriggerReview={() => practiceChapter(topWrongChapterId, subjectDueTotal > 0 ? 'review' : 'fresh', 10)}
           />
 
-          {autoRoadmap.wrongByChapter.length === 0 ? (
+          {autoRoadmap.wrongByChapter.length === 0 && autoRoadmap.wrongQuestionsList.length === 0 ? (
             <div className="ns9-empty-state">
               <b>Hiện chưa có câu trả lời sai tồn đọng ở môn {subjectMeta.name}!</b>
               <p>
@@ -1024,7 +1155,7 @@ export default function RoadmapPage() {
               <button
                 type="button"
                 className="ns9-ch-btn-primary"
-                onClick={() => practiceChapter(autoRoadmap.primaryAction?.chapterId || view.chapters[0]?.chapter?.id, 'fresh')}
+                onClick={() => practiceChapter(autoRoadmap.primaryAction?.chapterId || view.chapters[0]?.chapter?.id, 'fresh', 10)}
               >
                 <span>Bắt đầu luyện 10 câu ngay</span>
                 <IcoArrowRight />
@@ -1051,7 +1182,7 @@ export default function RoadmapPage() {
                     <button
                       type="button"
                       className="ns9-ch-btn-primary"
-                      onClick={() => practiceChapter(item.chapterId, 'review')}
+                      onClick={() => practiceChapter(item.chapterId, 'review', 10)}
                     >
                       <span>Luyện lại câu sai</span>
                       <IcoArrowRight />
@@ -1063,7 +1194,7 @@ export default function RoadmapPage() {
               {autoRoadmap.wrongQuestionsList && autoRoadmap.wrongQuestionsList.length > 0 && (
                 <div className="ns9-wrong-questions-block">
                   <div className="ns9-wq-head">
-                    <h4>Chi tiết từng câu đã làm sai ({autoRoadmap.wrongQuestionsList.length} câu)</h4>
+                    <h4>Chi tiết từng câu chưa khắc phục ({autoRoadmap.wrongQuestionsList.length} câu · {subjectMeta.name})</h4>
                     <span>Xem lại đáp án đúng hoặc nhờ AI giảng từng bước</span>
                   </div>
 
@@ -1106,7 +1237,12 @@ export default function RoadmapPage() {
                             onClick={() => aiChapter(
                               { id: wq.topicId, name: wq.chapterTitle },
                               'explain',
-                              { q: wq.q, options: wq.options, correct: 0 },
+                              {
+                                q: wq.q,
+                                options: wq.options,
+                                correct: wq.correctIndex,
+                                correctAnswer: wq.correctAnswer,
+                              },
                             )}
                           >
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -1118,7 +1254,7 @@ export default function RoadmapPage() {
                             <button
                               type="button"
                               className="ns9-ch-btn-ghost"
-                              onClick={() => practiceChapter(wq.topicId, 'review')}
+                              onClick={() => practiceChapter(wq.topicId, 'review', 10)}
                             >
                               Luyện lại chương này
                             </button>

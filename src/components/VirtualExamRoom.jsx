@@ -2901,7 +2901,7 @@ export default function VirtualExamRoom({ onSwitchToLegacyQuiz }) {
             )}
 
             {filteredExams.length === 0 && (
-              <div className="ns9-empty-state" style={{ textAlign: 'center', padding: '44px 20px', background: '#fff', borderRadius: 20, border: '1px solid #e2e8f0' }}>
+              <div className="ns9-empty-state" style={{ textAlign: 'center', padding: '44px 20px', background: 'var(--panel, #fff)', borderRadius: 20, border: '1px solid var(--line, #e2e8f0)' }}>
                 <img
                   src="/img/elec/elec-shy.png"
                   alt="Elec Ngại Ngùng"

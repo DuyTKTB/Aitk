@@ -2509,3 +2509,41 @@
 .aes-cam-checks { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14.5px; }
 .aes-cam-checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .aes-cam-note { margin: 0; font-size: 13.5px; color: var(--mut); line-height: 1.5; }
+
+/* Dark Mode overrides for AutoExam Studio modals, chips, tracks & badges */
+[data-theme='dark'] .aes-modal-card {
+  background: var(--t-surface-1, #111b33);
+  border: 1px solid var(--t-border, rgba(148, 163, 184, 0.2));
+  color: var(--t-ink, #f8fafc);
+}
+[data-theme='dark'] .aes-modal-head h3 {
+  color: var(--t-ink, #f8fafc);
+}
+[data-theme='dark'] .aes-modal-close:hover {
+  color: var(--t-ink, #f8fafc);
+}
+[data-theme='dark'] .aes-file-chip {
+  background: var(--t-surface-2, #192542);
+  border-color: var(--t-border, rgba(148, 163, 184, 0.22));
+  color: var(--t-ink-2, #e2e8f0);
+}
+[data-theme='dark'] .aes-progress-track,
+[data-theme='dark'] .aes-bloom-track {
+  background: var(--t-surface-3, #223154);
+}
+[data-theme='dark'] .aes-btn-stop {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fca5a5;
+}
+[data-theme='dark'] .aes-btn-stop:hover {
+  background: rgba(239, 68, 68, 0.26);
+}
+[data-theme='dark'] .aes-summary-badge,
+[data-theme='dark'] .aes-carousel-icon {
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+}
+[data-theme='dark'] .aes-action-box strong {
+  color: #d8b4fe;
+}

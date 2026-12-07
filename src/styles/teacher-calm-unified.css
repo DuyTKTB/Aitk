@@ -624,6 +624,13 @@
   opacity: 1 !important;
 }
 
+[data-theme='dark'] .t-shell .vt-btn:disabled,
+[data-theme='dark'] .t-shell .t-btn:disabled {
+  background: var(--t-surface-2) !important;
+  border-color: var(--t-border) !important;
+  color: var(--t-ink-faint) !important;
+}
+
 /* 9b. SIDEBAR TRÁI TO RÕ, CHỮ TO ICON TO & BO TRÒN CHO GIÁO VIÊN */
 .t-shell .t-rail-sidebar {
   padding: 16px 0 !important;
@@ -1110,6 +1117,17 @@
   border-color: var(--t-border);
 }
 
+[data-theme='dark'] .t-shell .tc-home .tc-status-pill:hover {
+  background: var(--t-surface-2);
+  color: var(--t-accent);
+  border-color: var(--t-accent);
+}
+
+[data-theme='dark'] .t-shell .tc-home .tc-status-grade {
+  background: var(--t-accent-subtle);
+  color: var(--t-accent);
+}
+
 .t-shell .tc-home .tc-greeting {
   font-size: clamp(22px, 1.8vw, 26px) !important;
   font-weight: 700 !important;
@@ -1522,6 +1540,12 @@
   font-size: 14px;
 }
 
+[data-theme='dark'] .t-shell .tc-bento-empty {
+  background: var(--t-surface-2);
+  color: var(--t-ink-muted);
+  border: 1px solid var(--t-border-subtle);
+}
+
 .t-shell .tc-recent-exams-list {
   display: flex;
   flex-direction: column;
@@ -1609,6 +1633,12 @@
 
 [data-theme='dark'] .t-shell .tc-exam-stat-pill {
   background: var(--t-surface-2);
+  color: var(--t-ink-muted);
+}
+
+[data-theme='dark'] .t-shell .tc-exam-stat-pill.has-data {
+  background: var(--t-accent-subtle);
+  color: var(--t-accent);
 }
 
 .t-shell .tc-dist-card {

@@ -13,12 +13,12 @@
    1. TRANG CHỦ HOME (.ns9-home-wrap) — CERAMIC MIST + CUTOUT SHOWCASE
    ============================================================================ */
 .ns9-home-wrap {
-  padding-top: 70px !important;
+  padding-top: 0 !important;
 }
 
 @media (max-width: 768px) {
   .ns9-home-wrap {
-    padding-top: 14px !important;
+    padding-top: 8px !important;
   }
 }
 

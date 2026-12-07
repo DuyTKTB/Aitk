@@ -21,6 +21,7 @@
 import { builtinRaw, chapterGuide } from './roadmapExercises.js';
 import { DEDICATED_LESSONS } from './dedicatedLessonsData.js';
 import { getInfographicsForTopic } from './knowledgeManifest.js';
+import { SHORT_ANSWERS_BY_TOPIC } from './roadmapPractice50ShortAnswers.js';
 
 const TARGET_MCQ = 34;
 const TARGET_TF = 8;
@@ -493,6 +494,9 @@ const QUANT_SHORT_ANSWERS = {
 };
 
 function getQuantPoolForTopic(topicId) {
+  if (topicId && Array.isArray(SHORT_ANSWERS_BY_TOPIC[topicId]) && SHORT_ANSWERS_BY_TOPIC[topicId].length > 0) {
+    return SHORT_ANSWERS_BY_TOPIC[topicId];
+  }
   if (topicId.startsWith('ly-')) return QUANT_SHORT_ANSWERS.phys;
   if (topicId.startsWith('sinh-')) return QUANT_SHORT_ANSWERS.bio;
   if (topicId.startsWith('c10-')) return QUANT_SHORT_ANSWERS.chem10;
@@ -668,34 +672,54 @@ function buildCurriculumMcqs(topicId, lessons, guide, svgKey, infographics) {
     });
   });
 
-  /* 3. Từ Traps & Mistakes → Nâng cao (VDC) "Nhận diện bẫy phòng thi" */
+  /* 3. Từ Traps & Mistakes → Nâng cao (VDC) "Nhận diện bẫy phòng thi" (không dùng đáp án lộ) */
   const trapItems = [
     ...allTraps.map((t) => ({ trap: t.trap, avoid: t.avoid, src: t.lessonTitle })),
     ...(guide?.mistakes || []).map((m) => ({
       trap: m,
-      avoid: `Phải kiểm chứng lại đúng bản chất định luật/điều kiện phản ứng để tránh sai lầm: ${m}`,
+      avoid: `Kiểm chứng đúng điều kiện áp dụng, đại lượng và hệ số tỉ lượng để hóa giải tình huống: ${m}`,
       src: 'Phân tích bẫy thi THPTQG',
     })),
   ];
 
+  const wrongTrapPool = trapItems.map((x) => String(x.trap).trim()).filter(Boolean);
+  const subjectDistractors = getSubjectOfTopic(topicId) === 'ly'
+    ? [
+        'Giữ nguyên đơn vị đo ban đầu (cm, °C, phút) khi thay trực tiếp vào công thức chuẩn SI.',
+        'Cộng đại số độ lớn các đại lượng vectơ mà không cần xét góc hợp hay chiều quy ước.',
+        'Xem đại lượng thay đổi tuyến tính theo thời gian ngay cả trong quá trình biến thiên hàm mũ/điều hòa.',
+      ]
+    : getSubjectOfTopic(topicId) === 'sinh'
+      ? [
+          'Đồng nhất tỉ lệ kiểu hình với tỉ lệ kiểu gene mà không xét trường hợp trội hoàn toàn hay liên kết giới tính.',
+          'Gộp chung các cấp độ tổ chức (phân tử, tế bào, quần thể) và bỏ qua vai trò môi trường hay điều kiện cân bằng.',
+          'Coi mọi biến dị hoặc đột biến xảy ra trong tế bào đều di truyền trực tiếp với tỉ lệ 100% qua sinh sản hữu tính.',
+        ]
+      : [
+          'Dùng hệ số tỉ lượng 1 : 1 cho mọi phản ứng mà không cần kiểm tra môi trường, nhóm chức phụ hoặc chất dư.',
+          'Thay trực tiếp thể tích khí ở đkc bằng 22,4 L/mol và bỏ qua bước kiểm tra chất phản ứng hết.',
+          'Đưa cả nồng độ chất rắn nguyên chất và dung môi lỏng vào biểu thức hằng số cân bằng động.',
+        ];
+
   trapItems.forEach((tr, i) => {
     const rightOpt = String(tr.avoid).trim();
-    const rawOpts = [
-      rightOpt,
-      `Áp dụng máy móc quan niệm: "${String(tr.trap).trim()}" trong mọi bài toán.`,
-      'Bỏ qua điều kiện nhiệt độ, xúc tác hoặc tỉ lệ mol khi lập phương trình.',
-      'Chỉ xét trạng thái ban đầu mà không cần đối chiếu bảo toàn sau phản ứng.',
-    ];
+    const otherTraps = wrongTrapPool.filter((w) => w !== String(tr.trap).trim() && w !== rightOpt);
+    const d1 = otherTraps[0]
+      ? `Vận dụng theo cách hiểu phổ biến: ${otherTraps[0]}`
+      : subjectDistractors[i % subjectDistractors.length];
+    const d2 = subjectDistractors[(i + 1) % subjectDistractors.length];
+    const d3 = subjectDistractors[(i + 2) % subjectDistractors.length];
+    const rawOpts = [rightOpt, d1, d2, d3];
     const shuffled = seededShuffle(rawOpts.map((t, k) => ({ t, ok: k === 0 })), hashStr(`${topicId}-tr-${i}`));
     out.push({
       id: `p50-${topicId}-vdc-trap-${i + 1}`,
       topicId,
       type: 'mcq',
       level: 'vdc',
-      q: `[Nâng cao · Bẫy đề thi] Khi gặp tình huống dễ gây nhầm lẫn "${tr.trap}", cách xử lí chuẩn xác nhất để đạt điểm tối đa là:`,
+      q: `[Nâng cao · Xử lí tình huống thi] Khi phân tích điểm dễ nhầm lẫn "${tr.trap}", phương án xử lí chuẩn xác theo SGK GDPT 2018 là:`,
       options: shuffled.map((x) => x.t),
       correct: shuffled.findIndex((x) => x.ok),
-      explain: `• Bẫy thường gặp: ${tr.trap}\n• Cách hóa giải chuẩn xác: ${rightOpt}\n• Kinh nghiệm thi 9+: Câu hỏi vận dụng cao thường cài đúng bẫy này ở mệnh đề c) hoặc d) của phần Đúng/Sai.`,
+      explain: `• Điểm dễ nhầm: ${tr.trap}\n• Cách xử lí chuẩn xác: ${rightOpt}\n• Kinh nghiệm thi 9+: Câu hỏi vận dụng cao thường cài đúng bẫy này ở mệnh đề c) hoặc d) của Phần II Đúng/Sai.`,
       tip: `Ghi nhớ nguyên tắc vàng: ${rightOpt}`,
       tag: 'Nâng cao · Hóa giải bẫy thi',
       figure: {
@@ -708,15 +732,23 @@ function buildCurriculumMcqs(topicId, lessons, guide, svgKey, infographics) {
     });
   });
 
-  /* 4. Từ Points & Concepts → Câu phân tích bản chất (NB / VD / VDC) */
+  /* 4. Từ Points & Concepts → Câu phân tích bản chất dùng nhiễu thực tế cùng môn */
   allPoints.forEach((pt, i) => {
     const cleanPt = String(pt).trim();
     if (cleanPt.length < 18) return;
+    const altWrongFromTraps = wrongTrapPool
+      .filter((w) => w.length >= 16 && w !== cleanPt)
+      .slice(0, 2)
+      .map((w) => w.replace(/^(Nhầm|Quên|Bỏ qua|Nghĩ rằng)\s+/i, 'Cho rằng '));
+    const distractorPool = [
+      ...altWrongFromTraps,
+      ...subjectDistractors,
+    ];
     const rawOpts = [
       cleanPt,
-      'Quá trình này chỉ xảy ra trong chân không tuyệt đối và không tuân theo định luật bảo toàn.',
-      'Giá trị đại lượng đặc trưng luôn bằng 0 tại mọi thời điểm khảo sát.',
-      'Không có mối liên hệ định lượng giữa cấu tạo và tính chất đặc trưng của hệ.',
+      distractorPool[i % distractorPool.length],
+      distractorPool[(i + 1) % distractorPool.length],
+      distractorPool[(i + 2) % distractorPool.length],
     ];
     const shuffled = seededShuffle(rawOpts.map((t, k) => ({ t, ok: k === 0 })), hashStr(`${topicId}-pt-${i}`));
     out.push({
@@ -727,8 +759,8 @@ function buildCurriculumMcqs(topicId, lessons, guide, svgKey, infographics) {
       q: `Nhận định khoa học nào sau đây là **CHÍNH XÁC** theo chương trình GDPT 2018?`,
       options: shuffled.map((x) => x.t),
       correct: shuffled.findIndex((x) => x.ok),
-      explain: `• Khẳng định đúng: ${cleanPt}\n• Giải thích: Các phương án còn lại đều mâu thuẫn với định luật bảo toàn hoặc khái niệm chuẩn trong SGK KHTN 2018.`,
-      tip: 'Dùng phương pháp loại trừ các mệnh đề chứa từ cực đoan sai bản chất ("luôn bằng 0", "chỉ xảy ra trong chân không").',
+      explain: `• Khẳng định đúng: ${cleanPt}\n• Giải thích: Các phương án còn lại chứa sai lệch về điều kiện áp dụng, đơn vị hoặc bản chất định luật chuẩn SGK GDPT 2018.`,
+      tip: 'Đối chiếu chặt chẽ từng điều kiện định tính/định lượng trong phát biểu trước khi chọn.',
       tag: 'Bản chất lý thuyết',
       figure: {
         svgKey,
@@ -743,55 +775,88 @@ function buildCurriculumMcqs(topicId, lessons, guide, svgKey, infographics) {
   return out;
 }
 
-/* Sinh đủ 8 câu Đúng / Sai 4 ý a–d chất lượng cao cho mọi bài */
+/* Chuyển 1 câu MCQ thành mệnh đề Đúng hoặc Sai trung tính (tuyệt đối không lộ từ "sai lầm" / "luôn sai") */
+function mcqToStatement(qItem, wantTrue, seed) {
+  const cleanPrompt = String(qItem.q || '')
+    .replace(/^\[[^\]]+\]\s*/, '')
+    .replace(/[:?…]+$/, '')
+    .trim();
+  const rightOpt = qItem.options?.[qItem.correct] || '';
+  const wrongOpts = (qItem.options || []).filter((_, oi) => oi !== qItem.correct);
+  const pickedWrong = wrongOpts.length
+    ? wrongOpts[seed % wrongOpts.length]
+    : 'không tuân theo quy luật đã nêu';
+
+  if (wantTrue) {
+    return {
+      text: `Khi xét vấn đề "${cleanPrompt}", kết luận phù hợp theo SGK GDPT 2018 là: ${rightOpt}.`,
+      isTrue: true,
+      explain: `ĐÚNG. ${qItem.explain ? String(qItem.explain).split('\n')[0] : `Kết quả chính xác là "${rightOpt}".`}`,
+    };
+  }
+  return {
+    text: `Khi xét vấn đề "${cleanPrompt}", kết luận phù hợp theo SGK GDPT 2018 là: ${pickedWrong}.`,
+    isTrue: false,
+    explain: `SAI. Kết luận đúng phải là "${rightOpt}" (không phải "${pickedWrong}"). ${qItem.explain ? String(qItem.explain).split('\n')[0] : ''}`.trim(),
+  };
+}
+
+/* Sinh đủ 8 câu Đúng / Sai 4 ý a–d chất lượng cao, mỗi câu dùng 4 ý độc lập, đa dạng tỉ lệ Đ/S */
 function buildTrueFalseBank(topicId, existingTf, mcqPool, lessons, guide, svgKey, infographics) {
   const result = existingTf.slice();
   const points = (guide?.points || []).slice();
-  const mistakes = (guide?.mistakes || []).slice();
   lessons.forEach((l) => {
     (l.concepts || []).forEach((c) => { if (c?.desc) points.push(String(c.desc).trim()); });
-    (l.traps || []).forEach((t) => { if (t?.trap) mistakes.push(String(t.trap).trim()); });
   });
 
+  /* Chỉ chọn các MCQ thật có 4 lựa chọn rõ ràng để chuyển hóa thành 4 mệnh đề độc lập */
+  const usableMcqs = (mcqPool || []).filter(
+    (m) => m && Array.isArray(m.options) && m.options.length >= 4 && !String(m.id || '').includes('-pt-') && !String(m.id || '').includes('-vdc-trap-'),
+  );
+  const pool = usableMcqs.length >= 4 ? usableMcqs : (mcqPool || []);
+
   const levelsCycle = ['nb', 'th', 'vd', 'vdc', 'th', 'vd', 'vdc', 'vdc'];
+  /* Đa dạng cấu trúc Đ/S chuẩn Bộ GD&ĐT (không cố định 2Đ-2S ở mọi câu) */
+  const truthPatterns = [
+    [true, true, false, false],
+    [true, false, true, true],
+    [true, false, false, true],
+    [false, true, false, false],
+    [true, true, true, false],
+    [false, true, true, false],
+    [true, false, true, false],
+    [false, false, true, true],
+  ];
+
   let idx = 0;
 
-  while (result.length < TARGET_TF) {
-    const qBase = mcqPool[(idx * 2) % Math.max(1, mcqPool.length)];
-    const qAlt = mcqPool[(idx * 2 + 1) % Math.max(1, mcqPool.length)];
-    const ptTrue = points[idx % Math.max(1, points.length)] || (qBase ? `${qBase.q} → ${qBase.options[qBase.correct]}` : 'Các quá trình tự nhiên tuân theo định luật bảo toàn năng lượng và vật chất.');
-    const mkFalse = mistakes[idx % Math.max(1, mistakes.length)] || 'Bỏ qua điều kiện chuẩn và hệ số tỉ lượng khi tính toán định lượng.';
+  while (result.length < TARGET_TF && pool.length > 0) {
+    const pattern = truthPatterns[(result.length + hashStr(topicId)) % truthPatterns.length];
+    const picked = [];
+    const usedIds = new Set();
+    for (let slot = 0; slot < 4; slot += 1) {
+      let candidate = pool[(idx * 4 + slot) % pool.length];
+      let tries = 0;
+      while (usedIds.has(candidate.id) && tries < pool.length) {
+        tries += 1;
+        candidate = pool[(idx * 4 + slot + tries) % pool.length];
+      }
+      usedIds.add(candidate.id);
+      picked.push(candidate);
+    }
 
-    const wrongOptBase = qBase ? qBase.options.find((_, oi) => oi !== qBase.correct) : 'Không tuân theo quy luật biến đổi tuần hoàn';
-    const rightOptBase = qBase ? qBase.options[qBase.correct] : 'Đáp án đúng theo định luật chuẩn';
-    const rightOptAlt = qAlt ? qAlt.options[qAlt.correct] : 'Đặc trưng cơ bản của hệ';
-
-    const rawStatements = [
-      {
-        text: ptTrue,
-        isTrue: true,
-        explain: `ĐÚNG. Đây là nội dung lý thuyết trọng tâm chuẩn SGK GDPT 2018 của chuyên đề này.`,
-      },
-      {
-        text: qBase ? `Khi xét "${qBase.q.replace(/[:?]+$/, '')}", kết quả chính xác là: ${rightOptBase}.` : 'Áp dụng đúng định luật bảo toàn giúp giải nhanh bài toán trắc nghiệm.',
-        isTrue: true,
-        explain: `ĐÚNG. ${qBase?.explain ? String(qBase.explain).split('\n')[0] : 'Phù hợp hoàn toàn với cơ sở lý thuyết.'}`,
-      },
-      {
-        text: qBase ? `Khi xét "${qBase.q.replace(/[:?]+$/, '')}", nhận định "${wrongOptBase}" là phát biểu đúng.` : `Quan niệm "${mkFalse}" là hoàn toàn chính xác.`,
-        isTrue: false,
-        explain: `SAI. Phương án đúng phải là "${rightOptBase}" (không phải "${wrongOptBase}").`,
-      },
-      {
-        text: idx % 2 === 0
-          ? `Trong phòng thi có thể áp dụng trực tiếp sai lầm "${mkFalse}" mà không làm sai lệch kết quả.`
-          : `Trong mọi trường hợp, phát biểu "${qAlt ? qAlt.q.replace(/[:?]+$/, '') + ' → ' + rightOptAlt : ptTrue}" luôn sai hoàn toàn.`,
-        isTrue: false,
-        explain: idx % 2 === 0
-          ? `SAI. Đây chính là bẫy kinh điển cần tránh: ${mkFalse}.`
-          : `SAI. Ngược lại, phát biểu "${rightOptAlt}" mới là kết luận chính xác.`,
-      },
-    ];
+    const rawStatements = picked.map((qItem, slot) => {
+      const wantTrue = pattern[slot];
+      if (slot === 0 && wantTrue && points.length > 0 && idx % 2 === 1) {
+        const pt = points[(idx + result.length) % points.length];
+        return {
+          text: pt,
+          isTrue: true,
+          explain: 'ĐÚNG. Đây là nội dung trọng tâm chuẩn SGK GDPT 2018 của chuyên đề này.',
+        };
+      }
+      return mcqToStatement(qItem, wantTrue, hashStr(`${topicId}-tf-${result.length}-${slot}`));
+    });
 
     const shuffledSts = seededShuffle(rawStatements, hashStr(`${topicId}-tf-${result.length}`)).map((s, si) => ({
       id: `tf-${topicId}-${result.length}-${si}`,
@@ -808,7 +873,7 @@ function buildTrueFalseBank(topicId, existingTf, mcqPool, lessons, guide, svgKey
       topicId,
       type: 'true_false',
       level: lv,
-      q: `Xét các nhận định liên quan đến kiến thức trọng tâm & vận dụng chuyên đề này. Hãy xác định tính **Đúng / Sai** cho từng ý a, b, c, d:`,
+      q: `Xét 4 nhận định độc lập về kiến thức trọng tâm & vận dụng của chuyên đề này. Hãy xác định tính **Đúng / Sai** cho từng ý a, b, c, d:`,
       statements: shuffledSts,
       explain: shuffledSts.map((s) => `• Ý ${s.letter}) [${s.isTrue ? 'ĐÚNG' : 'SAI'}]: ${s.explain}`).join('\n'),
       tip: 'Cách tính điểm Phần II chuẩn Bộ GD&ĐT: đúng 1 ý = 0,1đ · 2 ý = 0,25đ · 3 ý = 0,5đ · 4 ý = 1,0đ.',
@@ -1001,95 +1066,149 @@ export function build50QuestionPack(topicId, lesson = null) {
 }
 
 /**
- * Tra cứu ngược câu hỏi theo qid + topicId để Sổ lỗi sai hiển thị đầy đủ
- * đề bài, đáp án và lời giải cho cả Hóa học, Vật lí, Sinh học (kể cả gói 50 câu).
+ * Tra cứu ngược đối tượng câu hỏi đầy đủ (tương thích PracticeRunner: mcq / true_false / short_answer)
+ * Hỗ trợ cả ID gói 50 câu (p50-...) lẫn ID bài đánh giá năng lực (dl-<topicId>-...).
  */
-export function lookupPractice50Question(qid, topicId) {
+export function lookupPractice50FullQuestion(qid, topicId = null) {
   if (!qid) return null;
   const rawId = String(qid).trim();
   const baseId = rawId.replace(/-(a|b|c|d)$/i, '');
 
-  const searchInPack = (pack) => {
-    if (!pack?.questions) return null;
-    for (const q of pack.questions) {
-      if (q.id === rawId || q.id === baseId) {
-        if (q.type === 'true_false') {
-          const subMatch = rawId !== baseId ? rawId.slice(baseId.length + 1).toLowerCase() : null;
-          const st = subMatch && Array.isArray(q.statements)
-            ? q.statements.find((s) => String(s.key || '').toLowerCase() === subMatch || s.id === rawId)
-            : null;
-          if (st) {
-            return {
-              q: `${q.q} — Ý (${st.key || subMatch}): ${st.text}`,
-              correctAnswer: st.isTrue ? 'Đúng' : 'Sai',
-              options: ['Đúng', 'Sai'],
-              explain: st.explain || q.explain || '',
-              level: q.level || 'th',
-              topicId: pack.topicId,
-            };
-          }
-          return {
-            q: q.q,
-            correctAnswer: (q.statements || []).map((s) => `${s.key}:${s.isTrue ? 'Đ' : 'S'}`).join(' · '),
-            options: [],
-            explain: q.explain || '',
-            level: q.level || 'th',
-            topicId: pack.topicId,
-          };
-        }
-        if (q.type === 'short_answer') {
-          return {
-            q: q.q,
-            correctAnswer: `${q.answer}${q.unit ? ` ${q.unit}` : ''}`,
-            options: [],
-            explain: q.explain || '',
-            level: q.level || 'vd',
-            topicId: pack.topicId,
-          };
-        }
-        const opts = Array.isArray(q.options) ? q.options : [];
-        return {
-          q: q.q,
-          correctAnswer: opts[q.correct ?? 0] || opts[0] || null,
-          options: opts,
-          explain: q.explain || '',
-          level: q.level || 'th',
-          topicId: pack.topicId,
-        };
-      }
-      if (q.type === 'true_false' && Array.isArray(q.statements)) {
-        const st = q.statements.find((s) => s.id === rawId);
-        if (st) {
-          return {
-            q: `${q.q} — Ý (${st.key || ''}): ${st.text}`,
-            correctAnswer: st.isTrue ? 'Đúng' : 'Sai',
-            options: ['Đúng', 'Sai'],
-            explain: st.explain || q.explain || '',
-            level: q.level || 'th',
-            topicId: pack.topicId,
-          };
+  const inferTopicFromId = () => {
+    if (topicId) return topicId;
+    const p50Match = /^p50-(.+?)-(?:dmcq|dtf|dsa|fc|fm|vdc-trap|pt|mcq-ext|tf-gen|sa-q)-/.exec(rawId);
+    if (p50Match) return p50Match[1];
+    if (rawId.startsWith('dl-')) {
+      for (const chapters of Object.values(DEDICATED_LESSONS || {})) {
+        for (const ch of chapters || []) {
+          if (rawId.startsWith(`dl-${ch.chapterId}-`)) return ch.chapterId;
         }
       }
     }
     return null;
   };
 
-  if (topicId) {
-    const pack = build50QuestionPack(topicId, null);
-    const hit = searchInPack(pack);
-    if (hit) return hit;
-    const { chapter } = findChapterBundle(topicId);
+  const resolvedTopic = inferTopicFromId();
+
+  /* Hỗ trợ tra cứu ID từ DiagnosticTestModal: dl-<topicId>-<rawId|idx> */
+  if (rawId.startsWith('dl-') && resolvedTopic) {
+    const suffix = rawId.slice(`dl-${resolvedTopic}-`.length);
+    const { chapter } = findChapterBundle(resolvedTopic);
+    const svgKey = getSvgKeyForTopic(resolvedTopic);
+    const infographics = getInfographicsForTopic(resolvedTopic) || [];
     for (const l of chapter?.lessons || []) {
-      const lPack = build50QuestionPack(topicId, l);
-      const lHit = searchInPack(lPack);
+      const rawQs = [...(l.sampleQuestions || []), ...(l.practiceQuestions || []), ...(l.exam2026Questions || [])];
+      for (let i = 0; i < rawQs.length; i += 1) {
+        const rq = rawQs[i];
+        if (!rq) continue;
+        if (String(rq.id || i) === suffix) {
+          const norm = normalizeDedicatedQ(rq, resolvedTopic, i, svgKey, infographics);
+          return { ...norm, id: rawId };
+        }
+      }
+    }
+  }
+
+  const findInPack = (pack) => {
+    if (!pack?.questions) return null;
+    for (const q of pack.questions) {
+      if (q.id === rawId || q.id === baseId) return q;
+      if (q.type === 'true_false' && Array.isArray(q.statements)) {
+        if (q.statements.some((s) => s.id === rawId)) return q;
+      }
+    }
+    return null;
+  };
+
+  if (resolvedTopic) {
+    const pack = build50QuestionPack(resolvedTopic, null);
+    const hit = findInPack(pack);
+    if (hit) return hit;
+    const { chapter } = findChapterBundle(resolvedTopic);
+    for (const l of chapter?.lessons || []) {
+      const lPack = build50QuestionPack(resolvedTopic, l);
+      const lHit = findInPack(lPack);
       if (lHit) return lHit;
     }
   }
 
   for (const pack of PACK_CACHE.values()) {
-    const hit = searchInPack(pack);
+    const hit = findInPack(pack);
     if (hit) return hit;
   }
 
   return null;
+}
+
+/**
+ * Tra cứu ngược câu hỏi theo qid + topicId để Sổ lỗi sai hiển thị đầy đủ
+ * đề bài, đáp án và lời giải cho cả Hóa học, Vật lí, Sinh học (kể cả gói 50 câu & Diagnostic dl-*).
+ */
+export function lookupPractice50Question(qid, topicId) {
+  if (!qid) return null;
+  const rawId = String(qid).trim();
+  const baseId = rawId.replace(/-(a|b|c|d)$/i, '');
+  const q = lookupPractice50FullQuestion(rawId, topicId);
+  if (!q) return null;
+
+  if (q.type === 'true_false') {
+    const subMatch = rawId !== baseId ? rawId.slice(baseId.length + 1).toLowerCase() : null;
+    const st = Array.isArray(q.statements)
+      ? q.statements.find((s, idx) => {
+        const lbl = String(s.letter || s.key || String.fromCharCode(97 + idx)).toLowerCase();
+        return (subMatch && lbl === subMatch) || s.id === rawId;
+      })
+      : null;
+    if (st) {
+      const lbl = st.letter || st.key || subMatch || 'a';
+      return {
+        q: `${q.q} — Ý (${lbl}): ${st.text}`,
+        type: 'true_false',
+        correctAnswer: st.isTrue ? 'Đúng' : 'Sai',
+        correctIndex: st.isTrue ? 0 : 1,
+        options: ['Đúng', 'Sai'],
+        explain: st.explain || q.explain || '',
+        level: q.level || 'th',
+        topicId: q.topicId || topicId,
+      };
+    }
+    return {
+      q: q.q,
+      type: 'true_false',
+      correctAnswer: (q.statements || [])
+        .map((s, idx) => `${s.letter || s.key || String.fromCharCode(97 + idx)}:${s.isTrue ? 'Đ' : 'S'}`)
+        .join(' · '),
+      correctIndex: -1,
+      options: [],
+      explain: q.explain || '',
+      level: q.level || 'th',
+      topicId: q.topicId || topicId,
+    };
+  }
+
+  if (q.type === 'short_answer') {
+    return {
+      q: q.q,
+      type: 'short_answer',
+      correctAnswer: `${q.answer}${q.unit ? ` ${q.unit}` : ''}`,
+      correctIndex: -1,
+      options: [],
+      explain: q.explain || '',
+      level: q.level || 'vd',
+      topicId: q.topicId || topicId,
+    };
+  }
+
+  const opts = Array.isArray(q.options) ? q.options : [];
+  const rightIdx = Number.isInteger(q.correct) && q.correct >= 0 && q.correct < opts.length ? q.correct : 0;
+  return {
+    q: q.q,
+    type: 'mcq',
+    correctAnswer: opts[rightIdx] || opts[0] || null,
+    correctIndex: rightIdx,
+    options: opts,
+    explain: q.explain || '',
+    level: q.level || 'th',
+    topicId: q.topicId || topicId,
+  };
 }

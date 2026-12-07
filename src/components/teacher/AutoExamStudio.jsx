@@ -517,9 +517,28 @@ export default function AutoExamStudio({
       const rawProf = localStorage.getItem(`cs-teacher-profile-v1:${uidKey}`);
       if (rawProf) profileSubject = JSON.parse(rawProf)?.mainSubject || '';
     } catch { /* ignore */ }
-    const s = initialClass?.subject || initialPreset?.subject || lastSubject || profileSubject || classes[0]?.subject;
-    return s ? normalizeStudioSubject(s) : 'Hóa học';
+    const validClassSubj = (s) => {
+      const v = String(s || '').trim();
+      return v && !/^đa môn/i.test(v) && !/^chuyên môn$/i.test(v) ? v : '';
+    };
+    const s = validClassSubj(initialClass?.subject)
+      || validClassSubj(initialPreset?.subject)
+      || validClassSubj(profileSubject)
+      || validClassSubj(lastSubject)
+      || validClassSubj(classes[0]?.subject);
+    return s ? normalizeStudioSubject(s) : 'Toán học';
   });
+
+  useEffect(() => {
+    const onTeacherPrefs = (e) => {
+      const nextSubj = e?.detail?.profile?.mainSubject;
+      if (!nextSubj || /^đa môn/i.test(String(nextSubj))) return;
+      if (e?.detail?.uid && user?.uid && e.detail.uid !== user.uid) return;
+      setSelectedSubject(normalizeStudioSubject(nextSubj));
+    };
+    window.addEventListener('elec-teacher-prefs-changed', onTeacherPrefs);
+    return () => window.removeEventListener('elec-teacher-prefs-changed', onTeacherPrefs);
+  }, [user?.uid]);
   const applySelectedSubject = (rawSubj, withSound = false) => {
     const nextSubj = normalizeStudioSubject(rawSubj);
     setSelectedSubject(nextSubj);
@@ -3141,10 +3160,10 @@ export default function AutoExamStudio({
                 fontSize: '0.88rem',
                 padding: '2px 8px',
                 borderRadius: '12px',
-                background: '#eff6ff',
-                color: '#2563eb',
+                background: 'var(--t-accent-subtle, #eff6ff)',
+                color: 'var(--t-accent, #2563eb)',
                 fontWeight: 700,
-                border: '1px solid #bfdbfe',
+                border: '1px solid var(--t-border, #bfdbfe)',
               }}
               title="Môn học và Khối lớp đang chọn"
             >
@@ -4136,8 +4155,8 @@ export default function AutoExamStudio({
                             </div>
                             {q.explain && <MathText text={q.explain} />}
                             {q.work && (
-                              <div style={{ marginTop: '0.45rem', paddingTop: '0.45rem', borderTop: '1px dashed var(--bdr, #cbd5e1)', fontSize: '0.88rem', color: '#334155' }}>
-                                <span style={{ fontWeight: 600, color: '#0369a1' }}>Các bước tính toán / Bản giải: </span>
+                              <div style={{ marginTop: '0.45rem', paddingTop: '0.45rem', borderTop: '1px dashed var(--t-border, var(--bdr, #cbd5e1))', fontSize: '0.88rem', color: 'var(--t-ink-2, var(--ink))' }}>
+                                <span style={{ fontWeight: 600, color: 'var(--t-accent, #0369a1)' }}>Các bước tính toán / Bản giải: </span>
                                 <MathText text={q.work} />
                               </div>
                             )}
@@ -4595,11 +4614,11 @@ export default function AutoExamStudio({
                         gap: '0.4rem',
                         padding: '0.35rem 0.65rem',
                         borderRadius: '8px',
-                        background: '#eff6ff',
-                        border: '1px solid #bfdbfe',
+                        background: 'var(--t-accent-subtle, #eff6ff)',
+                        border: '1px solid var(--t-border, #bfdbfe)',
                         fontSize: '0.8rem',
                         fontWeight: 600,
-                        color: '#1e40af',
+                        color: 'var(--t-accent, #1e40af)',
                       }}
                     >
                       {f.kind === 'image' && f.dataUrl ? (

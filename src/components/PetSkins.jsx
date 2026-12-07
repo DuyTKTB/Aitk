@@ -61,12 +61,13 @@ export const CLASSIC_ELEC_OUTFITS = [
   { id: 'classic:crying', key: 'crying', name: 'ELEC Khóc nhè Sửa câu sai', tag: 'Cảm xúc', src: ELEC_SRC.crying },
 ];
 
-/* ── Danh sách 105 bộ đồng phục trường Đại học & Học viện ── */
+/* ── Danh sách bộ đồng phục toàn bộ trường Đại học & Học viện Việt Nam ── */
 export function getUniversityMascotOutfits() {
   const schools = referenceData.schools || [];
   return schools.map((s) => {
     const id = String(s.id || s.code).toUpperCase();
     const fileKey = id.toLowerCase();
+    const baseSrc = s.outfitAsset || `/img/elec/outfits/${fileKey}.webp`;
     return {
       id: `uni:${id}`,
       schoolId: id,
@@ -78,7 +79,7 @@ export function getUniversityMascotOutfits() {
       region: s.region || 'Miền Bắc',
       group: s.group || 'Đa ngành',
       color: s.coverColor || '#2563eb',
-      src: `/img/elec/outfits/${fileKey}.webp?v=2`,
+      src: `${baseSrc}?v=2`,
     };
   });
 }
@@ -89,6 +90,9 @@ export function getUniversityMascotOutfits() {
 export function getUniversityMascotOutfitSrc(schoolCode) {
   if (!schoolCode) return null;
   const info = getUniversityInfo(schoolCode);
+  if (info?.outfitAsset) {
+    return `${info.outfitAsset}?v=2`;
+  }
   const canonicalId = String(info?.id || schoolCode).trim().toLowerCase();
   return `/img/elec/outfits/${canonicalId}.webp?v=2`;
 }

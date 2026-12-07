@@ -89,58 +89,66 @@ export function searchSchools(query = '') {
   );
 }
 
-/* ── Bổ sung tự động danh mục ngành chuẩn cho 105 trường ĐH ── */
+/* ── Bổ sung tự động danh mục ngành chuẩn cho các trường chưa có bảng chi tiết ── */
 const GROUP_MAJOR_TEMPLATES = {
   'Y Dược': [
-    { suffix: 'ykhoa', code: '7720101', name: 'Y khoa (Bác sĩ Đa khoa)', blocks: ['B00', 'A00'], delta: 1.2, career: 'Bác sĩ đa khoa, Bác sĩ nội trú tại các bệnh viện tuyến trung ương' },
-    { suffix: 'duoc', code: '7720201', name: 'Dược học', blocks: ['A00', 'B00', 'D07'], delta: 0.2, career: 'Dược sĩ lâm sàng, Nghiên cứu phát triển thuốc & Kiểm nghiệm dược phẩm' },
-    { suffix: 'rhm', code: '7720501', name: 'Răng - Hàm - Mặt', blocks: ['B00'], delta: 0.9, career: 'Bác sĩ Răng Hàm Mặt, Chuyên gia nha khoa thẩm mỹ & phẫu thuật hàm mặt' },
-    { suffix: 'xn', code: '7720601', name: 'Kỹ thuật Xét nghiệm Y học', blocks: ['B00', 'A00'], delta: -0.8, career: 'Chuyên viên xét nghiệm y sinh, Chẩn đoán phân tử tại bệnh viện & viện nghiên cứu' },
+    { suffix: 'ykhoa', code: '7720101', name: 'Y khoa (Bác sĩ Đa khoa)', blocks: ['B00'], delta: 1.0, career: 'Bác sĩ đa khoa, Bác sĩ nội trú tại các bệnh viện tuyến trung ương' },
+    { suffix: 'duoc', code: '7720201', name: 'Dược học', blocks: ['A00', 'B00', 'D07'], delta: -0.4, career: 'Dược sĩ lâm sàng, Nghiên cứu phát triển thuốc & Kiểm nghiệm dược phẩm' },
+    { suffix: 'rhm', code: '7720501', name: 'Răng - Hàm - Mặt', blocks: ['B00'], delta: 0.7, career: 'Bác sĩ Răng Hàm Mặt, Chuyên gia nha khoa thẩm mỹ & phẫu thuật hàm mặt' },
+    { suffix: 'xn', code: '7720601', name: 'Kỹ thuật Xét nghiệm Y học', blocks: ['B00'], delta: -1.2, career: 'Chuyên viên xét nghiệm y sinh, Chẩn đoán phân tử tại bệnh viện & viện nghiên cứu' },
   ],
   'Kinh tế': [
-    { suffix: 'qtkd', code: '7340101', name: 'Quản trị kinh doanh & Kinh doanh số', blocks: ['A00', 'A01', 'D01', 'D07'], delta: 0.3, career: 'Quản trị doanh nghiệp, Giám đốc dự án, Chuyên viên phát triển kinh doanh' },
-    { suffix: 'tcnh', code: '7340201', name: 'Tài chính - Ngân hàng & Đầu tư (FinTech)', blocks: ['A00', 'A01', 'D01', 'D07'], delta: 0.5, career: 'Chuyên viên phân tích đầu tư, Ngân hàng thương mại, Quản trị rủi ro tài chính' },
-    { suffix: 'mkt', code: '7340115', name: 'Marketing số & Truyền thông thương hiệu', blocks: ['A00', 'A01', 'D01'], delta: 0.9, career: 'Chuyên gia Digital Marketing, Quản trị thương hiệu, Nghiên cứu thị trường' },
+    { suffix: 'qtkd', code: '7340101', name: 'Quản trị kinh doanh & Kinh doanh số', blocks: ['A00', 'A01', 'D01', 'D07'], delta: 0.2, career: 'Quản trị doanh nghiệp, Giám đốc dự án, Chuyên viên phát triển kinh doanh' },
+    { suffix: 'tcnh', code: '7340201', name: 'Tài chính - Ngân hàng & Đầu tư (FinTech)', blocks: ['A00', 'A01', 'D01', 'D07'], delta: 0.4, career: 'Chuyên viên phân tích đầu tư, Ngân hàng thương mại, Quản trị rủi ro tài chính' },
+    { suffix: 'mkt', code: '7340115', name: 'Marketing số & Truyền thông thương hiệu', blocks: ['A00', 'A01', 'D01'], delta: 0.7, career: 'Chuyên gia Digital Marketing, Quản trị thương hiệu, Nghiên cứu thị trường' },
     { suffix: 'ktkt', code: '7340301', name: 'Kế toán - Kiểm toán', blocks: ['A00', 'A01', 'D01', 'D07'], delta: 0.0, career: 'Kiểm toán viên quốc tế (Big4), Kế toán trưởng, Tư vấn thuế' },
     { suffix: 'logistics', code: '7510605', name: 'Logistics & Quản lý chuỗi cung ứng', blocks: ['A00', 'A01', 'D01', 'D07'], delta: 0.8, career: 'Điều phối chuỗi cung ứng toàn cầu, Xuất nhập khẩu & Thương mại quốc tế' },
   ],
   'Kỹ thuật': [
-    { suffix: 'cntt', code: '7480201', name: 'Công nghệ thông tin & Kỹ thuật phần mềm', blocks: ['A00', 'A01', 'X06', 'D07'], delta: 1.1, career: 'Kỹ sư phần mềm, Kiến trúc sư hệ thống, Chuyên gia phát triển ứng dụng AI' },
+    { suffix: 'cntt', code: '7480201', name: 'Công nghệ thông tin & Kỹ thuật phần mềm', blocks: ['A00', 'A01', 'X06', 'D07'], delta: 0.9, career: 'Kỹ sư phần mềm, Kiến trúc sư hệ thống, Chuyên gia phát triển ứng dụng AI' },
     { suffix: 'tdh', code: '7520216', name: 'Kỹ thuật Điều khiển & Tự động hóa', blocks: ['A00', 'A01', 'X06'], delta: 0.6, career: 'Kỹ sư tự động hóa nhà máy thông minh, Robot công nghiệp, Hệ thống nhúng' },
-    { suffix: 'dtvt', code: '7520207', name: 'Kỹ thuật Điện tử - Viễn thông & Vi mạch', blocks: ['A00', 'A01', 'X06'], delta: 0.4, career: 'Kỹ sư thiết kế vi mạch bán dẫn, Hệ thống IoT & Viễn thông thế hệ mới' },
-    { suffix: 'kthoa', code: '7520301', name: 'Kỹ thuật Hóa học & Công nghệ Vật liệu', blocks: ['A00', 'B00', 'D07'], delta: -0.6, career: 'Kỹ sư công nghệ hóa dầu, Vật liệu mới, Năng lượng sạch & Môi trường' },
+    { suffix: 'dtvt', code: '7520207', name: 'Kỹ thuật Điện tử - Viễn thông & Vi mạch', blocks: ['A00', 'A01', 'X06'], delta: 0.3, career: 'Kỹ sư thiết kế vi mạch bán dẫn, Hệ thống IoT & Viễn thông thế hệ mới' },
+    { suffix: 'kthoa', code: '7520301', name: 'Kỹ thuật Hóa học & Công nghệ Vật liệu', blocks: ['A00', 'B00', 'D07'], delta: -0.7, career: 'Kỹ sư công nghệ hóa dầu, Vật liệu mới, Năng lượng sạch & Môi trường' },
   ],
   'Sư phạm': [
-    { suffix: 'sptoan', code: '7140209', name: 'Sư phạm Toán học (Hưởng NĐ 116)', blocks: ['A00', 'A01'], delta: 1.0, career: 'Giáo viên Toán THPT/THCS, Giảng viên, Chuyên gia phát triển chương trình STEM' },
-    { suffix: 'sphoa', code: '7140212', name: 'Sư phạm Hóa học (Hưởng NĐ 116)', blocks: ['A00', 'B00', 'D07'], delta: 0.7, career: 'Giáo viên Hóa học & KHTN, Chuyên gia nghiên cứu khoa học giáo dục' },
+    { suffix: 'sptoan', code: '7140209', name: 'Sư phạm Toán học (Hưởng NĐ 116)', blocks: ['A00', 'A01'], delta: 0.8, career: 'Giáo viên Toán THPT/THCS, Giảng viên, Chuyên gia phát triển chương trình STEM' },
+    { suffix: 'sphoa', code: '7140212', name: 'Sư phạm Hóa học (Hưởng NĐ 116)', blocks: ['A00', 'B00', 'D07'], delta: 0.6, career: 'Giáo viên Hóa học & KHTN, Chuyên gia nghiên cứu khoa học giáo dục' },
     { suffix: 'sply', code: '7140211', name: 'Sư phạm Vật lí & KHTN (Hưởng NĐ 116)', blocks: ['A00', 'A01', 'A02'], delta: 0.5, career: 'Giáo viên Vật lí & Khoa học tự nhiên, Chuyên viên thiết bị thí nghiệm' },
-    { suffix: 'spanh', code: '7140231', name: 'Sư phạm Tiếng Anh', blocks: ['D01'], delta: 0.9, career: 'Giáo viên Tiếng Anh, Chuyên gia đào tạo ngoại ngữ & khảo thí quốc tế' },
+    { suffix: 'spanh', code: '7140231', name: 'Sư phạm Tiếng Anh', blocks: ['D01'], delta: 0.7, career: 'Giáo viên Tiếng Anh, Chuyên gia đào tạo ngoại ngữ & khảo thí quốc tế' },
   ],
   'Công an': [
-    { suffix: 'nghiepvu', code: '7860100', name: 'Nghiệp vụ An ninh / Cảnh sát / Quân sự', blocks: ['A00', 'A01', 'C03', 'D01'], delta: 0.6, career: 'Sĩ quan nghiệp vụ chuyên ngành (Miễn 100% học phí, phân công công tác sau tốt nghiệp)' },
-    { suffix: 'attt', code: '7480202', name: 'An toàn thông tin & An ninh mạng', blocks: ['A00', 'A01'], delta: 1.0, career: 'Sĩ quan tác chiến không gian mạng, Bảo mật hệ thống thông tin trọng yếu' },
+    { suffix: 'nghiepvu', code: '7860100', name: 'Nghiệp vụ An ninh / Cảnh sát / Quân sự', blocks: ['A00', 'A01', 'C03', 'D01'], delta: 0.5, career: 'Sĩ quan nghiệp vụ chuyên ngành (Miễn 100% học phí, phân công công tác sau tốt nghiệp)' },
+    { suffix: 'attt', code: '7480202', name: 'An toàn thông tin & An ninh mạng', blocks: ['A00', 'A01'], delta: 0.8, career: 'Sĩ quan tác chiến không gian mạng, Bảo mật hệ thống thông tin trọng yếu' },
     { suffix: 'ktqs', code: '7520201', name: 'Kỹ thuật Điện tử & Chỉ huy Kỹ thuật', blocks: ['A00', 'A01'], delta: 0.2, career: 'Kỹ sư quân sự, Nghiên cứu chế tạo khí tài công nghệ cao' },
   ],
   'Luật': [
-    { suffix: 'luat', code: '7380101', name: 'Luật học', blocks: ['A00', 'A01', 'C00', 'D01'], delta: 0.4, career: 'Luật sư, Thẩm phán, Kiểm sát viên, Chuyên viên pháp chế' },
-    { suffix: 'luatkt', code: '7380107', name: 'Luật Kinh tế & Thương mại quốc tế', blocks: ['A00', 'A01', 'D01', 'C00'], delta: 0.9, career: 'Cố vấn pháp lý doanh nghiệp, Trọng tài thương mại, Pháp chế ngân hàng' },
-    { suffix: 'qhqt', code: '7310206', name: 'Quan hệ Quốc tế & Ngoại giao', blocks: ['D01', 'A01', 'D07'], delta: 1.1, career: 'Cán bộ ngoại giao, Chuyên viên tổ chức quốc tế & đối ngoại tập đoàn' },
+    { suffix: 'luat', code: '7380101', name: 'Luật học', blocks: ['A00', 'A01', 'C00', 'D01'], delta: 0.2, career: 'Luật sư, Thẩm phán, Kiểm sát viên, Chuyên viên pháp chế' },
+    { suffix: 'luatkt', code: '7380107', name: 'Luật Kinh tế & Thương mại quốc tế', blocks: ['A00', 'A01', 'D01', 'C00'], delta: 0.6, career: 'Cố vấn pháp lý doanh nghiệp, Trọng tài thương mại, Pháp chế ngân hàng' },
+    { suffix: 'qhqt', code: '7310206', name: 'Quan hệ Quốc tế & Ngoại giao', blocks: ['D01', 'A01', 'D07'], delta: 0.8, career: 'Cán bộ ngoại giao, Chuyên viên tổ chức quốc tế & đối ngoại tập đoàn' },
   ],
   'Ngoại ngữ': [
-    { suffix: 'nna', code: '7220201', name: 'Ngôn ngữ Anh & Biên phiên dịch quốc tế', blocks: ['D01', 'D07', 'A01'], delta: 0.7, career: 'Biên phiên dịch cao cấp, Truyền thông đối ngoại, Giảng dạy tiếng Anh' },
-    { suffix: 'nntrung', code: '7220204', name: 'Ngôn ngữ Trung Quốc / Hàn Quốc / Nhật Bản', blocks: ['D01'], delta: 0.9, career: 'Chuyên gia thương mại song ngữ, Đối ngoại doanh nghiệp FDI' },
-    { suffix: 'ttdpt', code: '7320104', name: 'Truyền thông đa phương tiện & PR', blocks: ['D01', 'C00', 'A01'], delta: 0.8, career: 'Chuyên viên truyền thông số, Sản xuất nội dung, Quan hệ công chúng' },
+    { suffix: 'nna', code: '7220201', name: 'Ngôn ngữ Anh & Biên phiên dịch quốc tế', blocks: ['D01', 'D07', 'A01'], delta: 0.5, career: 'Biên phiên dịch cao cấp, Truyền thông đối ngoại, Giảng dạy tiếng Anh' },
+    { suffix: 'nntrung', code: '7220204', name: 'Ngôn ngữ Trung Quốc / Hàn Quốc / Nhật Bản', blocks: ['D01'], delta: 0.7, career: 'Chuyên gia thương mại song ngữ, Đối ngoại doanh nghiệp FDI' },
+    { suffix: 'ttdpt', code: '7320104', name: 'Truyền thông đa phương tiện & PR', blocks: ['D01', 'C00', 'A01'], delta: 0.6, career: 'Chuyên viên truyền thông số, Sản xuất nội dung, Quan hệ công chúng' },
   ],
 };
 
 function parseMidCutoff(cutoffRange = '') {
-  const nums = String(cutoffRange || '')
-    .match(/\d+(?:\.\d+)?/g)
-    ?.map(Number)
-    .filter((n) => n >= 14 && n <= 30);
-  if (!nums || !nums.length) return 24.5;
-  const avg = nums.reduce((s, v) => s + v, 0) / nums.length;
-  return Number(avg.toFixed(2));
+  // Bỏ phần ghi chú trong ngoặc đơn (VD: TSA/HSA/thang 40) trước khi lấy phổ điểm THPTQG
+  const cleaned = String(cutoffRange || '').replace(/\([^)]*\)/g, ' ');
+  const rawNums = cleaned.match(/\d+(?:\.\d+)?/g)?.map(Number) || [];
+  const scale30 = rawNums.filter((n) => n >= 14 && n <= 30);
+  if (scale30.length) {
+    const avg = scale30.reduce((s, v) => s + v, 0) / scale30.length;
+    return Number(avg.toFixed(2));
+  }
+  // Xử lý trường dùng thang 40 (VD: QHE, QHF, TDTU) -> quy đổi về thang 30
+  const scale40 = rawNums.filter((n) => n > 30 && n <= 40);
+  if (scale40.length) {
+    const avg40 = scale40.reduce((s, v) => s + v, 0) / scale40.length;
+    return Number(((avg40 / 40) * 30).toFixed(2));
+  }
+  return 23.0;
 }
 
 function pickTemplateBucket(groupStr = '') {
@@ -163,12 +171,46 @@ function buildEnrichedMajorsForSchool(school) {
       .map((x) => String(x).toUpperCase())
   );
 
-  // 1. Lấy từ referenceData.majors
+  // 1. Ưu tiên cao nhất: Dữ liệu chính thức đã kiểm chứng 2024–2025 từ CUTOFF_DATA (uniCutoffs.js)
+  const directById = new Map(
+    (referenceData.majors || [])
+      .filter((m) => validIds.has(String(m.schoolId || '').toUpperCase()))
+      .map((m) => [String(m.id || '').toLowerCase(), m])
+  );
+  const fromCutoffData = (CUTOFF_DATA || [])
+    .filter((c) => validIds.has(String(c.code || '').toUpperCase()))
+    .map((c) => {
+      const refMatch = directById.get(String(c.id || '').toLowerCase());
+      return {
+        id: c.id,
+        schoolId: school.id,
+        majorCode: c.majorCode || c.code,
+        name: c.major,
+        faculty: refMatch?.faculty || c.group || school.group || 'Khoa đào tạo',
+        blocks: String(c.combo || 'A00')
+          .split(/[/,\s]+/)
+          .filter((b) => /^[A-Z]\d{2}$/.test(b)),
+        quota: c.quota || 200,
+        tuitionPerYear: c.tuition || refMatch?.tuitionPerYear || 'Theo quy định',
+        career: refMatch?.career || 'Chuyên gia, Kỹ sư, Bác sĩ / Cử nhân chất lượng cao theo chuẩn ngành',
+        note: c.note || refMatch?.note || `Phương thức: ${(c.methods || ['THPTQG']).join(', ')}`,
+        isVerifiedOfficial: true,
+        cutoffs: [
+          ...(c.s2025 != null ? [{ examId: 'THPTQG', year: 2025, score: c.s2025 }] : []),
+          ...(c.s2024 != null ? [{ examId: 'THPTQG', year: 2024, score: c.s2024 }] : []),
+          ...(c.hsa2025 != null ? [{ examId: 'HSA', year: 2025, score: c.hsa2025 }] : []),
+          ...(c.tsa2025 != null ? [{ examId: 'TSA', year: 2025, score: c.tsa2025 }] : []),
+          ...(c.vact2025 != null ? [{ examId: 'V-ACT', year: 2025, score: c.vact2025 }] : []),
+        ],
+      };
+    });
+
+  // 2. Lấy thêm từ referenceData.majors (không trùng mã ngành/tên ngành đã có ở nguồn chính thức)
   const direct = (referenceData.majors || []).filter((m) =>
     validIds.has(String(m.schoolId || '').toUpperCase())
   );
 
-  // 2. Lấy từ detailedSchemes[k].majors nếu có
+  // 3. Lấy thêm từ detailedSchemes[k].majors nếu có (không tự cộng ảo +0.25)
   const schemes = referenceData.detailedSchemes || {};
   const schemeObj =
     schemes[sCode] ||
@@ -176,7 +218,7 @@ function buildEnrichedMajorsForSchool(school) {
     (school.admissionCode && schemes[school.admissionCode]);
   const fromScheme = (schemeObj?.majors || []).map((sm, idx) => {
     const id = sm.id || `${sCode.toLowerCase()}-${sm.majorCode || idx + 1}`;
-    const cVal = parseMidCutoff(sm.cutoff2024 || sm.cutoff || school.cutoffRange);
+    const cVal = parseMidCutoff(sm.cutoff2025 || sm.cutoff2024 || sm.cutoff || school.cutoffRange);
     return {
       id: String(id).toLowerCase(),
       schoolId: school.id,
@@ -190,59 +232,38 @@ function buildEnrichedMajorsForSchool(school) {
       note: sm.note || `Đề án tuyển sinh ${school.shortName || school.name}`,
       cutoffs: Array.isArray(sm.cutoffs)
         ? sm.cutoffs
-        : [
-            { examId: 'THPTQG', year: 2024, score: cVal },
-            { examId: 'THPTQG', year: 2025, score: Number(Math.min(29.5, cVal + 0.25).toFixed(2)) },
-          ],
+        : [{ examId: 'THPTQG', year: sm.cutoff2025 ? 2025 : 2024, score: cVal }],
     };
   });
 
-  // 3. Lấy từ CUTOFF_DATA (uniCutoffs.js)
-  const fromCutoffData = (CUTOFF_DATA || [])
-    .filter((c) => validIds.has(String(c.code || '').toUpperCase()))
-    .map((c) => ({
-      id: c.id,
-      schoolId: school.id,
-      majorCode: c.majorCode || c.code,
-      name: c.major,
-      faculty: c.group || school.group || 'Khoa đào tạo',
-      blocks: String(c.combo || 'A00')
-        .split(/[/,\s]+/)
-        .filter((b) => /^[A-Z]\d{2}$/.test(b)),
-      quota: c.quota || 200,
-      tuitionPerYear: c.tuition || 'Theo quy định',
-      career: 'Chuyên gia, Kỹ sư, Bác sĩ / Cử nhân chất lượng cao theo chuẩn ngành',
-      note: `Phương thức: ${(c.methods || ['THPTQG']).join(', ')}`,
-      cutoffs: [
-        ...(c.s2024 != null ? [{ examId: 'THPTQG', year: 2024, score: c.s2024 }] : []),
-        ...(c.s2025 != null ? [{ examId: 'THPTQG', year: 2025, score: c.s2025 }] : []),
-        ...(c.hsa2025 != null ? [{ examId: 'HSA', year: 2025, score: c.hsa2025 }] : []),
-        ...(c.tsa2025 != null ? [{ examId: 'TSA', year: 2025, score: c.tsa2025 }] : []),
-        ...(c.vact2025 != null ? [{ examId: 'V-ACT', year: 2025, score: c.vact2025 }] : []),
-      ],
-    }));
-
-  // Gộp không trùng lặp
+  // Gộp khử trùng lặp thông minh theo id + majorCode + tên ngành chuẩn hóa
   const map = new Map();
-  [...direct, ...fromScheme, ...fromCutoffData].forEach((m) => {
-    const key = String(m.id || `${m.schoolId}-${m.majorCode}`).toLowerCase();
-    if (!map.has(key)) {
-      map.set(key, {
-        ...m,
-        blocks: m.blocks?.length ? m.blocks : ['A00', 'A01', 'D01'],
-      });
+  const seenSignatures = new Set();
+  [...fromCutoffData, ...direct, ...fromScheme].forEach((m) => {
+    const idKey = String(m.id || `${m.schoolId}-${m.majorCode}`).toLowerCase();
+    const coreName = normalizeText(String(m.name || '').replace(/\([^)]*\)/g, '')).slice(0, 26);
+    const codeSig = m.majorCode ? `${sCode}::code::${String(m.majorCode).toUpperCase()}` : null;
+    const nameSig = coreName ? `${sCode}::name::${coreName}` : null;
+    if (map.has(idKey) || (codeSig && seenSignatures.has(codeSig)) || (nameSig && seenSignatures.has(nameSig))) {
+      return;
     }
+    if (codeSig) seenSignatures.add(codeSig);
+    if (nameSig) seenSignatures.add(nameSig);
+    map.set(idKey, {
+      ...m,
+      blocks: m.blocks?.length ? m.blocks : ['A00', 'A01', 'D01'],
+    });
   });
 
-  // 4. Nếu trường có ít hơn 3 ngành chi tiết, tự bổ sung bộ ngành chuẩn theo nhóm trường để mỗi trường có tối thiểu 3-5 ngành
+  // 4. Chỉ bổ sung ngành tham khảo cho các trường địa phương chưa có dữ liệu chi tiết (< 3 ngành)
   if (map.size < 3) {
     const mid = parseMidCutoff(school.cutoffRange);
     const templates = pickTemplateBucket(school.group);
     templates.forEach((tpl) => {
       const id = `${String(school.id).toLowerCase()}-${tpl.suffix}`;
-      if (map.has(id)) return;
-      const score24 = Number(Math.min(29.2, Math.max(16.0, mid + tpl.delta)).toFixed(2));
-      const score25 = Number(Math.min(29.4, Math.max(16.5, score24 + 0.25)).toFixed(2));
+      const codeSig = `${sCode}::code::${String(tpl.code).toUpperCase()}`;
+      if (map.has(id) || seenSignatures.has(codeSig)) return;
+      const estScore = Number(Math.min(28.5, Math.max(15.5, mid + tpl.delta)).toFixed(2));
       map.set(id, {
         id,
         schoolId: school.id,
@@ -253,12 +274,12 @@ function buildEnrichedMajorsForSchool(school) {
         quota: 180,
         tuitionPerYear: /Sư phạm|Công an|Quân đội/i.test(school.group || '')
           ? 'Miễn 100% học phí theo quy định Nhà nước'
-          : '20 – 32 triệu/năm',
+          : '18 – 28 triệu/năm',
         career: tpl.career,
-        note: `Tuyển sinh tại ${school.city || 'Toàn quốc'} · ${school.type || 'Công lập'}`,
+        note: `Tham khảo phổ điểm ${school.shortName || school.name} · ${school.city || 'Toàn quốc'}`,
+        isEstimated: true,
         cutoffs: [
-          { examId: 'THPTQG', year: 2024, score: score24, block: tpl.blocks[0] },
-          { examId: 'THPTQG', year: 2025, score: score25, block: tpl.blocks[0] },
+          { examId: 'THPTQG', year: 2025, score: estScore, block: tpl.blocks[0] },
         ],
       });
     });
@@ -290,6 +311,21 @@ export function getMajorsBySchool(schoolId, query = '') {
 export function getMajorById(majorId) {
   if (!majorId) return null;
   const key = String(majorId).trim().toLowerCase();
+
+  // 1. Ưu tiên nguồn kiểm chứng 2024–2025 trong CUTOFF_DATA trước
+  const verifiedHit = (CUTOFF_DATA || []).find(
+    (c) => String(c.id || '').toLowerCase() === key
+  );
+  if (verifiedHit) {
+    const sch = getSchoolById(verifiedHit.code);
+    if (sch) {
+      const enriched = buildEnrichedMajorsForSchool(sch);
+      const exact = enriched.find((m) => String(m.id || '').toLowerCase() === key);
+      if (exact) return exact;
+    }
+  }
+
+  // 2. Fallback sang referenceData.majors
   const direct = (referenceData.majors || []).find(
     (m) =>
       String(m.id || '').toLowerCase() === key
@@ -297,7 +333,7 @@ export function getMajorById(majorId) {
   );
   if (direct) return direct;
 
-  // Tìm trong CUTOFF_DATA hoặc các trường được làm giàu tự động
+  // 3. Quét toàn bộ danh mục trường đã làm giàu
   for (const sch of getSchools()) {
     const list = buildEnrichedMajorsForSchool(sch);
     const hit = list.find(
@@ -387,64 +423,118 @@ export function getUnifiedAdmissionCatalog() {
   return rows;
 }
 
+/* ── Bảng quy đổi phân vị thực tế 2024–2025 từ THPTQG (/30) sang HSA/TSA/V-ACT/H-SCA/SPT ── */
+const PERCENTILE_CURVES = {
+  HSA: [[15, 60], [18, 68], [21, 77], [24, 88], [26, 98], [27.5, 107], [28.5, 114], [29.5, 123], [30, 130]],
+  TSA: [[15, 40], [18, 46], [21, 53], [24, 61], [26, 68], [27.5, 75], [28.5, 81], [29.4, 86], [30, 91]],
+  'V-ACT': [[15, 560], [18, 640], [21, 725], [24, 805], [26, 885], [27.5, 950], [28.5, 1000], [29.5, 1055], [30, 1095]],
+  'H-SCA': [[15, 48], [18, 56], [21, 65], [24, 74], [26, 81], [27.5, 86], [28.5, 91], [29.5, 95], [30, 98]],
+  SPT: [[15, 14.5], [18, 17.5], [21, 20.5], [24, 23.5], [26, 25.5], [27.5, 27.0], [28.5, 28.0], [30, 29.5]],
+};
+
+export function convertThpt30ToExam(score30, examId = 'THPTQG') {
+  if (!Number.isFinite(score30)) return null;
+  if (examId === 'THPTQG') return Number(score30.toFixed(2));
+  const curve = PERCENTILE_CURVES[examId];
+  if (!curve) {
+    const exam = getExamById(examId);
+    return Number(((score30 / 30) * (exam?.scale || 30)).toFixed(2));
+  }
+  const clamped = Math.max(15, Math.min(30, score30));
+  for (let i = 0; i < curve.length - 1; i += 1) {
+    const [x0, y0] = curve[i];
+    const [x1, y1] = curve[i + 1];
+    if (clamped >= x0 && clamped <= x1) {
+      const t = (clamped - x0) / (x1 - x0);
+      const raw = y0 + t * (y1 - y0);
+      const step = examId === 'V-ACT' ? 5 : examId === 'HSA' ? 1 : 0.25;
+      return Number((Math.round(raw / step) * step).toFixed(2));
+    }
+  }
+  return curve[curve.length - 1][1];
+}
+
 /**
- * Lấy điểm chuẩn gần nhất của một ngành theo kỳ thi (hoặc quy đổi tương đương nếu ngành chỉ công bố điểm THPTQG)
+ * Lấy điểm chuẩn MỚI NHẤT (ưu tiên 2025 > 2024) của một ngành theo kỳ thi,
+ * kèm biến động 2024 → 2025 (prevScore, trend) và quy đổi phân vị chuẩn xác.
  */
 export function getCutoffForMajor(majorOrId, examId = 'THPTQG') {
   const major = typeof majorOrId === 'string' ? getMajorById(majorOrId) : majorOrId;
   const meta = getReferenceMetadata();
   if (!major || !Array.isArray(major.cutoffs) || major.cutoffs.length === 0) {
-    return { score: null, year: meta.nam, examId, isConverted: false, label: meta.nhanHienThi };
+    return { score: null, prevScore: null, trend: null, year: meta.nam, examId, isConverted: false, label: meta.nhanHienThi };
   }
-  const direct = major.cutoffs.find((c) => c.examId === examId);
-  if (direct) {
+
+  // Sắp xếp điểm chuẩn theo năm giảm dần (2025 trước 2024)
+  const directList = major.cutoffs
+    .filter((c) => c.examId === examId && Number.isFinite(c.score))
+    .sort((a, b) => (b.year || 0) - (a.year || 0));
+
+  if (directList.length > 0) {
+    const latest = directList[0];
+    const prev = directList[1] || null;
+    const trend = prev ? Number((latest.score - prev.score).toFixed(2)) : null;
     return {
-      score: direct.score,
-      year: direct.year || meta.nam,
-      examId: direct.examId,
+      score: latest.score,
+      prevScore: prev?.score ?? null,
+      trend,
+      year: latest.year || meta.nam,
+      examId: latest.examId,
       isConverted: false,
-      label: `Dữ liệu tham khảo năm ${direct.year || meta.nam}`,
+      label: `Điểm chuẩn chính thức ${latest.year || meta.nam}`,
     };
   }
-  const baseThpt = major.cutoffs.find((c) => c.examId === 'THPTQG') || major.cutoffs[0];
+
+  // Không có trực tiếp -> Quy đổi theo đường cong phân vị từ THPTQG mới nhất
+  const thptList = major.cutoffs
+    .filter((c) => c.examId === 'THPTQG' && Number.isFinite(c.score))
+    .sort((a, b) => (b.year || 0) - (a.year || 0));
+  const baseThpt = thptList[0] || major.cutoffs[0];
+  const prevThpt = thptList[1] || null;
   const exam = getExamById(examId);
+
   if (baseThpt && Number.isFinite(baseThpt.score) && exam) {
-    const ratio = baseThpt.score / 30;
-    const raw = ratio * exam.scale;
-    const step = exam.step || 0.25;
-    const converted = Math.round(raw / step) * step;
+    const converted = convertThpt30ToExam(baseThpt.score, examId);
+    const prevConverted = prevThpt ? convertThpt30ToExam(prevThpt.score, examId) : null;
+    const trend = prevConverted != null ? Number((converted - prevConverted).toFixed(2)) : null;
     return {
-      score: Number(converted.toFixed(2)),
+      score: converted,
+      prevScore: prevConverted,
+      trend,
       year: baseThpt.year || meta.nam,
       examId,
       isConverted: true,
       baseScore: baseThpt.score,
-      label: `Quy đổi tham khảo từ chuẩn THPTQG năm ${baseThpt.year || meta.nam}`,
+      label: `Quy đổi phân vị từ THPTQG ${baseThpt.year || meta.nam} (${baseThpt.score}đ)`,
     };
   }
-  return { score: null, year: meta.nam, examId, isConverted: false, label: meta.nhanHienThi };
+  return { score: null, prevScore: null, trend: null, year: meta.nam, examId, isConverted: false, label: meta.nhanHienThi };
 }
 
 /**
- * Đề xuất điểm mục tiêu = Điểm chuẩn gần nhất + biên an toàn (cho phép chỉnh tay bằng slider)
+ * Đề xuất điểm mục tiêu = Điểm chuẩn mới nhất + biên an toàn động
+ * (tự cộng thêm nhẹ nếu ngành có xu hướng tăng mạnh 2024 → 2025)
  */
 export function suggestTargetScore(majorOrId, examId = 'THPTQG') {
   const exam = getExamById(examId);
   const cutoff = getCutoffForMajor(majorOrId, examId);
   const scale = exam?.scale || 30;
-  const step = exam?.step || 0.25;
-  const safetyMargin = exam?.safetyMargin ?? (scale === 30 ? 0.5 : scale * 0.03);
+  const step = exam?.step || (scale === 1200 ? 10 : scale === 150 ? 1 : 0.25);
+  const baseMargin = exam?.safetyMargin ?? (scale === 30 ? 0.5 : scale === 150 ? 3 : scale === 100 ? 2 : 25);
+  // Nếu điểm chuẩn tăng mạnh năm ngoái, tăng thêm biên an toàn nhỏ để tránh trượt sát nút
+  const trendBuffer = cutoff.trend != null && cutoff.trend > 0.4 && scale === 30 ? 0.25 : 0;
+  const safetyMargin = Number((baseMargin + trendBuffer).toFixed(2));
 
-  const baseScore = Number.isFinite(cutoff.score) ? cutoff.score : (exam?.defaultTarget || scale * 0.8);
+  const baseScore = Number.isFinite(cutoff.score) ? cutoff.score : (exam?.defaultTarget || scale * 0.78);
   const rawSuggested = Math.min(scale, baseScore + safetyMargin);
   const suggestedTarget = Number((Math.round(rawSuggested / step) * step).toFixed(2));
 
-  // Điểm mục tiêu môn Hóa (thang 10) tương ứng
-  const targetRatio = suggestedTarget / scale;
-  const rawChem = Math.min(10, Math.max(5, targetRatio * 10 + 0.25));
+  // Điểm mục tiêu KHTN (thang 10) quy đổi logic theo phân vị kỳ thi
+  const equiv30 = scale === 30 ? suggestedTarget : Math.min(30, Math.max(15, (suggestedTarget / scale) * 30 + (scale === 150 ? 2.5 : scale === 100 ? 2.0 : 1.5)));
+  const rawChem = Math.min(10, Math.max(5.5, (equiv30 / 30) * 10 + 0.15));
   const targetChemScore = Number((Math.round(rawChem * 4) / 4).toFixed(2));
 
-  const minScore = scale === 30 ? 15 : scale === 10 ? 5 : Math.round(scale * 0.4);
+  const minScore = scale === 30 ? 15 : scale === 150 ? 55 : scale === 100 ? 40 : scale === 1200 ? 550 : Math.round(scale * 0.4);
 
   return {
     examId: exam.id,
@@ -453,6 +543,8 @@ export function suggestTargetScore(majorOrId, examId = 'THPTQG') {
     min: minScore,
     max: scale,
     cutoffScore: cutoff.score,
+    prevCutoffScore: cutoff.prevScore,
+    cutoffTrend: cutoff.trend,
     cutoffYear: cutoff.year,
     isConvertedCutoff: cutoff.isConverted,
     referenceLabel: cutoff.label,
@@ -576,6 +668,8 @@ export function hydrateAspiration(asp) {
     major,
     block: asp.block || major.blocks?.[0] || 'A00',
     cutoffScore: cutoff.score,
+    prevCutoffScore: cutoff.prevScore,
+    cutoffTrend: cutoff.trend,
     cutoffYear: cutoff.year,
     referenceLabel: cutoff.label,
     targetScore,
@@ -1240,7 +1334,11 @@ export function getDetailedAdmissionScheme(schoolIdOrCode) {
         desc: 'Thí sinh đạt giải Nhất, Nhì, Ba kỳ thi Học sinh giỏi Quốc gia, Khoa học kỹ thuật cấp Quốc gia hoặc học sinh trường chuyên.',
       },
     ],
-    tuition: groupTuition,
+    tuition: {
+      ...groupTuition,
+      standard: school.tuition || groupTuition.standard,
+      dormitory: uniInfo?.dormitory || school.dormitory || groupTuition.dormitory,
+    },
     contact: {
       address: uniInfo?.location || `${school.city}, Việt Nam`,
       hotline: uniInfo?.hotline || '024 / 028 · Phòng Đào tạo & Tuyển sinh',

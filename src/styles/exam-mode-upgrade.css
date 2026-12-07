@@ -256,6 +256,16 @@
   color: #cbd5e1;
 }
 
+[data-theme="dark"] .ns9-mm-opt-icon.is-real {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+
+[data-theme="dark"] .ns9-mm-opt-icon.is-practice {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
 .ns9-mm-opt-tag {
   font-size: 12.5px;
   font-weight: 700;
@@ -268,6 +278,16 @@
 .ns9-mm-opt-tag.is-free-time {
   background: #dcfce7;
   color: #15803d;
+}
+
+[data-theme="dark"] .ns9-mm-opt-tag {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .ns9-mm-opt-tag.is-free-time {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
 }
 
 .ns9-mm-opt-title {
@@ -349,6 +369,16 @@
 .ns9-mm-cancel-btn:hover {
   background: #f8fafc;
   color: #0f172a;
+}
+
+[data-theme="dark"] .ns9-mm-cancel-btn {
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .ns9-mm-cancel-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+  color: #f8fafc;
 }
 
 .ns9-mm-start-btn {

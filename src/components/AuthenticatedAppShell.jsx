@@ -30,6 +30,7 @@ import {
   consumePostAuthRedirect,
 } from '../lib/userRole.js';
 import { getUserProfile } from '../lib/userProfileService.js';
+import { getOnboardingConfig, shouldShowOnboardingSurvey } from '../lib/onboardingConfig.js';
 import { getCredits, onCreditsChange } from '../lib/creditService.js';
 import { setExamAiUserId } from '../lib/examAiUtils.js';
 import { doc, getDoc } from 'firebase/firestore';
@@ -185,12 +186,12 @@ export default function AuthenticatedAppShell({
     if (!user?.uid || !profileReady) return;
     if (page.startsWith('exam/') || page === 'admin' || page === 'classroom' || page === 'auth-action') return;
     if (peekPostAuthRedirect() === 'classroom') return;
+    const cfg = getOnboardingConfig();
     const prof = getUserProfile(user.uid, user);
-    if (isTeacherAccount || prof?.survey?.role === 'teacher') return;
-    if (!prof?.survey?.completed && !prof?.survey?.skippedAt) {
+    if (shouldShowOnboardingSurvey(prof, cfg, { isTeacher: isTeacherAccount })) {
       setSurveyOpen(true);
     }
-  }, [user?.uid, profileReady, page, user, isTeacherAccount]);
+  }, [user?.uid, profileReady, page, user, isTeacherAccount, settings?.onboardingSurvey]);
 
   /* ============ LOAD CREDITS ============ */
   useEffect(() => {
@@ -287,6 +288,20 @@ export default function AuthenticatedAppShell({
     );
     const currentRoute = window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
     const onEntryOrHome = !currentRoute || currentRoute === 'home' || currentRoute === 'login' || currentRoute === 'register';
+
+    /* Ưu tiên quay lại đúng phòng thi khi học sinh vừa đăng nhập từ link đề thi (#exam/...) */
+    if (pendingTarget && pendingTarget.startsWith('exam/')) {
+      consumePostAuthRedirect();
+      handledEntryRedirectRef.current = true;
+      setSurveyOpen(false);
+      const nextHash = `#${pendingTarget.replace(/^#\/?/, '')}`;
+      if (window.location.hash !== nextHash) {
+        history.replaceState(null, '', nextHash);
+        setHashTick((t) => t + 1);
+      }
+      window.scrollTo(0, 0);
+      return;
+    }
 
     if (pendingTarget === 'classroom') {
       if (effectiveTeacher) {

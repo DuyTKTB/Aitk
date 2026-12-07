@@ -35,10 +35,21 @@ export function loadProfile(uid) {
       notes: '',
       role: '',
       goal: '',
+      examType: '',
+      examDate: '',
       subjects: [],
+      primarySubject: '',
       examBlock: '',
       currentLevel: '',
+      currentScore10: 0,
+      targetScore10: 0,
+      targetScore30: 0,
+      targetSchoolName: '',
+      targetMajorName: '',
       aiStyle: '',
+      studyBlockers: [],
+      learningMethod: '',
+      studyWindow: '',
       dailyMinutes: 0,
     };
   }
@@ -53,10 +64,21 @@ export function loadProfile(uid) {
     lastSeen: p?.lastSeen || 0,
     role: p?.role || '',
     goal: p?.goal || '',
+    examType: p?.examType || '',
+    examDate: p?.examDate || '',
     subjects: Array.isArray(p?.subjects) ? p.subjects : [],
+    primarySubject: p?.primarySubject || '',
     examBlock: p?.examBlock || '',
     currentLevel: p?.currentLevel || '',
+    currentScore10: Number(p?.currentScore10) || 0,
+    targetScore10: Number(p?.targetScore10) || 0,
+    targetScore30: Number(p?.targetScore30) || 0,
+    targetSchoolName: p?.targetSchoolName || '',
+    targetMajorName: p?.targetMajorName || '',
     aiStyle: p?.aiStyle || '',
+    studyBlockers: Array.isArray(p?.studyBlockers) ? p.studyBlockers : [],
+    learningMethod: p?.learningMethod || '',
+    studyWindow: p?.studyWindow || '',
     dailyMinutes: Number(p?.dailyMinutes) || 0,
   };
 }
@@ -274,8 +296,32 @@ const LEVEL_LABELS = {
 const AI_STYLE_LABELS = {
   step_by_step: 'Giải chi tiết từng bước từ công thức đến đáp số',
   socratic: 'Gợi mở tư duy Socratic (hướng dẫn từng gợi ý để người học tự tìm ra bước tiếp theo trước khi chốt)',
-  concise: 'Ngắn gọn, súc tích, tập trung công thức cốt lõi và mẹo giải nhanh',
+  concise: 'Ngắn gọn, súc tích, tập trung công thức cốt lõi và mẹo giải nhanh 30 giây + bấm máy Casio',
   friendly: 'Thân thiện, gần gũi, khích lệ tinh thần học tập',
+  strict_coach: 'Huấn luyện viên kỷ luật thép (chỉ thẳng lỗ hổng, chốt KPI rõ ràng, không vòng vo)',
+};
+
+const BLOCKER_LABELS = {
+  sai_bay_ds: 'Hay mất điểm câu Đúng/Sai Phần II và bẫy lý thuyết',
+  mat_goc: 'Mất gốc kiến thức nền từ lớp dưới',
+  cham_tinh_toan: 'Tính toán chậm, hay bấm nhầm đơn vị/Casio',
+  chua_co_lo_trinh: 'Chưa có lộ trình rõ ràng, hay học lan man',
+  hoc_truoc_quen_sau: 'Học trước quên sau, nhanh quên công thức',
+  ap_luc_thoi_gian: 'Áp lực thời gian phòng thi 50 phút, không kịp làm hết đề',
+};
+
+const LEARNING_METHOD_LABELS = {
+  practice_first: 'Luyện đề & giải bài tập thực chiến là chính',
+  theory_first: 'Học chắc bản chất lý thuyết trước rồi mới làm bài',
+  flashcard_srs: 'Ôn lặp lại ngắt quãng (Flashcard SRS) & công thức ngắn',
+  mixed: 'Cân bằng 50% lý thuyết trọng tâm + 50% luyện đề bấm giờ',
+};
+
+const STUDY_WINDOW_LABELS = {
+  morning: 'Sáng sớm (5h–8h)',
+  afternoon: 'Buổi chiều sau giờ học (14h–18h)',
+  evening: 'Buổi tối (19h–22h)',
+  night: 'Cú đêm (sau 22h)',
 };
 
 const SUBJECT_LABELS = {
@@ -283,6 +329,9 @@ const SUBJECT_LABELS = {
   hoa_hoc: 'Hóa học',
   sinh_hoc: 'Sinh học',
   toan: 'Toán học',
+  ly: 'Vật lí',
+  hoa: 'Hóa học',
+  sinh: 'Sinh học',
 };
 
 /* ============ KHỐI NGỮ CẢNH CHO PROMPT ============ */
@@ -294,7 +343,18 @@ export function buildMemoryBlock({ profile, olderSummary } = {}) {
   if (profile?.role === 'teacher') parts.push('Vai trò người dùng: Giáo viên.');
   if (profile?.grade) parts.push(`Người học đang ở ${profile.grade}.`);
   if (profile?.goal) {
-    parts.push(`Mục tiêu chính: ${GOAL_LABELS[profile.goal] || profile.goal}.`);
+    const examTag = profile.examType ? ` (Kỳ thi: ${profile.examType})` : '';
+    parts.push(`Mục tiêu chính: ${GOAL_LABELS[profile.goal] || profile.goal}${examTag}.`);
+  }
+  if (profile?.targetSchoolName) {
+    const majorTxt = profile.targetMajorName ? ` — Ngành ${profile.targetMajorName}` : '';
+    parts.push(`Trường / Ngành mục tiêu: ${profile.targetSchoolName}${majorTxt}.`);
+  }
+  if (profile?.currentScore10 || profile?.targetScore10) {
+    const curTxt = profile.currentScore10 ? `${profile.currentScore10}/10đ` : 'chưa đo';
+    const tgtTxt = profile.targetScore10 ? `${profile.targetScore10}/10đ` : 'chưa đặt';
+    const total30 = profile.targetScore30 ? ` (tổng tổ hợp mục tiêu ${profile.targetScore30}/30đ)` : '';
+    parts.push(`Mức điểm hiện tại vs mục tiêu: Hiện tại ~${curTxt} → Mục tiêu ${tgtTxt}${total30}.`);
   }
   if (Array.isArray(profile?.subjects) && profile.subjects.length) {
     const subjText = profile.subjects.map((s) => SUBJECT_LABELS[s] || s).join(', ');
@@ -307,6 +367,20 @@ export function buildMemoryBlock({ profile, olderSummary } = {}) {
   if (profile?.aiStyle) {
     parts.push(`Phong cách hướng dẫn mong muốn: ${AI_STYLE_LABELS[profile.aiStyle] || profile.aiStyle}.`);
   }
+  if (Array.isArray(profile?.studyBlockers) && profile.studyBlockers.length) {
+    const blk = profile.studyBlockers.map((b) => BLOCKER_LABELS[b] || b).join('; ');
+    parts.push(`Rào cản lớn nhất khi học (AI phải chủ động hỗ trợ khắc phục): ${blk}.`);
+  }
+  if (profile?.learningMethod) {
+    parts.push(`Phương pháp học ưu tiên: ${LEARNING_METHOD_LABELS[profile.learningMethod] || profile.learningMethod}.`);
+  }
+  if (profile?.dailyMinutes) {
+    const winTxt = profile.studyWindow ? `, khung giờ hay học: ${STUDY_WINDOW_LABELS[profile.studyWindow] || profile.studyWindow}` : '';
+    parts.push(`Nhịp học mục tiêu: ${profile.dailyMinutes} phút/ngày${winTxt}.`);
+  }
+  if (profile?.examDate) {
+    parts.push(`Mốc ngày thi dự kiến: ${profile.examDate}.`);
+  }
   if (profile?.memories?.length) {
     const memList = profile.memories.slice(0, 8).map((m) => m.text || m).filter(Boolean).join('; ');
     if (memList) parts.push(`Những điều người dùng đã dặn ghi nhớ lâu dài: ${memList}.`);
@@ -314,10 +388,10 @@ export function buildMemoryBlock({ profile, olderSummary } = {}) {
   if (profile?.weakTopics?.length) {
     parts.push(
       `Chủ đề người học còn yếu (cần chú ý, giải thích kỹ hơn): ${profile.weakTopics
-        .slice(0, 4).map((t) => t.topic).join('; ')}.`
+        .slice(0, 6).map((t) => t.topic).join('; ')}.`
     );
   }
-  if (profile?.notes) parts.push(`Ghi chú về người học: ${clip(profile.notes, 200)}`);
+  if (profile?.notes) parts.push(`Ghi chú riêng từ người học: ${clip(profile.notes, 240)}`);
   if (profile?.recentTopics?.length) {
     const topicText = profile.recentTopics.slice(0, 3).map((t) => `"${t.text || t}"`).join(', ');
     if (topicText) parts.push(`Chủ đề người dùng vừa hỏi ở các phiên trước: ${topicText}.`);

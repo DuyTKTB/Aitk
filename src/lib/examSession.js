@@ -33,6 +33,16 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { serverNow } from './serverClock.js';
+import {
+  isProctorRtdbReady,
+  initProctorRtdbSession,
+  cleanupProctorRtdbSession,
+  uploadThumbnailRtdb,
+  uploadBurstRtdb,
+  writePresenceRtdb,
+  listenProctorRtdbMedia,
+  listenProctorRtdbPresence,
+} from './proctorRtdb.js';
 
 const SESSIONS = 'examSessions';
 const HEARTBEAT_TIMEOUT_MS = 60 * 1000;
@@ -112,6 +122,7 @@ export async function createExamSession({
 
   // Chờ ghi Firestore hoàn tất để đảm bảo học sinh thấy phòng thi ngay và bắt được lỗi nếu mất quyền/mạng
   await setDoc(newDocRef, data);
+  initProctorRtdbSession({ sessionId, teacherId }).catch(() => {});
 
   return sessionData;
 }
@@ -124,6 +135,7 @@ export async function endExamSession(sessionId) {
       endedAt: serverTimestamp(),
       endedAtMs: Date.now(),
     });
+    cleanupProctorRtdbSession(sessionId).catch(() => {});
   } catch (err) {
     console.warn('[endExamSession] updateDoc warning:', err?.message);
     throw err;
@@ -152,6 +164,7 @@ export async function extendExamSession(sessionId, extraMinutes = 5) {
 
 export async function deleteExamSession(sessionId) {
   if (!sessionId) return;
+  cleanupProctorRtdbSession(sessionId).catch(() => {});
   // Firestore không tự xóa subcollection → dọn học sinh + ảnh camera để không sót dữ liệu của trẻ vị thành niên
   for (const sub of ['students', MEDIA]) {
     // eslint-disable-next-line no-await-in-loop
@@ -230,20 +243,36 @@ export function listenSessionStudents(sessionId, cb) {
   if (!sessionId) return () => {};
   let students = [];
   let media = new Map();
+  let presence = new Map();
   let ready = false;
   let hasEmitted = false;
   let timerId = null;
 
-  // Gộp ảnh (doc media) vào từng học sinh → giao diện vẫn đọc st.thumbnail / st.burst như cũ.
-  // Dữ liệu cũ (ảnh còn nằm trong doc students) vẫn hiển thị vì chỉ ghi đè khi media có.
-  // Throttle 400ms sau lần đầu để khi 500+ HS cùng gửi ảnh không làm đơ trình duyệt giáo viên.
+  // Gộp ảnh (media) + heartbeat (presence) từ Realtime Database vào từng học sinh
+  // → 0 lượt đọc Firestore cho toàn bộ ảnh camera & heartbeat khi 600+ HS thi!
+  // Throttle 350ms sau lần đầu để không làm đơ trình duyệt giáo viên.
   const flush = () => {
     timerId = null;
     if (!ready) return;
     hasEmitted = true;
     const list = students.map((st) => {
       const m = media.get(st.id);
-      return m ? { ...st, ...m } : st;
+      const p = presence.get(st.id);
+      const merged = { ...st };
+      if (p) {
+        if ((p.lastSeenMs || 0) > (merged.lastSeenMs || 0)) merged.lastSeenMs = p.lastSeenMs;
+        if (typeof p.currentQuestion === 'number') merged.currentQuestion = p.currentQuestion;
+        if (typeof p.answered === 'number') merged.answered = Math.max(merged.answered || 0, p.answered);
+      }
+      if (m) {
+        if (m.thumbnail && (m.thumbnailAtMs || 0) >= (merged.thumbnailAtMs || 0)) {
+          merged.thumbnail = m.thumbnail;
+          merged.thumbnailAtMs = m.thumbnailAtMs;
+          merged.motion = m.motion;
+        }
+        if (m.burst) merged.burst = m.burst;
+      }
+      return merged;
     });
     list.sort((a, b) => (a.joinedAtMs || 0) - (b.joinedAtMs || 0));
     cb(list);
@@ -256,7 +285,7 @@ export function listenSessionStudents(sessionId, cb) {
       return;
     }
     if (!timerId) {
-      timerId = setTimeout(flush, 400);
+      timerId = setTimeout(flush, 350);
     }
   };
 
@@ -269,21 +298,38 @@ export function listenSessionStudents(sessionId, cb) {
     },
     (err) => console.warn('[examSession] listenSessionStudents error:', err.message)
   );
-  const unsubMedia = onSnapshot(
-    query(collection(db, SESSIONS, sessionId, MEDIA)),
-    (snap) => {
-      media = new Map(snap.docs.map((d) => {
-        const { expireAt, ...rest } = d.data(); // eslint-disable-line no-unused-vars
-        return [d.id, rest];
-      }));
+
+  let unsubMedia = () => {};
+  let unsubPresence = () => {};
+
+  if (isProctorRtdbReady()) {
+    unsubMedia = listenProctorRtdbMedia(sessionId, (map) => {
+      media = map;
       emit();
-    },
-    (err) => console.warn('[examSession] listen media error:', err.message)
-  );
+    });
+    unsubPresence = listenProctorRtdbPresence(sessionId, (map) => {
+      presence = map;
+      emit();
+    });
+  } else {
+    unsubMedia = onSnapshot(
+      query(collection(db, SESSIONS, sessionId, MEDIA)),
+      (snap) => {
+        media = new Map(snap.docs.map((d) => {
+          const { expireAt, ...rest } = d.data(); // eslint-disable-line no-unused-vars
+          return [d.id, rest];
+        }));
+        emit();
+      },
+      (err) => console.warn('[examSession] listen media error:', err.message)
+    );
+  }
+
   return () => {
     if (timerId) clearTimeout(timerId);
     unsubStudents();
     unsubMedia();
+    unsubPresence();
   };
 }
 
@@ -454,6 +500,19 @@ export async function heartbeat({
 }) {
   if (!sessionId || !studentId) return;
 
+  // Ưu tiên đẩy Heartbeat sang Firebase Realtime Database (0 lượt đọc & 0 lượt ghi Firestore!)
+  if (isProctorRtdbReady()) {
+    const ok = await writePresenceRtdb({
+      sessionId,
+      studentId,
+      currentQuestion,
+      answered,
+      status: status || 'examining',
+      lockToken,
+    });
+    if (ok) return;
+  }
+
   const now = serverNow();
   const patch = {
     lastSeen: serverTimestamp(),
@@ -533,6 +592,11 @@ const expireAtFrom = (days) => Timestamp.fromMillis(Date.now() + (Number(days) |
 
 export async function uploadThumbnailV2({ sessionId, studentId, dataUrl, motion = false, retentionDays }) {
   if (!sessionId || !studentId || !dataUrl) return;
+  // Đẩy ảnh camera sang Firebase Realtime Database → 0 lượt ghi & 0 lượt đọc Firestore!
+  if (isProctorRtdbReady()) {
+    const ok = await uploadThumbnailRtdb({ sessionId, studentId, dataUrl, motion });
+    if (ok) return;
+  }
   try {
     await setDoc(doc(db, SESSIONS, sessionId, MEDIA, studentId), {
       thumbnail: dataUrl,
@@ -550,6 +614,10 @@ export async function uploadBurst({ sessionId, studentId, frames, reason = '', r
   if (!sessionId || !studentId || !Array.isArray(frames) || frames.length === 0) return;
   const cleanFrames = frames.filter(Boolean).slice(0, 6);
   if (cleanFrames.length === 0) return;
+  if (isProctorRtdbReady()) {
+    const ok = await uploadBurstRtdb({ sessionId, studentId, frames: cleanFrames, reason });
+    if (ok) return;
+  }
   try {
     await setDoc(doc(db, SESSIONS, sessionId, MEDIA, studentId), {
       burst: { frames: cleanFrames, reason, at: serverNow() },

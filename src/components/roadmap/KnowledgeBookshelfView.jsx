@@ -339,9 +339,9 @@ export default function KnowledgeBookshelfView({
       <div
         style={{
           borderRadius: 26,
-          background: 'linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 55%, #F1F5F9 100%)',
-          border: '1px solid #DBEAFE',
-          boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)',
+          background: 'var(--panel, #F8FAFC)',
+          border: '1px solid var(--line, #DBEAFE)',
+          boxShadow: 'var(--sh-2, 0 20px 50px rgba(15, 23, 42, 0.08))',
           overflow: 'hidden',
         }}
       >
@@ -354,20 +354,20 @@ export default function KnowledgeBookshelfView({
             justifyContent: 'space-between',
             gap: 16,
             padding: '24px 28px 18px',
-            borderBottom: '1px solid rgba(148, 163, 184, 0.2)',
-            background: 'rgba(255, 255, 255, 0.72)',
+            borderBottom: '1px solid var(--line, rgba(148, 163, 184, 0.2))',
+            background: 'var(--glass, rgba(255, 255, 255, 0.72))',
             backdropFilter: 'blur(12px)',
           }}
         >
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', color: '#0284C7', textTransform: 'uppercase', marginBottom: 4 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', color: 'var(--acc, #0284C7)', textTransform: 'uppercase', marginBottom: 4 }}>
               <IcoBook />
               <span>THƯ VIỆN KHTN ELEC AI · {allVolumes.length} GIÁO TRÌNH · {totalChaptersCount}+ CHƯƠNG</span>
             </div>
-            <h2 style={{ margin: '0 0 4px', fontSize: 24, fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>
+            <h2 style={{ margin: '0 0 4px', fontSize: 24, fontWeight: 800, color: 'var(--ink, #0F172A)', letterSpacing: '-0.02em' }}>
               Kệ sách Giáo trình Hoá học · Vật lí · Sinh học
             </h2>
-            <p style={{ margin: 0, fontSize: 13.5, color: '#475569' }}>
+            <p style={{ margin: 0, fontSize: 13.5, color: 'var(--mut, #475569)' }}>
               Mỗi gáy sách là một bộ giáo trình tương tác. <b>Độ dày của gáy sách</b> tương ứng số chương đã biên soạn — bấm vào gáy sách để kéo ra xem bìa 3D và mở đọc.
             </p>
           </div>
@@ -382,9 +382,9 @@ export default function KnowledgeBookshelfView({
                 gap: 8,
                 padding: '9px 14px',
                 borderRadius: 12,
-                border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#334155',
+                border: '1px solid var(--line, #CBD5E1)',
+                background: 'var(--surface-2, #FFFFFF)',
+                color: 'var(--ink, #334155)',
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -393,7 +393,7 @@ export default function KnowledgeBookshelfView({
             >
               <IcoSearch />
               <span>Tìm sách</span>
-              <kbd style={{ padding: '2px 6px', borderRadius: 6, background: '#F1F5F9', fontSize: 11, color: '#64748B', fontWeight: 700 }}>⌘K</kbd>
+              <kbd style={{ padding: '2px 6px', borderRadius: 6, background: 'var(--surface-3, #F1F5F9)', fontSize: 11, color: 'var(--mut, #64748B)', fontWeight: 700 }}>⌘K</kbd>
             </button>
 
             <button
@@ -402,9 +402,9 @@ export default function KnowledgeBookshelfView({
               style={{
                 padding: '9px 14px',
                 borderRadius: 12,
-                border: '1px solid #CBD5E1',
-                background: '#FFFFFF',
-                color: '#0F172A',
+                border: '1px solid var(--line, #CBD5E1)',
+                background: 'var(--surface-2, #FFFFFF)',
+                color: 'var(--ink, #0F172A)',
                 fontSize: 13,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -661,9 +661,9 @@ export default function KnowledgeBookshelfView({
               margin: '26px 28px 22px',
               padding: '20px 24px',
               borderRadius: 18,
-              background: '#FFFFFF',
-              border: '1px solid #E2E8F0',
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.05)',
+              background: 'var(--surface-2, #FFFFFF)',
+              border: '1px solid var(--line, #E2E8F0)',
+              boxShadow: 'var(--sh-1, 0 8px 24px rgba(15, 23, 42, 0.05))',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
@@ -677,17 +677,17 @@ export default function KnowledgeBookshelfView({
                   {renderSubIcon(selectedVolume.subjectKey)}
                   <span>{selSub.label}</span>
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mut, #64748B)' }}>
                   {selectedVolume.tierLabel} · {selectedVolume.chapters} chương {readInSelected > 0 ? `· Đã đọc ${readInSelected} chương` : ''}
                 </span>
               </div>
-              <h3 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 800, color: '#0F172A' }}>
+              <h3 style={{ margin: '0 0 6px', fontSize: 20, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
                 {selectedVolume.title}
               </h3>
-              <p style={{ margin: '0 0 6px', fontSize: 14, color: '#475569', lineHeight: 1.55 }}>
+              <p style={{ margin: '0 0 6px', fontSize: 14, color: 'var(--mut, #475569)', lineHeight: 1.55 }}>
                 {selectedVolume.desc}
               </p>
-              <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
+              <div style={{ fontSize: 12, color: 'var(--mut, #64748B)', fontWeight: 600 }}>
                 {selectedVolume.tags}
               </div>
             </div>
@@ -726,8 +726,8 @@ export default function KnowledgeBookshelfView({
             justifyContent: 'space-between',
             gap: 10,
             padding: '14px 28px 20px',
-            borderTop: '1px solid rgba(148, 163, 184, 0.22)',
-            background: 'rgba(255, 255, 255, 0.65)',
+            borderTop: '1px solid var(--line, rgba(148, 163, 184, 0.22))',
+            background: 'var(--glass, rgba(255, 255, 255, 0.65))',
           }}
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -737,9 +737,9 @@ export default function KnowledgeBookshelfView({
               style={{
                 padding: '8px 14px',
                 borderRadius: 999,
-                border: activeTierId === 'all' ? '1px solid #0F172A' : '1px solid #CBD5E1',
-                background: activeTierId === 'all' ? '#0F172A' : '#FFFFFF',
-                color: activeTierId === 'all' ? '#FFFFFF' : '#334155',
+                border: activeTierId === 'all' ? '1px solid var(--acc, #0F172A)' : '1px solid var(--line, #CBD5E1)',
+                background: activeTierId === 'all' ? 'var(--acc, #0F172A)' : 'var(--surface-2, #FFFFFF)',
+                color: activeTierId === 'all' ? '#FFFFFF' : 'var(--ink, #334155)',
                 fontSize: 12.5,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -757,9 +757,9 @@ export default function KnowledgeBookshelfView({
                   style={{
                     padding: '8px 14px',
                     borderRadius: 999,
-                    border: active ? `1px solid ${tier.accent}` : '1px solid #CBD5E1',
-                    background: active ? tier.accent : '#FFFFFF',
-                    color: active ? '#FFFFFF' : '#334155',
+                    border: active ? `1px solid ${tier.accent}` : '1px solid var(--line, #CBD5E1)',
+                    background: active ? tier.accent : 'var(--surface-2, #FFFFFF)',
+                    color: active ? '#FFFFFF' : 'var(--ink, #334155)',
                     fontSize: 12.5,
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -780,10 +780,10 @@ export default function KnowledgeBookshelfView({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
-          <span style={{ fontSize: 11.5, fontWeight: 800, color: '#0284C7', letterSpacing: '0.08em' }}>
+          <span style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--acc, #0284C7)', letterSpacing: '0.08em' }}>
             ELEC AI · 5 CHUYÊN KHOA KHTN
           </span>
-          <h2 style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 800, color: '#0F172A' }}>
+          <h2 style={{ margin: '4px 0 0', fontSize: 22, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
             Danh mục toàn bộ 16 Giáo trình Hoá – Lý – Sinh
           </h2>
         </div>
@@ -797,7 +797,7 @@ export default function KnowledgeBookshelfView({
             padding: '9px 16px',
             borderRadius: 12,
             border: 'none',
-            background: '#0F172A',
+            background: 'var(--acc, #0F172A)',
             color: '#FFFFFF',
             fontWeight: 700,
             fontSize: 13,
@@ -818,8 +818,8 @@ export default function KnowledgeBookshelfView({
               style={{
                 padding: 20,
                 borderRadius: 20,
-                background: '#FFFFFF',
-                border: '1px solid #E2E8F0',
+                background: 'var(--panel, #FFFFFF)',
+                border: '1px solid var(--line, #E2E8F0)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
@@ -827,10 +827,10 @@ export default function KnowledgeBookshelfView({
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span style={{ fontSize: 11.5, fontWeight: 800, color: prog.accent }}>CHUYÊN KHOA {prog.number}</span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>{tier?.volumes?.length || 0} cuốn</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--mut, #64748B)' }}>{tier?.volumes?.length || 0} cuốn</span>
               </div>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0F172A' }}>{prog.title}</h3>
-              <p style={{ margin: 0, fontSize: 13.5, color: '#475569', lineHeight: 1.55 }}>{prog.desc}</p>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>{prog.title}</h3>
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--mut, #475569)', lineHeight: 1.55 }}>{prog.desc}</p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
                 {(tier?.volumes || []).map((v) => (
                   <button
@@ -879,9 +879,9 @@ export default function KnowledgeBookshelfView({
               gap: 6,
               padding: '8px 14px',
               borderRadius: 11,
-              border: '1px solid #CBD5E1',
-              background: '#FFFFFF',
-              color: '#0F172A',
+              border: '1px solid var(--line, #CBD5E1)',
+              background: 'var(--panel, #FFFFFF)',
+              color: 'var(--ink, #0F172A)',
               fontSize: 13,
               fontWeight: 700,
               cursor: 'pointer',
@@ -922,9 +922,9 @@ export default function KnowledgeBookshelfView({
             gap: 20,
             padding: 26,
             borderRadius: 22,
-            background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 8px 28px rgba(15, 23, 42, 0.05)',
+            background: 'var(--panel, #FFFFFF)',
+            border: '1px solid var(--line, #E2E8F0)',
+            boxShadow: 'var(--sh-1, 0 8px 28px rgba(15, 23, 42, 0.05))',
           }}
         >
           <div>
@@ -932,13 +932,13 @@ export default function KnowledgeBookshelfView({
               {renderSubIcon(openBookVolume.subjectKey)}
               <span>{activeBookCurriculum.categoryLabel}</span>
             </span>
-            <h2 style={{ margin: '0 0 8px', fontSize: 28, fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 28, fontWeight: 800, color: 'var(--ink, #0F172A)', letterSpacing: '-0.02em' }}>
               {activeBookCurriculum.title}
             </h2>
-            <div style={{ fontSize: 13.5, color: '#64748B', fontWeight: 600, marginBottom: 14 }}>
+            <div style={{ fontSize: 13.5, color: 'var(--mut, #64748B)', fontWeight: 600, marginBottom: 14 }}>
               {activeBookCurriculum.metaLine}
             </div>
-            <p style={{ margin: 0, fontSize: 14.5, color: '#334155', lineHeight: 1.65 }}>
+            <p style={{ margin: 0, fontSize: 14.5, color: 'var(--ink, #334155)', lineHeight: 1.65 }}>
               {openBookVolume.desc}
             </p>
           </div>
@@ -947,8 +947,8 @@ export default function KnowledgeBookshelfView({
             style={{
               padding: 20,
               borderRadius: 16,
-              background: '#F8FAFC',
-              border: `1px solid color-mix(in srgb, ${openBookVolume.accent} 26%, rgba(15, 23, 42, 0.1))`,
+              background: 'var(--surface-2, #F8FAFC)',
+              border: `1px solid color-mix(in srgb, ${openBookVolume.accent} 26%, var(--line, rgba(15, 23, 42, 0.1)))`,
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
@@ -958,22 +958,22 @@ export default function KnowledgeBookshelfView({
             <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.08em', color: openBookVolume.accent }}>
               {activeBookCurriculum.authorCard.kicker}
             </span>
-            <strong style={{ fontSize: 16, color: '#0F172A' }}>{activeBookCurriculum.authorCard.author}</strong>
-            <span style={{ fontSize: 12.5, color: '#64748B', fontWeight: 600 }}>{activeBookCurriculum.authorCard.role}</span>
-            <p style={{ margin: '6px 0 0', fontSize: 13, color: '#475569', lineHeight: 1.55 }}>{activeBookCurriculum.authorCard.note}</p>
+            <strong style={{ fontSize: 16, color: 'var(--ink, #0F172A)' }}>{activeBookCurriculum.authorCard.author}</strong>
+            <span style={{ fontSize: 12.5, color: 'var(--mut, #64748B)', fontWeight: 600 }}>{activeBookCurriculum.authorCard.role}</span>
+            <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--mut, #475569)', lineHeight: 1.55 }}>{activeBookCurriculum.authorCard.note}</p>
           </div>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {activeBookCurriculum.parts.map((part) => (
-            <section key={part.partNum} style={{ borderRadius: 20, background: '#FFFFFF', border: '1px solid #E2E8F0', overflow: 'hidden' }}>
-              <div style={{ padding: '18px 22px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+            <section key={part.partNum} style={{ borderRadius: 20, background: 'var(--panel, #FFFFFF)', border: '1px solid var(--line, #E2E8F0)', overflow: 'hidden' }}>
+              <div style={{ padding: '18px 22px', background: 'var(--surface-2, #F8FAFC)', borderBottom: '1px solid var(--line, #E2E8F0)' }}>
                 <span style={{ fontSize: 11.5, fontWeight: 800, color: openBookVolume.accent, letterSpacing: '0.08em' }}>{part.partNum}</span>
-                <h3 style={{ margin: '3px 0 4px', fontSize: 18, fontWeight: 800, color: '#0F172A' }}>{part.title}</h3>
-                <p style={{ margin: 0, fontSize: 13.5, color: '#64748B' }}>{part.desc}</p>
+                <h3 style={{ margin: '3px 0 4px', fontSize: 18, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>{part.title}</h3>
+                <p style={{ margin: 0, fontSize: 13.5, color: 'var(--mut, #64748B)' }}>{part.desc}</p>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 1, background: '#E2E8F0' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 1, background: 'var(--line, #E2E8F0)' }}>
                 {part.chapters.map((ch) => {
                   const isRead = readSlugs.includes(`${openBookVolume.id}:${ch.slug}`);
                   return (
@@ -984,30 +984,30 @@ export default function KnowledgeBookshelfView({
                       style={{
                         textAlign: 'left',
                         padding: '18px 20px',
-                        background: '#FFFFFF',
+                        background: 'var(--panel, #FFFFFF)',
                         border: 'none',
                         cursor: 'pointer',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: 6,
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = '#FFFFFF'; }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-2, #F8FAFC)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--panel, #FFFFFF)'; }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                         <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, fontWeight: 800, color: openBookVolume.accent }}>
                           CHƯƠNG {ch.num}
                         </span>
                         {isRead && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, color: '#059669' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11.5, fontWeight: 700, color: 'var(--ok, #059669)' }}>
                             <IcoCheckCircle />
                             <span>Đã đọc</span>
                           </span>
                         )}
                       </div>
-                      <strong style={{ fontSize: 15.5, color: '#0F172A', lineHeight: 1.35 }}>{ch.title}</strong>
-                      <span style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace', color: '#94A3B8' }}>{ch.enTitle}</span>
-                      <p style={{ margin: '4px 0 0', fontSize: 13, color: '#475569', lineHeight: 1.5 }}>{ch.desc}</p>
+                      <strong style={{ fontSize: 15.5, color: 'var(--ink, #0F172A)', lineHeight: 1.35 }}>{ch.title}</strong>
+                      <span style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace', color: 'var(--mut, #94A3B8)' }}>{ch.enTitle}</span>
+                      <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--mut, #475569)', lineHeight: 1.5 }}>{ch.desc}</p>
                     </button>
                   );
                 })}
@@ -1027,12 +1027,12 @@ export default function KnowledgeBookshelfView({
 
     return (
       <div ref={readerTopRef} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderRadius: 16, background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, padding: '12px 16px', borderRadius: 16, background: 'var(--panel, #FFFFFF)', border: '1px solid var(--line, #E2E8F0)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setSidebarOpen((s) => !s)}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: '1px solid #CBD5E1', background: '#F8FAFC', color: '#0F172A', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: '1px solid var(--line, #CBD5E1)', background: 'var(--surface-2, #F8FAFC)', color: 'var(--ink, #0F172A)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
             >
               <IcoSidebar />
               <span>Mục lục</span>
@@ -1043,7 +1043,7 @@ export default function KnowledgeBookshelfView({
                 stopSpeech();
                 setViewMode('toc');
               }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 12px', borderRadius: 10, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#334155', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 12px', borderRadius: 10, border: '1px solid var(--line, #E2E8F0)', background: 'var(--panel, #FFFFFF)', color: 'var(--ink, #334155)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
             >
               <IcoArrowLeft />
               <span>{openBookVolume.title}</span>
@@ -1053,7 +1053,7 @@ export default function KnowledgeBookshelfView({
           <button
             type="button"
             onClick={handleToggleSpeech}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', borderRadius: 11, border: 'none', background: speaking ? '#DC2626' : '#0F172A', color: '#FFFFFF', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', borderRadius: 11, border: 'none', background: speaking ? '#DC2626' : 'var(--acc, #0F172A)', color: '#FFFFFF', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' }}
           >
             {speaking ? <IcoStop /> : <IcoVolume />}
             <span>{speaking ? 'Dừng đọc giọng nói' : 'Nghe đọc chương này'}</span>
@@ -1062,8 +1062,8 @@ export default function KnowledgeBookshelfView({
 
         <div style={{ display: 'grid', gridTemplateColumns: sidebarOpen ? '250px minmax(0, 1fr) 210px' : 'minmax(0, 1fr) 210px', gap: 18, alignItems: 'start' }}>
           {sidebarOpen && (
-            <aside style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', padding: 14, borderRadius: 18, background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: '#64748B', letterSpacing: '0.07em', marginBottom: 10 }}>
+            <aside style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 110px)', overflowY: 'auto', padding: 14, borderRadius: 18, background: 'var(--panel, #FFFFFF)', border: '1px solid var(--line, #E2E8F0)' }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--mut, #64748B)', letterSpacing: '0.07em', marginBottom: 10 }}>
                 DANH SÁCH CHƯƠNG ({flatChapters.length})
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -1079,8 +1079,8 @@ export default function KnowledgeBookshelfView({
                         padding: '8px 10px',
                         borderRadius: 10,
                         border: 'none',
-                        background: active ? `${openBookVolume.accent}14` : 'transparent',
-                        color: active ? openBookVolume.accent : '#334155',
+                        background: active ? `${openBookVolume.accent}22` : 'transparent',
+                        color: active ? openBookVolume.accent : 'var(--ink, #334155)',
                         fontWeight: active ? 800 : 600,
                         fontSize: 12.5,
                         cursor: 'pointer',
@@ -1096,19 +1096,19 @@ export default function KnowledgeBookshelfView({
             </aside>
           )}
 
-          <article style={{ padding: '28px 32px', borderRadius: 22, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 8px 28px rgba(15, 23, 42, 0.04)', display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <header style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: 18 }}>
+          <article style={{ padding: '28px 32px', borderRadius: 22, background: 'var(--panel, #FFFFFF)', border: '1px solid var(--line, #E2E8F0)', boxShadow: 'var(--sh-1, 0 8px 28px rgba(15, 23, 42, 0.04))', display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <header style={{ borderBottom: '1px solid var(--line, #E2E8F0)', paddingBottom: 18 }}>
               <div style={{ fontSize: 12, fontWeight: 800, color: openBookVolume.accent, letterSpacing: '0.07em', marginBottom: 6 }}>
                 {activeChapter.partNum} · CHƯƠNG {activeChapter.num}
               </div>
-              <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>{activeChapter.title}</h1>
-              <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#94A3B8', marginBottom: 12 }}>{activeChapter.enTitle}</div>
-              <p style={{ margin: 0, fontSize: 15, color: '#334155', lineHeight: 1.65 }}>{activeChapter.desc}</p>
+              <h1 style={{ margin: '0 0 6px', fontSize: 28, fontWeight: 800, color: 'var(--ink, #0F172A)', letterSpacing: '-0.02em' }}>{activeChapter.title}</h1>
+              <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, color: 'var(--mut, #94A3B8)', marginBottom: 12 }}>{activeChapter.enTitle}</div>
+              <p style={{ margin: 0, fontSize: 15, color: 'var(--ink, #334155)', lineHeight: 1.65 }}>{activeChapter.desc}</p>
             </header>
 
             {activeChapter.objectives?.length > 0 && (
-              <section style={{ padding: 20, borderRadius: 16, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <div style={{ fontSize: 11.5, fontWeight: 800, color: '#0F172A', letterSpacing: '0.08em', marginBottom: 12 }}>
+              <section style={{ padding: 20, borderRadius: 16, background: 'var(--surface-2, #F8FAFC)', border: '1px solid var(--line, #E2E8F0)' }}>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--ink, #0F172A)', letterSpacing: '0.08em', marginBottom: 12 }}>
                   MỤC TIÊU CẦN ĐẠT SAU CHƯƠNG NÀY
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
@@ -1117,7 +1117,7 @@ export default function KnowledgeBookshelfView({
                       <span style={{ flexShrink: 0, width: 24, height: 24, borderRadius: 8, background: openBookVolume.accent, color: '#FFFFFF', fontSize: 11.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                         {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <span style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.5 }}>{obj}</span>
+                      <span style={{ fontSize: 13.5, color: 'var(--ink, #334155)', lineHeight: 1.5 }}>{obj}</span>
                     </div>
                   ))}
                 </div>
@@ -1125,15 +1125,15 @@ export default function KnowledgeBookshelfView({
             )}
 
             {activeChapter.mentorQuote && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', borderRadius: 16, background: 'linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%)', border: '1px solid #BFDBFE' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', borderRadius: 16, background: 'var(--soft, rgba(59, 130, 246, 0.1))', border: '1px solid color-mix(in srgb, var(--acc, #2563EB) 28%, transparent)' }}>
                 <img
                   src="/img/elec/elec-think.png"
                   alt="ELEC AI Mentor"
                   style={{ width: 64, height: 64, objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 6px 12px rgba(2, 132, 199, 0.24))' }}
                 />
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: '#1D4ED8', letterSpacing: '0.06em', marginBottom: 4 }}>GÓC NHÌN BẢN CHẤT · ELEC AI MENTOR</div>
-                  <p style={{ margin: 0, fontSize: 14, color: '#1E293B', fontStyle: 'italic', lineHeight: 1.6 }}>{activeChapter.mentorQuote}</p>
+                  <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--acc, #1D4ED8)', letterSpacing: '0.06em', marginBottom: 4 }}>GÓC NHÌN BẢN CHẤT · ELEC AI MENTOR</div>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--ink, #1E293B)', fontStyle: 'italic', lineHeight: 1.6 }}>{activeChapter.mentorQuote}</p>
                 </div>
               </div>
             )}
@@ -1142,24 +1142,24 @@ export default function KnowledgeBookshelfView({
             <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
               {(activeChapter.sections || []).map((sec, sIdx) => (
                 <section key={sIdx} id={`elec-sec-${sIdx}`} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, paddingBottom: 8, borderBottom: '1px solid #F1F5F9' }}>
-                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A' }}>{sec.heading}</h2>
-                    {sec.slideRef && <span style={{ fontSize: 11.5, fontWeight: 700, color: '#0369A1', background: '#E0F2FE', padding: '3px 10px', borderRadius: 999 }}>{sec.slideRef}</span>}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, paddingBottom: 8, borderBottom: '1px solid var(--line, #F1F5F9)' }}>
+                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>{sec.heading}</h2>
+                    {sec.slideRef && <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--acc, #0369A1)', background: 'var(--soft, #E0F2FE)', padding: '3px 10px', borderRadius: 999 }}>{sec.slideRef}</span>}
                   </div>
 
                   {sec.concepts && sec.concepts.length > 0 ? (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
                       {sec.concepts.map((c, cIdx) => (
-                        <div key={cIdx} style={{ padding: '16px 18px', borderRadius: 14, background: '#F8FAFC', border: `1px solid color-mix(in srgb, ${openBookVolume.accent} 26%, #E2E8F0)` }}>
-                          <div style={{ fontSize: 15, fontWeight: 800, color: '#0F172A', marginBottom: 6 }}>{c.title}</div>
-                          <div style={{ fontSize: 14.5, color: '#334155', lineHeight: 1.72 }}>
+                        <div key={cIdx} style={{ padding: '16px 18px', borderRadius: 14, background: 'var(--surface-2, #F8FAFC)', border: `1px solid color-mix(in srgb, ${openBookVolume.accent} 26%, var(--line, #E2E8F0))` }}>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--ink, #0F172A)', marginBottom: 6 }}>{c.title}</div>
+                          <div style={{ fontSize: 14.5, color: 'var(--ink, #334155)', lineHeight: 1.72 }}>
                             <MathText text={c.desc} />
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: 15, color: '#334155', lineHeight: 1.78, whiteSpace: 'pre-line' }}>
+                    <div style={{ fontSize: 15, color: 'var(--ink, #334155)', lineHeight: 1.78, whiteSpace: 'pre-line' }}>
                       <MathText text={sec.body} />
                     </div>
                   )}
@@ -1176,12 +1176,12 @@ export default function KnowledgeBookshelfView({
             {/* PHẦN 2: HỆ THỐNG CÔNG THỨC CỐT LÕI (KATEX) */}
             {activeChapter.formulas?.length > 0 && (
               <section id="elec-sec-formulas" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A' }}>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
                   Hệ thống Công thức Trọng tâm ({activeChapter.formulas.length} công thức)
                 </h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
                   {activeChapter.formulas.map((f, fIdx) => (
-                    <div key={fIdx} style={{ padding: 16, borderRadius: 16, background: '#0F172A', color: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div key={fIdx} style={{ padding: 16, borderRadius: 16, background: '#0F172A', color: '#F8FAFC', border: '1px solid rgba(148,163,184,0.18)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                       <div style={{ fontSize: 12, fontWeight: 700, color: '#7DD3FC', letterSpacing: '0.03em' }}>{f.label}</div>
                       <div style={{ fontSize: 16, overflowX: 'auto', padding: '6px 0', textAlign: 'center' }}>
                         <MathText text={`$$${f.latex}$$`} />
@@ -1196,18 +1196,18 @@ export default function KnowledgeBookshelfView({
             {/* PHẦN 3: QUY TRÌNH GIẢI BÀI TẬP CHUẨN TỪNG BƯỚC */}
             {activeChapter.algorithms?.length > 0 && (
               <section id="elec-sec-algorithms" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A' }}>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
                   Phương pháp &amp; Quy trình Giải nhanh
                 </h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {activeChapter.algorithms.map((a, aIdx) => (
-                    <div key={aIdx} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 14, background: '#F0F9FF', border: '1px solid #BAE6FD' }}>
+                    <div key={aIdx} style={{ display: 'flex', gap: 14, alignItems: 'flex-start', padding: '14px 16px', borderRadius: 14, background: 'var(--soft, #F0F9FF)', border: '1px solid color-mix(in srgb, var(--acc, #0284C7) 26%, transparent)' }}>
                       <span style={{ flexShrink: 0, padding: '4px 10px', borderRadius: 8, background: '#0284C7', color: '#FFFFFF', fontSize: 12, fontWeight: 800 }}>
                         Bước {a.step || aIdx + 1}
                       </span>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 14.5, fontWeight: 800, color: '#0F172A', marginBottom: 4 }}>{a.title}</div>
-                        <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.65 }}>
+                        <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--ink, #0F172A)', marginBottom: 4 }}>{a.title}</div>
+                        <div style={{ fontSize: 14, color: 'var(--ink, #334155)', lineHeight: 1.65 }}>
                           <MathText text={a.instruction} />
                         </div>
                       </div>
@@ -1220,17 +1220,17 @@ export default function KnowledgeBookshelfView({
             {/* PHẦN 4: BẪY ĐỀ THI & CÁCH NÉ CHUẨN GDPT 2026 */}
             {activeChapter.traps?.length > 0 && (
               <section id="elec-sec-traps" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A' }}>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
                   Bẫy đề thi thường gặp &amp; Cách phòng tránh
                 </h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
                   {activeChapter.traps.map((t, tIdx) => (
-                    <div key={tIdx} style={{ padding: 16, borderRadius: 14, background: '#FFFBEB', border: '1px solid #FDE68A', display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 800, color: '#B45309' }}>BẪY HAY MẮC #{tIdx + 1}</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#78350F', lineHeight: 1.5 }}>
+                    <div key={tIdx} style={{ padding: 16, borderRadius: 14, background: 'var(--warn-bg, rgba(245, 158, 11, 0.12))', border: '1px solid rgba(245, 158, 11, 0.32)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--warn, #B45309)' }}>BẪY HAY MẮC #{tIdx + 1}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink, #78350F)', lineHeight: 1.5 }}>
                         <MathText text={t.trap} />
                       </div>
-                      <div style={{ fontSize: 13.5, color: '#065F46', background: '#ECFDF5', padding: '8px 10px', borderRadius: 10, marginTop: 4, lineHeight: 1.55 }}>
+                      <div style={{ fontSize: 13.5, color: 'var(--ok, #065F46)', background: 'var(--ok-bg, rgba(16, 185, 129, 0.12))', padding: '8px 10px', borderRadius: 10, marginTop: 4, lineHeight: 1.55 }}>
                         <b>Cách né:</b> <MathText text={t.avoid} />
                       </div>
                     </div>
@@ -1242,7 +1242,7 @@ export default function KnowledgeBookshelfView({
             {/* PHẦN 5: THẺ LẬT FLASHCARD GHI NHỚ NHANH */}
             {activeChapter.flashcards?.length > 0 && (
               <section id="elec-sec-flashcards" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A' }}>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
                   Thẻ Flashcard Phản xạ Nhanh (Bấm để lật đáp án)
                 </h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
@@ -1258,8 +1258,8 @@ export default function KnowledgeBookshelfView({
                           textAlign: 'left',
                           padding: 18,
                           borderRadius: 16,
-                          border: flipped ? '1.5px solid #059669' : '1.5px solid #BAE6FD',
-                          background: flipped ? '#ECFDF5' : '#F8FAFC',
+                          border: flipped ? '1.5px solid #059669' : '1.5px solid color-mix(in srgb, var(--acc, #0284C7) 35%, transparent)',
+                          background: flipped ? 'var(--ok-bg, rgba(16, 185, 129, 0.14))' : 'var(--surface-2, #F8FAFC)',
                           cursor: 'pointer',
                           display: 'flex',
                           flexDirection: 'column',
@@ -1268,13 +1268,13 @@ export default function KnowledgeBookshelfView({
                           justifyContent: 'space-between',
                         }}
                       >
-                        <span style={{ fontSize: 11, fontWeight: 800, color: flipped ? '#059669' : '#0284C7', letterSpacing: '0.06em' }}>
+                        <span style={{ fontSize: 11, fontWeight: 800, color: flipped ? 'var(--ok, #059669)' : 'var(--acc, #0284C7)', letterSpacing: '0.06em' }}>
                           {flipped ? 'ĐÁP ÁN CHUẨN' : `CÂU HỎI PHẢN XẠ #${fcIdx + 1}`}
                         </span>
-                        <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A', lineHeight: 1.55 }}>
+                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink, #0F172A)', lineHeight: 1.55 }}>
                           <MathText text={flipped ? fc.back : fc.front} />
                         </div>
-                        <span style={{ fontSize: 11.5, color: '#64748B', fontWeight: 600 }}>
+                        <span style={{ fontSize: 11.5, color: 'var(--mut, #64748B)', fontWeight: 600 }}>
                           {flipped ? 'Bấm để lật lại câu hỏi' : 'Bấm để xem đáp án →'}
                         </span>
                       </button>
@@ -1287,7 +1287,7 @@ export default function KnowledgeBookshelfView({
             {/* PHẦN 6: VÍ DỤ MINH HOẠ & BÀI TẬP MẪU CÓ LỜI GIẢI CHI TIẾT */}
             {activeChapter.workedExamples?.length > 0 && (
               <section id="elec-sec-examples" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: '#0F172A' }}>
+                <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: 'var(--ink, #0F172A)' }}>
                   Ví dụ Minh hoạ &amp; Câu hỏi Chuẩn Đề 2026 ({activeChapter.workedExamples.length} ví dụ)
                 </h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1295,20 +1295,20 @@ export default function KnowledgeBookshelfView({
                     const exKey = `${activeChapter.slug}-ex-${exIdx}`;
                     const open = !!revealedExamples[exKey];
                     return (
-                      <div key={exKey} style={{ padding: 18, borderRadius: 16, background: '#FFFFFF', border: '1px solid #CBD5E1', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div key={exKey} style={{ padding: 18, borderRadius: 16, background: 'var(--surface-2, #FFFFFF)', border: '1px solid var(--line, #CBD5E1)', display: 'flex', flexDirection: 'column', gap: 10 }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                          <span style={{ fontSize: 12, fontWeight: 800, color: '#0284C7', background: '#E0F2FE', padding: '3px 10px', borderRadius: 999 }}>
+                          <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--acc, #0284C7)', background: 'var(--soft, #E0F2FE)', padding: '3px 10px', borderRadius: 999 }}>
                             Ví dụ {exIdx + 1} · {ex.level}
                           </span>
                           <button
                             type="button"
                             onClick={() => setRevealedExamples((prev) => ({ ...prev, [exKey]: !prev[exKey] }))}
-                            style={{ padding: '5px 12px', borderRadius: 9, border: '1px solid #CBD5E1', background: open ? '#0F172A' : '#F8FAFC', color: open ? '#FFFFFF' : '#0F172A', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                            style={{ padding: '5px 12px', borderRadius: 9, border: '1px solid var(--line, #CBD5E1)', background: open ? 'var(--acc, #0F172A)' : 'var(--panel, #F8FAFC)', color: open ? '#FFFFFF' : 'var(--ink, #0F172A)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
                           >
                             {open ? 'Ẩn lời giải' : 'Xem đáp án & lời giải'}
                           </button>
                         </div>
-                        <div style={{ fontSize: 14.5, color: '#0F172A', fontWeight: 600, lineHeight: 1.65 }}>
+                        <div style={{ fontSize: 14.5, color: 'var(--ink, #0F172A)', fontWeight: 600, lineHeight: 1.65 }}>
                           <MathText text={ex.prompt} />
                         </div>
                         {Array.isArray(ex.options) && (
@@ -1316,7 +1316,7 @@ export default function KnowledgeBookshelfView({
                             {ex.options.map((opt, oi) => {
                               const isRight = open && oi === ex.correctIndex;
                               return (
-                                <div key={oi} style={{ padding: '8px 12px', borderRadius: 10, border: isRight ? '1.5px solid #059669' : '1px solid #E2E8F0', background: isRight ? '#ECFDF5' : '#F8FAFC', fontSize: 13.5, color: '#1E293B' }}>
+                                <div key={oi} style={{ padding: '8px 12px', borderRadius: 10, border: isRight ? '1.5px solid #059669' : '1px solid var(--line, #E2E8F0)', background: isRight ? 'var(--ok-bg, #ECFDF5)' : 'var(--panel, #F8FAFC)', fontSize: 13.5, color: 'var(--ink, #1E293B)' }}>
                                   <b>{String.fromCharCode(65 + oi)}.</b> <MathText text={opt} />
                                 </div>
                               );
@@ -1326,17 +1326,17 @@ export default function KnowledgeBookshelfView({
                         {Array.isArray(ex.statements) && (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                             {ex.statements.map((st, si) => (
-                              <div key={si} style={{ padding: '7px 12px', borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: 13.5, color: '#1E293B', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                              <div key={si} style={{ padding: '7px 12px', borderRadius: 10, background: 'var(--panel, #F8FAFC)', border: '1px solid var(--line, #E2E8F0)', fontSize: 13.5, color: 'var(--ink, #1E293B)', display: 'flex', justifyContent: 'space-between', gap: 10 }}>
                                 <span><b>{String.fromCharCode(97 + si)})</b> <MathText text={st.text || st} /></span>
                                 {open && typeof st.isTrue === 'boolean' && (
-                                  <b style={{ color: st.isTrue ? '#059669' : '#DC2626', flexShrink: 0 }}>{st.isTrue ? 'ĐÚNG' : 'SAI'}</b>
+                                  <b style={{ color: st.isTrue ? 'var(--ok, #059669)' : 'var(--err, #DC2626)', flexShrink: 0 }}>{st.isTrue ? 'ĐÚNG' : 'SAI'}</b>
                                 )}
                               </div>
                             ))}
                           </div>
                         )}
                         {open && (
-                          <div style={{ padding: '12px 14px', borderRadius: 12, background: '#F0FDF4', border: '1px solid #BBF7D0', fontSize: 13.5, color: '#14532D', lineHeight: 1.65 }}>
+                          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--ok-bg, #F0FDF4)', border: '1px solid rgba(34, 197, 94, 0.35)', fontSize: 13.5, color: 'var(--ink, #14532D)', lineHeight: 1.65 }}>
                             {ex.answer != null && <div style={{ marginBottom: 4 }}><b>Đáp án chuẩn:</b> {String(ex.answer)}</div>}
                             {ex.explain && <div><b>Lời giải chi tiết:</b> <MathText text={ex.explain} /></div>}
                           </div>
@@ -1348,7 +1348,7 @@ export default function KnowledgeBookshelfView({
               </section>
             )}
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 20, borderTop: '1px solid #E2E8F0' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 20, borderTop: '1px solid var(--line, #E2E8F0)' }}>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 {onOpenChapterLesson && (
                   <button
@@ -1364,7 +1364,7 @@ export default function KnowledgeBookshelfView({
                   <button
                     type="button"
                     onClick={() => onAskAiTopic(`Hãy giảng sâu hơn và cho 3 câu hỏi trắc nghiệm vận dụng về chuyên đề "${activeChapter.title}" trong giáo trình "${openBookVolume.title}".`)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 16px', borderRadius: 12, border: '1px solid #BFDBFE', background: '#EFF6FF', color: '#1D4ED8', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 16px', borderRadius: 12, border: '1px solid color-mix(in srgb, var(--acc, #2563EB) 32%, transparent)', background: 'var(--soft, #EFF6FF)', color: 'var(--acc, #1D4ED8)', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }}
                   >
                     <IcoSparkles />
                     <span>Hỏi Gia sư ELEC AI</span>
@@ -1374,12 +1374,12 @@ export default function KnowledgeBookshelfView({
 
               <div style={{ display: 'flex', gap: 8 }}>
                 {prevCh && (
-                  <button type="button" onClick={() => handleOpenChapter(prevCh)} style={{ padding: '9px 14px', borderRadius: 11, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#0F172A', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => handleOpenChapter(prevCh)} style={{ padding: '9px 14px', borderRadius: 11, border: '1px solid var(--line, #CBD5E1)', background: 'var(--surface-2, #FFFFFF)', color: 'var(--ink, #0F172A)', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
                     ← Chương {prevCh.num}
                   </button>
                 )}
                 {nextCh && (
-                  <button type="button" onClick={() => handleOpenChapter(nextCh)} style={{ padding: '9px 14px', borderRadius: 11, border: 'none', background: '#0F172A', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+                  <button type="button" onClick={() => handleOpenChapter(nextCh)} style={{ padding: '9px 14px', borderRadius: 11, border: 'none', background: 'var(--acc, #0F172A)', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
                     Chương {nextCh.num} →
                   </button>
                 )}
@@ -1387,8 +1387,8 @@ export default function KnowledgeBookshelfView({
             </div>
           </article>
 
-          <aside style={{ position: 'sticky', top: 84, padding: 16, borderRadius: 18, background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#64748B', letterSpacing: '0.07em', marginBottom: 10 }}>TRONG CHƯƠNG NÀY</div>
+          <aside style={{ position: 'sticky', top: 84, padding: 16, borderRadius: 18, background: 'var(--panel, #FFFFFF)', border: '1px solid var(--line, #E2E8F0)' }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--mut, #64748B)', letterSpacing: '0.07em', marginBottom: 10 }}>TRONG CHƯƠNG NÀY</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {(activeChapter.sections || []).map((sec, sIdx) => (
                 <a
@@ -1398,7 +1398,7 @@ export default function KnowledgeBookshelfView({
                     e.preventDefault();
                     document.getElementById(`elec-sec-${sIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   }}
-                  style={{ fontSize: 12.5, color: '#475569', textDecoration: 'none', lineHeight: 1.45, fontWeight: 600 }}
+                  style={{ fontSize: 12.5, color: 'var(--mut, #475569)', textDecoration: 'none', lineHeight: 1.45, fontWeight: 600 }}
                 >
                   {sec.heading}
                 </a>
@@ -1468,12 +1468,13 @@ export default function KnowledgeBookshelfView({
               width: '100%',
               maxWidth: 540,
               borderRadius: 20,
-              background: '#FFFFFF',
+              background: 'var(--panel, #FFFFFF)',
+              border: '1px solid var(--line, #E2E8F0)',
               boxShadow: '0 24px 60px rgba(15, 23, 42, 0.25)',
               overflow: 'hidden',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 18px', borderBottom: '1px solid #E2E8F0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 18px', borderBottom: '1px solid var(--line, #E2E8F0)', color: 'var(--ink)' }}>
               <IcoSearch />
               <input
                 ref={searchInputRef}
@@ -1481,12 +1482,12 @@ export default function KnowledgeBookshelfView({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm giáo trình Hoá học, Vật lí, Sinh học..."
-                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 15, color: '#0F172A' }}
+                style={{ flex: 1, border: 'none', outline: 'none', fontSize: 15, background: 'transparent', color: 'var(--ink, #0F172A)' }}
               />
               <button
                 type="button"
                 onClick={() => setSearchOpen(false)}
-                style={{ border: 'none', background: '#F1F5F9', borderRadius: 8, padding: '4px 9px', fontSize: 12, fontWeight: 700, color: '#475569', cursor: 'pointer' }}
+                style={{ border: 'none', background: 'var(--surface-2, #F1F5F9)', borderRadius: 8, padding: '4px 9px', fontSize: 12, fontWeight: 700, color: 'var(--mut, #475569)', cursor: 'pointer' }}
               >
                 ESC
               </button>
@@ -1513,15 +1514,16 @@ export default function KnowledgeBookshelfView({
                     background: 'transparent',
                     textAlign: 'left',
                     cursor: 'pointer',
+                    color: 'var(--ink)',
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = '#F8FAFC'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--surface-2, #F8FAFC)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <span style={{ width: 10, height: 32, borderRadius: 4, background: v.accent, flexShrink: 0 }} />
                     <div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0F172A' }}>{v.title}</div>
-                      <div style={{ fontSize: 12, color: '#64748B' }}>{v.tierLabel} · {v.chapters} chương</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ink, #0F172A)' }}>{v.title}</div>
+                      <div style={{ fontSize: 12, color: 'var(--mut, #64748B)' }}>{v.tierLabel} · {v.chapters} chương</div>
                     </div>
                   </div>
                   <IcoArrowRight />

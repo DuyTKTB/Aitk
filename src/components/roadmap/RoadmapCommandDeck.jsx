@@ -85,9 +85,12 @@ export default function RoadmapCommandDeck({
   onOpenDiagnostic,
   onSwitchSubject,
   onUpdateTargetScore,
+  onUpdateExtScore,
 }) {
   const [editingTarget, setEditingTarget] = useState(false);
   const [draftTarget, setDraftTarget] = useState('');
+  const [editingExtSub, setEditingExtSub] = useState(null);
+  const [draftExtScore, setDraftExtScore] = useState('');
 
   const weighted = autoRoadmap?.weightedExam || {
     hasEvidence: false,
@@ -97,6 +100,8 @@ export default function RoadmapCommandDeck({
     part3: 0.75,
   };
   const asp = autoRoadmap?.activeAsp;
+  const blockBreakdown = autoRoadmap?.blockBreakdown || null;
+  const learner = autoRoadmap?.learnerProfile || null;
   const target10 = autoRoadmap?.targetSubject10 ?? 8.5;
   const predicted10 = autoRoadmap?.predictedSubject10 ?? weighted.total10;
   const gap10 = autoRoadmap?.subjectGap10 ?? Math.max(0, Math.round((target10 - predicted10) * 100) / 100);
@@ -120,6 +125,14 @@ export default function RoadmapCommandDeck({
     setEditingTarget(false);
   };
 
+  const commitExtScore = (subCode) => {
+    const val = Number(String(draftExtScore).replace(',', '.'));
+    if (Number.isFinite(val) && val >= 0 && val <= 10) {
+      onUpdateExtScore?.(subCode, val);
+    }
+    setEditingExtSub(null);
+  };
+
   return (
     <section className="rm-pro-deck" aria-label="Bàn điều khiển lộ trình học tập">
       {/* Cột trái: Nguyện vọng + Điểm dự đoán 3 phần đề 2025-2026 */}
@@ -130,13 +143,24 @@ export default function RoadmapCommandDeck({
             <span>
               {asp
                 ? `${asp.school?.code || 'NV1'} · ${asp.major?.name || 'Mục tiêu ĐH'} (${asp.block || 'KHTN'})`
-                : `Lộ trình ${subjectMeta?.name || 'KHTN'} · Chuẩn GDPT 2018`}
+                : (learner?.isCompleted
+                  ? `${learner.goalShort}${learner.examBlock && learner.examBlock !== 'other' ? ` · Khối ${learner.examBlock}` : ''} · ${learner.dailyMinutes}p/ngày`
+                  : `Lộ trình ${subjectMeta?.name || 'KHTN'} · Chuẩn GDPT 2018`)}
             </span>
           </span>
           <span className="rm-pro-countdown">
             <IcoClock size={12} />
-            <span>Còn {autoRoadmap?.daysUntilExam || 120} ngày tới kỳ thi THPT</span>
+            <span>Còn {autoRoadmap?.daysUntilExam || 120} ngày tới kỳ thi {learner?.examType || 'THPT'}</span>
           </span>
+          <button
+            type="button"
+            className="rm-pro-asp-sync-btn"
+            style={{ padding: '4px 10px', fontSize: '0.73rem' }}
+            onClick={() => window.dispatchEvent(new CustomEvent('elec-open-onboarding-survey'))}
+            title="Cập nhật mục tiêu, môn học, điểm yếu và nhịp học mỗi ngày"
+          >
+            {learner?.isCompleted ? 'Chỉnh khảo sát' : 'Làm khảo sát AI'}
+          </button>
         </div>
 
         {/* Thanh đồng bộ Tổ hợp Nguyện vọng NV1 */}
@@ -216,7 +240,10 @@ export default function RoadmapCommandDeck({
                 </button>
               )}
               <i className="rm-pro-dot" aria-hidden="true" />
-              <span className={`rm-pro-pace tone-${autoRoadmap?.paceTone || 'muted'}`}>
+              <span
+                className={`rm-pro-pace tone-${autoRoadmap?.paceTone || 'muted'}`}
+                title={autoRoadmap?.paceAdvice || ''}
+              >
                 {autoRoadmap?.paceStatus || 'Chưa đo điểm'}
                 {weighted.hasEvidence && gap10 > 0 ? ` (−${gap10}đ)` : ''}
               </span>
@@ -237,7 +264,7 @@ export default function RoadmapCommandDeck({
                 type="button"
                 className="rm-pro-ghost-btn"
                 onClick={onOpenDiagnostic}
-                title="Làm bài đánh giá năng lực 12 câu để hiệu chỉnh lộ trình"
+                title="Làm bài đánh giá năng lực (15 / 25 / 40 câu) để hiệu chỉnh lộ trình"
               >
                 <IcoShieldCheck size={14} />
                 <span>Đo năng lực</span>
@@ -292,6 +319,118 @@ export default function RoadmapCommandDeck({
             </div>
           </div>
         </div>
+
+        {/* Mô phỏng tổng điểm 3 môn Tổ hợp xét tuyển (Thang 30) */}
+        {blockBreakdown && (
+          <div
+            className="rm-pro-block-sim"
+            aria-label={`Mô phỏng tổng 3 môn khối ${blockBreakdown.blockCode}`}
+            style={{
+              marginTop: 10,
+              padding: '8px 11px',
+              borderRadius: 12,
+              background: 'rgba(15, 23, 42, 0.035)',
+              border: '1px solid rgba(148, 163, 184, 0.24)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              fontSize: 12,
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+              <span style={{ fontWeight: 700, color: 'var(--ink-2, #475569)' }}>
+                Khối {blockBreakdown.blockCode}:
+              </span>
+              {blockBreakdown.subjects.map((sub) => {
+                const isActiveKhtn = sub.isKhtn && sub.code === subjectMeta?.key;
+                if (!sub.isKhtn && editingExtSub === sub.code) {
+                  return (
+                    <span key={sub.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <b>{sub.label}:</b>
+                      <input
+                        type="number"
+                        min="0"
+                        max="10"
+                        step="0.25"
+                        value={draftExtScore}
+                        onChange={(e) => setDraftExtScore(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') commitExtScore(sub.code);
+                          if (e.key === 'Escape') setEditingExtSub(null);
+                        }}
+                        style={{ width: 52, padding: '1px 5px', borderRadius: 6, border: '1px solid #2563eb', fontSize: 12, fontWeight: 700 }}
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={() => commitExtScore(sub.code)}
+                        style={{ padding: '1px 7px', borderRadius: 6, background: '#2563eb', color: '#fff', border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        Lưu
+                      </button>
+                    </span>
+                  );
+                }
+
+                return (
+                  <button
+                    key={sub.code}
+                    type="button"
+                    onClick={() => {
+                      if (sub.isKhtn) {
+                        onSwitchSubject?.(sub.code);
+                      } else {
+                        setDraftExtScore(String(sub.score));
+                        setEditingExtSub(sub.code);
+                      }
+                    }}
+                    title={
+                      sub.isKhtn
+                        ? `Điểm dự báo thật môn ${sub.fullName} (bấm để chuyển sang lộ trình ${sub.fullName})`
+                        : `Bấm để nhập điểm dự kiến môn ${sub.fullName} của bạn`
+                    }
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '2px 8px',
+                      borderRadius: 999,
+                      border: '1px solid ' + (isActiveKhtn ? sub.accent : 'rgba(148,163,184,0.35)'),
+                      background: isActiveKhtn ? `${sub.accent}18` : 'transparent',
+                      color: 'inherit',
+                      fontSize: 11.5,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span>{sub.label}</span>
+                    <b>{sub.isEstimate ? `~${sub.score.toFixed(1)}` : sub.score.toFixed(2)}</b>
+                    {!sub.isKhtn && <span style={{ opacity: 0.65 }}>✎</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
+              <span>
+                Tổng: <b style={{ color: '#2563eb' }}>{blockBreakdown.total30.toFixed(2)}</b>/30đ
+              </span>
+              {blockBreakdown.targetScore30 !== null && (
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    color: blockBreakdown.gap30 <= 0 ? '#059669' : '#d97706',
+                  }}
+                >
+                  {blockBreakdown.gap30 <= 0
+                    ? `(Vượt chuẩn +${Math.abs(blockBreakdown.gap30).toFixed(2)}đ)`
+                    : `(Chuẩn ${blockBreakdown.targetScore30} · thiếu ${blockBreakdown.gap30.toFixed(2)}đ)`}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Cột phải: Thẻ Nhiệm vụ hôm nay duy nhất (1-Click CTA + Bé Elec cổ vũ) */}
@@ -318,7 +457,7 @@ export default function RoadmapCommandDeck({
         <p className="rm-pro-mission-sub">
           {primary
             ? formatMathAndChemSymbols(primary.subline)
-            : 'Làm bài đánh giá nhanh 12 câu để hệ thống mở khóa điểm dự đoán và lộ trình riêng.'}
+            : 'Làm bài đánh giá năng lực (15–40 câu) để hệ thống mở khóa điểm dự đoán và lộ trình riêng.'}
         </p>
 
         {detour && (

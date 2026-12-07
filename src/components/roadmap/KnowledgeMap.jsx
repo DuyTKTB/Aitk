@@ -14,6 +14,7 @@ import {
   getDownstreamIds,
   getUpstreamIds,
 } from '../../data/curriculumDag.js';
+import { MASTERED_SCORE, MIN_ANSWERS } from '../../lib/roadmapEngine.js';
 import { formatMathAndChemSymbols } from '../../lib/chemFormulaFormatter.js';
 
 const NODE_W = 248;
@@ -105,8 +106,8 @@ function statusKindOf(c) {
   const answers = c.answers ?? c.summary?.answers ?? 0;
   const mastery = c.masteryPct ?? c.mastery?.score ?? 0;
   if (c.review?.isDue) return 'decay';
-  if (answers >= 6 && mastery >= 78) return 'mastered';
-  if (answers > 0 && mastery < 55) return 'weak';
+  if (answers >= MIN_ANSWERS && mastery >= MASTERED_SCORE) return 'mastered';
+  if (answers > 0 && mastery < 60) return 'weak';
   if (answers > 0) return 'active';
   return 'ready';
 }

@@ -95,11 +95,11 @@
 @media (min-width: 769px) {
   [data-page] > main#main > .elec-promo-banner-wrap {
     margin-top: 0 !important;
-    padding-top: 12px !important;
-    padding-bottom: 4px !important;
+    padding-top: 0 !important;
+    padding-bottom: 12px !important;
   }
   [data-page] > main#main > .elec-promo-banner-wrap + .db-bento-wrap.ns9-home-wrap {
-    padding-top: 14px !important;
+    padding-top: 0 !important;
   }
 }
 

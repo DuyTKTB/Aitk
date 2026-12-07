@@ -712,12 +712,12 @@ export default function ProfileEditSection({
               }}>
                 <div>
                   <strong style={{ fontSize: '0.88rem', display: 'block' }}>
-                    Khảo sát cá nhân hóa Gia sư AI
+                    Hồ sơ Thấu hiểu Người học & Cá nhân hóa AI
                   </strong>
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
                     {surveyState?.completed
-                      ? 'Đã hoàn thành khảo sát — ELEC AI đang điều chỉnh câu trả lời theo mục tiêu của bạn.'
-                      : 'Chưa làm khảo sát — dành 30 giây để AI hiểu trình độ và phong cách học của bạn.'}
+                      ? `Đã đồng bộ toàn web · Mục tiêu ${surveyState.targetScore10 ? `${surveyState.targetScore10}đ` : (surveyState.goal || 'THPTQG')} · ${surveyState.dailyMinutes || 30}p/ngày${surveyState.weakAreas?.length ? ` · Đang ưu tiên vá ${surveyState.weakAreas.length} chuyên đề` : ''}.`
+                      : 'Chưa làm khảo sát — dành 45 giây để toàn bộ Gia sư AI, Lộ trình KHTN và Kế hoạch tuần hiểu sâu mục tiêu của bạn.'}
                   </span>
                 </div>
                 <button

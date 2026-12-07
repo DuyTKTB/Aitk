@@ -32,6 +32,12 @@ import UserAvatarLogo from './UserAvatar.jsx';
 import { getQuota, canSend, consumeQuota } from '../lib/quota.js';
 import { spendCredit, refundCredit, getCredits, calcChatCreditCost, formatCredits } from '../lib/creditService.js';
 import { useAuth } from '../hooks/useAuth.jsx';
+import { USER_PROFILE_CHANGE_EVENT } from '../lib/userProfileService.js';
+import {
+  buildLearnerProfile,
+  buildPersonalizedStarterPrompts,
+  LEARNER_INTEL_SYNC_EVENT,
+} from '../lib/learnerIntelligence.js';
 import { recordWrongAnswers } from '../lib/wrongQuestionService.js';
 import VerifiedBadge from './VerifiedBadge.jsx';
 import { MarkdownLike, CollapsibleText, ReasoningSteps } from './ChatMarkdown.jsx';
@@ -812,6 +818,34 @@ export default function AIChat({ onExit }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useLocalStorage('cs-ai-sidebar-collapsed', false);
   const [deepThink, setDeepThink] = useLocalStorage('cs-ai-deepthink', false);
   const [subjectLens, setSubjectLens] = useLocalStorage('cs-ai-subject-lens', 'all');
+  const [learnerTick, setLearnerTick] = useState(0);
+  const learnerIntel = useMemo(() => buildLearnerProfile(uid, user), [uid, user, learnerTick]);
+
+  useEffect(() => {
+    const onIntelSync = () => {
+      setLearnerTick((t) => t + 1);
+      const next = buildLearnerProfile(uid, user);
+      if (next?.isCompleted) {
+        if (['Lớp 10', 'Lớp 11', 'Lớp 12'].includes(next.grade)) setGrade(next.grade);
+        if (next.mappedChatMode) setMode(next.mappedChatMode);
+      }
+    };
+    window.addEventListener(LEARNER_INTEL_SYNC_EVENT, onIntelSync);
+    window.addEventListener(USER_PROFILE_CHANGE_EVENT, onIntelSync);
+    return () => {
+      window.removeEventListener(LEARNER_INTEL_SYNC_EVENT, onIntelSync);
+      window.removeEventListener(USER_PROFILE_CHANGE_EVENT, onIntelSync);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, user]);
+
+  const welcomeCards = useMemo(() => {
+    if (subjectLens === 'all' && learnerIntel?.isCompleted) {
+      const custom = buildPersonalizedStarterPrompts(learnerIntel);
+      if (custom.length >= 4) return custom;
+    }
+    return SUBJECT_CARDS[subjectLens] || SUBJECT_CARDS.all;
+  }, [subjectLens, learnerIntel]);
   const [tempMode, setTempMode] = useState(false);
   const [creditBalance, setCreditBalance] = useState(null);
 
@@ -4225,8 +4259,49 @@ export default function AIChat({ onExit }) {
                 ))}
               </div>
 
+              {learnerIntel?.isCompleted && (
+                <div
+                  className="elec-learner-context-bar"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                    padding: '8px 13px',
+                    marginBottom: 10,
+                    borderRadius: 12,
+                    border: '1px solid rgba(37, 99, 235, 0.22)',
+                    background: 'rgba(37, 99, 235, 0.06)',
+                    fontSize: '0.8rem',
+                  }}
+                >
+                  <span>
+                    AI đang đồng hành theo hồ sơ: <b>{learnerIntel.grade || 'THPT'}</b> · <b>{learnerIntel.goalShort}</b>
+                    {learnerIntel.examBlock && learnerIntel.examBlock !== 'other' ? ` · Khối ${learnerIntel.examBlock}` : ''}
+                    {` · Đích ${learnerIntel.targetScore10}đ · ${learnerIntel.aiStyleTitle}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('elec-open-onboarding-survey'))}
+                    style={{
+                      border: '1px solid rgba(37, 99, 235, 0.3)',
+                      background: 'transparent',
+                      color: 'inherit',
+                      fontWeight: 700,
+                      fontSize: '0.75rem',
+                      padding: '4px 10px',
+                      borderRadius: 999,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Chỉnh hồ sơ AI
+                  </button>
+                </div>
+              )}
+
               <div className="elec-prompt-grid">
-                {(SUBJECT_CARDS[subjectLens] || SUBJECT_CARDS.all).map((card) => (
+                {welcomeCards.map((card) => (
                   <button
                     key={card.title}
                     type="button"

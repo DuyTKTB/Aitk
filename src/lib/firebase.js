@@ -25,6 +25,7 @@ import {
   serverTimestamp, increment, arrayUnion, arrayRemove, writeBatch, Timestamp,
 } from 'firebase/firestore';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { getDatabase } from 'firebase/database';
 import { validatePassword } from './authValidation.js';
 
 const firebaseConfig = {
@@ -78,6 +79,14 @@ const PROTECTED_LS_PREFIXES = [
   'cs-ai-deleted:',
   'cs-elec-companion-sessions:',
   'cs-aes:',
+  'elec-user-profile-v2:',
+  'cs-ai-memory:',
+  'elec_weekly_plan_v1_',
+  'elec_ai_roadmap_schedule_v1:',
+  'elec_ai_subject_targets_v1:',
+  'cs-study-plan-v1:',
+  'elec-current-subject',
+  'elec-onboarding-config-v1',
 ];
 
 function isProtectedStorageKey(k) {
@@ -242,6 +251,16 @@ function makeDb() {
 }
 export const db = makeDb();
 export const storage = getStorage(app);
+
+function makeRtdb() {
+  if (!firebaseConfig.databaseURL) return null;
+  try {
+    return getDatabase(app);
+  } catch {
+    return null;
+  }
+}
+export const rtdb = makeRtdb();
 
 /* ============================================================
    ĐĂNG KÝ (nhận role)

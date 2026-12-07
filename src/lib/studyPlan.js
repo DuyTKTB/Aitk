@@ -16,6 +16,8 @@
        kết luận chỉ nói "ôn tổng" khi thực sự có việc ôn.
    ============================================================ */
 
+import { getChapterMeta } from '../data/curriculumDag.js';
+
 export const DAY = 86400000;
 
 export const DEFAULT_PLAN = {
@@ -72,12 +74,15 @@ export function needMinutes(view, dueCount = 0) {
   return base + Math.min(20, dueCount * 2); // mỗi câu từng sai ~2 phút
 }
 
-/* Trọng số ưu tiên: thiếu nhiều điểm hơn + chưa từng học + câu đang chờ ôn */
+/* Trọng số ưu tiên: thiếu nhiều điểm hơn + chưa từng học + câu đang chờ ôn + trọng số đề thi THPT */
 export function weightOf(view, dueCount = 0) {
   const score = view.mastery.score;
   const gap = score === null ? 100 : Math.max(0, 80 - score);
+  if (gap === 0 && dueCount <= 0) return 0;
   const fresh = view.state === 'none' ? 1.4 : view.state === 'insufficient' ? 1.15 : 1;
-  return (gap / 100) * fresh + Math.min(0.5, dueCount * 0.08);
+  const dagMeta = getChapterMeta(view.chapter?.id);
+  const examBoost = dagMeta?.examWeight ? Math.min(0.28, (dagMeta.examWeight / 20) * 0.25) : 0;
+  return (gap / 100) * fresh + Math.min(0.5, dueCount * 0.08) + examBoost;
 }
 
 export const actionFor = (view, dueCount = 0) => {
@@ -122,12 +127,13 @@ export function buildStudyPlan({ chapters = [], dueByTopic = {}, settings = DEFA
     return { ok: false, reason: 'no-days', warnings: ['Toàn bộ thời gian còn lại là ngày nghỉ.'], days: [], stats: null };
   }
 
-  /* 2. Hàng đợi chương cần làm */
-  const queue = chapters
+  /* 2. Hàng đợi chương cần làm (ưu tiên theo điểm cần bù + examWeight + DAG prerequisite) */
+  const rawQueue = chapters
     .filter((c) => c.chapter.bank !== false && c.chapter.id)
     .map((view) => {
       const due = dueByTopic[view.chapter.id] || 0;
       const need = needMinutes(view, due);
+      const dag = getChapterMeta(view.chapter.id);
       return {
         view,
         chapterId: view.chapter.id,
@@ -136,10 +142,31 @@ export function buildStudyPlan({ chapters = [], dueByTopic = {}, settings = DEFA
         need,
         weight: weightOf(view, due),
         action: actionFor(view, due),
+        prereqs: Array.isArray(dag?.prereq) ? dag.prereq : [],
       };
     })
     .filter((t) => t.weight > 0.02)
     .sort((a, b) => b.weight - a.weight);
+
+  /* Tôn trọng DAG: nếu chương B có chương tiên quyết A chưa vững cũng nằm trong hàng đợi,
+     kéo A lên trước B để học sinh không phải học chương khó trước khi xong nền tảng. */
+  const inQueueMap = new Map(rawQueue.map((item) => [item.chapterId, item]));
+  const emitted = new Set();
+  const queue = [];
+  const visitDag = (item, stack = new Set()) => {
+    if (!item || emitted.has(item.chapterId) || stack.has(item.chapterId)) return;
+    stack.add(item.chapterId);
+    for (const prereqId of item.prereqs) {
+      const pre = inQueueMap.get(prereqId);
+      if (pre && !emitted.has(pre.chapterId)) {
+        visitDag(pre, stack);
+      }
+    }
+    stack.delete(item.chapterId);
+    emitted.add(item.chapterId);
+    queue.push(item);
+  };
+  rawQueue.forEach((item) => visitDag(item));
 
   const totalNeed = queue.reduce((n, t) => n + t.need, 0);
   const capacity = days.length * minutesPerDay;
@@ -174,8 +201,8 @@ export function buildStudyPlan({ chapters = [], dueByTopic = {}, settings = DEFA
     last.tasks.forEach((x) => { last.minutes += x.minutes; });
   }
 
-  /* 4. Chia theo NGÂN SÁCH mỗi ngày để việc trải đều, không dồn 2 ngày đầu */
-  const remaining = queue.map((t) => ({ ...t }));
+  /* 4. Chia theo NGÂN SÁCH mỗi ngày để việc trải đều, giữ đúng thứ tự DAG tiên quyết */
+  const remaining = queue.map((t, idx) => ({ ...t, dagOrder: idx }));
   const studyDays = days.length > 1 ? days.slice(0, -1) : days;
   const budget = Math.max(25, Math.min(minutesPerDay, Math.round(totalNeed / Math.max(1, studyDays.length))));
 
@@ -187,7 +214,7 @@ export function buildStudyPlan({ chapters = [], dueByTopic = {}, settings = DEFA
       guard += 1;
       const free = Math.min(budget, minutesPerDay) - day.minutes;
       if (free < 10) break;
-      remaining.sort((a, b) => b.weight - a.weight || a.need - b.need);
+      remaining.sort((a, b) => a.dagOrder - b.dagOrder || a.need - b.need);
       const t = remaining[cursor % remaining.length];
       const slot = Math.min(30, Math.max(10, Math.min(t.need, free)));
       /* Cùng một chương xuất hiện lại trong ngày → cộng dồn phút, không tạo việc trùng
@@ -279,27 +306,31 @@ export function planICalFileName(settings = {}, levelKey = '') {
   return `lich-on-thi-${levelKey ? levelKey.replace(/\s+/g, '-').toLowerCase() + '-' : ''}${d}.ics`;
 }
 
-/* Xuất lịch chuẩn iCalendar (.ics) để nhập vào Google Calendar / Apple Calendar */
+/* Xuất lịch chuẩn iCalendar (.ics) theo RFC 5545 (DTEND = DTSTART + 1 ngày cho sự kiện cả ngày) */
 export function planToICal(plan, { levelKey = '' } = {}) {
   if (!plan || !plan.ok) return '';
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//AITK//LO-TRINH//VI',
+    'PRODID:-//ELEC-AI//LO-TRINH//VI',
     'CALSCALE:GREGORIAN',
   ];
   plan.days.forEach((d) => {
-    const dateStr = String(d.date || '').replace(/-/g, '');
-    if (!dateStr) return;
+    const parsed = parseISODate(d.date);
+    if (Number.isNaN(parsed.getTime())) return;
+    const startStr = isoOf(parsed).replace(/-/g, '');
+    const nextDay = new Date(parsed.getTime());
+    nextDay.setDate(nextDay.getDate() + 1);
+    const endStr = isoOf(nextDay).replace(/-/g, '');
     const summary = d.tasks.map((t) => t.name).join(', ');
     const desc = d.tasks.map((t) => `${t.name}: ${t.action?.label || ''} (${t.minutes} phút)`).join('\\n');
     lines.push(
       'BEGIN:VEVENT',
-      `DTSTART;VALUE=DATE:${dateStr}`,
-      `DTEND;VALUE=DATE:${dateStr}`,
+      `DTSTART;VALUE=DATE:${startStr}`,
+      `DTEND;VALUE=DATE:${endStr}`,
       `SUMMARY:${levelKey ? `[${levelKey}] ` : ''}${summary}`,
       `DESCRIPTION:${desc}`,
-      `UID:aitk-plan-${dateStr}@chemstudy`,
+      `UID:elec-plan-${startStr}@elecai.vn`,
       'END:VEVENT',
     );
   });

@@ -18,88 +18,77 @@ import { getUserProfile, saveUserProfile } from '../lib/userProfileService.js';
 import './CreditTopUp.css';
 
 /* ============================================================
-   SVG ICONS & COIN GRAPHICS (100% SVG thuần — Không dùng emoji)
+   SVG ICONS & COBALT CREDIT TOKENS (100% SVG thuần — Đồng bộ ELEC Cobalt)
    ============================================================ */
 
-/* 1 Đồng Coin Vàng */
-function CoinSingleSvg({ size = 56 }) {
+/* 1 Token Credit Cobalt */
+function CoinSingleSvg({ size = 38 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="goldGrad1" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#fef08a" />
-          <stop offset="0.5" stopColor="#f59e0b" />
-          <stop offset="1" stopColor="#d97706" />
+        <linearGradient id="elecTok1" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#60a5fa" />
+          <stop offset="0.52" stopColor="#2563eb" />
+          <stop offset="1" stopColor="#1d4ed8" />
         </linearGradient>
-        <filter id="coinShadow1" x="0" y="2" width="64" height="62" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#b45309" floodOpacity="0.35" />
-        </filter>
       </defs>
-      <g filter="url(#coinShadow1)">
-        <circle cx="32" cy="31" r="24" fill="url(#goldGrad1)" stroke="#d97706" strokeWidth="2" />
-        <circle cx="32" cy="31" r="19" stroke="#fef9c3" strokeWidth="1.5" strokeOpacity="0.8" />
-        <text x="32" y="38" textAnchor="middle" fill="#78350f" fontSize="20" fontWeight="900" fontFamily="system-ui, sans-serif">C</text>
-      </g>
+      <circle cx="24" cy="24" r="19" fill="url(#elecTok1)" stroke="#1d4ed8" strokeWidth="1.5" />
+      <circle cx="24" cy="24" r="14.5" stroke="#dbeafe" strokeWidth="1.2" strokeOpacity="0.65" />
+      <text x="24" y="29.5" textAnchor="middle" fill="#ffffff" fontSize="16" fontWeight="800" fontFamily="system-ui, sans-serif">C</text>
     </svg>
   );
 }
 
-/* 2 Đồng Coin Vàng Xếp Chồng */
-function CoinDoubleSvg({ size = 56 }) {
+/* 2 Token Credit Xếp Chồng */
+function CoinDoubleSvg({ size = 40 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 76 64" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 54 48" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="goldGrad2" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#fef08a" />
-          <stop offset="0.5" stopColor="#f59e0b" />
-          <stop offset="1" stopColor="#d97706" />
+        <linearGradient id="elecTok2a" x1="4" y1="6" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#93c5fd" />
+          <stop offset="1" stopColor="#2563eb" />
+        </linearGradient>
+        <linearGradient id="elecTok2b" x1="16" y1="10" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#38bdf8" />
+          <stop offset="0.5" stopColor="#2563eb" />
+          <stop offset="1" stopColor="#1e40af" />
         </linearGradient>
       </defs>
-      {/* Coin sau */}
-      <circle cx="28" cy="30" r="22" fill="url(#goldGrad2)" stroke="#b45309" strokeWidth="2" opacity="0.9" />
-      <circle cx="28" cy="30" r="17" stroke="#fef9c3" strokeWidth="1.2" strokeOpacity="0.7" />
-      <text x="28" y="37" textAnchor="middle" fill="#78350f" fontSize="18" fontWeight="900" fontFamily="system-ui, sans-serif">C</text>
-
-      {/* Coin trước */}
-      <circle cx="48" cy="33" r="22" fill="url(#goldGrad2)" stroke="#d97706" strokeWidth="2" />
-      <circle cx="48" cy="33" r="17" stroke="#fef9c3" strokeWidth="1.5" strokeOpacity="0.8" />
-      <text x="48" y="40" textAnchor="middle" fill="#78350f" fontSize="18" fontWeight="900" fontFamily="system-ui, sans-serif">C</text>
+      <circle cx="20" cy="23" r="15.5" fill="url(#elecTok2a)" stroke="#2563eb" strokeWidth="1.4" opacity="0.88" />
+      <circle cx="34" cy="25" r="15.5" fill="url(#elecTok2b)" stroke="#1d4ed8" strokeWidth="1.5" />
+      <circle cx="34" cy="25" r="11.5" stroke="#dbeafe" strokeWidth="1.1" strokeOpacity="0.7" />
+      <text x="34" y="30" textAnchor="middle" fill="#ffffff" fontSize="13.5" fontWeight="800" fontFamily="system-ui, sans-serif">C</text>
     </svg>
   );
 }
 
-/* 3 Đồng Coin Vàng Xếp Chồng (PREMIUM) */
-function CoinTripleSvg({ size = 56 }) {
+/* 3 Token Credit Xếp Chồng (PREMIUM) */
+function CoinTripleSvg({ size = 42 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 84 64" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 58 48" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="goldGrad3" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#fef08a" />
-          <stop offset="0.5" stopColor="#f59e0b" />
-          <stop offset="1" stopColor="#d97706" />
+        <linearGradient id="elecTok3a" x1="6" y1="8" x2="34" y2="38" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#93c5fd" />
+          <stop offset="1" stopColor="#2563eb" />
+        </linearGradient>
+        <linearGradient id="elecTok3b" x1="18" y1="6" x2="48" y2="38" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#38bdf8" />
+          <stop offset="0.52" stopColor="#2563eb" />
+          <stop offset="1" stopColor="#1e3a8a" />
         </linearGradient>
       </defs>
-      {/* Sparkles */}
-      <path d="M12 18l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5z" fill="#f59e0b" />
-      <path d="M72 14l1 2 2 1-2 1-1 2-1-2-2-1 2-1z" fill="#fbbf24" />
-
-      {/* Coin 1 */}
-      <circle cx="26" cy="33" r="20" fill="url(#goldGrad3)" stroke="#b45309" strokeWidth="1.8" opacity="0.85" />
-      <text x="26" y="39" textAnchor="middle" fill="#78350f" fontSize="16" fontWeight="900" fontFamily="system-ui, sans-serif">C</text>
-
-      {/* Coin 2 */}
-      <circle cx="44" cy="27" r="20" fill="url(#goldGrad3)" stroke="#d97706" strokeWidth="1.8" />
-      <text x="44" y="33" textAnchor="middle" fill="#78350f" fontSize="16" fontWeight="900" fontFamily="system-ui, sans-serif">C</text>
-
-      {/* Coin 3 */}
-      <circle cx="58" cy="36" r="20" fill="url(#goldGrad3)" stroke="#d97706" strokeWidth="2" />
-      <circle cx="58" cy="36" r="16" stroke="#fef9c3" strokeWidth="1.2" strokeOpacity="0.8" />
-      <text x="58" y="42" textAnchor="middle" fill="#78350f" fontSize="17" fontWeight="900" fontFamily="system-ui, sans-serif">C</text>
+      <path d="M9 12l1.2 2.4 2.4 1.2-2.4 1.2L9 19.2l-1.2-2.4-2.4-1.2 2.4-1.2z" fill="#38bdf8" />
+      <path d="M51 9l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z" fill="#60a5fa" />
+      <circle cx="19" cy="26" r="13.5" fill="url(#elecTok3a)" stroke="#2563eb" strokeWidth="1.3" opacity="0.82" />
+      <circle cx="30" cy="20" r="13.5" fill="url(#elecTok3a)" stroke="#1d4ed8" strokeWidth="1.3" opacity="0.92" />
+      <circle cx="39" cy="27" r="14" fill="url(#elecTok3b)" stroke="#1d4ed8" strokeWidth="1.5" />
+      <circle cx="39" cy="27" r="10.5" stroke="#dbeafe" strokeWidth="1.1" strokeOpacity="0.72" />
+      <text x="39" y="31.5" textAnchor="middle" fill="#ffffff" fontSize="12.5" fontWeight="800" fontFamily="system-ui, sans-serif">C</text>
     </svg>
   );
 }
 
-/* Linh vật ELEC AI tách nền cầm cúp / sách cao cấp */
+/* Linh vật ELEC AI */
 function StudyMascot() {
   return (
     <img
@@ -107,12 +96,6 @@ function StudyMascot() {
       alt="ELEC AI"
       className="ns9-cr-header-img"
       draggable={false}
-      style={{
-        width: '100%',
-        height: '100%',
-        objectFit: 'contain',
-        filter: 'drop-shadow(0 10px 22px rgba(37,99,235,0.22))',
-      }}
     />
   );
 }
@@ -388,294 +371,265 @@ export default function CreditTopUp({ userId, onCreditUpdate, onClose, isOpen: p
           </svg>
         </button>
 
-        {/* ── BƯỚC 1: CHỌN GÓI & THÔNG TIN HÓA ĐƠN (Khớp 100% Ảnh 4) ── */}
+        {/* ── BƯỚC 1: CHỌN GÓI & THÔNG TIN HÓA ĐƠN (Ceramic Cobalt Bento) ── */}
         {step === 'select' && (
-          <div className="ns9-cr-content">
-            {/* Header */}
+          <div className="ns9-cr-shell">
+            {/* Header Ceramic Cobalt */}
             <div className="ns9-cr-header">
               <div className="ns9-cr-header-left">
-                <div className="ns9-cr-logo-row">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                  <span className="ns9-cr-brand">ELEC AI</span>
+                <div className="ns9-cr-meta-row">
+                  <div className="ns9-cr-logo-row">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    </svg>
+                    <span className="ns9-cr-brand">ELEC AI</span>
+                  </div>
+
+                  <div className="ns9-cr-balance-badge">
+                    <span>Số dư:</span>
+                    <b>{balance != null ? balance.toLocaleString('vi-VN') : '0'} Credit</b>
+                  </div>
                 </div>
+
                 <h2 className="ns9-cr-title">Mua ELEC AI Credit</h2>
                 <p className="ns9-cr-subtitle">
-                  Nạp linh hoạt từ 10.000đ trở lên (1đ = 1 Credit). ELEC Credit mua thêm giữ đến khi dùng hết.
+                  Nạp linh hoạt từ 10.000đ trở lên (1đ = 1 Credit) · Dùng không giới hạn thời gian.
                 </p>
-
-                {/* Pill số dư */}
-                <div className="ns9-cr-balance-badge">
-                  <span>Số dư:</span>
-                  <b>{balance != null ? balance.toLocaleString('vi-VN') : '0'} ELEC Credit</b>
-                </div>
               </div>
 
-              {/* Linh vật đọc sách góc phải */}
+              {/* Linh vật góc phải */}
               <div className="ns9-cr-header-mascot">
                 <StudyMascot />
               </div>
             </div>
 
-            {/* Bố cục 2 cột */}
-            <div className="ns9-cr-grid">
-              {/* CỘT TRÁI: CHỌN GÓI */}
-              <div className="ns9-cr-col-left">
-                <h3 className="ns9-cr-col-heading">Chọn gói hoặc nhập số tiền từ 10.000đ trở lên</h3>
+            {/* Bố cục 2 cột cân đối */}
+            <div className="ns9-cr-body">
+              <div className="ns9-cr-grid">
+                {/* CỘT TRÁI: CHỌN GÓI */}
+                <div className="ns9-cr-col-left">
+                  <h3 className="ns9-cr-col-heading">Chọn gói nhanh hoặc nhập số tiền</h3>
 
-                <div className="ns9-cr-cards-row">
-                  {displayPackages.map((p) => {
-                    const isSelected = !customAmountInput && selectedAmount === p.amount;
-                    return (
-                      <div
-                        key={p.amount}
-                        className={`ns9-cr-pkg-card ${isSelected ? 'is-selected' : ''}`}
-                        onClick={() => {
-                          setSelectedAmount(p.amount);
-                          setCustomAmountInput('');
-                          setCustomError('');
-                        }}
-                      >
-                        {p.badge && (
-                          <div className="ns9-cr-pkg-ribbon">
-                            {p.badge}
+                  <div className="ns9-cr-cards-row">
+                    {displayPackages.map((p) => {
+                      const isSelected = !customAmountInput && selectedAmount === p.amount;
+                      const isPopular = Boolean(p.popular || p.amount >= 100000);
+                      const shortBadge = p.badge
+                        ? p.badge.length > 14
+                          ? 'Phổ biến'
+                          : p.badge
+                        : null;
+                      return (
+                        <div
+                          key={p.amount}
+                          className={`ns9-cr-pkg-card ${isSelected ? 'is-selected' : ''} ${isPopular ? 'is-popular' : ''}`}
+                          onClick={() => {
+                            setSelectedAmount(p.amount);
+                            setCustomAmountInput('');
+                            setCustomError('');
+                          }}
+                        >
+                          <div className="ns9-cr-pkg-top">
+                            <div className="ns9-cr-pkg-head-left">
+                              <span className="ns9-cr-pkg-name">{p.name}</span>
+                              {shortBadge && (
+                                <span className={`ns9-cr-pkg-badge ${isPopular ? 'is-accent' : ''}`}>
+                                  {shortBadge}
+                                </span>
+                              )}
+                            </div>
+                            <div className={`ns9-cr-radio-circle ${isSelected ? 'checked' : ''}`} />
                           </div>
-                        )}
 
-                        <div className="ns9-cr-radio-wrap">
-                          <div className={`ns9-cr-radio-circle ${isSelected ? 'checked' : ''}`} />
+                          <div className="ns9-cr-pkg-main">
+                            <div className="ns9-cr-coin-visual">
+                              {p.amount <= 30000 && <CoinSingleSvg size={36} />}
+                              {p.amount === 60000 && <CoinDoubleSvg size={38} />}
+                              {p.amount >= 100000 && <CoinTripleSvg size={40} />}
+                            </div>
+                            <div className="ns9-cr-pkg-stats">
+                              <div className="ns9-cr-credits-row">
+                                <b className="ns9-cr-credits-val">{p.credits.toLocaleString('vi-VN')}</b>
+                                <span className="ns9-cr-credits-unit">Credit</span>
+                              </div>
+                              <div className="ns9-cr-price-line">
+                                <b className="ns9-cr-pkg-price">{p.amount.toLocaleString('vi-VN')} đ</b>
+                                <span className="ns9-cr-pkg-rate">{p.rate || '1đ/cr'}</span>
+                              </div>
+                            </div>
+                          </div>
                         </div>
-
-                        {/* Icon Coin */}
-                        <div className="ns9-cr-coin-visual">
-                          {p.amount <= 30000 && <CoinSingleSvg size={54} />}
-                          {p.amount === 60000 && <CoinDoubleSvg size={58} />}
-                          {p.amount >= 100000 && <CoinTripleSvg size={64} />}
-                        </div>
-
-                        <span className="ns9-cr-pkg-name">{p.name}</span>
-                        <div className="ns9-cr-credits-row">
-                          <b className="ns9-cr-credits-val">{p.credits.toLocaleString('vi-VN')}</b>
-                          <span className="ns9-cr-credits-unit">Credit</span>
-                        </div>
-                        <span className="ns9-cr-pkg-rate">{p.rate || '~1đ / credit'}</span>
-                        <b className="ns9-cr-pkg-price">{p.amount.toLocaleString('vi-VN')} đ</b>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Nhập số tiền tùy chọn từ 10.000đ trở lên */}
-                <div className="ns9-cr-custom-box">
-                  <label className="ns9-cr-custom-label" htmlFor="elec-credit-custom-amount">
-                    Hoặc nhập số tiền muốn nạp (tối thiểu 10.000đ)
-                  </label>
-                  <div className="ns9-cr-custom-row">
-                    <input
-                      id="elec-credit-custom-amount"
-                      type="text"
-                      inputMode="numeric"
-                      className={`ns9-cr-input ns9-cr-custom-input ${customError ? 'ns9-cr-input-err' : ''}`}
-                      placeholder="VD: 10000, 15000, 50000..."
-                      value={customAmountInput}
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/[^\d]/g, '');
-                        setCustomAmountInput(digits);
-                        if (!digits) {
-                          setCustomError('');
-                          return;
-                        }
-                        const num = Number(digits);
-                        if (num < MIN_CREDIT_TOPUP_VND) {
-                          setCustomError(`Số tiền nạp tối thiểu là ${MIN_CREDIT_TOPUP_VND.toLocaleString('vi-VN')}đ.`);
-                        } else {
-                          setCustomError('');
-                          setSelectedAmount(num);
-                        }
-                      }}
-                    />
-                    <span className="ns9-cr-custom-unit">VNĐ</span>
-                  </div>
-                  {customError ? (
-                    <span className="ns9-cr-custom-err">{customError}</span>
-                  ) : customAmountInput ? (
-                    <span className="ns9-cr-custom-hint">
-                      Nhận <b>{activeOrder.credits.toLocaleString('vi-VN')} ELEC Credit</b>
-                    </span>
-                  ) : null}
-                </div>
-
-                {/* Nhập mã kích hoạt / Voucher */}
-                <div style={{
-                  marginTop: 18,
-                  padding: '12px 16px',
-                  background: 'var(--surface, #f8fafc)',
-                  border: '1px dashed var(--border-color, #e2e8f0)',
-                  borderRadius: 14,
-                }}>
-                  <div
-                    onClick={() => setShowCodeBox(!showCodeBox)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer',
-                      fontSize: '0.85rem',
-                      fontWeight: 600,
-                      color: 'var(--primary, #2563eb)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5L10 10l1.5 1.5L9 14l-1.5-1.5L5 15l1.5 1.5L4 19l-2 3 3-2 2.5-2.5L11 19l2.5-2.5L16 19l2.5-2.5L21 19l1-1-6-6 4-4z" />
-                        <circle cx="7.5" cy="7.5" r="2.5" />
-                      </svg>
-                      <span>Bạn có Mã kích hoạt / Voucher tặng điểm?</span>
-                    </div>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>{showCodeBox ? 'Thu gọn' : 'Nhập mã'}</span>
+                      );
+                    })}
                   </div>
 
-                  {showCodeBox && (
-                    <form onSubmit={handleRedeemCode} style={{ marginTop: 10, display: 'flex', gap: 8 }}>
+                  {/* Nhập số tiền tùy chọn từ 10.000đ trở lên */}
+                  <div className="ns9-cr-custom-box">
+                    <label className="ns9-cr-custom-label" htmlFor="elec-credit-custom-amount">
+                      Hoặc nhập số tiền tùy chọn (tối thiểu 10.000đ)
+                    </label>
+                    <div className="ns9-cr-custom-row">
                       <input
+                        id="elec-credit-custom-amount"
                         type="text"
-                        placeholder="Nhập mã (VD: ELEC-VIP, PRO...)"
-                        value={activationCode}
-                        onChange={(e) => setActivationCode(e.target.value.toUpperCase())}
-                        style={{
-                          flex: 1,
-                          padding: '8px 12px',
-                          border: '1px solid #cbd5e1',
-                          borderRadius: 10,
-                          fontSize: '0.82rem',
-                          textTransform: 'uppercase',
-                          fontWeight: 600,
-                          outline: 'none',
+                        inputMode="numeric"
+                        className={`ns9-cr-input ns9-cr-custom-input ${customError ? 'ns9-cr-input-err' : ''}`}
+                        placeholder="VD: 15000, 50000, 200000..."
+                        value={customAmountInput}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/[^\d]/g, '');
+                          setCustomAmountInput(digits);
+                          if (!digits) {
+                            setCustomError('');
+                            return;
+                          }
+                          const num = Number(digits);
+                          if (num < MIN_CREDIT_TOPUP_VND) {
+                            setCustomError(`Số tiền nạp tối thiểu là ${MIN_CREDIT_TOPUP_VND.toLocaleString('vi-VN')}đ.`);
+                          } else {
+                            setCustomError('');
+                            setSelectedAmount(num);
+                          }
                         }}
                       />
-                      <button
-                        type="submit"
-                        disabled={activatingCode || !activationCode.trim()}
-                        style={{
-                          padding: '8px 16px',
-                          background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: 10,
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {activatingCode ? 'Đang nạp…' : 'Kích hoạt'}
-                      </button>
-                    </form>
-                  )}
-
-                  {activationMsg && (
-                    <div style={{
-                      marginTop: 8,
-                      fontSize: '0.8rem',
-                      color: activationMsg.ok ? '#16a34a' : '#dc2626',
-                      fontWeight: 500,
-                    }}>
-                      {activationMsg.text}
+                      <span className="ns9-cr-custom-unit">VNĐ</span>
                     </div>
-                  )}
+                    {customError ? (
+                      <span className="ns9-cr-custom-err">{customError}</span>
+                    ) : customAmountInput ? (
+                      <span className="ns9-cr-custom-hint">
+                        Nhận <b>{activeOrder.credits.toLocaleString('vi-VN')} ELEC Credit</b>
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {/* Nhập mã kích hoạt / Voucher */}
+                  <div className="ns9-cr-voucher-box">
+                    <button
+                      type="button"
+                      className="ns9-cr-voucher-toggle"
+                      onClick={() => setShowCodeBox(!showCodeBox)}
+                    >
+                      <span className="ns9-cr-voucher-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 2l-2 2m-1.5 1.5L14 9l-1.5-1.5L10 10l1.5 1.5L9 14l-1.5-1.5L5 15l1.5 1.5L4 19l-2 3 3-2 2.5-2.5L11 19l2.5-2.5L16 19l2.5-2.5L21 19l1-1-6-6 4-4z" />
+                          <circle cx="7.5" cy="7.5" r="2.5" />
+                        </svg>
+                        <span>Mã kích hoạt / Voucher tặng điểm</span>
+                      </span>
+                      <span className="ns9-cr-voucher-act">{showCodeBox ? 'Thu gọn' : 'Nhập mã'}</span>
+                    </button>
+
+                    {showCodeBox && (
+                      <form onSubmit={handleRedeemCode} className="ns9-cr-voucher-form">
+                        <input
+                          type="text"
+                          className="ns9-cr-input ns9-cr-voucher-input"
+                          placeholder="Nhập mã (VD: ELEC-VIP, PRO...)"
+                          value={activationCode}
+                          onChange={(e) => setActivationCode(e.target.value.toUpperCase())}
+                        />
+                        <button
+                          type="submit"
+                          className="ns9-cr-voucher-btn"
+                          disabled={activatingCode || !activationCode.trim()}
+                        >
+                          {activatingCode ? 'Đang nạp…' : 'Kích hoạt'}
+                        </button>
+                      </form>
+                    )}
+
+                    {activationMsg && (
+                      <div className={`ns9-cr-voucher-msg ${activationMsg.ok ? 'is-ok' : 'is-err'}`}>
+                        {activationMsg.text}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              {/* CỘT PHẢI: THÔNG TIN XUẤT HÓA ĐƠN & THANH TOÁN */}
-              <div className="ns9-cr-col-right">
-                <div className="ns9-cr-invoice-box">
-                  <h4 className="ns9-cr-invoice-title">Thông tin xuất hóa đơn</h4>
-                  <p className="ns9-cr-invoice-sub">
-                    Bắt buộc để ELEC AI xuất hóa đơn cho đơn này.
-                  </p>
+                {/* CỘT PHẢI: THÔNG TIN XUẤT HÓA ĐƠN & THANH TOÁN */}
+                <div className="ns9-cr-col-right">
+                  <div className="ns9-cr-invoice-box">
+                    <div className="ns9-cr-invoice-top">
+                      <h4 className="ns9-cr-invoice-title">Thông tin xuất hóa đơn</h4>
+                      <p className="ns9-cr-invoice-sub">
+                        Bắt buộc để ELEC AI xuất hóa đơn cho đơn này.
+                      </p>
 
-                  <div className="ns9-cr-field">
-                    <label className="ns9-cr-label">Họ tên đầy đủ</label>
-                    <input
-                      type="text"
-                      className={`ns9-cr-input ${invoiceError && !buyerName.trim() ? 'ns9-cr-input-err' : ''}`}
-                      placeholder="Nguyễn Văn A"
-                      value={buyerName}
-                      onChange={(e) => {
-                        setBuyerName(e.target.value);
-                        if (invoiceError) setInvoiceError('');
-                      }}
-                    />
-                  </div>
+                      <div className="ns9-cr-field">
+                        <label className="ns9-cr-label">Họ tên đầy đủ</label>
+                        <input
+                          type="text"
+                          className={`ns9-cr-input ${invoiceError && !buyerName.trim() ? 'ns9-cr-input-err' : ''}`}
+                          placeholder="Nguyễn Văn A"
+                          value={buyerName}
+                          onChange={(e) => {
+                            setBuyerName(e.target.value);
+                            if (invoiceError) setInvoiceError('');
+                          }}
+                        />
+                      </div>
 
-                  <div className="ns9-cr-field">
-                    <label className="ns9-cr-label">Địa chỉ đầy đủ</label>
-                    <input
-                      type="text"
-                      className={`ns9-cr-input ${invoiceError && !buyerAddress.trim() ? 'ns9-cr-input-err' : ''}`}
-                      placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
-                      value={buyerAddress}
-                      onChange={(e) => {
-                        setBuyerAddress(e.target.value);
-                        if (invoiceError) setInvoiceError('');
-                      }}
-                    />
-                  </div>
+                      <div className="ns9-cr-field">
+                        <label className="ns9-cr-label">Địa chỉ đầy đủ</label>
+                        <input
+                          type="text"
+                          className={`ns9-cr-input ${invoiceError && !buyerAddress.trim() ? 'ns9-cr-input-err' : ''}`}
+                          placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố"
+                          value={buyerAddress}
+                          onChange={(e) => {
+                            setBuyerAddress(e.target.value);
+                            if (invoiceError) setInvoiceError('');
+                          }}
+                        />
+                      </div>
 
-                  {invoiceError && (
-                    <div style={{
-                      marginTop: 6,
-                      marginBottom: 8,
-                      padding: '8px 12px',
-                      background: 'rgba(239, 68, 68, 0.08)',
-                      border: '1px solid rgba(239, 68, 68, 0.25)',
-                      borderRadius: 10,
-                      color: '#dc2626',
-                      fontSize: '0.8rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6
-                    }}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="12" y1="8" x2="12" y2="12" />
-                        <line x1="12" y1="16" x2="12.01" y2="16" />
-                      </svg>
-                      <span>{invoiceError}</span>
+                      {invoiceError && (
+                        <div className="ns9-cr-invoice-err">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                          </svg>
+                          <span>{invoiceError}</span>
+                        </div>
+                      )}
                     </div>
-                  )}
 
-                  <div className="ns9-cr-summary-row">
-                    <span className="ns9-cr-summary-name">{activeOrder.name}</span>
-                    <span className="ns9-cr-summary-credits">
-                      {activeOrder.credits.toLocaleString('vi-VN')} ELEC Credit
-                    </span>
+                    <div className="ns9-cr-invoice-bottom">
+                      <div className="ns9-cr-summary-row">
+                        <span className="ns9-cr-summary-name">{activeOrder.name}</span>
+                        <span className="ns9-cr-summary-credits">
+                          {activeOrder.credits.toLocaleString('vi-VN')} ELEC Credit
+                        </span>
+                      </div>
+
+                      <div className="ns9-cr-total-row">
+                        <span className="ns9-cr-total-label">Tổng thanh toán</span>
+                        <span className="ns9-cr-total-val">
+                          {activeOrder.amount.toLocaleString('vi-VN')} đ
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="ns9-cr-pay-btn"
+                        onClick={handleProceedPayment}
+                        disabled={creating || !activeOrder.ok}
+                      >
+                        {creating
+                          ? 'Đang tạo đơn QR…'
+                          : !activeOrder.ok
+                            ? 'Nhập tối thiểu 10.000 đ'
+                            : `Thanh toán ${activeOrder.amount.toLocaleString('vi-VN')} đ`}
+                      </button>
+
+                      <p className="ns9-cr-caption">
+                        VietQR tự động · Credit cộng ngay khi xác nhận
+                      </p>
+                    </div>
                   </div>
-
-                  <div className="ns9-cr-total-row">
-                    <span className="ns9-cr-total-label">Tổng thanh toán</span>
-                    <span className="ns9-cr-total-val">
-                      {activeOrder.amount.toLocaleString('vi-VN')} đ
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="ns9-cr-pay-btn"
-                    onClick={handleProceedPayment}
-                    disabled={creating || !activeOrder.ok}
-                  >
-                    {creating
-                      ? 'Đang tạo đơn QR…'
-                      : !activeOrder.ok
-                        ? 'Nhập tối thiểu 10.000 đ'
-                        : `Thanh toán ${activeOrder.amount.toLocaleString('vi-VN')} đ`}
-                  </button>
-
-                  <p className="ns9-cr-caption">
-                    Chuyển khoản QR · ELEC Credit cộng ngay khi xác nhận
-                  </p>
                 </div>
               </div>
             </div>

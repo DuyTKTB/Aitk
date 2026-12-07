@@ -451,10 +451,10 @@ export default function CreateExamPage({
                   padding: '0.55rem 0.9rem',
                   marginBottom: '0.75rem',
                   borderRadius: 12,
-                  background: '#F5F5F7',
-                  border: '1px solid #E5E5EA',
+                  background: 'var(--t-surface-2, #F5F5F7)',
+                  border: '1px solid var(--t-border, #E5E5EA)',
                   fontSize: '0.84rem',
-                  color: '#1d1d1f',
+                  color: 'var(--t-ink, #1d1d1f)',
                 }}
               >
                 <span>
@@ -466,7 +466,7 @@ export default function CreateExamPage({
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: '#0066CC',
+                    color: 'var(--t-accent, #0066CC)',
                     fontWeight: 700,
                     cursor: 'pointer',
                     padding: 0,

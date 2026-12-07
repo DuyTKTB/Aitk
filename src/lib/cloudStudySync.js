@@ -28,10 +28,11 @@ export const COMPANION_SESSIONS_EVENT = 'cs-companion-sessions-update';
 
 const MAX_CLOUD_BYTES = 420 * 1024; // Giữ an toàn xa giới hạn 1MB/doc của Firestore
 
+const VN_OFFSET_MS = 7 * 3600 * 1000;
 const p2 = (n) => String(n).padStart(2, '0');
 const dayKeyLocal = (t = Date.now()) => {
-  const d = new Date(t);
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const d = new Date(t + VN_OFFSET_MS);
+  return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
 };
 
 const liveStreakVal = (s) => {
@@ -585,6 +586,10 @@ export function collectLocalStudyState(uid) {
   const studyPlan = readLS(`cs-study-plan-v1:${uid}`, null);
   const weeklyPlan = readLS(`elec_weekly_plan_v1_${uid}`, null);
   const roadmapSchedule = readLS(`elec_ai_roadmap_schedule_v1:${uid}`, null);
+  const subjectTargets = readLS(`elec_ai_subject_targets_v1:${uid}`, null);
+  const extSubjectScores = readLS(`elec_ai_ext_scores_v1:${uid}`, null);
+  const diagHistRaw = readLS(`cs-roadmap-diag-history-v1:${uid}`, null);
+  const diagnosticHistory = Array.isArray(diagHistRaw) ? diagHistRaw.slice(0, 30) : null;
   const aspStratRaw = readLS(`elec_ai_aspiration_strategy_v2:${uid}`, null);
   const aspStrategy = aspStratRaw && typeof aspStratRaw === 'object'
     ? {
@@ -627,9 +632,11 @@ export function collectLocalStudyState(uid) {
     soundPreset: readLS('cs-ch-sound-preset', null),
   };
 
-  /* Bài giảng hoàn thành, Công thức lưu, Ghi chú từng bài, Nguyên nhân lỗi sai */
+  /* Bài giảng hoàn thành (ưu tiên key theo uid để tách biệt nhiều tài khoản trên cùng máy), Công thức lưu, Ghi chú từng bài */
+  const completedScoped = readLS(`elec-completed-lessons:${uid}`, null);
+  const completedFallback = Array.isArray(completedScoped) ? completedScoped : readLS('elec-completed-lessons', []);
   const lessons = {
-    completed: Array.isArray(readLS('elec-completed-lessons', [])) ? readLS('elec-completed-lessons', []).slice(0, 300) : [],
+    completed: Array.isArray(completedFallback) ? completedFallback.slice(0, 300) : [],
     bookmarkedFormulas: Array.isArray(readLS('elec-bookmarked-formulas', [])) ? readLS('elec-bookmarked-formulas', []).slice(0, 200) : [],
     notesByLesson: collectPrefixedLS('elec-notes-', { maxItems: 50, maxValLen: 1000, json: false }),
   };
@@ -692,6 +699,9 @@ export function collectLocalStudyState(uid) {
     studyPlan,
     weeklyPlan,
     roadmapSchedule,
+    subjectTargets,
+    extSubjectScores,
+    diagnosticHistory,
     aspStrategy,
     aiMemory,
     pomodoro,
@@ -1388,6 +1398,52 @@ export function applyMergedCloudStudyState(uid, cloudState) {
       if (writeRawJsonIfChanged(`elec_ai_roadmap_schedule_v1:${uid}`, cloudState.roadmapSchedule)) anyChanged = true;
     }
 
+    const stPick = pickMutableSection('subjectTargets', cloudState.subjectTargets, local.subjectTargets, cSec, lSec, sSec);
+    if (stPick.winner === 'cloud' && stPick.val) {
+      if (writeRawJsonIfChanged(`elec_ai_subject_targets_v1:${uid}`, stPick.val)) anyChanged = true;
+      nextSectionTs.subjectTargets = stPick.nextTs;
+      nextSyncedTs.subjectTargets = stPick.nextTs;
+    } else if (stPick.winner === 'local') {
+      shouldPushBack = true;
+    } else if (cloudState.subjectTargets || local.subjectTargets) {
+      const mergedTargets = { ...(cloudState.subjectTargets || {}), ...(local.subjectTargets || {}) };
+      if (Object.keys(mergedTargets).length > 0 && writeRawJsonIfChanged(`elec_ai_subject_targets_v1:${uid}`, mergedTargets)) {
+        anyChanged = true;
+      }
+    }
+
+    const extPick = pickMutableSection('extSubjectScores', cloudState.extSubjectScores, local.extSubjectScores, cSec, lSec, sSec);
+    if (extPick.winner === 'cloud' && extPick.val) {
+      if (writeRawJsonIfChanged(`elec_ai_ext_scores_v1:${uid}`, extPick.val)) anyChanged = true;
+      nextSectionTs.extSubjectScores = extPick.nextTs;
+      nextSyncedTs.extSubjectScores = extPick.nextTs;
+    } else if (extPick.winner === 'local') {
+      shouldPushBack = true;
+    } else if (cloudState.extSubjectScores || local.extSubjectScores) {
+      const mergedExt = { ...(cloudState.extSubjectScores || {}), ...(local.extSubjectScores || {}) };
+      if (Object.keys(mergedExt).length > 0 && writeRawJsonIfChanged(`elec_ai_ext_scores_v1:${uid}`, mergedExt)) {
+        anyChanged = true;
+      }
+    }
+
+    if (Array.isArray(cloudState.diagnosticHistory) || Array.isArray(local.diagnosticHistory)) {
+      const byId = new Map();
+      [...(cloudState.diagnosticHistory || []), ...(local.diagnosticHistory || [])].forEach((it) => {
+        if (!it) return;
+        const k = it.id || `${it.subjectKey}-${it.at}`;
+        if (!byId.has(k)) byId.set(k, it);
+      });
+      const mergedDiag = Array.from(byId.values())
+        .sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0))
+        .slice(0, 30);
+      if (mergedDiag.length > 0 && writeRawJsonIfChanged(`cs-roadmap-diag-history-v1:${uid}`, mergedDiag)) {
+        anyChanged = true;
+      }
+      if ((local.diagnosticHistory || []).length > (cloudState.diagnosticHistory || []).length) {
+        shouldPushBack = true;
+      }
+    }
+
     if (cloudState.aspStrategy || local.aspStrategy) {
       const cAt = Number(cloudState.aspStrategy?.appliedAt || cSec.aspStrategy || 0);
       const lAt = Number(local.aspStrategy?.appliedAt || lSec.aspStrategy || 0);
@@ -1474,7 +1530,10 @@ export function applyMergedCloudStudyState(uid, cloudState) {
       const mCompleted = lesPick.winner === 'cloud'
         ? (cloudState.lessons.completed || [])
         : Array.from(new Set([...(cloudState.lessons.completed || []), ...(local.lessons?.completed || [])])).slice(0, 300);
-      if (mCompleted.length > 0 && writeRawJsonIfChanged('elec-completed-lessons', mCompleted)) anyChanged = true;
+      if (mCompleted.length > 0) {
+        if (writeRawJsonIfChanged(`elec-completed-lessons:${uid}`, mCompleted)) anyChanged = true;
+        if (writeRawJsonIfChanged('elec-completed-lessons', mCompleted)) anyChanged = true;
+      }
 
       const mFormulas = lesPick.winner === 'cloud'
         ? (cloudState.lessons.bookmarkedFormulas || [])
@@ -1788,6 +1847,41 @@ export async function pushCloudStudyState(uid, force = false, opts = {}) {
     if (studyChanged) {
       payload.studyState = snapshot;
       payload.studyStateUpdatedAt = now;
+
+      // Đồng bộ tóm tắt công khai (public) để Bảng Xếp Hạng luôn chính xác & mới nhất
+      const pubXp = Math.max(0, Math.round(Number(snapshot.xp) || 0));
+      const pubStreak = liveStreakVal(snapshot.streak);
+      const pubStreakLast = String(snapshot.streak?.last || '');
+      const qCorrect = Math.max(0, Number(snapshot.quizStats?.totalCorrect) || 0);
+      const qWrong = Math.max(0, Number(snapshot.quizStats?.totalWrong) || 0);
+      const qTotal = qCorrect + qWrong;
+      const pubAcc = qTotal > 0 ? Math.round((qCorrect / qTotal) * 100) : null;
+      const pubPower = Math.max(0, Math.round(Number(snapshot.combatPower?.power) || 0));
+      const pubElo = Math.max(0, Math.round(Number(snapshot.eloState?.elo) || 0));
+
+      const activeAsp = snapshot.aspV2?.aspirations?.find((a) => a?.id === snapshot.aspV2?.activeAspirationId)
+        || snapshot.aspV2?.aspirations?.[0]
+        || null;
+      const uniCode = String(
+        snapshot.targetUni?.code || activeAsp?.school?.code || ''
+      ).trim().toUpperCase();
+      const uniName = String(
+        snapshot.targetUni?.uni || activeAsp?.school?.name || ''
+      ).trim();
+
+      payload.public = sanitizeForCloud({
+        xp: pubXp,
+        level: Math.floor(pubXp / 100) + 1,
+        streak: pubStreak,
+        streakLast: pubStreakLast,
+        totalAnswers: qTotal,
+        ...(pubAcc !== null ? { accuracy: pubAcc } : {}),
+        ...(pubPower > 0 ? { combatPower: pubPower } : {}),
+        ...(pubElo > 0 ? { elo: pubElo } : {}),
+        ...(uniCode ? { targetUniCode: uniCode } : {}),
+        ...(uniName ? { targetUniName: uniName } : {}),
+        syncedAt: now,
+      });
     }
     if (teacherChanged && teacherSnapshot) {
       payload.teacherState = teacherSnapshot;
@@ -1929,6 +2023,10 @@ function resolveUidKeySection(key, uid) {
   if (key === `cs-study-plan-v1:${uid}`) return 'studyPlan';
   if (key === `elec_weekly_plan_v1_${uid}`) return 'weeklyPlan';
   if (key === `elec_ai_roadmap_schedule_v1:${uid}`) return 'roadmapSchedule';
+  if (key === `elec_ai_subject_targets_v1:${uid}`) return 'subjectTargets';
+  if (key === `elec_ai_ext_scores_v1:${uid}`) return 'extSubjectScores';
+  if (key === `cs-roadmap-diag-history-v1:${uid}`) return 'diagnosticHistory';
+  if (key === `elec-completed-lessons:${uid}`) return 'lessonProgress';
   if (key === `elec_ai_aspiration_strategy_v2:${uid}`) return 'aspStrategy';
   if (key === `cs-ai-memory:${uid}`) return 'aiMemory';
   if (

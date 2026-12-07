@@ -35,7 +35,14 @@ import {
   SUBJECT_META,
 } from '../../data/curriculumDag.js';
 import { findLessonsByChapter } from '../../data/dedicatedLessonsData.js';
-import { saveSession, saveStageCheckpoint } from '../../lib/roadmapStore.js';
+import { build50QuestionPack } from '../../data/roadmapPractice50Engine.js';
+import {
+  saveSession,
+  saveStageCheckpoint,
+  readDiagnosticHistory,
+  saveDiagnosticHistoryEntry,
+} from '../../lib/roadmapStore.js';
+import { recordWrongAnswers, markWrongQuestionsMasteredByIds } from '../../lib/wrongQuestionService.js';
 import { askAI } from '../HomePlus.jsx';
 import { IconClose, IconPin, IconBulb } from '../Icons.jsx';
 import MathText from '../MathText.jsx';
@@ -46,6 +53,75 @@ import {
   DialogPopup,
 } from '../ui/AnimateDialog.jsx';
 import '../../styles/diagnostic-studio-pro.css';
+
+function normalizeDiagShortAns(raw = '') {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/,/g, '.');
+}
+
+function checkDiagShortAnswer(userRaw, q) {
+  const uNorm = normalizeDiagShortAns(userRaw);
+  if (!uNorm) return false;
+  const accepted = Array.isArray(q?.accepted) && q.accepted.length ? q.accepted : [q?.answer];
+  for (const acc of accepted) {
+    const aNorm = normalizeDiagShortAns(acc);
+    if (!aNorm) continue;
+    if (uNorm === aNorm) return true;
+    const uNum = Number(uNorm);
+    const aNum = Number(aNorm);
+    if (Number.isFinite(uNum) && Number.isFinite(aNum) && Math.abs(uNum - aNum) <= 0.025) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function scoreDiagTrueFalseRubric(correctSubCount) {
+  if (correctSubCount >= 4) return 1.0;
+  if (correctSubCount === 3) return 0.5;
+  if (correctSubCount === 2) return 0.25;
+  if (correctSubCount === 1) return 0.1;
+  return 0;
+}
+
+function isDiagPickedAnswered(q, val) {
+  if (val === undefined || val === null) return false;
+  const t = q?.type || 'mcq';
+  if (t === 'mcq') return typeof val === 'number' && val >= 0;
+  if (t === 'true_false') {
+    const sts = q?.statements || [];
+    return sts.length > 0 && sts.some((_, si) => typeof val?.[si] === 'boolean');
+  }
+  return String(val).trim().length > 0;
+}
+
+function gradeDiagnosticAnswer(q, val) {
+  const t = q?.type || 'mcq';
+  if (!isDiagPickedAnswered(q, val)) {
+    return { answered: false, ok: false, points: 0, rightSubs: 0, totalSubs: q?.statements?.length || 0 };
+  }
+  if (t === 'mcq') {
+    const ok = val === q.correct;
+    return { answered: true, ok, points: ok ? 1 : 0, rightSubs: ok ? 1 : 0, totalSubs: 1 };
+  }
+  if (t === 'true_false') {
+    const sts = q.statements || [];
+    let rightSubs = 0;
+    sts.forEach((s, si) => {
+      if (typeof val?.[si] === 'boolean' && val[si] === Boolean(s.isTrue)) {
+        rightSubs += 1;
+      }
+    });
+    const points = scoreDiagTrueFalseRubric(rightSubs);
+    const ok = sts.length > 0 && rightSubs === sts.length;
+    return { answered: true, ok, points, rightSubs, totalSubs: sts.length };
+  }
+  const ok = checkDiagShortAnswer(val, q);
+  return { answered: true, ok, points: ok ? 1 : 0, rightSubs: ok ? 1 : 0, totalSubs: 1 };
+}
 
 function cleanStem(text) {
   if (!text) return '';
@@ -61,11 +137,14 @@ function cleanStem(text) {
  * Rút bộ đề Đánh giá năng lực phân tầng xoay vòng (Stratified Round-Robin)
  * - Tuyệt đối chỉ lấy câu hỏi thuộc đúng môn học
  * - Hỗ trợ lọc theo khối lớp (gradeFilter: 'all' | 10 | 11 | 12)
+ * - Hỗ trợ 2 chuẩn cấu trúc:
+ *     • 'mcq'      (mặc định — giữ nguyên tương thích 100%): thuần trắc nghiệm 4 chọn 1
+ *     • 'gdpt2026' (chuẩn Bộ GD&ĐT 2026): Phần I (MCQ) + Phần II (Đúng/Sai 4 ý) + Phần III (Trả lời ngắn)
  */
 export function buildStratifiedDiagnosticQuestions(
   topicIds = [],
   desiredCount = 25,
-  { subjectKey = 'hoa', focusMode = 'balanced', gradeFilter = 'all' } = {}
+  { subjectKey = 'hoa', focusMode = 'balanced', gradeFilter = 'all', formatMode = 'mcq' } = {}
 ) {
   const subjectNodes = CURRICULUM_NODES.filter((n) => n.subject === subjectKey);
   const subjectIdSet = new Set(subjectNodes.map((n) => n.id));
@@ -94,7 +173,7 @@ export function buildStratifiedDiagnosticQuestions(
     const pool = [];
     const seenTexts = new Set();
 
-    // 1. Nguồn chuẩn biên soạn trong roadmapExercises (đủ 49/49 chương)
+    // 1. Nguồn chuẩn biên soạn trong roadmapExercises (đủ 50/50 chương)
     const builtinList = builtinQuestions(tid, { level: 'all' });
     builtinList.forEach((q) => {
       const stem = cleanStem(q.q);
@@ -102,6 +181,7 @@ export function buildStratifiedDiagnosticQuestions(
       seenTexts.add(stem);
       pool.push({
         ...q,
+        type: 'mcq',
         q: stem,
         topicId: tid,
         grade: meta?.grade || 12,
@@ -131,6 +211,7 @@ export function buildStratifiedDiagnosticQuestions(
               : 'nb';
         const normalized = shuffleOptions({
           id: `dl-${tid}-${q.id || idx}`,
+          type: 'mcq',
           topicId: tid,
           grade: meta?.grade || 12,
           level,
@@ -160,15 +241,20 @@ export function buildStratifiedDiagnosticQuestions(
         ? ['th', 'vd', 'vd']
         : ['nb', 'th', 'vd'];
 
-  const picked = [];
+  const isGdpt2026 = formatMode === 'gdpt2026';
+  const tfTarget = isGdpt2026 ? (desiredCount >= 35 ? 6 : desiredCount >= 20 ? 4 : 2) : 0;
+  const saTarget = isGdpt2026 ? (desiredCount >= 35 ? 6 : desiredCount >= 20 ? 4 : 2) : 0;
+  const mcqTarget = isGdpt2026 ? Math.max(1, desiredCount - tfTarget - saTarget) : desiredCount;
+
+  const pickedMcq = [];
   const usedIds = new Set();
   let pass = 0;
 
-  while (picked.length < desiredCount && pass < 28) {
+  while (pickedMcq.length < mcqTarget && pass < 28) {
     const targetLv = levelCycle[pass % levelCycle.length];
     let addedInPass = 0;
 
-    for (let i = 0; i < activeTopics.length && picked.length < desiredCount; i += 1) {
+    for (let i = 0; i < activeTopics.length && pickedMcq.length < mcqTarget; i += 1) {
       const tid = activeTopics[i];
       const pool = buckets.get(tid) || [];
       const candidate =
@@ -177,7 +263,7 @@ export function buildStratifiedDiagnosticQuestions(
 
       if (candidate) {
         usedIds.add(candidate.id);
-        picked.push(candidate);
+        pickedMcq.push(candidate);
         addedInPass += 1;
       }
     }
@@ -186,7 +272,62 @@ export function buildStratifiedDiagnosticQuestions(
     pass += 1;
   }
 
-  return picked;
+  if (!isGdpt2026) return pickedMcq;
+
+  /* Rút phân tầng Phần II (Đúng/Sai 4 ý) & Phần III (Trả lời ngắn) từ bộ 50 câu chuẩn của từng chương */
+  const tfBuckets = new Map();
+  const saBuckets = new Map();
+  activeTopics.forEach((tid) => {
+    const meta = getChapterMeta(tid);
+    const pack = build50QuestionPack(tid);
+    const normLv = (lv) => (lv === 'vdc' ? 'vd' : (lv === 'nb' || lv === 'th' || lv === 'vd' ? lv : 'th'));
+    const tfs = (pack?.questions || [])
+      .filter((q) => q.type === 'true_false' && Array.isArray(q.statements) && q.statements.length >= 4)
+      .map((q) => ({
+        ...q,
+        type: 'true_false',
+        topicId: tid,
+        grade: meta?.grade || 12,
+        level: normLv(q.level || q.difficulty),
+      }));
+    const sas = (pack?.questions || [])
+      .filter((q) => q.type === 'short_answer' && q.answer !== undefined)
+      .map((q) => ({
+        ...q,
+        type: 'short_answer',
+        topicId: tid,
+        grade: meta?.grade || 12,
+        level: normLv(q.level || q.difficulty),
+      }));
+    if (tfs.length) tfBuckets.set(tid, tfs);
+    if (sas.length) saBuckets.set(tid, sas);
+  });
+
+  const pickRoundRobin = (bMap, limit) => {
+    const out = [];
+    const keys = Array.from(bMap.keys());
+    if (!keys.length || limit <= 0) return out;
+    let round = 0;
+    while (out.length < limit && round < 10) {
+      let added = 0;
+      for (let i = 0; i < keys.length && out.length < limit; i += 1) {
+        const list = bMap.get(keys[i]) || [];
+        const cand = list[round];
+        if (cand && !usedIds.has(cand.id)) {
+          usedIds.add(cand.id);
+          out.push(cand);
+          added += 1;
+        }
+      }
+      if (added === 0) break;
+      round += 1;
+    }
+    return out;
+  };
+
+  const pickedTf = pickRoundRobin(tfBuckets, tfTarget);
+  const pickedSa = pickRoundRobin(saBuckets, saTarget);
+  return [...pickedMcq, ...pickedTf, ...pickedSa];
 }
 
 const MASCOT_BY_SUBJ = {
@@ -273,11 +414,15 @@ export default function DiagnosticTestModal({
 
   const [phase, setPhase] = useState(isCheckpoint ? 'testing' : 'briefing');
   const [gradeFilter, setGradeFilter] = useState('all'); // 'all' | '10' | '11' | '12'
+  const [formatMode, setFormatMode] = useState(isCheckpoint ? 'mcq' : 'gdpt2026'); // 'gdpt2026' | 'mcq'
   const [desiredCount, setDesiredCount] = useState(isCheckpoint ? 12 : 25);
   const [focusMode, setFocusMode] = useState('balanced');
   const [examMode, setExamMode] = useState('tutor'); // 'tutor' | 'exam'
   const [stepIdx, setStepIdx] = useState(0);
   const [pickedMap, setPickedMap] = useState({});
+  /* Với Đúng/Sai & Trả lời ngắn ở chế độ Gia sư: lưu tạm trước khi bấm Kiểm tra */
+  const [tfDraft, setTfDraft] = useState({});
+  const [saDraft, setSaDraft] = useState('');
   const [flaggedMap, setFlaggedMap] = useState({});
   const [showHintMap, setShowHintMap] = useState({});
   // Map lưu các phương án học sinh gạch loại trừ (Cross-out): { [`${stepIdx}-${optIdx}`]: true }
@@ -288,9 +433,17 @@ export default function DiagnosticTestModal({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [quizSeed, setQuizSeed] = useState(0);
   const [copiedId, setCopiedId] = useState('');
+  const [historyTick, setHistoryTick] = useState(0);
+  const [prevAttempt, setPrevAttempt] = useState(null);
   const startedAtRef = useRef(Date.now());
   const stepIdxRef = useRef(0);
   stepIdxRef.current = stepIdx;
+
+  const diagHistory = useMemo(
+    () => (open ? readDiagnosticHistory(uid, effSubject) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, uid, effSubject, historyTick],
+  );
 
   const topicIds = useMemo(() => {
     if (checkpointStage?.chapterIds?.length) return checkpointStage.chapterIds;
@@ -301,15 +454,20 @@ export default function DiagnosticTestModal({
     if (!open) return;
     setPhase(isCheckpoint ? 'testing' : 'briefing');
     setGradeFilter('all');
+    setFormatMode(isCheckpoint ? 'mcq' : 'gdpt2026');
     setDesiredCount(isCheckpoint ? 12 : 25);
     setStepIdx(0);
     setPickedMap({});
+    setTfDraft({});
+    setSaDraft('');
     setFlaggedMap({});
     setShowHintMap({});
     setEliminatedMap({});
     setTimeSpentMap({});
     setReviewFilter('all');
     setElapsedSec(0);
+    setPrevAttempt(null);
+    setHistoryTick((t) => t + 1);
     startedAtRef.current = Date.now();
   }, [open, isCheckpoint, checkpointStage?.id, effSubject]);
 
@@ -330,24 +488,46 @@ export default function DiagnosticTestModal({
       subjectKey: effSubject,
       focusMode,
       gradeFilter,
+      formatMode: isCheckpoint ? 'mcq' : formatMode,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, topicIds, desiredCount, effSubject, focusMode, gradeFilter, quizSeed]);
+  }, [open, topicIds, desiredCount, effSubject, focusMode, gradeFilter, formatMode, isCheckpoint, quizSeed]);
 
   const totalQ = questions.length;
   const currentQ = questions[stepIdx] || null;
+  const currentType = currentQ?.type || 'mcq';
   const currentPicked = pickedMap[stepIdx] !== undefined ? pickedMap[stepIdx] : null;
-  const answeredCount = Object.keys(pickedMap).length;
+  const currentGrade = currentQ && currentPicked !== null ? gradeDiagnosticAnswer(currentQ, currentPicked) : null;
+  const answeredCount = questions.reduce((acc, qItem, i) => acc + (isDiagPickedAnswered(qItem, pickedMap[i]) ? 1 : 0), 0);
   const flaggedCount = Object.keys(flaggedMap).filter((k) => flaggedMap[k]).length;
   const currentQuestionSec = timeSpentMap[stepIdx] || 0;
 
-  // Phân tích chi tiết Bảng Đặc tả Ma trận Đề (hiển thị từng chương × NB/TH/VD)
+  /* Nạp lại draft khi đổi câu */
+  useEffect(() => {
+    const existing = pickedMap[stepIdx];
+    if (currentType === 'true_false') {
+      setTfDraft(existing && typeof existing === 'object' ? existing : {});
+      setSaDraft('');
+    } else if (currentType === 'short_answer') {
+      setTfDraft({});
+      setSaDraft(typeof existing === 'string' ? existing : '');
+    } else {
+      setTfDraft({});
+      setSaDraft('');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepIdx, currentType]);
+
+  // Phân tích chi tiết Bảng Đặc tả Ma trận Đề (hiển thị từng chương × NB/TH/VD + 3 dạng bài)
   const blueprintSummary = useMemo(() => {
     const lvCounts = { nb: 0, th: 0, vd: 0 };
+    const typeCounts = { mcq: 0, true_false: 0, short_answer: 0 };
     const gradeCounts = { 10: 0, 11: 0, 12: 0 };
     const chMap = new Map();
     questions.forEach((q) => {
       lvCounts[q.level] = (lvCounts[q.level] || 0) + 1;
+      const qt = q.type || 'mcq';
+      typeCounts[qt] = (typeCounts[qt] || 0) + 1;
       const tid = q.topicId;
       const meta = getChapterMeta(tid);
       const g = Number(meta?.grade || q.grade || 12);
@@ -369,6 +549,7 @@ export default function DiagnosticTestModal({
     });
     return {
       lvCounts,
+      typeCounts,
       gradeCounts,
       chapters: Array.from(chMap.values()),
     };
@@ -379,7 +560,7 @@ export default function DiagnosticTestModal({
     let s = 0;
     for (let i = stepIdx; i >= 0; i -= 1) {
       if (pickedMap[i] === undefined) continue;
-      if (questions[i] && pickedMap[i] === questions[i].correct) s += 1;
+      if (questions[i] && gradeDiagnosticAnswer(questions[i], pickedMap[i]).ok) s += 1;
       else break;
     }
     return s;
@@ -388,11 +569,14 @@ export default function DiagnosticTestModal({
   const startTestingPhase = () => {
     setStepIdx(0);
     setPickedMap({});
+    setTfDraft({});
+    setSaDraft('');
     setFlaggedMap({});
     setShowHintMap({});
     setEliminatedMap({});
     setTimeSpentMap({});
     setElapsedSec(0);
+    setPrevAttempt(null);
     startedAtRef.current = Date.now();
     setPhase('testing');
   };
@@ -400,13 +584,17 @@ export default function DiagnosticTestModal({
   const regenerateAndReset = (
     nextCount = desiredCount,
     nextFocus = focusMode,
-    nextGrade = gradeFilter
+    nextGrade = gradeFilter,
+    nextFormat = formatMode,
   ) => {
     setDesiredCount(nextCount);
     setFocusMode(nextFocus);
     setGradeFilter(nextGrade);
+    setFormatMode(nextFormat);
     setStepIdx(0);
     setPickedMap({});
+    setTfDraft({});
+    setSaDraft('');
     setFlaggedMap({});
     setShowHintMap({});
     setEliminatedMap({});
@@ -415,9 +603,50 @@ export default function DiagnosticTestModal({
   };
 
   const handlePickOption = (optIdx) => {
-    if (!currentQ) return;
+    if (!currentQ || currentType !== 'mcq') return;
     if (examMode === 'tutor' && currentPicked !== null) return;
     setPickedMap((prev) => ({ ...prev, [stepIdx]: optIdx }));
+  };
+
+  const handlePickTfStatement = (si, val) => {
+    if (!currentQ || currentType !== 'true_false') return;
+    if (examMode === 'tutor' && currentPicked !== null) return;
+    setTfDraft((prev) => {
+      const next = { ...prev, [si]: val };
+      if (examMode === 'exam') {
+        setPickedMap((pm) => ({ ...pm, [stepIdx]: next }));
+      }
+      return next;
+    });
+  };
+
+  const handleSubmitTutorTf = () => {
+    if (!currentQ || currentType !== 'true_false' || currentPicked !== null) return;
+    const sts = currentQ.statements || [];
+    if (sts.some((_, si) => typeof tfDraft[si] !== 'boolean')) return;
+    setPickedMap((prev) => ({ ...prev, [stepIdx]: { ...tfDraft } }));
+  };
+
+  const handleChangeShortAns = (val) => {
+    if (!currentQ || currentType !== 'short_answer') return;
+    if (examMode === 'tutor' && currentPicked !== null) return;
+    setSaDraft(val);
+    if (examMode === 'exam') {
+      setPickedMap((pm) => {
+        if (!String(val).trim()) {
+          const copy = { ...pm };
+          delete copy[stepIdx];
+          return copy;
+        }
+        return { ...pm, [stepIdx]: val };
+      });
+    }
+  };
+
+  const handleSubmitTutorShortAns = () => {
+    if (!currentQ || currentType !== 'short_answer' || currentPicked !== null) return;
+    if (!saDraft.trim()) return;
+    setPickedMap((prev) => ({ ...prev, [stepIdx]: saDraft.trim() }));
   };
 
   const toggleEliminateOption = (e, optIdx) => {
@@ -434,14 +663,56 @@ export default function DiagnosticTestModal({
     setShowHintMap((prev) => ({ ...prev, [stepIdx]: !prev[stepIdx] }));
   };
 
+  const computeScoresSnapshot = (finalMap) => {
+    const list = questions.map((q, idx) => {
+      const chosen = finalMap[idx];
+      const g = gradeDiagnosticAnswer(q, chosen);
+      return {
+        q,
+        idx,
+        chosen: chosen ?? null,
+        answered: g.answered,
+        ok: g.ok,
+        points: g.points,
+        rightSubs: g.rightSubs,
+        totalSubs: g.totalSubs,
+        flagged: Boolean(flaggedMap[idx]),
+        spentSec: timeSpentMap[idx] || 0,
+      };
+    });
+
+    const p1Items = list.filter((a) => (a.q.type || 'mcq') === 'mcq');
+    const p2Items = list.filter((a) => a.q.type === 'true_false');
+    const p3Items = list.filter((a) => a.q.type === 'short_answer');
+    const has3Parts = p2Items.length > 0 || p3Items.length > 0;
+
+    let score10 = 0;
+    let partScores = null;
+    if (has3Parts) {
+      const p1 = p1Items.length
+        ? Math.round((p1Items.reduce((s, x) => s + x.points, 0) / p1Items.length) * 4.5 * 100) / 100
+        : 0;
+      const p2 = p2Items.length
+        ? Math.round((p2Items.reduce((s, x) => s + x.points, 0) / p2Items.length) * 4.0 * 100) / 100
+        : 0;
+      const p3 = p3Items.length
+        ? Math.round((p3Items.reduce((s, x) => s + x.points, 0) / p3Items.length) * 1.5 * 100) / 100
+        : 0;
+      const maxScale = (p1Items.length ? 4.5 : 0) + (p2Items.length ? 4.0 : 0) + (p3Items.length ? 1.5 : 0);
+      const raw10 = maxScale > 0 ? ((p1 + p2 + p3) / maxScale) * 10 : 0;
+      score10 = Math.round(raw10 * 20) / 20;
+      partScores = { p1, p2, p3 };
+    } else {
+      const okCnt = list.filter((a) => a.ok).length;
+      score10 = Math.round((okCnt / Math.max(1, list.length)) * 10 * 20) / 20;
+    }
+
+    return { list, score10, partScores, has3Parts };
+  };
+
   const finishAssessment = (finalMap = pickedMap) => {
-    const answerList = questions
-      .map((q, idx) => {
-        const chosen = finalMap[idx];
-        if (chosen === undefined) return null;
-        return { q, chosen, ok: chosen === q.correct };
-      })
-      .filter(Boolean);
+    const snap = computeScoresSnapshot(finalMap);
+    const answerList = snap.list.filter((a) => a.answered);
 
     const byTopic = new Map();
     answerList.forEach((item) => {
@@ -452,7 +723,7 @@ export default function DiagnosticTestModal({
 
     const totalSec = Math.max(30, Math.round((Date.now() - startedAtRef.current) / 1000));
     const secPerTopic = Math.max(10, Math.round(totalSec / Math.max(1, byTopic.size)));
-    const totalCorrect = answerList.filter((a) => a.ok).length;
+    const totalCorrect = snap.list.filter((a) => a.ok).length;
     const scorePct = Math.round((totalCorrect / Math.max(1, questions.length)) * 100);
 
     if (isCheckpoint && checkpointStage) {
@@ -464,21 +735,60 @@ export default function DiagnosticTestModal({
         passed,
         chapterIds: checkpointStage.chapterIds || topicIds,
       });
+    } else {
+      const priorList = readDiagnosticHistory(uid, effSubject);
+      setPrevAttempt(priorList[0] || null);
+      const weakChapterCount = Array.from(byTopic.values())
+        .filter((arr) => (arr.filter((x) => x.ok).length / Math.max(1, arr.length)) < 0.5).length;
+      saveDiagnosticHistoryEntry(uid, {
+        subjectKey: effSubject,
+        formatMode: snap.has3Parts ? 'gdpt2026' : 'mcq',
+        total: questions.length,
+        correct: totalCorrect,
+        score10: snap.score10,
+        accuracyPct: scorePct,
+        durationSec: totalSec,
+        partScores: snap.partScores,
+        weakCount: weakChapterCount,
+      });
+      setHistoryTick((t) => t + 1);
     }
 
-    if (uid) {
-      byTopic.forEach((list, tId) => {
-        const correctCount = list.filter((x) => x.ok).length;
-        saveSession(uid, {
-          topicId: tId,
-          total: list.length,
-          correct: correctCount,
-          durationMs: secPerTopic * 1000,
-          source: isCheckpoint ? 'checkpoint' : 'practice',
-          answers: list.map((x) => ({ qid: x.q.id, ok: x.ok })),
-        });
+    /* Ghi nhận bằng chứng trả lời THẬT cho cả tài khoản đã đăng nhập lẫn khách (guest) */
+    byTopic.forEach((list, tId) => {
+      const correctCount = list.filter((x) => x.ok).length;
+      saveSession(uid, {
+        topicId: tId,
+        total: list.length,
+        correct: correctCount,
+        durationMs: secPerTopic * 1000,
+        source: isCheckpoint ? 'checkpoint' : 'diagnostic',
+        answers: list.map((x) => ({ qid: x.q.id, ok: x.ok })),
       });
-    }
+    });
+
+    /* Đồng bộ câu sai/đúng từ bài Đánh giá năng lực & Checkpoint sang Sổ tay lỗi sai toàn app */
+    try {
+      const wrongItems = answerList
+        .filter((a) => !a.ok && a.q)
+        .map((a) => ({
+          question: a.q,
+          userPicked: a.chosen,
+          isCorrect: false,
+          examTitle: isCheckpoint
+            ? `Checkpoint ${checkpointStage?.code || ''} · ${subMeta.name}`
+            : `Đánh giá năng lực · ${subMeta.name}`,
+          examId: a.q.topicId || effSubject,
+          source: isCheckpoint ? `checkpoint:${checkpointStage?.id}` : `diagnostic:${effSubject}`,
+          topicId: a.q.topicId,
+          subject: effSubject,
+          subjectName: subMeta.name,
+        }));
+      if (wrongItems.length > 0) recordWrongAnswers(uid, wrongItems);
+
+      const rightIds = answerList.filter((a) => a.ok && a.q?.id).map((a) => a.q.id);
+      if (rightIds.length > 0) markWrongQuestionsMasteredByIds(uid, rightIds);
+    } catch { /* ignore */ }
 
     setPhase('report');
     onCompleted?.();
@@ -493,23 +803,35 @@ export default function DiagnosticTestModal({
   };
 
   const jumpToFirstUnanswered = () => {
-    const idx = questions.findIndex((_, i) => pickedMap[i] === undefined);
+    const idx = questions.findIndex((qItem, i) => !isDiagPickedAnswered(qItem, pickedMap[i]));
     if (idx >= 0) setStepIdx(idx);
   };
 
-  const handleAskAiAboutQuestion = (qObj, chosenIdx) => {
+  const handleAskAiAboutQuestion = (qObj, chosenVal) => {
     if (!qObj) return;
     const code = String(qObj.id || 'ELEC-Q').toUpperCase();
-    const optsText = (qObj.options || [])
-      .map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`)
-      .join(' | ');
-    const userChoiceText =
-      chosenIdx !== null && chosenIdx >= 0
-        ? `Mình đã chọn đáp án ${String.fromCharCode(65 + chosenIdx)} (${qObj.options[chosenIdx]}).`
-        : 'Mình đang phân vân câu này.';
+    const t = qObj.type || 'mcq';
+    let detailPrompt = '';
+    if (t === 'true_false') {
+      const stText = (qObj.statements || [])
+        .map((s, si) => `${s.letter || s.key || String.fromCharCode(97 + si)}) ${s.text} [Đáp án: ${s.isTrue ? 'Đúng' : 'Sai'}]`)
+        .join('\n');
+      detailPrompt = `Các phát biểu Đúng/Sai:\n${stText}\nHãy phân tích rõ vì sao từng ý a, b, c, d là Đúng hay Sai và chỉ ra bẫy thường gặp.`;
+    } else if (t === 'short_answer') {
+      detailPrompt = `Đáp án chuẩn: ${qObj.answer}${qObj.unit ? ` ${qObj.unit}` : ''}${chosenVal ? ` · Mình đã nhập: ${chosenVal}` : ''}.\nHãy hướng dẫn giải từng bước ngắn gọn và mẹo làm tròn số.`;
+    } else {
+      const optsText = (qObj.options || [])
+        .map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`)
+        .join(' | ');
+      const userChoiceText =
+        typeof chosenVal === 'number' && chosenVal >= 0 && qObj.options?.[chosenVal]
+          ? `Mình đã chọn đáp án ${String.fromCharCode(65 + chosenVal)} (${qObj.options[chosenVal]}).`
+          : 'Mình đang phân vân câu này.';
+      detailPrompt = `Các phương án: ${optsText}.\n${userChoiceText} Hãy phân tích tại sao đáp án đúng là ${String.fromCharCode(65 + qObj.correct)} và tại sao các phương án còn lại là bẫy.`;
+    }
     onClose?.();
     askAI(
-      `Giải thích thật chi tiết bản chất câu hỏi [${code}] thuộc chuyên đề "${chapterName(qObj.topicId) || subMeta.name}":\n"${qObj.q}"\nCác phương án: ${optsText}.\n${userChoiceText} Hãy phân tích tại sao đáp án đúng là ${String.fromCharCode(65 + qObj.correct)} và tại sao các phương án còn lại là bẫy.`
+      `Giải thích thật chi tiết bản chất câu hỏi [${code}] thuộc chuyên đề "${chapterName(qObj.topicId) || subMeta.name}":\n"${qObj.q}"\n${detailPrompt}`
     );
   };
 
@@ -520,17 +842,21 @@ export default function DiagnosticTestModal({
         onClose?.();
         return;
       }
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (!currentQ) return;
-      const map = { 1: 0, 2: 1, 3: 2, 4: 3, a: 0, b: 1, c: 2, d: 3 };
-      const k = map[String(e.key).toLowerCase()];
-      if (k !== undefined && k < currentQ.options.length) {
-        if (examMode === 'exam' || currentPicked === null) {
-          e.preventDefault();
-          handlePickOption(k);
-          return;
+      if (currentType === 'mcq') {
+        const map = { 1: 0, 2: 1, 3: 2, 4: 3, a: 0, b: 1, c: 2, d: 3 };
+        const k = map[String(e.key).toLowerCase()];
+        if (k !== undefined && k < (currentQ.options || []).length) {
+          if (examMode === 'exam' || currentPicked === null) {
+            e.preventDefault();
+            handlePickOption(k);
+            return;
+          }
         }
       }
-      if ((e.key === 'Enter' || e.key === 'ArrowRight') && currentPicked !== null) {
+      if ((e.key === 'Enter' || e.key === 'ArrowRight') && (currentPicked !== null || examMode === 'exam')) {
         e.preventDefault();
         handleNext();
       } else if (e.key === 'ArrowLeft' && stepIdx > 0) {
@@ -550,18 +876,15 @@ export default function DiagnosticTestModal({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const answersList = questions.map((q, idx) => ({
-    q,
-    idx,
-    chosen: pickedMap[idx] ?? -1,
-    ok: pickedMap[idx] === q.correct,
-    flagged: Boolean(flaggedMap[idx]),
-    spentSec: timeSpentMap[idx] || 0,
-  }));
+  const liveSnapshot = computeScoresSnapshot(pickedMap);
+  const answersList = liveSnapshot.list;
   const correctTotal = answersList.filter((a) => a.ok).length;
   const scorePct = Math.round((correctTotal / Math.max(1, totalQ)) * 100);
-  const estimatedScoreNum = Math.round((correctTotal / Math.max(1, totalQ)) * 10 * 20) / 20;
+  const estimatedScoreNum = liveSnapshot.score10;
   const estimatedScore10 = estimatedScoreNum.toFixed(2);
+  const scoreDelta = prevAttempt && Number.isFinite(Number(prevAttempt.score10))
+    ? Math.round((estimatedScoreNum - Number(prevAttempt.score10)) * 100) / 100
+    : null;
   const predictedBandLow = Math.max(0, estimatedScoreNum - 0.5).toFixed(2);
   const predictedBandHigh = Math.min(10, estimatedScoreNum + 0.5).toFixed(2);
   const avgSecPerQ = Math.max(1, Math.round(elapsedSec / Math.max(1, answeredCount || totalQ)));
@@ -758,6 +1081,36 @@ export default function DiagnosticTestModal({
                     <div className="dsp-config-block">
                       <div className="dsp-config-head">
                         <span className="dsp-config-step">BƯỚC 1</span>
+                        <h4>Chọn cấu trúc đề thi khảo sát</h4>
+                      </div>
+                      <div className="dsp-choice-cards dsp-choice-2col">
+                        <button
+                          type="button"
+                          className={`dsp-choice-card ${formatMode === 'gdpt2026' ? 'is-selected' : ''}`}
+                          onClick={() => regenerateAndReset(desiredCount, focusMode, gradeFilter, 'gdpt2026')}
+                        >
+                          <div className="dsp-choice-top">
+                            <strong>Chuẩn Bộ GD&amp;ĐT 2026 (3 Phần)</strong>
+                            <span className="dsp-choice-badge">Khuyên dùng</span>
+                          </div>
+                          <p>Đủ Phần I (4 chọn 1 · 4.5đ) · Phần II (Đúng/Sai 4 ý · 4.0đ) · Phần III (Trả lời ngắn · 1.5đ).</p>
+                        </button>
+                        <button
+                          type="button"
+                          className={`dsp-choice-card ${formatMode === 'mcq' ? 'is-selected' : ''}`}
+                          onClick={() => regenerateAndReset(desiredCount, focusMode, gradeFilter, 'mcq')}
+                        >
+                          <div className="dsp-choice-top">
+                            <strong>Thuần trắc nghiệm 4 chọn 1</strong>
+                          </div>
+                          <p>Tốc độ nhanh, đánh giá nhanh độ phủ lý thuyết và tính toán toàn bộ chương.</p>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="dsp-config-block">
+                      <div className="dsp-config-head">
+                        <span className="dsp-config-step">BƯỚC 2</span>
                         <h4>Chọn phạm vi Khối lớp khảo sát</h4>
                       </div>
                       <div className="dsp-choice-cards dsp-choice-2col">
@@ -766,7 +1119,7 @@ export default function DiagnosticTestModal({
                             key={gf.key}
                             type="button"
                             className={`dsp-choice-card ${gradeFilter === gf.key ? 'is-selected' : ''}`}
-                            onClick={() => regenerateAndReset(desiredCount, focusMode, gf.key)}
+                            onClick={() => regenerateAndReset(desiredCount, focusMode, gf.key, formatMode)}
                           >
                             <div className="dsp-choice-top">
                               <strong>{gf.label}</strong>
@@ -779,7 +1132,7 @@ export default function DiagnosticTestModal({
 
                     <div className="dsp-config-block">
                       <div className="dsp-config-head">
-                        <span className="dsp-config-step">BƯỚC 2</span>
+                        <span className="dsp-config-step">BƯỚC 3</span>
                         <h4>Chọn quy mô đề &amp; thời lượng khuyến nghị</h4>
                       </div>
                       <div className="dsp-choice-cards">
@@ -788,7 +1141,7 @@ export default function DiagnosticTestModal({
                             key={opt.count}
                             type="button"
                             className={`dsp-choice-card ${desiredCount === opt.count ? 'is-selected' : ''}`}
-                            onClick={() => regenerateAndReset(opt.count, focusMode, gradeFilter)}
+                            onClick={() => regenerateAndReset(opt.count, focusMode, gradeFilter, formatMode)}
                           >
                             <div className="dsp-choice-top">
                               <strong>{opt.title}</strong>
@@ -802,8 +1155,8 @@ export default function DiagnosticTestModal({
 
                     <div className="dsp-config-block">
                       <div className="dsp-config-head">
-                        <span className="dsp-config-step">BƯỚC 3</span>
-                        <h4>Chọn ma trận phân hóa cấp độ nhận thức</h4>
+                        <span className="dsp-config-step">BƯỚC 4</span>
+                        <h4>Chọn ma trận phân hóa &amp; chế độ phòng thi</h4>
                       </div>
                       <div className="dsp-choice-cards">
                         {FOCUS_OPTIONS.map((opt) => (
@@ -811,7 +1164,7 @@ export default function DiagnosticTestModal({
                             key={opt.key}
                             type="button"
                             className={`dsp-choice-card ${focusMode === opt.key ? 'is-selected' : ''}`}
-                            onClick={() => regenerateAndReset(desiredCount, opt.key, gradeFilter)}
+                            onClick={() => regenerateAndReset(desiredCount, opt.key, gradeFilter, formatMode)}
                           >
                             <div className="dsp-choice-top">
                               <strong>{opt.title}</strong>
@@ -821,14 +1174,7 @@ export default function DiagnosticTestModal({
                           </button>
                         ))}
                       </div>
-                    </div>
-
-                    <div className="dsp-config-block">
-                      <div className="dsp-config-head">
-                        <span className="dsp-config-step">BƯỚC 4</span>
-                        <h4>Chọn chế độ tương tác phòng thi</h4>
-                      </div>
-                      <div className="dsp-choice-cards dsp-choice-2col">
+                      <div className="dsp-choice-cards dsp-choice-2col" style={{ marginTop: 8 }}>
                         {MODE_OPTIONS.map((opt) => (
                           <button
                             key={opt.key}
@@ -851,7 +1197,14 @@ export default function DiagnosticTestModal({
                     <div className="dsp-bp-head">
                       <div>
                         <span className="dsp-bp-kicker">BẢNG ĐẶC TẢ MA TRẬN ĐỀ (CHUẨN CV 7991 / BGD&amp;ĐT)</span>
-                        <h4>Cấu trúc {totalQ} câu hỏi · Môn {subMeta.name}</h4>
+                        <h4>
+                          Cấu trúc {totalQ} câu hỏi · Môn {subMeta.name}
+                          {formatMode === 'gdpt2026' && (
+                            <small style={{ display: 'block', fontWeight: 500, opacity: 0.8, marginTop: 2 }}>
+                              Phần I: {blueprintSummary.typeCounts.mcq} TN · Phần II: {blueprintSummary.typeCounts.true_false} Đ/S · Phần III: {blueprintSummary.typeCounts.short_answer} TLN
+                            </small>
+                          )}
+                        </h4>
                       </div>
                       <button
                         type="button"
@@ -862,6 +1215,51 @@ export default function DiagnosticTestModal({
                         Trộn mã đề mới ↻
                       </button>
                     </div>
+
+                    {diagHistory.length > 0 && (
+                      <div
+                        style={{
+                          marginBottom: 10,
+                          padding: '8px 10px',
+                          borderRadius: 10,
+                          background: 'rgba(37, 99, 235, 0.06)',
+                          border: '1px solid rgba(37, 99, 235, 0.18)',
+                          fontSize: 12,
+                        }}
+                      >
+                        <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                          Lịch sử đo năng lực {subMeta.name} ({diagHistory.length} lần)
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {diagHistory.slice(0, 4).map((h, hi) => {
+                            const prev = diagHistory[hi + 1];
+                            const diff = prev ? Math.round((h.score10 - prev.score10) * 100) / 100 : null;
+                            const dt = new Date(h.at);
+                            const dateStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+                            return (
+                              <span
+                                key={h.id || hi}
+                                style={{
+                                  padding: '2px 8px',
+                                  borderRadius: 999,
+                                  background: '#fff',
+                                  border: '1px solid rgba(148,163,184,0.35)',
+                                  fontSize: 11.5,
+                                }}
+                              >
+                                {dateStr}: <b>{Number(h.score10).toFixed(2)}đ</b>
+                                {h.formatMode === 'gdpt2026' ? ' (3P)' : ''}
+                                {diff !== null && (
+                                  <em style={{ marginLeft: 4, fontStyle: 'normal', fontWeight: 700, color: diff >= 0 ? '#059669' : '#dc2626' }}>
+                                    {diff >= 0 ? `+${diff}` : diff}
+                                  </em>
+                                )}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
 
                     <div className="dsp-bp-tiers">
                       <div className="dsp-bp-tier">
@@ -1015,65 +1413,171 @@ export default function DiagnosticTestModal({
                       </div>
                     </div>
 
-                    {/* 4 Phương án A/B/C/D kèm nút "Gạch loại trừ" kiểu SAT Bluebook */}
-                    <div className="dsp-options">
-                      {currentQ.options.map((opt, idx) => {
-                        const isPicked = currentPicked === idx;
-                        const isRight = idx === currentQ.correct;
-                        const isEliminated = Boolean(eliminatedMap[`${stepIdx}-${idx}`]);
-                        let cls = 'dsp-opt';
-                        if (isEliminated && currentPicked === null) cls += ' is-eliminated';
-                        if (examMode === 'exam') {
-                          if (isPicked) cls += ' is-selected';
-                        } else if (currentPicked !== null) {
-                          if (isRight) cls += ' is-correct';
-                          else if (isPicked) cls += ' is-wrong';
-                        }
-                        return (
-                          <div key={idx} className="dsp-opt-row">
-                            <button
-                              type="button"
-                              className={cls}
-                              disabled={examMode === 'tutor' && currentPicked !== null}
-                              onClick={() => handlePickOption(idx)}
-                            >
-                              <span className="dsp-opt-key">{String.fromCharCode(65 + idx)}</span>
-                              <span className="dsp-opt-txt">
-                                <MathText>{opt}</MathText>
-                              </span>
-                              {examMode === 'tutor' && currentPicked !== null && isRight && (
-                                <span className="dsp-opt-tag is-ok">✓ Đáp án đúng</span>
-                              )}
-                              {examMode === 'tutor' && currentPicked !== null && isPicked && !isRight && (
-                                <span className="dsp-opt-tag is-bad">✕ Bạn chọn</span>
-                              )}
-                              {examMode === 'exam' && isPicked && (
-                                <span className="dsp-opt-tag is-picked">Đã chọn</span>
-                              )}
-                            </button>
-                            {(examMode === 'exam' || currentPicked === null) && (
+                    {/* ── ĐỊNH DẠNG 1: TRẮC NGHIỆM 4 LỰA CHỌN (Kèm Gạch loại trừ kiểu SAT Bluebook) ── */}
+                    {currentType === 'mcq' && (
+                      <div className="dsp-options">
+                        {(currentQ.options || []).map((opt, idx) => {
+                          const isPicked = currentPicked === idx;
+                          const isRight = idx === currentQ.correct;
+                          const isEliminated = Boolean(eliminatedMap[`${stepIdx}-${idx}`]);
+                          let cls = 'dsp-opt';
+                          if (isEliminated && currentPicked === null) cls += ' is-eliminated';
+                          if (examMode === 'exam') {
+                            if (isPicked) cls += ' is-selected';
+                          } else if (currentPicked !== null) {
+                            if (isRight) cls += ' is-correct';
+                            else if (isPicked) cls += ' is-wrong';
+                          }
+                          return (
+                            <div key={idx} className="dsp-opt-row">
                               <button
                                 type="button"
-                                className={`dsp-elim-btn ${isEliminated ? 'is-on' : ''}`}
-                                onClick={(e) => toggleEliminateOption(e, idx)}
-                                title={isEliminated ? 'Bỏ gạch loại trừ phương án này' : 'Gạch loại trừ phương án nhiễu này (Kiểu Bluebook)'}
+                                className={cls}
+                                disabled={examMode === 'tutor' && currentPicked !== null}
+                                onClick={() => handlePickOption(idx)}
                               >
-                                {isEliminated ? 'Khôi phục' : 'Loại trừ'}
+                                <span className="dsp-opt-key">{String.fromCharCode(65 + idx)}</span>
+                                <span className="dsp-opt-txt">
+                                  <MathText>{opt}</MathText>
+                                </span>
+                                {examMode === 'tutor' && currentPicked !== null && isRight && (
+                                  <span className="dsp-opt-tag is-ok">✓ Đáp án đúng</span>
+                                )}
+                                {examMode === 'tutor' && currentPicked !== null && isPicked && !isRight && (
+                                  <span className="dsp-opt-tag is-bad">✕ Bạn chọn</span>
+                                )}
+                                {examMode === 'exam' && isPicked && (
+                                  <span className="dsp-opt-tag is-picked">Đã chọn</span>
+                                )}
                               </button>
-                            )}
+                              {(examMode === 'exam' || currentPicked === null) && (
+                                <button
+                                  type="button"
+                                  className={`dsp-elim-btn ${isEliminated ? 'is-on' : ''}`}
+                                  onClick={(e) => toggleEliminateOption(e, idx)}
+                                  title={isEliminated ? 'Bỏ gạch loại trừ phương án này' : 'Gạch loại trừ phương án nhiễu này (Kiểu Bluebook)'}
+                                >
+                                  {isEliminated ? 'Khôi phục' : 'Loại trừ'}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* ── ĐỊNH DẠNG 2: ĐÚNG / SAI 4 Ý (PHẦN II GDPT 2026) ── */}
+                    {currentType === 'true_false' && (
+                      <div className="p50-tf-wrap" style={{ marginTop: 10 }}>
+                        {(currentQ.statements || []).map((st, si) => {
+                          const lockedTutor = examMode === 'tutor' && currentPicked !== null;
+                          const chosen = lockedTutor ? currentPicked?.[si] : tfDraft[si];
+                          const isSubOk = lockedTutor ? chosen === Boolean(st.isTrue) : null;
+                          return (
+                            <div key={st.id || si} className={`p50-tf-row ${lockedTutor ? (isSubOk ? 'is-ok' : 'is-bad') : ''}`}>
+                              <div className="p50-tf-main">
+                                <span className="p50-tf-letter">{st.letter || st.key || String.fromCharCode(97 + si)})</span>
+                                <div className="p50-tf-text">
+                                  <MathText as="div">{st.text}</MathText>
+                                </div>
+                                <div className="p50-tf-btns" role="group">
+                                  <button
+                                    type="button"
+                                    className={`p50-tf-btn ${chosen === true ? 'is-selected is-true' : ''}`}
+                                    disabled={lockedTutor}
+                                    onClick={() => handlePickTfStatement(si, true)}
+                                  >
+                                    Đúng
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className={`p50-tf-btn ${chosen === false ? 'is-selected is-false' : ''}`}
+                                    disabled={lockedTutor}
+                                    onClick={() => handlePickTfStatement(si, false)}
+                                  >
+                                    Sai
+                                  </button>
+                                </div>
+                              </div>
+                              {lockedTutor && st.explain && (
+                                <div className={`p50-tf-sub-exp ${isSubOk ? 'ok' : 'bad'}`}>
+                                  <b>{isSubOk ? '✓ Đúng' : '✕ Chưa đúng'} · Chuẩn: {st.isTrue ? 'ĐÚNG' : 'SAI'}</b>
+                                  <MathText as="div">{st.explain}</MathText>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {examMode === 'tutor' && currentPicked === null && (
+                          <div className="p50-submit-row">
+                            <button
+                              type="button"
+                              className="dsp-btn dsp-btn-primary"
+                              disabled={(currentQ.statements || []).some((_, si) => typeof tfDraft[si] !== 'boolean')}
+                              onClick={handleSubmitTutorTf}
+                            >
+                              Kiểm tra 4 ý a–d ({Object.keys(tfDraft).length}/{(currentQ.statements || []).length})
+                            </button>
                           </div>
-                        );
-                      })}
-                    </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* ── ĐỊNH DẠNG 3: TRẢ LỜI NGẮN (PHẦN III GDPT 2026) ── */}
+                    {currentType === 'short_answer' && (
+                      <div className="p50-sa-wrap" style={{ marginTop: 12 }}>
+                        <div className="p50-sa-input-row">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            className={`p50-sa-input ${examMode === 'tutor' && currentGrade ? (currentGrade.ok ? 'is-ok' : 'is-bad') : ''}`}
+                            placeholder="Nhập đáp án số (hỗ trợ dấu phẩy , hoặc dấu chấm .)..."
+                            value={examMode === 'tutor' && currentPicked !== null ? String(currentPicked) : saDraft}
+                            disabled={examMode === 'tutor' && currentPicked !== null}
+                            onChange={(e) => handleChangeShortAns(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && examMode === 'tutor' && currentPicked === null && saDraft.trim()) {
+                                e.preventDefault();
+                                handleSubmitTutorShortAns();
+                              }
+                            }}
+                          />
+                          {currentQ.unit && <span className="p50-sa-unit">{currentQ.unit}</span>}
+                          {examMode === 'tutor' && currentPicked === null && (
+                            <button
+                              type="button"
+                              className="dsp-btn dsp-btn-primary"
+                              disabled={!saDraft.trim()}
+                              onClick={handleSubmitTutorShortAns}
+                            >
+                              Kiểm tra đáp án
+                            </button>
+                          )}
+                        </div>
+                        <small className="p50-sa-hint">
+                          {examMode === 'exam'
+                            ? 'Đáp án tự động lưu vào phiếu thi, có thể sửa bất cứ lúc nào trước khi Nộp bài.'
+                            : 'Hỗ trợ nhập cả dấu phẩy (,) và dấu chấm (.) thập phân.'}
+                        </small>
+                      </div>
+                    )}
 
                     {/* HỒ SƠ SƯ PHẠM 3 TẦNG SAU KHI CHỌN ĐÁP ÁN (CHẾ ĐỘ GIA SƯ) */}
-                    {examMode === 'tutor' && currentPicked !== null && (
-                      <div className={`dsp-solution ${currentPicked === currentQ.correct ? 'is-ok' : 'is-bad'}`}>
+                    {examMode === 'tutor' && currentPicked !== null && currentGrade && (
+                      <div className={`dsp-solution ${currentGrade.ok ? 'is-ok' : 'is-bad'}`}>
                         <div className="dsp-sol-head">
                           <b>
-                            {currentPicked === currentQ.correct
-                              ? `✓ Chính xác (${currentQuestionSec}s)! Đáp án chuẩn là ${String.fromCharCode(65 + currentQ.correct)}`
-                              : `✕ Chưa chính xác — Đáp án đúng phải là ${String.fromCharCode(65 + currentQ.correct)}`}
+                            {currentType === 'true_false'
+                              ? (currentGrade.ok
+                                ? `✓ Xuất sắc (${currentQuestionSec}s)! Đúng cả 4/4 ý (+1,0đ chuẩn Bộ)`
+                                : `Đúng ${currentGrade.rightSubs}/${currentGrade.totalSubs} ý (+${String(currentGrade.points).replace('.', ',')}đ chuẩn Bộ)`)
+                              : currentType === 'short_answer'
+                                ? (currentGrade.ok
+                                  ? `✓ Chính xác (${currentQuestionSec}s)! Đáp án chuẩn: ${currentQ.answer}${currentQ.unit ? ` ${currentQ.unit}` : ''}`
+                                  : `✕ Chưa chính xác — Đáp án chuẩn: ${currentQ.answer}${currentQ.unit ? ` ${currentQ.unit}` : ''}`)
+                                : (currentGrade.ok
+                                  ? `✓ Chính xác (${currentQuestionSec}s)! Đáp án chuẩn là ${String.fromCharCode(65 + currentQ.correct)}`
+                                  : `✕ Chưa chính xác — Đáp án đúng phải là ${String.fromCharCode(65 + currentQ.correct)}`)}
                           </b>
                           <button
                             type="button"
@@ -1101,7 +1605,13 @@ export default function DiagnosticTestModal({
                             </div>
                           ) : (
                             <p className="dsp-sol-fallback">
-                              Đáp án đúng là <strong>{String.fromCharCode(65 + currentQ.correct)}</strong> (<MathText>{currentQ.options[currentQ.correct]}</MathText>).
+                              {currentType === 'mcq' && currentQ.options?.[currentQ.correct] ? (
+                                <>Đáp án đúng là <strong>{String.fromCharCode(65 + currentQ.correct)}</strong> (<MathText>{currentQ.options[currentQ.correct]}</MathText>).</>
+                              ) : currentType === 'short_answer' ? (
+                                <>Đáp án chuẩn là <strong>{currentQ.answer}{currentQ.unit ? ` ${currentQ.unit}` : ''}</strong>.</>
+                              ) : (
+                                <>Xem chi tiết từng ý Đúng/Sai ở bảng phía trên.</>
+                              )}
                             </p>
                           )}
                         </div>
@@ -1174,22 +1684,24 @@ export default function DiagnosticTestModal({
                       <div className="dsp-palette-grid" role="navigation" aria-label="Chọn câu hỏi">
                         {questions.map((q, idx) => {
                           const ans = pickedMap[idx];
+                          const isAns = isDiagPickedAnswered(q, ans);
                           const isCur = idx === stepIdx;
                           const isFlagged = Boolean(flaggedMap[idx]);
                           let cls = 'dsp-qdot';
                           if (isCur) cls += ' is-current';
-                          else if (ans !== undefined) {
+                          else if (isAns) {
                             if (examMode === 'exam') cls += ' is-answered';
-                            else cls += ans === q.correct ? ' is-ok' : ' is-bad';
+                            else cls += gradeDiagnosticAnswer(q, ans).ok ? ' is-ok' : ' is-bad';
                           }
                           if (isFlagged) cls += ' is-flagged';
+                          const typeTag = q.type === 'true_false' ? 'Đ/S' : q.type === 'short_answer' ? 'TLN' : 'TN';
                           return (
                             <button
                               key={q.id || idx}
                               type="button"
                               className={cls}
                               onClick={() => setStepIdx(idx)}
-                              title={`Câu ${idx + 1} (${LEVEL_META[q.level]?.short || 'NB'}): ${chapterName(q.topicId) || subMeta.name}`}
+                              title={`Câu ${idx + 1} [${typeTag} · ${LEVEL_META[q.level]?.short || 'NB'}]: ${chapterName(q.topicId) || subMeta.name}`}
                             >
                               {idx + 1}
                             </button>
@@ -1280,6 +1792,23 @@ export default function DiagnosticTestModal({
                     <strong>{isCheckpoint ? `${scorePct}%` : `${estimatedScore10} / 10`}</strong>
                     <small>
                       Khoảng điểm dự báo thực tế: <b>{predictedBandLow} – {predictedBandHigh}đ</b>
+                      {!isCheckpoint && scoreDelta !== null && (
+                        <span
+                          style={{
+                            display: 'block',
+                            marginTop: 2,
+                            fontWeight: 700,
+                            color: scoreDelta >= 0 ? '#059669' : '#d97706',
+                          }}
+                        >
+                          So với lần trước ({Number(prevAttempt.score10).toFixed(2)}đ): {scoreDelta >= 0 ? `+${scoreDelta.toFixed(2)}` : scoreDelta.toFixed(2)}đ
+                        </span>
+                      )}
+                      {liveSnapshot.has3Parts && liveSnapshot.partScores && (
+                        <span style={{ display: 'block', marginTop: 2 }}>
+                          P.I: <b>{liveSnapshot.partScores.p1.toFixed(2)}</b>/4.5 · P.II: <b>{liveSnapshot.partScores.p2.toFixed(2)}</b>/4.0 · P.III: <b>{liveSnapshot.partScores.p3.toFixed(2)}</b>/1.5
+                        </span>
+                      )}
                     </small>
                   </div>
                   <div className="dsp-kpi-card">
@@ -1465,23 +1994,67 @@ export default function DiagnosticTestModal({
                             <MathText>{item.q.q}</MathText>
                           </div>
 
-                          <div className="dsp-review-opts-grid">
-                            {item.q.options.map((opt, oIdx) => {
-                              const isRight = oIdx === item.q.correct;
-                              const isChosen = oIdx === item.chosen;
-                              let optCls = 'dsp-review-opt';
-                              if (isRight) optCls += ' is-right';
-                              else if (isChosen) optCls += ' is-chosen-wrong';
-                              return (
-                                <div key={oIdx} className={optCls}>
-                                  <span className="dsp-opt-key">{String.fromCharCode(65 + oIdx)}</span>
-                                  <span className="dsp-opt-txt"><MathText>{opt}</MathText></span>
-                                  {isRight && <em className="dsp-rv-tag ok">✓ Đáp án đúng</em>}
-                                  {isChosen && !isRight && <em className="dsp-rv-tag bad">✕ Bạn chọn</em>}
-                                </div>
-                              );
-                            })}
-                          </div>
+                          {(item.q.type || 'mcq') === 'mcq' && Array.isArray(item.q.options) && (
+                            <div className="dsp-review-opts-grid">
+                              {item.q.options.map((opt, oIdx) => {
+                                const isRight = oIdx === item.q.correct;
+                                const isChosen = oIdx === item.chosen;
+                                let optCls = 'dsp-review-opt';
+                                if (isRight) optCls += ' is-right';
+                                else if (isChosen) optCls += ' is-chosen-wrong';
+                                return (
+                                  <div key={oIdx} className={optCls}>
+                                    <span className="dsp-opt-key">{String.fromCharCode(65 + oIdx)}</span>
+                                    <span className="dsp-opt-txt"><MathText>{opt}</MathText></span>
+                                    {isRight && <em className="dsp-rv-tag ok">✓ Đáp án đúng</em>}
+                                    {isChosen && !isRight && <em className="dsp-rv-tag bad">✕ Bạn chọn</em>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {item.q.type === 'true_false' && Array.isArray(item.q.statements) && (
+                            <div style={{ display: 'grid', gap: 6, marginTop: 8 }}>
+                              {item.q.statements.map((st, si) => {
+                                const pickedBool = item.chosen && typeof item.chosen === 'object' ? item.chosen[si] : undefined;
+                                const subOk = typeof pickedBool === 'boolean' && pickedBool === Boolean(st.isTrue);
+                                return (
+                                  <div
+                                    key={st.id || si}
+                                    className={`dsp-review-opt ${subOk ? 'is-right' : 'is-chosen-wrong'}`}
+                                    style={{ justifyContent: 'space-between', gap: 8 }}
+                                  >
+                                    <span className="dsp-opt-txt">
+                                      <b>{st.letter || st.key || String.fromCharCode(97 + si)})</b>{' '}
+                                      <MathText as="span">{st.text}</MathText>
+                                    </span>
+                                    <em className={`dsp-rv-tag ${subOk ? 'ok' : 'bad'}`}>
+                                      Chuẩn: {st.isTrue ? 'Đúng' : 'Sai'}
+                                      {typeof pickedBool === 'boolean' ? ` · Bạn: ${pickedBool ? 'Đúng' : 'Sai'}` : ' · Chưa chọn'}
+                                    </em>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {item.q.type === 'short_answer' && (
+                            <div className="dsp-review-opts-grid" style={{ marginTop: 8 }}>
+                              <div className="dsp-review-opt is-right">
+                                <span className="dsp-opt-txt">
+                                  Đáp án chuẩn: <b>{item.q.answer}{item.q.unit ? ` ${item.q.unit}` : ''}</b>
+                                </span>
+                                <em className="dsp-rv-tag ok">✓ Chuẩn</em>
+                              </div>
+                              <div className={`dsp-review-opt ${item.ok ? 'is-right' : 'is-chosen-wrong'}`}>
+                                <span className="dsp-opt-txt">
+                                  Bạn trả lời: <b>{item.chosen ? `${item.chosen}${item.q.unit ? ` ${item.q.unit}` : ''}` : 'Chưa trả lời'}</b>
+                                </span>
+                                <em className={`dsp-rv-tag ${item.ok ? 'ok' : 'bad'}`}>{item.ok ? '✓ Đúng' : '✕ Chưa đúng'}</em>
+                              </div>
+                            </div>
+                          )}
 
                           {item.q.explain && (
                             <div className="dsp-review-explain">

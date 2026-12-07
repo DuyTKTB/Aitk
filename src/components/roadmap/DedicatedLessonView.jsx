@@ -11,7 +11,7 @@
 import { useState, useMemo, useRef, useEffect, lazy, Suspense } from 'react';
 import { DEDICATED_LESSONS, findLessonById, findLessonByChapterId } from '../../data/dedicatedLessonsData.js';
 import { getChapterMeta, getDirectDependents } from '../../data/curriculumDag.js';
-import { saveSession } from '../../lib/roadmapStore.js';
+import { recordInlineAnswer } from '../../lib/roadmapStore.js';
 import { getInfographicsForTopic } from '../../data/knowledgeManifest.js';
 import { readAspirations } from '../../lib/aspirationStore.js';
 import { getUserAspirationsState, subscribeAspirationChanges } from '../../lib/aspirationService.js';
@@ -241,10 +241,36 @@ const SUBJECT_LABELS = {
   sinh: 'Sinh học',
 };
 
+const completedKeyOf = (uid) => `elec-completed-lessons:${uid || 'guest'}`;
+
+function readCompletedLessons(uid) {
+  try {
+    const scoped = localStorage.getItem(completedKeyOf(uid));
+    if (scoped) {
+      const parsed = JSON.parse(scoped);
+      return Array.isArray(parsed) ? parsed : [];
+    }
+    /* Tương thích ngược: chỉ di trú key cũ 1 lần nếu chưa có key theo tài khoản */
+    const legacy = localStorage.getItem('elec-completed-lessons');
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        localStorage.setItem(completedKeyOf(uid), JSON.stringify(parsed));
+        return parsed;
+      }
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 export default function DedicatedLessonView({
   initialLessonId = 'ly-chuyen-dong-nem',
   initialSubject = 'ly',
   initialPractice = false,
+  initialPracticeMode = 'fresh',
+  initialPracticeSize = 50,
   onBack,
   onAi,
   uid,
@@ -258,14 +284,12 @@ export default function DedicatedLessonView({
   const [currentLessonId, setCurrentLessonId] = useState(initialLessonId);
   const [openChapterIds, setOpenChapterIds] = useState({});
   const [activeSubSection, setActiveSubSection] = useState('formula');
-  const [completedLessonIds, setCompletedLessonIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('elec-completed-lessons') || '[]');
-    } catch { return []; }
-  });
+  const [completedLessonIds, setCompletedLessonIds] = useState(() => readCompletedLessons(uid));
 
   /* Chế độ xem trong bài: 'theory' | 'flashcard' | 'questions' | 'practice' */
   const [viewMode, setViewMode] = useState(initialPractice ? 'practice' : 'theory');
+  const [practiceMode, setPracticeMode] = useState(initialPracticeMode === 'review' ? 'review' : 'fresh');
+  const [practiceSize, setPracticeSize] = useState(Number(initialPracticeSize) > 0 ? Number(initialPracticeSize) : 50);
   const [guideOpen, setGuideOpen] = useState(false);
 
   /* Audio player state */
@@ -349,19 +373,19 @@ export default function DedicatedLessonView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, aspTick]);
 
-  // Tự động tải ghi chú tương ứng khi chuyển bài học hoặc đồng bộ cloud
+  // Tự động tải ghi chú & tiến độ hoàn thành theo đúng tài khoản uid khi chuyển bài hoặc đồng bộ cloud
   useEffect(() => {
     const syncLessonExtras = () => {
       try {
         setPersonalNotes(localStorage.getItem(`elec-notes-${currentLessonId}`) || '');
-        setCompletedLessonIds(JSON.parse(localStorage.getItem('elec-completed-lessons') || '[]'));
+        setCompletedLessonIds(readCompletedLessons(uid));
         setBookmarkedFormulas(JSON.parse(localStorage.getItem('elec-bookmarked-formulas') || '[]'));
       } catch { /* ignore */ }
     };
     syncLessonExtras();
     window.addEventListener('cs-cloud-sync-update', syncLessonExtras);
     return () => window.removeEventListener('cs-cloud-sync-update', syncLessonExtras);
-  }, [currentLessonId]);
+  }, [currentLessonId, uid]);
 
   const handleSaveNote = (text) => {
     setPersonalNotes(text);
@@ -374,7 +398,7 @@ export default function DedicatedLessonView({
     } catch {}
   };
 
-  // Cập nhật khi prop thay đổi từ ngoài vào
+  // Cập nhật khi prop thay đổi từ ngoài vào (hỗ trợ giữ đúng chế độ review / fresh và số câu)
   useEffect(() => {
     if (initialLessonId) {
       setCurrentLessonId(initialLessonId);
@@ -386,7 +410,9 @@ export default function DedicatedLessonView({
     if (typeof initialPractice === 'boolean') {
       setViewMode(initialPractice ? 'practice' : 'theory');
     }
-  }, [initialLessonId, initialPractice]);
+    setPracticeMode(initialPracticeMode === 'review' ? 'review' : 'fresh');
+    setPracticeSize(Number(initialPracticeSize) > 0 ? Number(initialPracticeSize) : 50);
+  }, [initialLessonId, initialPractice, initialPracticeMode, initialPracticeSize]);
 
   // Lấy danh sách chương của môn hiện tại
   const chapters = useMemo(() => DEDICATED_LESSONS[currentSubject] || DEDICATED_LESSONS.ly, [currentSubject]);
@@ -459,46 +485,37 @@ export default function DedicatedLessonView({
     }, 50);
   };
 
-  const handleCompleteLesson = () => {
+  const markLessonCompletedOnly = () => {
     if (!currentLesson?.id) return;
-    const wasDone = completedLessonIds.includes(currentLesson.id);
     const nextList = [...new Set([...completedLessonIds, currentLesson.id])];
     setCompletedLessonIds(nextList);
     try {
-      localStorage.setItem('elec-completed-lessons', JSON.stringify(nextList));
-      window.dispatchEvent(new CustomEvent('cs-ls', { detail: 'elec-completed-lessons' }));
+      const k = completedKeyOf(uid);
+      localStorage.setItem(k, JSON.stringify(nextList));
+      window.dispatchEvent(new CustomEvent('cs-ls', { detail: k }));
     } catch {}
-    const chId = currentLesson?.chapter?.chapterId;
-    if (uid && chId && !wasDone) {
-      saveSession(uid, {
-        topicId: chId,
-        total: 2,
-        correct: 2,
-        durationMs: (currentLesson.durationMinutes || 15) * 60 * 1000,
-        source: 'lesson_complete',
-        answers: [
-          { qid: `lc-${currentLesson.id}-1`, ok: true },
-          { qid: `lc-${currentLesson.id}-2`, ok: true },
-        ],
-      });
-    }
+  };
+
+  /* Đánh dấu hoàn thành bài đọc KHÔNG chế tạo bằng chứng trả lời đúng 2/2 ảo —
+     điểm thành thạo chỉ tăng từ bài luyện tập thật theo đúng triết lí roadmapEngine.js */
+  const handleCompleteLesson = () => {
+    markLessonCompletedOnly();
     handleNextLesson();
   };
 
-  /* Đồng bộ tức thời kết quả trả lời Bộ đề 2026 về roadmapStore (cập nhật tiến độ Lộ trình) */
+  /* Đồng bộ kết quả trả lời Bộ đề 2026 vào roadmapStore (gom chung 1 phiên để không xả rác MAX_SESSIONS) */
   const recordQuestionEvidence = (qid, isOk) => {
     const chId = currentLesson?.chapter?.chapterId;
-    if (!uid || !chId || !qid) return;
+    if (!chId || !qid) return;
     const key = `${chId}::${qid}`;
     if (recordedQidsRef.current.has(key)) return;
     recordedQidsRef.current.add(key);
-    saveSession(uid, {
+    recordInlineAnswer(uid, {
       topicId: chId,
-      total: 1,
-      correct: isOk ? 1 : 0,
-      durationMs: 30000,
+      qid,
+      ok: Boolean(isOk),
+      durationMs: 25000,
       source: 'lesson_2026',
-      answers: [{ qid, ok: Boolean(isOk) }],
     });
   };
 
@@ -922,29 +939,46 @@ export default function DedicatedLessonView({
             <div className="ns9-canvas-practice-wrap">
               <div className="ns9-practice-header-bar">
                 <div>
-                  <h3 className="ns9-pure-sec-heading">Luyện tập 50 câu chuẩn GDPT 2026: {formatMathAndChemSymbols(currentLesson?.title)}</h3>
+                  <h3 className="ns9-pure-sec-heading">
+                    {practiceMode === 'review'
+                      ? `Ôn lại câu hay sai: ${formatMathAndChemSymbols(currentLesson?.title)}`
+                      : `Luyện tập 50 câu chuẩn GDPT 2026: ${formatMathAndChemSymbols(currentLesson?.title)}`}
+                  </h3>
                   <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748b' }}>
-                    Đủ 4 mức Nhận biết · Thông hiểu · Vận dụng · Nâng cao (34 Trắc nghiệm · 8 Đúng/Sai · 8 Trả lời ngắn · Có ảnh minh họa &amp; bài giải chi tiết)
+                    {practiceMode === 'review'
+                      ? 'Ưu tiên câu từng làm sai thuộc chuyên đề này (cả Trắc nghiệm, Đúng/Sai & Trả lời ngắn), sau đó bổ sung câu luyện củng cố.'
+                      : 'Đủ 4 mức Nhận biết · Thông hiểu · Vận dụng · Nâng cao (34 Trắc nghiệm · 8 Đúng/Sai · 8 Trả lời ngắn · Có ảnh minh họa & bài giải chi tiết)'}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="ns9-pure-back-link"
-                  onClick={() => setViewMode('theory')}
-                >
-                  &larr; Quay lại lý thuyết &amp; công thức
-                </button>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  {practiceMode === 'review' && (
+                    <button
+                      type="button"
+                      className="ns9-pure-back-link"
+                      onClick={() => { setPracticeMode('fresh'); setPracticeSize(50); }}
+                    >
+                      Chuyển sang gói 50 câu đầy đủ
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="ns9-pure-back-link"
+                    onClick={() => setViewMode('theory')}
+                  >
+                    &larr; Quay lại lý thuyết &amp; công thức
+                  </button>
+                </div>
               </div>
               <PracticeRunner
                 chapterId={currentLesson?.chapter?.chapterId || 'c10-atom'}
                 chapterName={currentLesson?.title || 'Bài tập'}
                 lesson={currentLesson}
                 uid={uid}
-                mode="fresh"
-                size={50}
+                mode={practiceMode}
+                size={practiceSize}
                 level="all"
                 onAi={onAi}
-                onDone={() => handleCompleteLesson()}
+                onDone={() => markLessonCompletedOnly()}
                 onClose={() => setViewMode('theory')}
               />
             </div>

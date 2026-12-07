@@ -1233,7 +1233,7 @@ body > .vt:not(.t-shell) {
    MODAL + TOAST
    ============================================================ */
 .vt-backdrop {
-  position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 1rem;
+  position: fixed; inset: 0; z-index: 100050; display: grid; place-items: center; padding: 1rem;
   background: color-mix(in srgb, #050a24 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   animation: vt-fade .2s ease-out;
 }
@@ -1255,7 +1255,7 @@ body > .vt:not(.t-shell) {
 .vt-modal-foot { display: flex; justify-content: flex-end; gap: .6rem; padding: .9rem 1.4rem; border-top: 1px solid var(--soft); }
 
 .vt-toast {
-  position: fixed; left: 50%; bottom: calc(5.6rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 10001;
+  position: fixed; left: 50%; bottom: calc(5.6rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 100060;
   padding: .7rem 1.3rem; border-radius: 999px; background: var(--ink); color: var(--panel);
   font: 700 .88rem var(--sans); box-shadow: 0 16px 40px -12px rgba(0,0,0,.45);
   animation: vt-pop .3s var(--vt-ease);

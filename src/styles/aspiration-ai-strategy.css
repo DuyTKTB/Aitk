@@ -964,3 +964,73 @@
   }
 }
 
+/* ── Complete Dark Theme Overrides ── */
+[data-theme='dark'] .ai-strat-prob-card,
+[data-theme='dark'] .ai-strat-subject-box,
+[data-theme='dark'] .ai-strat-tier-col,
+[data-theme='dark'] .ai-strat-comp-score-row {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+}
+
+[data-theme='dark'] .ai-strat-tier-col.reach {
+  background: rgba(168, 85, 247, 0.14);
+  border-color: rgba(192, 132, 252, 0.32);
+}
+
+[data-theme='dark'] .ai-strat-tier-col.target {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: rgba(96, 165, 250, 0.32);
+}
+
+[data-theme='dark'] .ai-strat-tier-col.safety {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+[data-theme='dark'] .ai-strat-gauge-bar {
+  background: rgba(148, 163, 184, 0.22);
+}
+
+[data-theme='dark'] .ai-strat-target-info h3,
+[data-theme='dark'] .ai-strat-score-val,
+[data-theme='dark'] .ai-strat-section-title,
+[data-theme='dark'] .ai-strat-subj-name,
+[data-theme='dark'] .ai-strat-phase-name,
+[data-theme='dark'] .ai-strat-topic-pill strong {
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .ai-strat-prob-label {
+  color: #cbd5e1;
+}
+
+[data-theme='dark'] .ai-strat-subj-role {
+  background: rgba(99, 102, 241, 0.22);
+  color: #c7d2fe;
+}
+
+[data-theme='dark'] .ai-strat-phase-num,
+[data-theme='dark'] .ai-strat-topic-pill {
+  background: rgba(51, 65, 85, 0.85);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+[data-theme='dark'] .ai-strat-phase-badge.tone-ok,
+[data-theme='dark'] .ai-strat-topic-gain {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+[data-theme='dark'] .ai-strat-alert-box.warning {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+[data-theme='dark'] .ai-strat-comp-score-row b {
+  color: #60a5fa;
+}
+

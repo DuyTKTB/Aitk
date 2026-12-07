@@ -82,13 +82,22 @@ export default function LeaderboardCard({ classId, className = '', uid = '', com
     } else {
       list.sort((a, b) => (b.points || 0) - (a.points || 0) || (b.attempts || 0) - (a.attempts || 0));
     }
-    return list;
+    let lastKey = null;
+    let lastRank = 0;
+    return list.map((r, i) => {
+      const key = sortMode === 'attempts' ? `${r.attempts || 0}|${r.points || 0}` : `${r.points || 0}|${r.attempts || 0}`;
+      const isTied = lastKey !== null && key === lastKey;
+      const rank = isTied ? lastRank : i + 1;
+      lastKey = key;
+      lastRank = rank;
+      return { ...r, _displayRank: rank, _isTied: isTied };
+    });
   }, [rawRows, sortMode]);
 
   const top3 = sortedRows.slice(0, 3);
-  const rest = sortedRows.slice(3, compact ? 7 : 12);
+  const rest = sortedRows.slice(3, compact ? 10 : 15);
   const me = uid ? sortedRows.find((r) => r.id === uid) : null;
-  const myRank = me ? sortedRows.findIndex((r) => r.id === uid) + 1 : null;
+  const myRank = me ? me._displayRank : null;
 
   if (state.loading) {
     return (
@@ -213,15 +222,15 @@ export default function LeaderboardCard({ classId, className = '', uid = '', com
       {rest.length > 0 && (
         <div className="ap-lb-list-wrap">
           <ol className="ap-lb-list">
-            {rest.map((r, i) => {
-              const displayRank = i + 4;
+            {rest.map((r) => {
+              const displayRank = r._displayRank;
               const isMe = r.id === uid;
               return (
                 <li
                   key={r.id}
                   className={`ap-lb-item ${isMe ? 'is-me' : ''}`}
                 >
-                  <span className="ap-lb-item-rank">{displayRank}</span>
+                  <span className="ap-lb-item-rank">{r._isTied ? `=${displayRank}` : displayRank}</span>
                   <div className="ap-lb-item-info">
                     <StudentAvatar uid={r.id} name={r.name} size={28} />
                     <span className="ap-lb-item-name">

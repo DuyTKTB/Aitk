@@ -1,12 +1,14 @@
 /* ============================================================
-   Scene.jsx — PHÒNG THÍ NGHIỆM KHOA HỌC 3D CHÂN THỰC (R3F PBR)
-   - IBL Studio Lighting (LabStudioEnvironment) cho kính borosilicate & inox
-   - Kiến trúc phòng Lab hiện đại: gạch sứ bóng, gạch ốp tường subway,
-     cửa sổ khung nhôm nhìn ra bầu trời & hàng cây, bàn đá epoxy có tủ
-     & tay nắm inox, tủ hút có quạt quay & đèn trong, bồn rửa vòi cổ ngỗng
-     chảy nước thật khi rửa cốc, đèn LED thả trần.
-   - Đổ nước chuẩn vật lý (chai nghiêng + dòng parabol + bọt bắn + gợn sóng),
-     nước khúc xạ IOR 1.333 dâng mượt & phản ứng kết tủa/khí/màu sống động.
+   Scene.jsx — PHÒNG THÍ NGHIỆM KHOA HỌC 3D CHÂN THỰC (R3F PBR v3)
+   - IBL Studio Lighting tự re-bake theo lightMode + ToneMappingController
+   - Không lỗi double-transmission (kính borosilicate trong vắt, 60 FPS)
+   - Bình tam giác sửa chuẩn đáy baseY=0.046, ống nghiệm có đủ GasPlumeVFX
+     và vật rắn thu gọn vừa lòng ống không đâm xuyên kính
+   - Đun đèn Bunsen tự động đưa cốc/bình đang chọn lên kiềng 3 chân mượt mà
+   - Đầy đủ VFX mới: SilverMirrorVFX (tráng bạc), CarbonSnakeVFX (rắn đen),
+     SodiumFizzVFX (Natri chạy mặt nước), lớp este tách tầng, vẩn đục, sôi
+   - Bảng tuần hoàn IUPAC chuẩn 18 cột × 7 chu kỳ, kệ hóa chất 2 tầng 16 chai,
+     thanh chắn bàn có trụ đỡ, va chạm AABB khi đi bộ WASD, tooltip thiết bị 3D
    ============================================================ */
 import { useMemo, useRef, useEffect } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -19,6 +21,9 @@ import {
   RealisticPourEffect,
   PrecipitateVFX,
   GasPlumeVFX,
+  SilverMirrorVFX,
+  CarbonSnakeVFX,
+  SodiumFizzVFX,
 } from './LabRealismFX.jsx';
 import {
   BuretteStation,
@@ -45,7 +50,6 @@ function tileTexture() {
       g.addColorStop(1, '#c3ced9');
       x.fillStyle = g;
       x.fillRect(i * 128 + 2, j * 128 + 2, 124, 124);
-      // Vân đá sứ mảnh chân thực
       x.strokeStyle = 'rgba(255,255,255,0.22)';
       x.lineWidth = 1;
       x.beginPath();
@@ -135,19 +139,16 @@ function windowSkyTexture(lightMode = 'day') {
   x.fillRect(0, 0, 512, 384);
 
   if (lightMode === 'day') {
-    // Mây nhẹ tự nhiên
     x.fillStyle = 'rgba(255,255,255,0.68)';
     [[110, 95, 58], [155, 88, 46], [340, 125, 64], [390, 118, 44]].forEach(([cx, cy, cr]) => {
       x.beginPath(); x.arc(cx, cy, cr, 0, Math.PI * 2); x.fill();
     });
   } else {
-    // Đêm sao nhẹ
     x.fillStyle = 'rgba(255,255,255,0.75)';
     for (let i = 0; i < 45; i++) {
       x.fillRect((i * 73) % 500, (i * 41) % 210, 2, 2);
     }
   }
-  // Bóng tán cây khuôn viên trường phía ngoài cửa sổ
   x.fillStyle = lightMode === 'day' ? '#4d7c58' : '#0f1d24';
   for (let i = 0; i < 12; i++) {
     x.beginPath();
@@ -157,6 +158,7 @@ function windowSkyTexture(lightMode = 'day') {
   return new THREE.CanvasTexture(c);
 }
 
+/* Sửa chuẩn mặt nạ Bảng Tuần Hoàn 18 cột × 7 chu kỳ + họ Lantan/Actini */
 function periodicTexture() {
   const c = document.createElement('canvas');
   c.width = 512;
@@ -165,25 +167,49 @@ function periodicTexture() {
   x.fillStyle = '#f8fafc';
   x.fillRect(0, 0, 512, 288);
   x.fillStyle = '#0f172a';
-  x.font = 'bold 20px sans-serif';
-  x.fillText('BẢNG TUẦN HOÀN NGUYÊN TỐ · IUPAC', 78, 28);
-  const groups = ['#ef4444', '#f59e0b', '#22c55e', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#64748b'];
-  for (let col = 0; col < 18; col++) {
-    for (let row = 0; row < 7; row++) {
-      if ((col === 0 && row > 0) || (col === 17 && row > 1)) continue;
-      if (row === 6 && col > 1) continue;
-      x.fillStyle = groups[(col + row) % 8];
+  x.font = 'bold 18px sans-serif';
+  x.fillText('BẢNG TUẦN HOÀN NGUYÊN TỐ · IUPAC', 84, 24);
+
+  const cellColor = (col, row) => {
+    if (col === 0 && row === 0) return '#22c55e'; // H
+    if (col === 0) return '#ef4444'; // Kiềm
+    if (col === 1) return '#f97316'; // Kiềm thổ
+    if (col === 17) return '#a855f7'; // Khí hiếm
+    if (col === 16) return '#ec4899'; // Halogen
+    if (col >= 2 && col <= 11) return '#3b82f6'; // Kim loại chuyển tiếp
+    if (col - row >= 12) return '#22c55e'; // Phi kim
+    return '#14b8a6'; // Kim loại hậu chuyển tiếp / Á kim
+  };
+
+  for (let row = 0; row < 7; row++) {
+    for (let col = 0; col < 18; col++) {
+      // Chu kỳ 1: chỉ có H (col 0) và He (col 17)
+      if (row === 0 && col > 0 && col < 17) continue;
+      // Chu kỳ 2 & 3: bỏ trống nhóm B (col 2..11)
+      if ((row === 1 || row === 2) && col >= 2 && col <= 11) continue;
+      x.fillStyle = cellColor(col, row);
       x.globalAlpha = 0.88;
-      x.fillRect(14 + col * 27, 45 + row * 30, 24, 26);
+      x.fillRect(14 + col * 27, 36 + row * 28, 24, 24);
       x.globalAlpha = 1;
       x.strokeStyle = '#ffffff';
-      x.strokeRect(14 + col * 27, 45 + row * 30, 24, 26);
+      x.strokeRect(14 + col * 27, 36 + row * 28, 24, 24);
+    }
+  }
+  // 2 hàng Lantan & Actini phía dưới
+  for (let lr = 0; lr < 2; lr++) {
+    for (let lc = 0; lc < 14; lc++) {
+      x.fillStyle = lr === 0 ? '#6366f1' : '#8b5cf6';
+      x.globalAlpha = 0.85;
+      x.fillRect(68 + lc * 27, 238 + lr * 22, 24, 18);
+      x.globalAlpha = 1;
+      x.strokeStyle = '#ffffff';
+      x.strokeRect(68 + lc * 27, 238 + lr * 22, 24, 18);
     }
   }
   return new THREE.CanvasTexture(c);
 }
 
-/* ---------- CAMERA PRESETS (Đa trạm Lab 3D Pro — căn khung logic từng trạm) ---------- */
+/* ---------- CAMERA PRESETS ---------- */
 export const VIEWS = {
   room: { pos: [0, 2.75, 5.2], target: [0, 0.92, -0.2] },
   bench: { pos: [0.06, 1.38, 1.62], target: [0.06, 0.68, -0.32] },
@@ -196,8 +222,35 @@ export const VIEWS = {
 
 const ROOM = { w: 10, d: 8, h: 3.3 };
 
-/* ---------- FPS CONTROLS — pointer lock + raycast tương tác ---------- */
-function FPSControls({ enabled, keysRef, onHover, onUse, interactRef }) {
+/* Vùng cản AABB trong phòng để chế độ đi bộ WASD không đi xuyên bàn */
+const OBSTACLES = [
+  { minX: -2.55, maxX: 2.55, minZ: -1.12, maxZ: 0.42 }, // Bàn đảo trung tâm
+  { minX: -4.2, maxX: -2.4, minZ: -0.52, maxZ: 1.22 }, // Bàn Điện phân
+  { minX: 2.4, maxX: 4.2, minZ: -0.52, maxZ: 1.22 }, // Bàn Phân tử Hologram
+  { minX: -1.48, maxX: 1.48, minZ: -3.15, maxZ: -1.96 }, // Bàn Quang học & Con lắc
+  { minX: -4.1, maxX: -2.65, minZ: -2.95, maxZ: -1.85 }, // Bồn rửa
+  { minX: 2.55, maxX: 4.25, minZ: -3.0, maxZ: -1.8 }, // Tủ hút
+];
+
+function isBlockedWalkPos(x, z) {
+  for (const b of OBSTACLES) {
+    if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ) return true;
+  }
+  return false;
+}
+
+/* ---------- ĐIỀU KHIỂN EXPOSURE ĐỘNG THEO LIGHTMODE ---------- */
+function ToneMappingController({ lightMode }) {
+  const { gl } = useThree();
+  useEffect(() => {
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMappingExposure = lightMode === 'dark' ? 0.92 : lightMode === 'cyber' ? 1.04 : 1.08;
+  }, [gl, lightMode]);
+  return null;
+}
+
+/* ---------- FPS CONTROLS (POINTER LOCK + VA CHẠM BÀN + RAYCAST) ---------- */
+function FPSControls({ enabled, keysRef, onHover, interactRef }) {
   const { camera, gl } = useThree();
   const yaw = useRef(0);
   const pitch = useRef(0);
@@ -227,17 +280,6 @@ function FPSControls({ enabled, keysRef, onHover, onUse, interactRef }) {
     };
   }, [enabled, gl, onHover]);
 
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const onKey = (e) => {
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key.toLowerCase() === 'e') onUse?.();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [enabled, onUse]);
-
   useFrame((_, dt) => {
     if (!enabled) return;
     const k = keysRef.current || {};
@@ -251,11 +293,11 @@ function FPSControls({ enabled, keysRef, onHover, onUse, interactRef }) {
     if (k.a) move.sub(right);
     if (move.lengthSq() > 0) {
       move.normalize().multiplyScalar(speed);
-      camera.position.set(
-        THREE.MathUtils.clamp(camera.position.x + move.x, -ROOM.w / 2 + 0.5, ROOM.w / 2 - 0.5),
-        1.55,
-        THREE.MathUtils.clamp(camera.position.z + move.z, -ROOM.d / 2 + 0.5, ROOM.d / 2 - 0.5)
-      );
+      const nextX = THREE.MathUtils.clamp(camera.position.x + move.x, -ROOM.w / 2 + 0.5, ROOM.w / 2 - 0.5);
+      const nextZ = THREE.MathUtils.clamp(camera.position.z + move.z, -ROOM.d / 2 + 0.5, ROOM.d / 2 - 0.5);
+      const finalX = isBlockedWalkPos(nextX, camera.position.z) ? camera.position.x : nextX;
+      const finalZ = isBlockedWalkPos(finalX, nextZ) ? camera.position.z : nextZ;
+      camera.position.set(finalX, 1.55, finalZ);
     }
     camera.quaternion.setFromEuler(new THREE.Euler(pitch.current, yaw.current, 0, 'YXZ'));
 
@@ -346,39 +388,74 @@ function CameraRig({ view, focus, walk, keysRef }) {
   );
 }
 
-/* ---------- CHẤT RẮN TRONG CỐC (Đinh sắt, dây đồng, kẽm, đá vôi, MnO2) ---------- */
-function SolidPieces({ contents = [], precipitates = [], radius = 0.07 }) {
+/* ---------- ANIMATED VESSEL WRAPPER (TỰ TRƯỢT LÊN KIỀNG ĐÈN BUNSEN KHI ĐUN) ---------- */
+function AnimatedVesselGroup({ basePos, targetPos, children, ...props }) {
+  const ref = useRef();
+  const targetVec = useMemo(() => new THREE.Vector3(...(targetPos || basePos)), [targetPos, basePos]);
+
+  useFrame((_, dt) => {
+    if (!ref.current) return;
+    ref.current.position.lerp(targetVec, Math.min(1, dt * 6));
+  });
+
+  return (
+    <group ref={ref} position={basePos} {...props}>
+      {children}
+    </group>
+  );
+}
+
+/* ---------- CHẤT RẮN TRONG CỐC (THU GỌN VỪA ỐNG NGHIỆM, KHÔNG ĐÂM XUYÊN KÍNH) ---------- */
+function SolidPieces({ contents = [], precipitates = [], radius = 0.07, baseY = 0.02 }) {
   const solids = contents.filter((c) => CHEMS[c.id]?.state === 'solid' && (c.gram || 0) > 0.02);
   if (!solids.length) return null;
   const coating = precipitates.find((p) => p.formula === 'Cu' || p.formula === 'Ag');
+  const isNarrow = radius < 0.032;
 
   return (
-    <group position={[0, 0.02, 0]}>
+    <group position={[0, baseY, 0]}>
       {solids.map((s) => {
         const chem = CHEMS[s.id];
-        const scale = Math.max(0.45, Math.min(1.25, (s.gram || 2) / (chem.solidGram || 3)));
+        const scale = Math.max(0.42, Math.min(1.15, (s.gram || 2) / (chem.solidGram || 3)));
         const matColor = coating ? coating.color : chem.color;
         if (chem.shape === 'nail') {
+          if (isNarrow) {
+            return (
+              <mesh key={s.id} position={[0, 0.038 * scale, 0]} rotation={[0.08, 0.3, -0.14]} scale={scale * 0.68} castShadow>
+                <cylinderGeometry args={[0.0045, 0.0032, 0.09, 12]} />
+                <meshStandardMaterial color={matColor} metalness={0.85} roughness={0.22} />
+              </mesh>
+            );
+          }
           return (
-            <mesh key={s.id} position={[0, 0.028 * scale, 0]} rotation={[0.2, 0.4, -0.85]} scale={scale} castShadow>
-              <cylinderGeometry args={[0.0055, 0.004, 0.11, 12]} />
+            <mesh key={s.id} position={[0, 0.028 * scale, 0]} rotation={[0.2, 0.4, -0.82]} scale={scale} castShadow>
+              <cylinderGeometry args={[0.0055, 0.004, 0.1, 12]} />
               <meshStandardMaterial color={matColor} metalness={0.85} roughness={0.22} />
             </mesh>
           );
         }
         if (chem.shape === 'strip') {
+          if (isNarrow) {
+            return (
+              <mesh key={s.id} position={[0, 0.022, 0]} rotation={[0.1, 0.4, -1.35]} scale={scale * 0.55} castShadow>
+                <boxGeometry args={[0.048, 0.004, 0.012]} />
+                <meshStandardMaterial color={matColor} metalness={0.8} roughness={0.25} />
+              </mesh>
+            );
+          }
           return (
             <mesh key={s.id} position={[0, 0.015, 0]} rotation={[0.3, 0.5, -0.6]} scale={scale} castShadow>
-              <boxGeometry args={[0.055, 0.004, 0.016]} />
+              <boxGeometry args={[0.052, 0.004, 0.016]} />
               <meshStandardMaterial color={matColor} metalness={0.8} roughness={0.25} />
             </mesh>
           );
         }
+        const grainSz = isNarrow ? 0.0058 : 0.0105;
         return (
           <group key={s.id} scale={scale}>
             {[[-0.018, 0, -0.01], [0.016, 0, 0.012], [0.002, 0, -0.018], [-0.008, 0, 0.016]].map(([gx, gy, gz], idx) => (
-              <mesh key={idx} position={[gx * (radius / 0.07), gy, gz * (radius / 0.07)]} castShadow>
-                <dodecahedronGeometry args={[0.011, 0]} />
+              <mesh key={idx} position={[gx * (radius / 0.07), gy + grainSz * 0.5, gz * (radius / 0.07)]} castShadow>
+                <dodecahedronGeometry args={[grainSz, 0]} />
                 <meshStandardMaterial color={matColor} roughness={0.58} metalness={chem.cat === 'kim-loai' ? 0.72 : 0.12} />
               </mesh>
             ))}
@@ -389,7 +466,7 @@ function SolidPieces({ contents = [], precipitates = [], radius = 0.07 }) {
   );
 }
 
-/* ---------- THỦY TINH BOROSILICATE PYREX CHÂN THỰC ---------- */
+/* ---------- THỦY TINH BOROSILICATE PYREX (KHÔNG XUNG ĐỘT TRANSMISSION) ---------- */
 function ErlenmeyerGlass(props) {
   const geo = useMemo(() => {
     const pts = [
@@ -406,18 +483,17 @@ function ErlenmeyerGlass(props) {
     <group {...props}>
       <mesh geometry={geo} castShadow>
         <meshPhysicalMaterial
-          color="#f0f9ff"
+          color="#e8f5ff"
           transparent
-          opacity={0.28}
+          opacity={0.25}
           roughness={0.03}
-          metalness={0.02}
-          transmission={0.78}
-          thickness={0.035}
+          metalness={0.05}
           ior={1.47}
           clearcoat={1}
           clearcoatRoughness={0.03}
-          envMapIntensity={1.7}
+          envMapIntensity={1.9}
           side={THREE.DoubleSide}
+          depthWrite={false}
         />
       </mesh>
       {[0.08, 0.14, 0.2].map((y, idx) => (
@@ -445,21 +521,19 @@ function BeakerGlass(props) {
     <group {...props}>
       <mesh geometry={geo} castShadow>
         <meshPhysicalMaterial
-          color="#f0f9ff"
+          color="#e8f5ff"
           transparent
-          opacity={0.28}
+          opacity={0.25}
           roughness={0.03}
-          metalness={0.02}
-          transmission={0.78}
-          thickness={0.035}
+          metalness={0.05}
           ior={1.47}
           clearcoat={1}
           clearcoatRoughness={0.03}
-          envMapIntensity={1.75}
+          envMapIntensity={1.95}
           side={THREE.DoubleSide}
+          depthWrite={false}
         />
       </mesh>
-      {/* Vạch chia mL in men trắng chuẩn PYREX */}
       {[0.055, 0.105, 0.155, 0.205].map((y, idx) => (
         <group key={idx} position={[0, y, 0.0858]}>
           <mesh>
@@ -480,17 +554,16 @@ function Glass({ radius = 0.09, height = 0.26, ...props }) {
     <mesh {...props} castShadow>
       <cylinderGeometry args={[radius, radius, height, 32, 1, true]} />
       <meshPhysicalMaterial
-        color="#f0f9ff"
+        color="#e8f5ff"
         transparent
-        opacity={0.26}
+        opacity={0.24}
         roughness={0.03}
-        metalness={0.02}
-        transmission={0.76}
-        thickness={0.03}
+        metalness={0.05}
         ior={1.47}
         clearcoat={1}
-        envMapIntensity={1.65}
+        envMapIntensity={1.85}
         side={THREE.DoubleSide}
+        depthWrite={false}
       />
     </mesh>
   );
@@ -511,19 +584,35 @@ function HighlightRing({ r = 0.115, color = '#2563eb' }) {
   );
 }
 
+/* Helper lọc kết tủa hiển thị ở đáy: chỉ ẩn Cu/Ag nếu VẪN CÒN kim loại rắn để phủ lên */
+function getVisibleBottomPrecips(data) {
+  const hasSolidMetal = (data.contents || []).some((c) => CHEMS[c.id]?.state === 'solid' && (c.gram || 0) > 0.02);
+  return (data.precipitates || []).filter((p) => {
+    if (p.formula === 'C' && data.carbonSnake) return false; // đã vẽ bằng CarbonSnakeVFX
+    if ((p.formula === 'Cu' || p.formula === 'Ag') && hasSolidMetal) return false;
+    return true;
+  });
+}
+
 /* ---------- 3 DỤNG CỤ CHÍNH + GIÁ 3 ỐNG NGHIỆM ---------- */
-function Beaker({ data, onSelect, selected, gasType, pouring }) {
+const TRIPOD_TOP_POS = [1.48, 0.682, -0.34];
+
+function Beaker({ data, onSelect, selected, gasType, pouring, onBurner, onHoverTip }) {
   const fill = Math.min(1, (data.volume || 0) / data.maxMl);
-  const nonCoatingPrecips = (data.precipitates || []).filter((p) => p.formula !== 'Cu' && p.formula !== 'Ag');
+  const visiblePrecips = getVisibleBottomPrecips(data);
   const surfaceY = 0.014 + fill * 0.22;
-  const showPlume = ((data.temp || 25) >= 52 && fill > 0) || gasType === 'NO2' || gasType === 'O2';
+  const showPlume = ((data.temp || 25) >= 52 && fill > 0) || ['NO2', 'O2', 'SO2', 'H2S', 'H2'].includes(gasType);
+  const sodiumActive = Boolean(data.sodiumFizz && Date.now() < data.sodiumFizz.until);
+  const targetPos = onBurner ? TRIPOD_TOP_POS : data.position;
+
   return (
-    <group
-      position={data.position}
+    <AnimatedVesselGroup
+      basePos={data.position}
+      targetPos={targetPos}
       userData={{ instrumentId: data.id }}
-      onClick={(e) => { e.stopPropagation(); onSelect(data.id, data.position); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onClick={(e) => { e.stopPropagation(); onSelect(data.id, targetPos); }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`${data.name} (${Math.round(data.volume || 0)} mL)`); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
       <BeakerGlass position={[0, 0, 0]} />
       <RealisticLiquid
@@ -537,41 +626,53 @@ function Beaker({ data, onSelect, selected, gasType, pouring }) {
         stir={!!data.stir}
         pouring={pouring}
         reactionFx={data.reactionFx}
+        temp={data.temp || 25}
+        turbidity={data.turbidity}
+        topLayer={data.topLayer}
       />
-      <SolidPieces contents={data.contents} precipitates={data.precipitates} radius={0.072} />
+      <SolidPieces contents={data.contents} precipitates={data.precipitates} radius={0.072} baseY={0.016} />
       <RealisticPourEffect active={pouring} color={data.pourColor || '#cfe3f2'} topY={0.27} surfaceY={surfaceY} vesselRadius={0.077} />
       <GasPlumeVFX active={showPlume} topY={0.27} radius={0.055} gasType={gasType} />
-      {nonCoatingPrecips.map((p, i) => (
-        <PrecipitateVFX key={i} index={i} radius={0.074} color={p.color} formula={p.formula} liquidHeight={Math.max(0.06, fill * 0.2)} />
+      <SilverMirrorVFX active={Boolean(data.silverMirror)} radiusBottom={0.076} height={0.16} baseY={0.015} />
+      <CarbonSnakeVFX active={Boolean(data.carbonSnake)} baseY={0.02} radius={0.054} />
+      <SodiumFizzVFX active={sodiumActive} surfaceY={surfaceY} radius={0.068} />
+      {visiblePrecips.map((p, i) => (
+        <PrecipitateVFX key={i} index={i} radius={0.074} baseY={0.015} color={p.color} formula={p.formula} liquidHeight={Math.max(0.06, fill * 0.2)} />
       ))}
       <mesh position={[0, 0.262, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.084, 0.003, 10, 32]} />
         <meshPhysicalMaterial color="#ffffff" transparent opacity={0.55} roughness={0.05} />
       </mesh>
       {selected && <HighlightRing r={0.104} />}
-    </group>
+    </AnimatedVesselGroup>
   );
 }
 
-function Erlenmeyer({ data, onSelect, selected, gasType, pouring }) {
+function Erlenmeyer({ data, onSelect, selected, gasType, pouring, onBurner, onHoverTip }) {
   const fill = Math.min(1, (data.volume || 0) / data.maxMl);
-  const nonCoatingPrecips = (data.precipitates || []).filter((p) => p.formula !== 'Cu' && p.formula !== 'Ag');
-  const surfaceY = 0.02 + fill * 0.21;
-  const showPlume = ((data.temp || 25) >= 52 && fill > 0) || gasType === 'NO2' || gasType === 'O2';
+  const visiblePrecips = getVisibleBottomPrecips(data);
+  const baseY = 0.046; // Khớp chính xác đáy trong ErlenmeyerGlass (y=0.045) — không xuyên đáy!
+  const maxH = 0.185;
+  const surfaceY = baseY + fill * maxH;
+  const showPlume = ((data.temp || 25) >= 52 && fill > 0) || ['NO2', 'O2', 'SO2', 'H2S', 'H2'].includes(gasType);
+  const sodiumActive = Boolean(data.sodiumFizz && Date.now() < data.sodiumFizz.until);
+  const targetPos = onBurner ? TRIPOD_TOP_POS : data.position;
+
   return (
-    <group
-      position={data.position}
+    <AnimatedVesselGroup
+      basePos={data.position}
+      targetPos={targetPos}
       userData={{ instrumentId: data.id }}
-      onClick={(e) => { e.stopPropagation(); onSelect(data.id, data.position); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onClick={(e) => { e.stopPropagation(); onSelect(data.id, targetPos); }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`${data.name} (${Math.round(data.volume || 0)} mL)`); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
       <ErlenmeyerGlass position={[0, 0, 0]} />
       <RealisticLiquid
-        radiusBottom={0.102}
-        radiusTopAtMax={0.048}
-        maxH={0.21}
-        baseY={0.02}
+        radiusBottom={0.098}
+        radiusTopAtMax={0.046}
+        maxH={maxH}
+        baseY={baseY}
         fill={fill}
         color={data.color}
         bubbles={!!gasType || !!data.stir}
@@ -579,30 +680,40 @@ function Erlenmeyer({ data, onSelect, selected, gasType, pouring }) {
         stir={!!data.stir}
         pouring={pouring}
         reactionFx={data.reactionFx}
+        temp={data.temp || 25}
+        turbidity={data.turbidity}
+        topLayer={data.topLayer}
       />
-      <SolidPieces contents={data.contents} precipitates={data.precipitates} radius={0.08} />
+      <SolidPieces contents={data.contents} precipitates={data.precipitates} radius={0.078} baseY={baseY + 0.002} />
       <RealisticPourEffect active={pouring} color={data.pourColor || '#cfe3f2'} topY={0.34} surfaceY={surfaceY} vesselRadius={0.052} />
       <GasPlumeVFX active={showPlume} topY={0.35} radius={0.036} gasType={gasType} />
-      {nonCoatingPrecips.map((p, i) => (
-        <PrecipitateVFX key={i} index={i} radius={0.095} color={p.color} formula={p.formula} liquidHeight={Math.max(0.06, fill * 0.19)} />
+      <SilverMirrorVFX active={Boolean(data.silverMirror)} radiusBottom={0.097} radiusTop={0.055} height={0.14} baseY={baseY} />
+      <CarbonSnakeVFX active={Boolean(data.carbonSnake)} baseY={baseY} radius={0.048} />
+      <SodiumFizzVFX active={sodiumActive} surfaceY={surfaceY} radius={0.06} />
+      {visiblePrecips.map((p, i) => (
+        <PrecipitateVFX key={i} index={i} radius={0.092} baseY={baseY} color={p.color} formula={p.formula} liquidHeight={Math.max(0.05, fill * 0.16)} />
       ))}
       {selected && <HighlightRing r={0.125} />}
-    </group>
+    </AnimatedVesselGroup>
   );
 }
 
-function GraduatedCylinder({ data, onSelect, selected, gasType, pouring }) {
+function GraduatedCylinder({ data, onSelect, selected, gasType, pouring, onBurner, onHoverTip }) {
   const fill = Math.min(1, (data.volume || 0) / data.maxMl);
-  const nonCoatingPrecips = (data.precipitates || []).filter((p) => p.formula !== 'Cu' && p.formula !== 'Ag');
+  const visiblePrecips = getVisibleBottomPrecips(data);
   const surfaceY = 0.018 + fill * 0.29;
-  const showPlume = ((data.temp || 25) >= 52 && fill > 0) || gasType === 'NO2' || gasType === 'O2';
+  const showPlume = ((data.temp || 25) >= 52 && fill > 0) || ['NO2', 'O2', 'SO2', 'H2S', 'H2'].includes(gasType);
+  const sodiumActive = Boolean(data.sodiumFizz && Date.now() < data.sodiumFizz.until);
+  const targetPos = onBurner ? TRIPOD_TOP_POS : data.position;
+
   return (
-    <group
-      position={data.position}
+    <AnimatedVesselGroup
+      basePos={data.position}
+      targetPos={targetPos}
       userData={{ instrumentId: data.id }}
-      onClick={(e) => { e.stopPropagation(); onSelect(data.id, data.position); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onClick={(e) => { e.stopPropagation(); onSelect(data.id, targetPos); }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`${data.name} (${Math.round(data.volume || 0)} mL)`); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
       <Glass radius={0.044} height={0.33} position={[0, 0.17, 0]} />
       <mesh position={[0, 0.008, 0]} castShadow>
@@ -626,23 +737,28 @@ function GraduatedCylinder({ data, onSelect, selected, gasType, pouring }) {
         stir={!!data.stir}
         pouring={pouring}
         reactionFx={data.reactionFx}
+        temp={data.temp || 25}
+        turbidity={data.turbidity}
+        topLayer={data.topLayer}
       />
-      <SolidPieces contents={data.contents} precipitates={data.precipitates} radius={0.036} />
+      <SolidPieces contents={data.contents} precipitates={data.precipitates} radius={0.036} baseY={0.02} />
       <RealisticPourEffect active={pouring} color={data.pourColor || '#cfe3f2'} topY={0.34} surfaceY={surfaceY} vesselRadius={0.044} />
       <GasPlumeVFX active={showPlume} topY={0.34} radius={0.032} gasType={gasType} />
-      {nonCoatingPrecips.map((p, i) => (
-        <PrecipitateVFX key={i} index={i} radius={0.039} color={p.color} formula={p.formula} liquidHeight={Math.max(0.06, fill * 0.26)} />
+      <SilverMirrorVFX active={Boolean(data.silverMirror)} radiusBottom={0.041} height={0.22} baseY={0.018} />
+      <CarbonSnakeVFX active={Boolean(data.carbonSnake)} baseY={0.02} radius={0.03} />
+      <SodiumFizzVFX active={sodiumActive} surfaceY={surfaceY} radius={0.034} />
+      {visiblePrecips.map((p, i) => (
+        <PrecipitateVFX key={i} index={i} radius={0.039} baseY={0.018} color={p.color} formula={p.formula} liquidHeight={Math.max(0.06, fill * 0.26)} />
       ))}
       {selected && <HighlightRing r={0.09} />}
-    </group>
+    </AnimatedVesselGroup>
   );
 }
 
-function TestTubeRack({ tubes = [], selected, onSelect }) {
+function TestTubeRack({ tubes = [], selected, onSelect, onHoverTip }) {
   const rackPos = [-1.16, 0.48, -0.32];
   return (
     <group position={rackPos}>
-      {/* Giá gỗ sồi bóng hiện đại */}
       <mesh position={[0, 0.014, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.38, 0.028, 0.14]} />
         <meshStandardMaterial color="#8c6239" roughness={0.45} metalness={0.06} />
@@ -663,42 +779,59 @@ function TestTubeRack({ tubes = [], selected, onSelect }) {
         const fill = Math.min(1, (t.volume || 0) / (t.maxMl || 30));
         const isSel = selected === t.id;
         const gasActive = t.gas && (!t.gas.until || Date.now() < t.gas.until);
+        const gasType = gasActive ? t.gas.gas : null;
+        const showPlume = ((t.temp || 25) >= 52 && fill > 0) || ['NO2', 'O2', 'SO2', 'H2S', 'H2'].includes(gasType);
+        const visiblePrecips = getVisibleBottomPrecips(t);
+        const surfaceY = 0.01 + fill * 0.145;
+        const sodiumActive = Boolean(t.sodiumFizz && Date.now() < t.sodiumFizz.until);
         const worldPos = [rackPos[0] + tx, rackPos[1], rackPos[2]];
+
         return (
           <group
             key={t.id}
-            position={[tx, 0.022, 0]}
+            position={[tx, 0.028, 0]}
             userData={{ instrumentId: t.id }}
             onClick={(e) => { e.stopPropagation(); onSelect(t.id, worldPos); }}
-            onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-            onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+            onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`${t.name} (${Math.round(t.volume || 0)} mL)`); }}
+            onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
           >
             <mesh position={[0, 0.092, 0]} castShadow>
               <cylinderGeometry args={[0.024, 0.024, 0.184, 24, 1, true]} />
-              <meshPhysicalMaterial color="#f0f9ff" transparent opacity={0.28} transmission={0.76} ior={1.47} roughness={0.04} clearcoat={1} side={THREE.DoubleSide} />
+              <meshPhysicalMaterial color="#e8f5ff" transparent opacity={0.25} roughness={0.04} clearcoat={1} envMapIntensity={1.85} side={THREE.DoubleSide} depthWrite={false} />
             </mesh>
             <mesh position={[0, 0.004, 0]}>
               <sphereGeometry args={[0.0238, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-              <meshPhysicalMaterial color="#f0f9ff" transparent opacity={0.28} transmission={0.76} ior={1.47} />
+              <meshPhysicalMaterial color="#e8f5ff" transparent opacity={0.25} roughness={0.04} depthWrite={false} />
             </mesh>
             <RealisticLiquid
-              radiusBottom={0.022}
+              radiusBottom={0.0215}
               maxH={0.145}
               baseY={0.008}
               fill={fill}
               color={t.color}
               bubbles={!!gasActive || !!t.stir}
-              gasType={gasActive ? t.gas.gas : null}
+              gasType={gasType}
               stir={!!t.stir}
               pouring={!!t.pouring}
               reactionFx={t.reactionFx}
+              temp={t.temp || 25}
+              turbidity={t.turbidity}
+              topLayer={t.topLayer}
             />
-            <SolidPieces contents={t.contents} precipitates={t.precipitates} radius={0.018} />
-            {(t.precipitates || []).filter((p) => p.formula !== 'Cu' && p.formula !== 'Ag').map((p, pi) => (
-              <PrecipitateVFX key={pi} index={pi} radius={0.021} color={p.color} formula={p.formula} liquidHeight={Math.max(0.04, fill * 0.13)} />
+            <SolidPieces contents={t.contents} precipitates={t.precipitates} radius={0.017} baseY={0.009} />
+            <GasPlumeVFX active={showPlume} topY={0.19} radius={0.02} gasType={gasType} />
+            <SilverMirrorVFX active={Boolean(t.silverMirror)} radiusBottom={0.022} height={0.13} baseY={0.008} />
+            <CarbonSnakeVFX active={Boolean(t.carbonSnake)} baseY={0.01} radius={0.018} />
+            <SodiumFizzVFX active={sodiumActive} surfaceY={surfaceY} radius={0.016} />
+            {visiblePrecips.map((p, pi) => (
+              <PrecipitateVFX key={pi} index={pi} radius={0.019} baseY={0.008} color={p.color} formula={p.formula} liquidHeight={Math.max(0.04, fill * 0.13)} />
             ))}
-            <RealisticPourEffect active={!!t.pouring} color={t.pourColor || '#cfe3f2'} topY={0.19} surfaceY={0.01 + fill * 0.14} vesselRadius={0.024} />
-            {isSel && <HighlightRing r={0.034} />}
+            <RealisticPourEffect active={!!t.pouring} color={t.pourColor || '#cfe3f2'} topY={0.19} surfaceY={surfaceY} vesselRadius={0.024} />
+            {isSel && (
+              <group position={[0, 0.095, 0]}>
+                <HighlightRing r={0.034} />
+              </group>
+            )}
           </group>
         );
       })}
@@ -706,8 +839,8 @@ function TestTubeRack({ tubes = [], selected, onSelect }) {
   );
 }
 
-/* ---------- BỒN RỬA VÒI CỔ NGỖNG INOX + DÒNG NƯỚC CHẢY THẬT ---------- */
-function WashSinkUnit({ washing = false, onWashSelected }) {
+/* ---------- BỒN RỬA VÒI CỔ NGỖNG INOX ---------- */
+function WashSinkUnit({ washing = false, onWashSelected, onHoverTip }) {
   const waterRef = useRef();
   const faucetGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
@@ -734,29 +867,24 @@ function WashSinkUnit({ washing = false, onWashSelected }) {
     <group
       position={[-3.4, 0, -2.4]}
       onClick={(e) => { e.stopPropagation(); onWashSelected?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Bồn rửa dụng cụ — bấm để rửa dụng cụ đang chọn'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Thân tủ bồn rửa */}
       <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.08, 0.96, 0.74]} />
         <meshStandardMaterial color="#e2e8f0" roughness={0.45} metalness={0.08} />
       </mesh>
-      {/* Mặt đá trên bồn rửa */}
       <mesh position={[0, 0.98, 0]}>
         <boxGeometry args={[1.12, 0.05, 0.78]} />
         <meshStandardMaterial color="#1e293b" roughness={0.28} metalness={0.18} />
       </mesh>
-      {/* Chậu rửa inox âm */}
       <mesh position={[0, 1.01, 0.02]}>
         <boxGeometry args={[0.58, 0.02, 0.42]} />
         <meshStandardMaterial color="#64748b" metalness={0.88} roughness={0.22} />
       </mesh>
-      {/* Vòi cổ ngỗng inox bóng */}
       <mesh geometry={faucetGeo} castShadow>
         <meshStandardMaterial color="#e2e8f0" metalness={0.95} roughness={0.12} />
       </mesh>
-      {/* Van nóng/lạnh */}
       <mesh position={[-0.1, 1.03, -0.22]}>
         <cylinderGeometry args={[0.022, 0.022, 0.04, 14]} />
         <meshStandardMaterial color="#ef4444" metalness={0.5} roughness={0.3} />
@@ -765,23 +893,26 @@ function WashSinkUnit({ washing = false, onWashSelected }) {
         <cylinderGeometry args={[0.022, 0.022, 0.04, 14]} />
         <meshStandardMaterial color="#3b82f6" metalness={0.5} roughness={0.3} />
       </mesh>
-      {/* Dòng nước rửa chảy từ vòi xuống chậu */}
       <mesh ref={waterRef} position={[0, 1.135, 0.02]} visible={false}>
         <cylinderGeometry args={[0.009, 0.013, 0.24, 12]} />
-        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.78} roughness={0.05} ior={1.333} />
+        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.78} roughness={0.05} />
       </mesh>
     </group>
   );
 }
 
-/* ---------- TỦ HÚT KHÍ ĐỘC CÓ QUẠT QUAY & ĐÈN LÀM VIỆC ---------- */
-function FumeHoodUnit() {
+/* ---------- TỦ HÚT KHÍ ĐỘC CÓ QUẠT QUAY ---------- */
+function FumeHoodUnit({ onHoverTip }) {
   const fanRef = useRef();
   useFrame((_, dt) => {
     if (fanRef.current) fanRef.current.rotation.y += dt * 7;
   });
   return (
-    <group position={[3.4, 0, -2.4]}>
+    <group
+      position={[3.4, 0, -2.4]}
+      onPointerOver={(e) => { e.stopPropagation(); onHoverTip?.('Tủ hút khí độc (Fume Hood) — đang vận hành hút khí'); }}
+      onPointerOut={() => onHoverTip?.(null)}
+    >
       <mesh position={[0, 0.45, 0]} castShadow>
         <boxGeometry args={[1.45, 0.9, 0.85]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.5} metalness={0.1} />
@@ -790,7 +921,6 @@ function FumeHoodUnit() {
         <boxGeometry args={[1.48, 0.06, 0.88]} />
         <meshStandardMaterial color="#1e293b" roughness={0.28} metalness={0.2} />
       </mesh>
-      {/* Buồng hút kính trên */}
       <mesh position={[0, 1.58, -0.38]}>
         <boxGeometry args={[1.42, 1.28, 0.08]} />
         <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
@@ -805,12 +935,10 @@ function FumeHoodUnit() {
         <boxGeometry args={[1.46, 0.14, 0.86]} />
         <meshStandardMaterial color="#475569" metalness={0.4} roughness={0.4} />
       </mesh>
-      {/* Kính trượt cường lực */}
       <mesh position={[0, 1.66, 0.39]}>
         <planeGeometry args={[1.28, 0.86]} />
-        <meshPhysicalMaterial color="#dff2ff" transparent opacity={0.28} transmission={0.75} roughness={0.05} ior={1.48} />
+        <meshPhysicalMaterial color="#dff2ff" transparent opacity={0.22} roughness={0.05} clearcoat={1} depthWrite={false} />
       </mesh>
-      {/* Quạt hút xoay trên nóc */}
       <group ref={fanRef} position={[0, 2.34, 0]}>
         <mesh><boxGeometry args={[0.38, 0.02, 0.07]} /><meshStandardMaterial color="#94a3b8" metalness={0.8} /></mesh>
         <mesh rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[0.38, 0.02, 0.07]} /><meshStandardMaterial color="#94a3b8" metalness={0.8} /></mesh>
@@ -821,7 +949,7 @@ function FumeHoodUnit() {
 }
 
 /* ---------- PHÒNG THÍ NGHIỆM KIẾN TRÚC HIỆN ĐẠI ---------- */
-function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', washing = false }) {
+function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', washing = false, onHoverTip }) {
   const floorTex = useMemo(() => tileTexture(), []);
   const wallTex = useMemo(() => subwayWallTexture(), []);
   const benchTex = useMemo(() => benchTexture(), []);
@@ -838,30 +966,76 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
 
   useEffect(() => () => skyTex.dispose(), [skyTex]);
 
-  const bottles = [
+  const bottlesRow1 = [
     { id: 'HCl', label: 'HCl', color: '#e0f2fe', amber: false },
     { id: 'H2SO4', label: 'H2SO4', color: '#f1f5f9', amber: false },
+    { id: 'HNO3_conc', label: 'HNO3đ', color: '#fef08a', amber: true },
     { id: 'NaOH', label: 'NaOH', color: '#f1f5f9', amber: false },
     { id: 'NH3', label: 'NH3', color: '#dbeafe', amber: false },
     { id: 'CuSO4', label: 'CuSO4', color: '#2563eb', amber: false },
     { id: 'FeCl3', label: 'FeCl3', color: '#d97706', amber: true },
+    { id: 'KSCN', label: 'KSCN', color: '#f8fafc', amber: false },
+    { id: 'K2Cr2O7', label: 'K2Cr2O7', color: '#f97316', amber: false },
+    { id: 'KMnO4', label: 'KMnO4', color: '#9333ea', amber: true },
+  ];
+  const bottlesRow2 = [
     { id: 'PbNO32', label: 'Pb(NO3)2', color: '#f8fafc', amber: false },
     { id: 'KI', label: 'KI', color: '#f8fafc', amber: true },
+    { id: 'AgNO3', label: 'AgNO3', color: '#f8fafc', amber: true },
     { id: 'H2O2', label: 'H2O2', color: '#e0f2fe', amber: true },
-    { id: 'KMnO4', label: 'KMnO4', color: '#9333ea', amber: true },
+    { id: 'Glucose', label: 'Glucozơ', color: '#f8fafc', amber: false },
+    { id: 'Universal', label: 'pH 1-14', color: '#22c55e', amber: false },
   ];
 
   const isDark = lightMode === 'dark';
 
+  const renderBottle = (b, posX, shelfY) => {
+    const isPicked = selectedChem === b.id;
+    return (
+      <group
+        key={b.id}
+        position={[posX, shelfY + 0.115, 0]}
+        onClick={(e) => { e.stopPropagation(); onPickChem?.(b.id); }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.(`Chai hóa chất ${CHEMS[b.id]?.vi || b.label} — bấm để chọn`); }}
+        onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
+      >
+        <mesh castShadow>
+          <cylinderGeometry args={[0.044, 0.048, 0.18, 18]} />
+          <meshPhysicalMaterial
+            color={b.amber ? '#78350f' : '#e0f2fe'}
+            transparent
+            opacity={b.amber ? 0.68 : 0.3}
+            roughness={0.05}
+            clearcoat={1}
+            depthWrite={false}
+          />
+        </mesh>
+        <mesh position={[0, -0.025, 0]}>
+          <cylinderGeometry args={[0.038, 0.042, 0.11, 14]} />
+          <meshPhysicalMaterial color={b.color} transparent opacity={0.86} roughness={0.1} />
+        </mesh>
+        <mesh position={[0, 0.105, 0]}>
+          <cylinderGeometry args={[0.02, 0.02, 0.032, 14]} />
+          <meshStandardMaterial color={isPicked ? '#2563eb' : '#1e293b'} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 0, 0.047]}>
+          <planeGeometry args={[0.072, 0.044]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.85} />
+        </mesh>
+        <Text position={[0, 0, 0.049]} fontSize={0.017} color={isPicked ? '#2563eb' : '#0f172a'} anchorX="center">
+          {b.label}
+        </Text>
+      </group>
+    );
+  };
+
   return (
     <group>
-      {/* Sàn gạch sứ bóng phản chiếu ánh sáng nhẹ */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[ROOM.w, ROOM.d]} />
         <meshStandardMaterial map={floorTex} roughness={0.22} metalness={0.12} envMapIntensity={0.9} />
       </mesh>
 
-      {/* Len chân tường tối màu */}
       {[[-ROOM.w / 2, 0, Math.PI / 2, ROOM.d], [ROOM.w / 2, 0, -Math.PI / 2, ROOM.d], [0, -ROOM.d / 2, 0, ROOM.w]].map(([x, z, ry, len], i) => (
         <mesh key={i} position={[x, 0.06, z]} rotation={[0, ry, 0]}>
           <boxGeometry args={[len, 0.12, 0.03]} />
@@ -869,12 +1043,10 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
         </mesh>
       ))}
 
-      {/* Tường sau ốp gạch sứ trắng phòng Lab hiện đại */}
       <mesh position={[0, ROOM.h / 2, -ROOM.d / 2]}>
         <planeGeometry args={[ROOM.w, ROOM.h]} />
         <meshStandardMaterial map={wallTex} color={isDark ? '#475569' : '#ffffff'} roughness={0.32} metalness={0.05} />
       </mesh>
-      {/* Tường trái & phải tông xám kiến trúc sạch sẽ */}
       <mesh position={[-ROOM.w / 2, ROOM.h / 2, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[ROOM.d, ROOM.h]} />
         <meshStandardMaterial color={isDark ? '#1e293b' : '#e8eef4'} roughness={0.75} />
@@ -883,20 +1055,17 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
         <planeGeometry args={[ROOM.d, ROOM.h]} />
         <meshStandardMaterial color={isDark ? '#1e293b' : '#e8eef4'} roughness={0.75} />
       </mesh>
-      {/* Trần phòng cách âm */}
       <mesh position={[0, ROOM.h, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[ROOM.w, ROOM.d]} />
         <meshStandardMaterial color={isDark ? '#0f172a' : '#f1f5f9'} roughness={0.9} />
       </mesh>
 
-      {/* 2 Cửa sổ toàn cảnh khung nhôm tối + cảnh bầu trời & cây ngoài trời */}
       {[-2.85, 2.85].map((wx) => (
         <group key={wx} position={[wx, 2.02, -ROOM.d / 2 + 0.03]}>
           <mesh>
             <planeGeometry args={[2.0, 1.38]} />
-            <meshStandardMaterial map={skyTex} emissive={isDark ? '#0f172a' : '#bae6fd'} emissiveIntensity={isDark ? 0.25 : 0.45} />
+            <meshStandardMaterial map={skyTex} emissive={isDark ? '#0f172a' : '#bae6fd'} emissiveIntensity={isDark ? 0.22 : 0.45} />
           </mesh>
-          {/* Khung nhôm & đố cửa */}
           <mesh position={[0, 0.7, 0.02]}><boxGeometry args={[2.08, 0.06, 0.06]} /><meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} /></mesh>
           <mesh position={[0, -0.7, 0.02]}><boxGeometry args={[2.08, 0.07, 0.1]} /><meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} /></mesh>
           <mesh position={[-1.01, 0, 0.02]}><boxGeometry args={[0.06, 1.44, 0.06]} /><meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.3} /></mesh>
@@ -905,24 +1074,20 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
         </group>
       ))}
 
-      {/* Bàn đảo thí nghiệm trung tâm — mặt đá Epoxy đen 4.6m + viền thép + tủ kéo có tay nắm inox */}
+      {/* Bàn đảo thí nghiệm trung tâm — thêm trụ đỡ inox cho thanh chắn sau bàn */}
       <group position={[0, 0, -0.35]}>
-        {/* Mặt đá Epoxy bóng mờ */}
         <mesh position={[0, 0.45, 0]} receiveShadow castShadow>
           <boxGeometry args={[4.6, 0.06, 1.12]} />
           <meshStandardMaterial map={benchTex} roughness={0.18} metalness={0.16} envMapIntensity={1.15} />
         </mesh>
-        {/* Viền inox trước mặt bàn */}
         <mesh position={[0, 0.45, 0.564]}>
           <boxGeometry args={[4.62, 0.062, 0.012]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.18} />
         </mesh>
-        {/* Dải LED hắt gầm bàn ánh sáng kiến trúc ấm dịu */}
         <mesh position={[0, 0.415, 0.51]}>
           <boxGeometry args={[4.3, 0.008, 0.014]} />
           <meshStandardMaterial color="#fef3c7" emissive="#fde68a" emissiveIntensity={isDark ? 0.9 : 0.35} />
         </mesh>
-        {/* Thân tủ lab trắng-xám + 4 ngăn kéo có tay nắm nhôm */}
         <mesh position={[0, 0.21, 0]} receiveShadow>
           <boxGeometry args={[4.36, 0.42, 0.9]} />
           <meshStandardMaterial color="#334155" roughness={0.55} />
@@ -939,33 +1104,39 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
             </mesh>
           </group>
         ))}
-        {/* Thanh chắn dụng cụ inox phía sau bàn */}
-        <mesh position={[0, 0.75, -0.5]}>
+        {/* Thanh chắn sau bàn + 4 trụ đứng inox nối xuống mặt bàn (hết lơ lửng) */}
+        <mesh position={[0, 0.72, -0.5]}>
           <boxGeometry args={[4.48, 0.022, 0.018]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.18} />
         </mesh>
+        {[-2.2, -0.75, 0.75, 2.2].map((px) => (
+          <mesh key={px} position={[px, 0.6, -0.5]}>
+            <cylinderGeometry args={[0.01, 0.01, 0.24, 10]} />
+            <meshStandardMaterial color="#94a3b8" metalness={0.9} roughness={0.2} />
+          </mesh>
+        ))}
       </group>
 
-      {/* Ghế đẩu phòng Lab chân inox bóng */}
+      {/* Ghế đẩu phòng Lab (cân xứng với chiều cao bàn) */}
       {[-1.6, 0, 1.6].map((x) => (
         <group key={x} position={[x, 0, 0.42]}>
-          <mesh position={[0, 0.52, 0]} castShadow>
-            <cylinderGeometry args={[0.18, 0.17, 0.055, 24]} />
+          <mesh position={[0, 0.41, 0]} castShadow>
+            <cylinderGeometry args={[0.175, 0.165, 0.05, 24]} />
             <meshStandardMaterial color="#1e293b" roughness={0.42} />
           </mesh>
-          <mesh position={[0, 0.26, 0]}>
-            <cylinderGeometry args={[0.028, 0.028, 0.48, 14]} />
+          <mesh position={[0, 0.205, 0]}>
+            <cylinderGeometry args={[0.026, 0.026, 0.38, 14]} />
             <meshStandardMaterial color="#e2e8f0" metalness={0.92} roughness={0.15} />
           </mesh>
-          <mesh position={[0, 0.025, 0]}>
-            <cylinderGeometry args={[0.21, 0.22, 0.03, 24]} />
+          <mesh position={[0, 0.022, 0]}>
+            <cylinderGeometry args={[0.2, 0.21, 0.028, 24]} />
             <meshStandardMaterial color="#64748b" metalness={0.8} roughness={0.25} />
           </mesh>
         </group>
       ))}
 
-      {/* Bảng tuần hoàn IUPAC có khung nhôm trên tường sau */}
-      <group position={[0, 2.25, -ROOM.d / 2 + 0.04]}>
+      {/* Bảng tuần hoàn IUPAC chuẩn */}
+      <group position={[0, 2.38, -ROOM.d / 2 + 0.04]}>
         <mesh><boxGeometry args={[2.02, 1.16, 0.03]} /><meshStandardMaterial color="#334155" metalness={0.6} roughness={0.35} /></mesh>
         <mesh position={[0, 0, 0.018]}>
           <planeGeometry args={[1.94, 1.08]} />
@@ -973,75 +1144,44 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
         </mesh>
       </group>
 
-      {/* Kệ kính hóa chất tương tác (bấm chai để chọn nhanh hóa chất) */}
-      <group position={[0, 1.44, -3.55]}>
-        <mesh>
-          <boxGeometry args={[4.2, 0.032, 0.36]} />
-          <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.55} transmission={0.55} roughness={0.08} />
+      {/* Kệ kính hóa chất 2 tầng (16 chai tương tác) */}
+      <group position={[0, 1.24, -3.55]}>
+        {/* Tầng dưới */}
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[4.2, 0.028, 0.34]} />
+          <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.48} roughness={0.08} clearcoat={1} />
         </mesh>
-        {bottles.map((b, i) => {
-          const isPicked = selectedChem === b.id;
-          return (
-            <group
-              key={b.id}
-              position={[-1.8 + i * 0.4, 0.115, 0]}
-              onClick={(e) => { e.stopPropagation(); onPickChem?.(b.id); }}
-              onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-              onPointerOut={() => { document.body.style.cursor = 'auto'; }}
-            >
-              {/* Vỏ chai borosilicate trong hoặc nâu hổ phách */}
-              <mesh castShadow>
-                <cylinderGeometry args={[0.044, 0.048, 0.18, 20]} />
-                <meshPhysicalMaterial
-                  color={b.amber ? '#78350f' : '#e0f2fe'}
-                  transparent
-                  opacity={b.amber ? 0.68 : 0.35}
-                  transmission={b.amber ? 0.35 : 0.72}
-                  ior={1.47}
-                  roughness={0.05}
-                  clearcoat={1}
-                />
-              </mesh>
-              {/* Mực hóa chất thật bên trong chai */}
-              <mesh position={[0, -0.025, 0]}>
-                <cylinderGeometry args={[0.038, 0.042, 0.11, 16]} />
-                <meshPhysicalMaterial color={b.color} transparent opacity={0.85} roughness={0.1} />
-              </mesh>
-              {/* Nắp vặn phòng thí nghiệm */}
-              <mesh position={[0, 0.105, 0]}>
-                <cylinderGeometry args={[0.02, 0.02, 0.032, 14]} />
-                <meshStandardMaterial color={isPicked ? '#2563eb' : '#1e293b'} roughness={0.35} />
-              </mesh>
-              {/* Nhãn giấy trắng gắn trên thân chai */}
-              <mesh position={[0, 0, 0.047]}>
-                <planeGeometry args={[0.072, 0.044]} />
-                <meshStandardMaterial color="#f8fafc" roughness={0.85} />
-              </mesh>
-              <Text position={[0, 0, 0.049]} fontSize={0.02} color={isPicked ? '#2563eb' : '#0f172a'} anchorX="center">
-                {b.label}
-              </Text>
-            </group>
-          );
-        })}
+        {bottlesRow1.map((b, i) => renderBottle(b, -1.8 + i * 0.4, 0))}
+
+        {/* Tầng trên */}
+        <mesh position={[0, 0.32, 0]}>
+          <boxGeometry args={[2.7, 0.026, 0.3]} />
+          <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.48} roughness={0.08} clearcoat={1} />
+        </mesh>
+        {bottlesRow2.map((b, i) => renderBottle(b, -1.0 + i * 0.4, 0.32))}
       </group>
 
-      <FumeHoodUnit />
-      <WashSinkUnit washing={washing} onWashSelected={onWashSelected} />
+      <FumeHoodUnit onHoverTip={onHoverTip} />
+      <WashSinkUnit washing={washing} onWashSelected={onWashSelected} onHoverTip={onHoverTip} />
 
-      {/* Thùng thu hồi hóa chất an toàn */}
+      {/* Thùng thu hồi hóa chất an toàn có nắp */}
       <group
         position={[3.8, 0, 1.6]}
         onClick={(e) => { e.stopPropagation(); onWashSelected?.(); }}
-        onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Thùng thu hồi hóa chất — bấm để đổ bỏ & rửa cốc'); }}
+        onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
       >
         <mesh position={[0, 0.3, 0]} castShadow>
           <cylinderGeometry args={[0.22, 0.19, 0.6, 20]} />
           <meshStandardMaterial color="#eab308" roughness={0.45} />
         </mesh>
+        <mesh position={[0, 0.615, 0]}>
+          <cylinderGeometry args={[0.23, 0.23, 0.03, 20]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.4} />
+        </mesh>
       </group>
 
-      {/* Đèn LED thả trần kiểu phòng Lab nghiên cứu hiện đại */}
+      {/* Đèn LED thả trần */}
       {[-1.75, 1.75].map((x) => (
         <group key={x} position={[x, ROOM.h - 0.28, -0.35]}>
           <mesh>
@@ -1053,7 +1193,7 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
             <meshStandardMaterial
               color="#ffffff"
               emissive={lightMode === 'cyber' ? '#bae6fd' : '#ffffff'}
-              emissiveIntensity={isDark ? 0.12 : 1.6}
+              emissiveIntensity={isDark ? 0.1 : 1.6}
             />
           </mesh>
           {[-0.65, 0.65].map((hx) => (
@@ -1068,23 +1208,38 @@ function Room({ onPickChem, selectedChem, onWashSelected, lightMode = 'day', was
   );
 }
 
+/* Sửa lỗi SpotLight target không được add vào scene */
 function BenchSpotLight({ lightMode = 'day' }) {
-  const intensity = lightMode === 'dark' ? 3.2 : lightMode === 'cyber' ? 14 : 24;
+  const lightRef = useRef();
+  const targetObj = useMemo(() => {
+    const o = new THREE.Object3D();
+    o.position.set(0, 0.65, -0.35);
+    return o;
+  }, []);
+
+  useEffect(() => {
+    if (lightRef.current) lightRef.current.target = targetObj;
+  }, [targetObj]);
+
+  const intensity = lightMode === 'dark' ? 2.6 : lightMode === 'cyber' ? 14 : 24;
   return (
-    <spotLight
-      position={[0, 2.85, 0.65]}
-      angle={0.72}
-      penumbra={0.82}
-      intensity={intensity}
-      distance={5.5}
-      color={lightMode === 'cyber' ? '#dbeafe' : '#f8fafc'}
-      target-position={[0, 0.9, -0.35]}
-    />
+    <>
+      <primitive object={targetObj} />
+      <spotLight
+        ref={lightRef}
+        position={[0, 2.85, 0.65]}
+        angle={0.72}
+        penumbra={0.82}
+        intensity={intensity}
+        distance={5.5}
+        color={lightMode === 'cyber' ? '#dbeafe' : '#f8fafc'}
+      />
+    </>
   );
 }
 
-/* ---------- MÁY ĐO pH ĐỂ BÀN CÓ CÁNH TAY ĐIỆN CỰC & DÂY CÁP CONG ---------- */
-function BenchtopPHMeter({ position = [-0.02, 0.48, -0.46], phDisplay = null, onMeasurePH }) {
+/* ---------- MÁY ĐO pH ĐỂ BÀN ---------- */
+function BenchtopPHMeter({ position = [-0.02, 0.48, -0.46], phDisplay = null, onMeasurePH, onHoverTip }) {
   const phColor = phDisplay == null ? '#4ade80' : phDisplay < 6.5 ? '#f87171' : phDisplay > 7.5 ? '#60a5fa' : '#4ade80';
   const cableGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
@@ -1101,10 +1256,9 @@ function BenchtopPHMeter({ position = [-0.02, 0.48, -0.46], phDisplay = null, on
     <group
       position={position}
       onClick={(e) => { e.stopPropagation(); onMeasurePH?.(); }}
-      onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { document.body.style.cursor = 'auto'; }}
+      onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; onHoverTip?.('Máy đo pH kỹ thuật số — bấm để đo pH cốc đang chọn'); }}
+      onPointerOut={() => { document.body.style.cursor = 'auto'; onHoverTip?.(null); }}
     >
-      {/* Thân máy nghiêng kiểu thiết bị phân tích phòng thí nghiệm */}
       <mesh position={[0, 0.042, 0]} castShadow>
         <boxGeometry args={[0.175, 0.084, 0.14]} />
         <meshStandardMaterial color="#0f172a" roughness={0.32} metalness={0.28} />
@@ -1116,7 +1270,6 @@ function BenchtopPHMeter({ position = [-0.02, 0.48, -0.46], phDisplay = null, on
       <Text position={[0, 0.052, 0.075]} rotation={[-0.25, 0, 0]} fontSize={0.03} color={phColor} anchorX="center">
         {phDisplay != null ? `pH ${phDisplay.toFixed(2)}` : 'pH --'}
       </Text>
-      {/* Trụ giá giữ điện cực có khớp xoay & điện cực thủy tinh */}
       <mesh position={[0.075, 0.14, -0.02]}>
         <cylinderGeometry args={[0.0055, 0.0055, 0.22, 10]} />
         <meshStandardMaterial color="#cbd5e1" metalness={0.92} roughness={0.16} />
@@ -1141,35 +1294,35 @@ function BenchtopPHMeter({ position = [-0.02, 0.48, -0.46], phDisplay = null, on
 }
 
 /* ---------- CÂN PHÂN TÍCH ĐIỆN TỬ CÓ LỒNG KÍNH CHẮN GIÓ ---------- */
-function AnalyticalBalance({ position = [-1.82, 0.48, -0.34], scaleMass = 0 }) {
+function AnalyticalBalance({ position = [-1.82, 0.48, -0.34], scaleMass = 0, onHoverTip }) {
   return (
-    <group position={position}>
-      {/* Thân đế cân */}
+    <group
+      position={position}
+      onPointerOver={(e) => { e.stopPropagation(); onHoverTip?.(`Cân phân tích điện tử: ${Number(scaleMass || 0).toFixed(2)} g`); }}
+      onPointerOut={() => onHoverTip?.(null)}
+    >
       <mesh position={[0, 0.032, 0]} castShadow receiveShadow>
         <boxGeometry args={[0.27, 0.064, 0.28]} />
         <meshStandardMaterial color="#f1f5f9" roughness={0.28} metalness={0.16} />
       </mesh>
-      {/* Đĩa cân inox bóng */}
       <mesh position={[0, 0.068, -0.02]}>
         <cylinderGeometry args={[0.072, 0.072, 0.008, 28]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.95} roughness={0.12} />
       </mesh>
-      {/* Lồng kính chắn gió 3 mặt chuẩn cân phân tích phòng Lab */}
       <mesh position={[0, 0.165, -0.115]}>
         <boxGeometry args={[0.22, 0.2, 0.006]} />
-        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.26} transmission={0.8} ior={1.48} roughness={0.04} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.2} roughness={0.04} clearcoat={1} depthWrite={false} />
       </mesh>
       {[-0.108, 0.108].map((sx) => (
         <mesh key={sx} position={[sx, 0.165, -0.02]}>
           <boxGeometry args={[0.006, 0.2, 0.19]} />
-          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.24} transmission={0.8} ior={1.48} roughness={0.04} />
+          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.2} roughness={0.04} clearcoat={1} depthWrite={false} />
         </mesh>
       ))}
       <mesh position={[0, 0.265, -0.02]}>
         <boxGeometry args={[0.226, 0.01, 0.196]} />
         <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.3} />
       </mesh>
-      {/* Màn hình LCD nghiêng phía trước */}
       <mesh position={[0, 0.036, 0.142]} rotation={[-0.2, 0, 0]}>
         <planeGeometry args={[0.17, 0.036]} />
         <meshStandardMaterial color="#020617" />
@@ -1184,16 +1337,16 @@ function AnalyticalBalance({ position = [-1.82, 0.48, -0.34], scaleMass = 0 }) {
 /* ================= SCENE ROOT ================= */
 export default function LabScene({
   vessels = [], selected, onSelect, view, focus, walk, keysRef, quality = 'high',
-  burnerLit = false, onToggleBurner, flameIon = 'default',
+  burnerLit = false, onToggleBurner, flameIon = 'default', heatedVesselId = null,
   testTubes = [], phDisplay = null, scaleMass = 0, latestEquation = '',
   onMeasurePH, onPickChem, selectedChem, onWashSelected, washing = false,
-  onFpsHover, onFpsUse, interactRef,
+  onFpsHover, interactRef, onHoverTip,
   lightMode = 'day',
   buretteLevel = 50, buretteTitrant = 'NaOH', buretteDripping = false, onBuretteDrip,
   beakerStirring = false, beakerTemp = 25, onToggleStir,
   electrolyteId = 'CuSO4', electrolysisVoltage = 0,
   moleculeId = 'H2O', moleculeSpaceFill = false,
-  laserMode = 'white', prismAngle = 0, pendulumLength = 0.42, gravity = 9.81, pendulumRunning = true,
+  laserMode = 'white', prismAngle = 0, pendulumLength = 0.42, gravity = 9.81, pendulumRunning = true, pendulumResetSeq = 0,
   onOpenMicroscope, onJumpView,
 }) {
   const shadowOn = quality !== 'low';
@@ -1208,15 +1361,11 @@ export default function LabScene({
       dpr={quality === 'high' ? [1, 2] : [0.8, 1.2]}
       camera={{ position: VIEWS.bench.pos, fov: 46, near: 0.08, far: 60 }}
       gl={{ antialias: quality !== 'low', powerPreference: 'high-performance' }}
-      onCreated={({ gl }) => {
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = lightMode === 'dark' ? 0.96 : 1.08;
-      }}
     >
+      <ToneMappingController lightMode={lightMode} />
       <color attach="background" args={[bgHex]} />
       <fog attach="fog" args={[bgHex, 11, 25]} />
 
-      {/* Môi trường phản xạ Studio IBL giúp kính & nước trong suốt như ảnh chụp thật */}
       <LabStudioEnvironment lightMode={lightMode} />
 
       <ambientLight intensity={ambIntensity} color={lightMode === 'cyber' ? '#c7d2fe' : '#ffffff'} />
@@ -1236,9 +1385,10 @@ export default function LabScene({
         onWashSelected={onWashSelected}
         lightMode={lightMode}
         washing={washing}
+        onHoverTip={onHoverTip}
       />
 
-      {/* Bảng kính ghi phương trình trực tiếp trên tường trái phòng Lab */}
+      {/* Bảng kính ghi phương trình trực tiếp */}
       <group position={[-4.94, 1.82, -0.8]} rotation={[0, Math.PI / 2, 0]}>
         <mesh>
           <boxGeometry args={[1.9, 0.95, 0.02]} />
@@ -1255,7 +1405,6 @@ export default function LabScene({
       <BenchSpotLight lightMode={lightMode} />
       <ContactShadows position={[0, 0.481, -0.35]} scale={5.4} blur={1.9} opacity={0.44} far={1.2} />
 
-      {/* Tấm lót silicone chống trượt dưới Ống đong chia độ 100 mL */}
       <mesh position={[0.34, 0.4815, -0.35]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.105, 28]} />
         <meshStandardMaterial color="#1e3a5f" roughness={0.85} />
@@ -1264,21 +1413,23 @@ export default function LabScene({
       <group ref={interactRef}>
         {vessels.map((c) => {
           const gasActive = c.gas && (!c.gas.until || Date.now() < c.gas.until);
+          const onBurner = Boolean(burnerLit && flameIon === 'default' && heatedVesselId === c.id);
           const props = {
             data: c,
             onSelect,
             selected: selected === c.id,
             gasType: gasActive ? c.gas.gas : null,
             pouring: !!c.pouring,
+            onBurner,
+            onHoverTip,
           };
           if (c.kind === 'erlenmeyer') return <Erlenmeyer key={c.id} {...props} />;
           if (c.kind === 'cylinder') return <GraduatedCylinder key={c.id} {...props} />;
           return <Beaker key={c.id} {...props} />;
         })}
-        <TestTubeRack onSelect={onSelect} selected={selected} tubes={testTubes} />
+        <TestTubeRack onSelect={onSelect} selected={selected} tubes={testTubes} onHoverTip={onHoverTip} />
       </group>
 
-      {/* TRẠM 1A: Burette chuẩn độ 50 mL với đế sứ trắng nằm đúng dưới Bình tam giác */}
       <BuretteStation
         position={[0.88, 0.48, -0.3]}
         levelMl={buretteLevel}
@@ -1286,44 +1437,44 @@ export default function LabScene({
         titrantLabel={`${titrantChem?.formula || 'NaOH'}`}
         dripping={buretteDripping}
         onDrip={onBuretteDrip}
+        onHoverTip={onHoverTip}
       />
 
-      {/* TRẠM 1B: Máy khuấy từ gia nhiệt đặt NỔI trên mặt bàn dưới Cốc thủy tinh */}
       <MagneticStirrerPlate
         position={[-0.46, 0.48, -0.32]}
         stirring={beakerStirring}
         temp={beakerTemp}
+        showBar={!(burnerLit && flameIon === 'default' && heatedVesselId === 'beaker1')}
         onToggleStir={onToggleStir}
+        onHoverTip={onHoverTip}
       />
 
-      {/* TRẠM 1C: Đèn Bunsen + Kiềng 3 chân + Ống dẫn gas + Phổ ngọn lửa 8 ion */}
       <FlameTestBurner
         lit={burnerLit}
         flameIon={flameIon}
         position={[1.48, 0.48, -0.34]}
         onToggle={onToggleBurner}
+        onHoverTip={onHoverTip}
       />
 
-      {/* TRẠM 1D: Kính hiển vi quang học 3D góc phải bàn */}
-      <MicroscopeProp position={[1.98, 0.48, -0.32]} onOpen={onOpenMicroscope} />
+      <MicroscopeProp position={[1.98, 0.48, -0.32]} onOpen={onOpenMicroscope} onHoverTip={onHoverTip} />
 
-      {/* TRẠM 2 (TRÁI): Điện phân DC 0–12V & Mạ đồng 3D */}
       <ElectrolysisStation
         position={[-3.3, 0.48, 0.35]}
         electrolyteId={electrolyteId}
         voltage={electrolysisVoltage}
         onSelectStation={() => onJumpView?.('electrolysis')}
+        onHoverTip={onHoverTip}
       />
 
-      {/* TRẠM 3 (PHẢI): Hologram Phân tử VSEPR & Xoắn kép DNA */}
       <MoleculeHologramStation
         position={[3.3, 0.48, 0.35]}
         moleculeId={moleculeId}
         spaceFill={moleculeSpaceFill}
         onSelectStation={() => onJumpView?.('molecules')}
+        onHoverTip={onHoverTip}
       />
 
-      {/* TRẠM 4 (SAU): Quang học Laser–Lăng kính & Con lắc đơn 3D */}
       <OpticsPhysicsStation
         position={[0, 0.48, -2.55]}
         laserMode={laserMode}
@@ -1331,17 +1482,16 @@ export default function LabScene({
         pendulumLength={pendulumLength}
         gravity={gravity}
         pendulumRunning={pendulumRunning}
+        pendulumResetSeq={pendulumResetSeq}
         onSelectStation={() => onJumpView?.('optics')}
+        onHoverTip={onHoverTip}
       />
 
-      {/* Cân phân tích có lồng kính chắn gió góc trái bàn */}
-      <AnalyticalBalance position={[-1.82, 0.48, -0.34]} scaleMass={scaleMass} />
-
-      {/* Máy đo pH kỹ thuật số có cánh tay điện cực & dây cáp cong */}
-      <BenchtopPHMeter position={[-0.02, 0.48, -0.46]} phDisplay={phDisplay} onMeasurePH={onMeasurePH} />
+      <AnalyticalBalance position={[-1.82, 0.48, -0.34]} scaleMass={scaleMass} onHoverTip={onHoverTip} />
+      <BenchtopPHMeter position={[-0.02, 0.48, -0.46]} phDisplay={phDisplay} onMeasurePH={onMeasurePH} onHoverTip={onHoverTip} />
 
       <CameraRig view={view} focus={focus} walk={walk} keysRef={keysRef} />
-      <FPSControls enabled={walk} keysRef={keysRef} onHover={onFpsHover} onUse={onFpsUse} interactRef={interactRef} />
+      <FPSControls enabled={walk} keysRef={keysRef} onHover={onFpsHover} interactRef={interactRef} />
     </Canvas>
   );
 }

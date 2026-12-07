@@ -481,7 +481,7 @@ export default function CareerPath() {
             </p>
             <div className="ns9-th-actions">
               <a href="#admission" className="ns9-th-pillbtn">
-                Tra cứu điểm chuẩn &amp; Xét NV (105 trường) <IconArrowUpRight size={13} />
+                Tra cứu điểm chuẩn &amp; Xét NV (291 trường) <IconArrowUpRight size={13} />
               </a>
               {savedReport && step !== 'report' && (
                 <button

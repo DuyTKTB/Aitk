@@ -737,6 +737,40 @@
 }
 .lab-hover-hint { top: 60%; }
 .lab-lock-hint { bottom: 124px; }
+.lab-3d-tip {
+  position: absolute;
+  bottom: 124px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  pointer-events: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ls-surface-strong);
+  border: 1px solid var(--ls-border-strong);
+  color: var(--ls-ink);
+  font: 600 0.73rem/1.2 inherit;
+  white-space: nowrap;
+  box-shadow: var(--ls-shadow);
+  backdrop-filter: blur(18px);
+}
+.ls-safe-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  color: var(--ls-ink);
+  font-size: 0.71rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.ls-safe-toggle input {
+  accent-color: #ea580c;
+  flex-shrink: 0;
+}
 .lab-crosshair {
   position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px;
   border: 1.5px solid #2563eb; border-radius: 50%; pointer-events: none;

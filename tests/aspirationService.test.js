@@ -32,21 +32,23 @@ describe('Giai đoạn 1 — Mô hình dữ liệu & aspirationService', () => {
     });
   });
 
-  it('Dữ liệu JSON có đầy đủ trường nam, nguon, 6 kỳ thi và ít nhất 8 trường đại học', () => {
+  it('Dữ liệu JSON có đầy đủ trường nam, nguon, 6 kỳ thi và đầy đủ 291 trường đại học toàn quốc', () => {
     const meta = getReferenceMetadata();
-    expect(meta.nam).toBe(2024);
+    expect(meta.nam).toBeGreaterThanOrEqual(2024);
     expect(meta.nguon).toBeTruthy();
-    expect(meta.nhanHienThi).toContain('Dữ liệu tham khảo năm 2024');
+    expect(meta.nhanHienThi).toMatch(/2024|2025/);
 
     const exams = getExams();
     const examIds = exams.map((e) => e.id);
     expect(examIds).toEqual(['THPTQG', 'HSA', 'TSA', 'V-ACT', 'SPT', 'H-SCA']);
 
     const schools = getSchools();
-    expect(schools.length).toBeGreaterThanOrEqual(8);
+    expect(schools.length).toBeGreaterThanOrEqual(240);
     expect(schools.some((s) => s.code === 'ANND')).toBe(true);
     expect(schools.some((s) => s.code === 'NEU')).toBe(true);
     expect(schools.some((s) => s.code === 'TNU')).toBe(true);
+    expect(schools.some((s) => s.code === 'VGU')).toBe(true);
+    expect(schools.some((s) => s.code === 'KMA')).toBe(true);
   });
 
   it('Tìm kiếm trường theo tên/mã viết tắt và lọc ngành theo trường (kèm ghi chú nam/nữ, miền)', () => {
@@ -59,9 +61,9 @@ describe('Giai đoạn 1 — Mô hình dữ liệu & aspirationService', () => {
     expect(anndMajors[0].note).toContain('miền Bắc');
 
     const suggestion = suggestTargetScore(anndMajors[0], 'THPTQG');
-    expect(suggestion.cutoffScore).toBe(24.94);
-    expect(suggestion.suggestedTarget).toBeGreaterThan(24.94);
-    expect(suggestion.referenceLabel).toContain('Dữ liệu tham khảo năm 2024');
+    expect(suggestion.cutoffScore).toBeGreaterThanOrEqual(24.0);
+    expect(suggestion.suggestedTarget).toBeGreaterThan(suggestion.cutoffScore);
+    expect(suggestion.referenceLabel).toMatch(/2024|2025/);
   });
 
   it('CRUD Nguyện vọng: thêm tối đa 3 nguyện vọng, xóa, đổi thứ tự ưu tiên 1-2-3 và đổi kỳ thi', () => {

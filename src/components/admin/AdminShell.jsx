@@ -25,6 +25,7 @@ export const ADMIN_MENU = [
   { key: 'create',     label: 'Tạo đề',           Icon: IconSparkle,   group: 2, desc: 'Tạo đề bằng AI, Import JSON hoặc tạo thủ công' },
   { key: 'questions',  label: 'Câu hỏi',          Icon: IconQuestion,  group: 2, desc: 'Ngân hàng câu hỏi toàn hệ thống, sửa nhanh & lọc lỗi' },
   { key: 'baoelec',    label: 'Báo ELEC AI',      Icon: IconBook,      group: 2, desc: 'Đăng bài thời gian thực, sửa chi tiết 105 trường ĐH & tin tuyển sinh' },
+  { key: 'onboarding', label: 'Khảo sát & AI',    Icon: IconSparkle,   group: 2, desc: 'Chỉnh câu hỏi khảo sát đầu vào, mục tiêu, rào cản, phong cách AI & hồ sơ học sinh' },
   { key: 'keys',       label: 'Key & Voucher',    Icon: IconKey,       group: 3, badge: 'key', desc: 'Phát hành Key GV PRO (999k/năm), HS VIP (299k/năm), Voucher & Credit' },
   { key: 'pro-users',  label: 'VIP & PRO',        Icon: IconCrown,     group: 3, badge: 'pro', desc: 'Quản lý Giáo viên PRO (999k/năm) & Học sinh VIP (299k/năm)' },
   { key: 'users',      label: 'Người dùng',       Icon: IconUsers,     group: 3, desc: 'Phân quyền, đồng bộ Firestore & Reset dùng thử GV' },
@@ -46,10 +47,11 @@ const GROUP_LABELS = {
 
 const GROUP_TABS = {
   2: [
-    { key: 'exams',     label: 'Danh sách Đề thi',   Icon: IconExam },
-    { key: 'create',    label: 'Tạo & Import Đề',    Icon: IconSparkle },
-    { key: 'questions', label: 'Ngân hàng Câu hỏi',  Icon: IconQuestion },
-    { key: 'baoelec',   label: 'Báo ELEC AI (105 ĐH)', Icon: IconBook },
+    { key: 'exams',      label: 'Danh sách Đề thi',   Icon: IconExam },
+    { key: 'create',     label: 'Tạo & Import Đề',    Icon: IconSparkle },
+    { key: 'questions',  label: 'Ngân hàng Câu hỏi',  Icon: IconQuestion },
+    { key: 'baoelec',    label: 'Báo ELEC AI (105 ĐH)', Icon: IconBook },
+    { key: 'onboarding', label: 'Khảo sát & AI',      Icon: IconSparkle },
   ],
   3: [
     { key: 'keys',      label: 'Key & Voucher',      Icon: IconKey },

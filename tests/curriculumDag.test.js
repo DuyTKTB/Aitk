@@ -15,15 +15,15 @@ import {
 import { DEDICATED_LESSONS, findLessonByChapterId } from '../src/data/dedicatedLessonsData.js';
 import { buildAutoRoadmapData } from '../src/lib/autoRoadmapEngine.js';
 
-describe('GDPT 2018 Knowledge DAG Curriculum (49 chuyên đề KHTN)', () => {
-  it('đủ 49 chuyên đề không trùng ID và 100% DAG không chu trình cho cả 3 môn', () => {
-    expect(CURRICULUM_NODES.length).toBe(49);
+describe('GDPT 2018 Knowledge DAG Curriculum (50 chuyên đề KHTN)', () => {
+  it('đủ 50 chuyên đề không trùng ID và 100% DAG không chu trình cho cả 3 môn', () => {
+    expect(CURRICULUM_NODES.length).toBe(50);
     const ids = CURRICULUM_NODES.map((n) => n.id);
-    expect(new Set(ids).size).toBe(49);
+    expect(new Set(ids).size).toBe(50);
 
     expect(getCurriculumChapters('hoa').length).toBe(22);
     expect(getCurriculumChapters('ly').length).toBe(14);
-    expect(getCurriculumChapters('sinh').length).toBe(13);
+    expect(getCurriculumChapters('sinh').length).toBe(14);
 
     SUBJECT_ORDER.forEach((sub) => {
       const check = validateDagAcyclic(sub);

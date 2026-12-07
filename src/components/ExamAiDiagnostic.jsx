@@ -14,6 +14,7 @@ import { runWithCredit, CREDIT_TARIFF, formatCredits } from '../lib/creditServic
 import { useAuth } from '../hooks/useAuth.jsx';
 import { useTeacherPro } from '../hooks/useTeacherPro.js';
 import { resolveEntitlements } from '../lib/entitlements.js';
+import { buildGlobalAiLearnerContext } from '../lib/learnerIntelligence.js';
 
 const IcoSpark = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -189,8 +190,9 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
           reason: 'AI Chẩn đoán điểm yếu & Đơn thuốc học tập',
         },
         async () => {
+          const learnerBlock = buildGlobalAiLearnerContext(user?.uid, { compact: true });
           const raw = await callModel({
-            system,
+            system: learnerBlock ? `${system}\n\n${learnerBlock}` : system,
             parts: [{ text: userPrompt }],
             temperature: 0.3,
             skipCredit: true,
@@ -278,7 +280,7 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
             gap: '0.75rem',
           }}
         >
-          <div style={{ flex: '1 1 240px', fontSize: '0.82rem', color: '#1e293b', lineHeight: 1.45 }}>
+          <div style={{ flex: '1 1 240px', fontSize: '0.82rem', color: 'var(--ink, #1e293b)', lineHeight: 1.45 }}>
             <b>Phân tích lỗ hổng bằng AI &amp; Đơn thuốc ôn bù thuộc gói VIP.</b> Bảng tỷ lệ theo chuyên đề bên dưới vẫn xem miễn phí sau mỗi đề.
           </div>
           <a
@@ -301,11 +303,11 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
 
       {/* 1. THANH CHẨN ĐOÁN THEO CHUYÊN ĐỀ */}
       {topicStats.length > 0 && (
-        <div style={{ marginBottom: '1.2rem', padding: '0.9rem 1rem', borderRadius: '14px', background: '#fff', border: '1px solid #e5e7eb' }}>
-          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#374151', marginBottom: '0.7rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ marginBottom: '1.2rem', padding: '0.9rem 1rem', borderRadius: '14px', background: 'var(--panel, #fff)', border: '1px solid var(--line, #e5e7eb)' }}>
+          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink, #374151)', marginBottom: '0.7rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>Độ thành thạo theo từng chuyên đề trong bài:</span>
             {weakestTopic && (
-              <span style={{ color: '#dc2626', fontWeight: 700, fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ color: 'var(--err, #dc2626)', fontWeight: 700, fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                 <IcoAlert size={14} /> Yếu nhất: {weakestTopic.name} ({weakestTopic.accuracy}%)
               </span>
             )}
@@ -316,13 +318,13 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
               const tone = t.accuracy >= 75 ? '#16a34a' : t.accuracy >= 50 ? '#f59e0b' : '#dc2626';
               return (
                 <div key={idx} style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, 1fr) 50px 100px', alignItems: 'center', gap: '0.8rem', fontSize: '0.82rem' }}>
-                  <span style={{ fontWeight: 600, color: '#1f2937', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span style={{ fontWeight: 600, color: 'var(--ink, #1f2937)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {t.name}
                   </span>
                   <span style={{ fontWeight: 700, color: tone, textAlign: 'right' }}>
                     {t.accuracy}%
                   </span>
-                  <div style={{ width: '100%', height: '8px', background: '#f3f4f6', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: '100%', height: '8px', background: 'var(--surface-2, #f3f4f6)', borderRadius: '999px', overflow: 'hidden' }}>
                     <div style={{ width: `${t.accuracy}%`, height: '100%', background: tone, borderRadius: '999px', transition: 'width 0.6s ease' }} />
                   </div>
                 </div>
@@ -334,7 +336,7 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
 
       {/* 2. KẾT QUẢ AI PHÂN TÍCH */}
       {loading ? (
-        <div style={{ padding: '1.5rem', textAlign: 'center', color: '#6b7280', fontSize: '0.88rem' }}>
+        <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--mut, #6b7280)', fontSize: '0.88rem' }}>
           <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginBottom: '0.5rem' }}>
             <IcoSpark size={24} />
           </div>
@@ -344,8 +346,8 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* Nhận xét tổng quan */}
           {aiReport.verdict && (
-            <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'rgba(47, 107, 255, 0.08)', border: '1px solid color-mix(in srgb, #2f6bff 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.88rem', lineHeight: 1.55, color: '#1e3a8a' }}>
-              <span style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <div style={{ padding: '0.85rem 1rem', borderRadius: '12px', background: 'var(--soft, rgba(47, 107, 255, 0.08))', border: '1px solid color-mix(in srgb, var(--acc, #2f6bff) 26%, transparent)', fontSize: '0.88rem', lineHeight: 1.55, color: 'var(--ink, #1e3a8a)' }}>
+              <span style={{ fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '5px', color: 'var(--acc, #2563eb)' }}>
                 <IcoSpark size={14} /> Nhận định từ AI:
               </span>{' '}
               {aiReport.verdict}
@@ -354,16 +356,16 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
 
           {/* Các chuyên đề bị hổng */}
           {Array.isArray(aiReport.weaknesses) && aiReport.weaknesses.length > 0 && (
-            <div style={{ padding: '0.9rem 1rem', borderRadius: '14px', background: '#fff', border: '1px solid #fee2e2' }}>
-              <b style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#991b1b', fontSize: '0.85rem', marginBottom: '0.6rem' }}>
+            <div style={{ padding: '0.9rem 1rem', borderRadius: '14px', background: 'var(--panel, #fff)', border: '1px solid rgba(239, 68, 68, 0.28)' }}>
+              <b style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--err, #dc2626)', fontSize: '0.85rem', marginBottom: '0.6rem' }}>
                 <IcoAlert size={16} /> Lỗ hổng kiến thức cần chú ý:
               </b>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {aiReport.weaknesses.map((w, wi) => (
-                  <div key={wi} style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: '#fef2f2', fontSize: '0.84rem' }}>
-                    <b style={{ color: '#b91c1c' }}>• {w.topic}: </b>
-                    <span style={{ color: '#4b5563' }}>{w.issue}</span>
-                    {w.level && <small style={{ display: 'block', color: '#9ca3af', marginTop: '2px' }}>Dạng: {w.level}</small>}
+                  <div key={wi} style={{ padding: '0.5rem 0.75rem', borderRadius: '8px', background: 'var(--err-bg, rgba(239, 68, 68, 0.1))', fontSize: '0.84rem' }}>
+                    <b style={{ color: 'var(--err, #ef4444)' }}>• {w.topic}: </b>
+                    <span style={{ color: 'var(--ink, #4b5563)' }}>{w.issue}</span>
+                    {w.level && <small style={{ display: 'block', color: 'var(--mut, #9ca3af)', marginTop: '2px' }}>Dạng: {w.level}</small>}
                   </div>
                 ))}
               </div>
@@ -372,15 +374,15 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
 
           {/* Bẫy và sai sót tiêu biểu */}
           {Array.isArray(aiReport.mistakes) && aiReport.mistakes.length > 0 && (
-            <div style={{ padding: '0.9rem 1rem', borderRadius: '14px', background: '#fff', border: '1px solid #e5e7eb' }}>
-              <b style={{ color: '#374151', fontSize: '0.85rem', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ padding: '0.9rem 1rem', borderRadius: '14px', background: 'var(--panel, #fff)', border: '1px solid var(--line, #e5e7eb)' }}>
+              <b style={{ color: 'var(--ink, #374151)', fontSize: '0.85rem', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <IcoAlert size={15} /> Giải mã bẫy ở các câu làm sai:
               </b>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
                 {aiReport.mistakes.map((m, mi) => (
-                  <div key={mi} style={{ padding: '0.55rem 0.8rem', borderRadius: '8px', background: '#f9fafb', border: '1px solid color-mix(in srgb, #f59e0b 26%, rgba(15, 23, 42, 0.1))', fontSize: '0.83rem' }}>
+                  <div key={mi} style={{ padding: '0.55rem 0.8rem', borderRadius: '8px', background: 'var(--surface-2, #f9fafb)', border: '1px solid rgba(245, 158, 11, 0.3)', fontSize: '0.83rem', color: 'var(--ink)' }}>
                     <b>Câu {m.qNum ? m.qNum : mi + 1} ({m.topic}):</b> {m.trap}
-                    {m.tip && <div style={{ color: '#059669', marginTop: '3px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}><IcoCheck size={13} /> Lời khuyên: {m.tip}</div>}
+                    {m.tip && <div style={{ color: 'var(--ok, #16a34a)', marginTop: '3px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}><IcoCheck size={13} /> Lời khuyên: {m.tip}</div>}
                   </div>
                 ))}
               </div>
@@ -389,11 +391,11 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
 
           {/* Đơn thuốc học tập */}
           {Array.isArray(aiReport.prescriptions) && aiReport.prescriptions.length > 0 && (
-            <div style={{ padding: '0.9rem 1rem', borderRadius: '14px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
-              <b style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#166534', fontSize: '0.85rem', marginBottom: '0.5rem' }}>
+            <div style={{ padding: '0.9rem 1rem', borderRadius: '14px', background: 'var(--ok-bg, rgba(34, 197, 94, 0.1))', border: '1px solid rgba(34, 197, 94, 0.3)' }}>
+              <b style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--ok, #16a34a)', fontSize: '0.85rem', marginBottom: '0.5rem' }}>
                 <IcoBook size={16} /> Đơn thuốc ôn tập đề xuất (Làm ngay để bù điểm):
               </b>
-              <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.84rem', color: '#1f2937', lineHeight: 1.6 }}>
+              <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.84rem', color: 'var(--ink, #1f2937)', lineHeight: 1.6 }}>
                 {aiReport.prescriptions.map((p, pi) => (
                   <li key={pi} style={{ marginBottom: '0.2rem' }}>{p}</li>
                 ))}
@@ -473,11 +475,11 @@ Giải thích: ${w.question.explain || 'Không có'}`).join('\n\n')}`;
           )}
         </div>
       ) : error ? (
-        <div style={{ padding: '0.8rem 1rem', borderRadius: '10px', background: '#fef2f2', color: '#991b1b', fontSize: '0.84rem' }}>
+        <div style={{ padding: '0.8rem 1rem', borderRadius: '10px', background: 'var(--err-bg, rgba(239, 68, 68, 0.12))', color: 'var(--err, #ef4444)', fontSize: '0.84rem' }}>
           {error}
         </div>
       ) : (
-        <div style={{ fontSize: '0.84rem', color: '#6b7280', textAlign: 'center', padding: '0.8rem' }}>
+        <div style={{ fontSize: '0.84rem', color: 'var(--mut, #6b7280)', textAlign: 'center', padding: '0.8rem' }}>
           Bấm nút <b>"Chẩn đoán với AI"</b> ở trên để AI chỉ ra chính xác điểm yếu và bẫy bạn đã mắc phải!
         </div>
       )}

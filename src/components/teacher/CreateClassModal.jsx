@@ -16,6 +16,7 @@ import {
   suggestNextClassNames,
 } from '../../lib/classRosterParser.js';
 import { classJoinUrl } from '../../lib/classroom.js';
+import { HOMEROOM_MULTI_SUBJECT, isConcreteSubject } from '../../lib/teacherPreferences.js';
 import '../../styles/create-class-modal.css';
 
 const Svg = ({ size = 16, children }) => (
@@ -106,7 +107,7 @@ const IconInfo = (p) => (
 const PLACEHOLDER_TEXT = `260101\tNguyễn Văn An\n260102\tTrần Thị Bình\n260103\tLê Minh Châu`;
 
 export default function CreateClassModal({
-  defaultSubject = 'Hóa học',
+  defaultSubject = '',
   defaultGrade = '10',
   defaultSchoolYear = '',
   defaultClassRole = 'homeroom',
@@ -129,7 +130,7 @@ export default function CreateClassModal({
   }, [defaultSchoolYear]);
 
   const resolvedDefaultSubject = useMemo(
-    () => normalizeSubjectOption(defaultSubject, 'Hóa học'),
+    () => (isConcreteSubject(defaultSubject) ? normalizeSubjectOption(defaultSubject, defaultSubject) : ''),
     [defaultSubject]
   );
 
@@ -140,15 +141,21 @@ export default function CreateClassModal({
     return CLASS_SUBJECT_OPTIONS;
   }, [resolvedDefaultSubject]);
 
+  const initialRole = defaultClassRole === 'subject' ? 'subject' : 'homeroom';
   const [mode, setMode] = useState('quick'); // 'quick' | 'roster'
-  const [classRole, setClassRole] = useState(defaultClassRole === 'subject' ? 'subject' : 'homeroom');
+  const [classRole, setClassRole] = useState(initialRole);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [name, setName] = useState('');
   const [grade, setGrade] = useState(String(defaultGrade || '10'));
   const [gradeManual, setGradeManual] = useState(false);
   const [autoDetectedGrade, setAutoDetectedGrade] = useState(false);
   const [schoolYear, setSchoolYear] = useState(() => defaultSchoolYear || getDefaultSchoolYear());
-  const [subject, setSubject] = useState(resolvedDefaultSubject);
+  const [subject, setSubject] = useState(() => (
+    initialRole === 'homeroom'
+      ? (resolvedDefaultSubject || HOMEROOM_MULTI_SUBJECT)
+      : (resolvedDefaultSubject || '')
+  ));
+  const [subjectManual, setSubjectManual] = useState(false);
   const [customSubject, setCustomSubject] = useState('');
   const [requireApproval, setRequireApproval] = useState(true);
   const [description, setDescription] = useState('');
@@ -162,9 +169,22 @@ export default function CreateClassModal({
   const fileInputRef = useRef(null);
   const nameInputRef = useRef(null);
 
+  const handleSelectRole = (nextRole) => {
+    setClassRole(nextRole);
+    if (!subjectManual) {
+      if (nextRole === 'homeroom') {
+        setSubject(resolvedDefaultSubject || HOMEROOM_MULTI_SUBJECT);
+      } else {
+        setSubject(resolvedDefaultSubject || '');
+      }
+    } else if (nextRole === 'subject' && subject === HOMEROOM_MULTI_SUBJECT) {
+      setSubject(resolvedDefaultSubject || '');
+    }
+  };
+
   const effectiveSubject = subject === '__custom__'
-    ? (customSubject.trim() || resolvedDefaultSubject || 'Hóa học')
-    : subject;
+    ? customSubject.trim()
+    : (subject || (classRole === 'homeroom' ? HOMEROOM_MULTI_SUBJECT : ''));
 
   const parsed = useMemo(() => parseExcelClassRoster(rosterText), [rosterText]);
   const overFreeLimit = Boolean(maxStudents && parsed.count > maxStudents);
@@ -297,7 +317,8 @@ export default function CreateClassModal({
     !busy &&
     !overFreeLimit &&
     !hasDuplicateSbd &&
-    (subject !== '__custom__' || Boolean(customSubject.trim()));
+    (subject !== '__custom__' || Boolean(customSubject.trim())) &&
+    (classRole === 'homeroom' || Boolean(effectiveSubject));
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -519,7 +540,7 @@ export default function CreateClassModal({
               role="tab"
               aria-selected={classRole === 'homeroom'}
               className={`ccm-mode-tab${classRole === 'homeroom' ? ' active' : ''}`}
-              onClick={() => setClassRole('homeroom')}
+              onClick={() => handleSelectRole('homeroom')}
             >
               <span>Lớp Chủ nhiệm (GVCN)</span>
             </button>
@@ -528,10 +549,32 @@ export default function CreateClassModal({
               role="tab"
               aria-selected={classRole === 'subject'}
               className={`ccm-mode-tab${classRole === 'subject' ? ' active' : ''}`}
-              onClick={() => setClassRole('subject')}
+              onClick={() => handleSelectRole('subject')}
             >
               <span>Lớp Dạy bộ môn (GVBM)</span>
             </button>
+          </div>
+
+          <div
+            style={{
+              fontSize: '0.82rem',
+              lineHeight: 1.45,
+              padding: '9px 12px',
+              borderRadius: 11,
+              background: 'var(--t-surface-1, #f8fafc)',
+              border: '1px solid var(--t-border, rgba(15,23,42,0.09))',
+              color: 'var(--t-ink-muted, #475569)',
+            }}
+          >
+            {classRole === 'homeroom' ? (
+              <>
+                <b>Lớp Chủ nhiệm (đa môn):</b> quản lý danh sách học sinh, mở <b>Sổ GVCN</b> (điểm danh, nề nếp, quỹ lớp, TT22) và cấp Key mời giáo viên các môn khác vào dạy chung.
+              </>
+            ) : (
+              <>
+                <b>Lớp Dạy bộ môn riêng:</b> dành cho nhóm học sinh của riêng môn bạn dạy. Nếu GV Chủ nhiệm đã tạo lớp trên ELEC AI, hãy dùng <b>Key GV-XXXXXX</b> ở mục <i>Lớp dạy bộ môn</i> để liên kết thay vì tạo lớp trùng.
+              </>
+            )}
           </div>
 
           {/* CHUYỂN CHẾ ĐỘ: TẠO NHANH vs NHẬP DANH SÁCH EXCEL */}
@@ -569,7 +612,7 @@ export default function CreateClassModal({
                 ref={nameInputRef}
                 autoFocus
                 className={duplicateClass ? 'is-error' : ''}
-                placeholder="VD: 10A1, 11A5, 12 Chuyên Hóa"
+                placeholder={classRole === 'homeroom' ? 'VD: 10A1, 11A5, 12A2' : 'VD: 11A5 - Toán, 12A1 - Tiếng Anh, Đội tuyển HSG'}
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
                 onKeyDown={(e) => {
@@ -622,9 +665,22 @@ export default function CreateClassModal({
 
               <label className="ccm-field">
                 <span className="ccm-field-label-row">
-                  <span className="ccm-field-label">Môn học chính</span>
+                  <span className="ccm-field-label">
+                    {classRole === 'homeroom' ? 'Môn bạn dạy tại lớp (tuỳ chọn)' : 'Môn học phụ trách *'}
+                  </span>
                 </span>
-                <select value={subject} onChange={(e) => setSubject(e.target.value)}>
+                <select
+                  value={subject}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    setSubjectManual(true);
+                  }}
+                >
+                  {classRole === 'homeroom' ? (
+                    <option value={HOMEROOM_MULTI_SUBJECT}>{HOMEROOM_MULTI_SUBJECT}</option>
+                  ) : (
+                    !subject && <option value="">-- Chọn môn học --</option>
+                  )}
                   {subjectOptions.map((m) => (
                     <option key={m} value={m}>{m}</option>
                   ))}

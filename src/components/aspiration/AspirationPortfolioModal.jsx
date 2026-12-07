@@ -176,9 +176,9 @@ export default function AspirationPortfolioModal({
                   <div key={item.id} className="port-tier-card">
                     <div className="port-tier-card-top">
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <strong style={{ color: '#2563eb' }}>NV{item.priority}</strong>
-                        <span style={{ fontWeight: 700, color: '#0f172a' }}>{item.school?.code} · {item.school?.name}</span>
-                        <span style={{ fontSize: '0.8rem', color: '#64748b' }}>({item.major?.name})</span>
+                        <strong style={{ color: 'var(--acc, #2563eb)' }}>NV{item.priority}</strong>
+                        <span style={{ fontWeight: 700, color: 'var(--ink, #0f172a)' }}>{item.school?.code} · {item.school?.name}</span>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--mut, #64748b)' }}>({item.major?.name})</span>
                       </div>
                       <span className={`port-tier-badge tone-${item.classification.tierTone}`}>
                         {item.classification.tierLabel}
@@ -194,7 +194,7 @@ export default function AspirationPortfolioModal({
 
               {/* Khuyến nghị chiến lược */}
               {portfolioAnalysis.recommendations.length > 0 && (
-                <div style={{ padding: '14px 16px', borderRadius: 12, background: '#f0fdf4', border: '1px solid #bbf7d0', fontSize: '0.84rem', color: '#166534', lineHeight: 1.5 }}>
+                <div style={{ padding: '14px 16px', borderRadius: 12, background: 'var(--ok-bg, rgba(34, 197, 94, 0.12))', border: '1px solid rgba(34, 197, 94, 0.32)', fontSize: '0.84rem', color: 'var(--ink, #166534)', lineHeight: 1.5 }}>
                   <strong>Chiến lược từ ELEC AI:</strong>
                   <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>
                     {portfolioAnalysis.recommendations.map((r, idx) => (
