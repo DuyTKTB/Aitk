@@ -30,6 +30,7 @@ import {
   MAX_DM_CONVERSATIONS,
 } from '../../lib/social.js';
 import { saveStudyTogetherHandoff } from '../../lib/socialWall.js';
+import { subscribeUserPresence, evaluateUserPresence } from '../../lib/presenceService.js';
 import StudentAvatar from '../StudentAvatar.jsx';
 import './social.css';
 
@@ -303,16 +304,30 @@ function DmThread({ me, thread, onBack, onOpenProfile, onNavigateAway }) {
     });
   }, [thread.dmId]);
 
-  /* Lắng nghe thời gian thực hồ sơ bạn chat (lấy ảnh đại diện thật + tên đầy đủ + trạng thái Đang tập trung) */
+  const [peerPresenceRaw, setPeerPresenceRaw] = useState(null);
+  const [presenceTick, setPresenceTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setPresenceTick(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+
+  /* Lắng nghe thời gian thực hồ sơ bạn chat (lấy ảnh đại diện thật + tên đầy đủ + trạng thái Online/Tập trung) */
   useEffect(() => {
     if (!thread.peerUid) return undefined;
-    return onSnapshot(
+    const unsubDoc = onSnapshot(
       doc(db, 'users', thread.peerUid),
       (snap) => {
         setPeerDoc(snap.exists() ? snap.data() || {} : null);
       },
       () => {}
     );
+    setPeerPresenceRaw(null);
+    const unsubPresence = subscribeUserPresence(thread.peerUid, setPeerPresenceRaw);
+    return () => {
+      unsubDoc();
+      unsubPresence();
+    };
   }, [thread.peerUid]);
 
   useEffect(() => {
@@ -321,9 +336,9 @@ function DmThread({ me, thread, onBack, onOpenProfile, onNavigateAway }) {
 
   const peerName = peerDoc?.displayName || peerDoc?.name || thread.peerName || 'Bạn học';
   const peerPhoto = peerDoc?.photoURL || null;
-  const isPeerFocusing = Boolean(
-    peerDoc?.focusLive?.lastPingAt && Date.now() - Number(peerDoc.focusLive.lastPingAt) < 5 * 60 * 1000
-  );
+  const peerPresence = evaluateUserPresence(peerPresenceRaw, peerDoc?.focusLive, presenceTick);
+  const isPeerFocusing = peerPresence.isFocusing;
+  const isPeerOnline = peerPresence.online;
   const peerFocusTask = peerDoc?.focusLive?.task || 'Đang tập trung';
 
   const streakStatus = getFriendStreakStatus(dmMeta?.streak, me.uid, thread.peerUid, peerName);
@@ -417,12 +432,18 @@ function DmThread({ me, thread, onBack, onOpenProfile, onNavigateAway }) {
         >
           <div className="sw-peer-av-wrap">
             <StudentAvatar uid={thread.peerUid} name={peerName} photoURL={peerPhoto} size={36} />
-            {isPeerFocusing && <span className="sw-peer-live-dot" />}
+            {isPeerOnline && <span className="sw-peer-live-dot" title={peerPresence.label} />}
           </div>
           <div className="sw-peer-meta">
             <b>{peerName}</b>
-            <span className={isPeerFocusing ? 'is-live' : ''}>
-              {isPeerFocusing ? `Đang học · ${peerFocusTask}` : 'Nhắn tin riêng · ELEC AI'}
+            <span className={isPeerOnline ? 'is-live' : ''}>
+              {isPeerFocusing
+                ? `Đang học · ${peerFocusTask}`
+                : isPeerOnline
+                  ? 'Đang hoạt động'
+                  : peerPresence.lastSeenAt > 0
+                    ? peerPresence.label
+                    : 'Nhắn tin riêng · ELEC AI'}
             </span>
           </div>
         </button>

@@ -263,6 +263,11 @@ export function AuthProvider({ children }) {
           .then(({ initCloudStudySyncForUser }) => initCloudStudySyncForUser(u.uid))
           .catch(() => {});
 
+        // Kích hoạt trạng thái online thời gian thực (RTDB + onDisconnect)
+        import('../lib/presenceService.js')
+          .then(({ startGlobalPresence }) => startGlobalPresence(u.uid))
+          .catch(() => {});
+
         try {
           const t = await getTier(u.uid);
           if (mountedRef.current) setTier(t);
@@ -297,6 +302,9 @@ export function AuthProvider({ children }) {
         } catch {}
         import('../lib/cloudStudySync.js')
           .then(({ stopCloudStudySync }) => stopCloudStudySync())
+          .catch(() => {});
+        import('../lib/presenceService.js')
+          .then(({ stopGlobalPresence }) => stopGlobalPresence())
           .catch(() => {});
         setUser(null);
         setIsLoggedIn(false);
@@ -512,15 +520,19 @@ export function AuthProvider({ children }) {
   /* ============ LOGOUT ============ */
   const logout = useCallback(async () => {
     const curUid = auth.currentUser?.uid || '';
-    const [cloudSync, aiChat] = await Promise.all([
+    const [cloudSync, aiChat, presenceMod] = await Promise.all([
       import('../lib/cloudStudySync.js').catch(() => null),
       import('../lib/aiChatApi.js').catch(() => null),
+      import('../lib/presenceService.js').catch(() => null),
     ]);
     if (curUid) {
       try {
         aiChat?.flushPendingSyncs?.();
         await Promise.race([
-          cloudSync?.flushCloudStudyState?.(curUid)?.catch(() => {}) || Promise.resolve(),
+          Promise.allSettled([
+            cloudSync?.flushCloudStudyState?.(curUid) || Promise.resolve(),
+            presenceMod?.stopGlobalPresence?.() || Promise.resolve(),
+          ]),
           new Promise((resolve) => setTimeout(resolve, 1200)),
         ]);
       } catch { /* ignore */ }

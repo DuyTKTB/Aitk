@@ -460,7 +460,7 @@ function recomputeHubSnapshot() {
     });
 
     const fl = d.focusLive && typeof d.focusLive === 'object' ? d.focusLive : null;
-    const isFocusLive = !!(fl?.lastPingAt && now - Number(fl.lastPingAt) < 5 * 60 * 1000);
+    const isFocusLive = !!(fl?.active !== false && fl?.lastPingAt && now - Number(fl.lastPingAt) < 4 * 60 * 1000);
     if (isFocusLive) {
       liveStudiers.push({
         uid,
