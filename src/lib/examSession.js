@@ -36,6 +36,7 @@ import { serverNow } from './serverClock.js';
 import {
   isProctorRtdbReady,
   initProctorRtdbSession,
+  readProctorRtdbMediaOnce,
   cleanupProctorRtdbSession,
   uploadThumbnailRtdb,
   uploadBurstRtdb,
@@ -45,7 +46,16 @@ import {
 } from './proctorRtdb.js';
 
 const SESSIONS = 'examSessions';
+const MEDIA = 'media';
 const HEARTBEAT_TIMEOUT_MS = 60 * 1000;
+const DEFAULT_RETENTION_DAYS = 30;
+const FIRESTORE_THUMB_BACKUP_INTERVAL_MS = 3 * 60 * 1000;
+
+const expireAtFrom = (days) =>
+  Timestamp.fromMillis(Date.now() + (Number(days) || DEFAULT_RETENTION_DAYS) * 86400000);
+
+const lastLocalThumbnail = new Map();
+const lastFirestoreThumbBackupAt = new Map();
 
 /* ============ HELPERS ============ */
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -130,6 +140,40 @@ export async function createExamSession({
 export async function endExamSession(sessionId) {
   if (!sessionId) return;
   try {
+    // Sao lưu nhanh ảnh camera cuối cùng từ RTDB sang Firestore `media/` trước khi dọn RTDB
+    // để màn hình Báo cáo phiên thi sau khi kết thúc vẫn giữ đầy đủ ảnh học sinh.
+    if (isProctorRtdbReady()) {
+      try {
+        const rtdbMedia = await Promise.race([
+          readProctorRtdbMediaOnce(sessionId),
+          new Promise((resolve) => setTimeout(() => resolve(new Map()), 2500)),
+        ]);
+        if (rtdbMedia && rtdbMedia.size > 0) {
+          const backupTasks = [];
+          for (const [uid, data] of rtdbMedia.entries()) {
+            if (!data?.thumbnail && !data?.burst) continue;
+            const payload = { expireAt: expireAtFrom(DEFAULT_RETENTION_DAYS) };
+            if (data.thumbnail) {
+              payload.thumbnail = data.thumbnail;
+              payload.thumbnailAt = serverTimestamp();
+              payload.thumbnailAtMs = data.thumbnailAtMs || serverNow();
+              payload.motion = Boolean(data.motion);
+            }
+            if (data.burst) payload.burst = data.burst;
+            backupTasks.push(setDoc(doc(db, SESSIONS, sessionId, MEDIA, uid), payload, { merge: true }));
+          }
+          if (backupTasks.length > 0) {
+            await Promise.race([
+              Promise.allSettled(backupTasks),
+              new Promise((resolve) => setTimeout(resolve, 3000)),
+            ]);
+          }
+        }
+      } catch (backupErr) {
+        console.warn('[endExamSession] backup media warning:', backupErr?.message);
+      }
+    }
+
     await updateDoc(doc(db, SESSIONS, sessionId), {
       status: 'ended',
       endedAt: serverTimestamp(),
@@ -242,21 +286,37 @@ export function listenSession(sessionId, cb) {
 export function listenSessionStudents(sessionId, cb) {
   if (!sessionId) return () => {};
   let students = [];
-  let media = new Map();
+  let rtdbMedia = new Map();
+  let firestoreMedia = new Map();
+  const lastKnownMedia = new Map();
   let presence = new Map();
   let ready = false;
   let hasEmitted = false;
+  let cancelled = false;
   let timerId = null;
 
-  // Gộp ảnh (media) + heartbeat (presence) từ Realtime Database vào từng học sinh
-  // → 0 lượt đọc Firestore cho toàn bộ ảnh camera & heartbeat khi 600+ HS thi!
-  // Throttle 350ms sau lần đầu để không làm đơ trình duyệt giáo viên.
+  // Gộp ảnh (media) + heartbeat (presence) từ Realtime Database vào từng học sinh,
+  // đồng thời giữ fallback 1 lần đọc từ Firestore `media/` để khôi phục ảnh các phiên
+  // đã kết thúc / phiên cũ lưu ở Firestore mà không tốn lượt đọc realtime Firestore.
+  const applyMediaRecord = (target, rec) => {
+    if (!rec) return;
+    const recTs = rec.thumbnailAtMs || rec.thumbnailAt?.toMillis?.() || 0;
+    const curTs = target.thumbnailAtMs || target.thumbnailAt?.toMillis?.() || 0;
+    if (rec.thumbnail && (!target.thumbnail || recTs >= curTs)) {
+      target.thumbnail = rec.thumbnail;
+      target.thumbnailAtMs = recTs || curTs;
+      if (typeof rec.motion === 'boolean') target.motion = rec.motion;
+    }
+    if (rec.burst && (!target.burst || (rec.burst.at || 0) >= (target.burst.at || 0))) {
+      target.burst = rec.burst;
+    }
+  };
+
   const flush = () => {
     timerId = null;
-    if (!ready) return;
+    if (!ready || cancelled) return;
     hasEmitted = true;
     const list = students.map((st) => {
-      const m = media.get(st.id);
       const p = presence.get(st.id);
       const merged = { ...st };
       if (p) {
@@ -264,14 +324,10 @@ export function listenSessionStudents(sessionId, cb) {
         if (typeof p.currentQuestion === 'number') merged.currentQuestion = p.currentQuestion;
         if (typeof p.answered === 'number') merged.answered = Math.max(merged.answered || 0, p.answered);
       }
-      if (m) {
-        if (m.thumbnail && (m.thumbnailAtMs || 0) >= (merged.thumbnailAtMs || 0)) {
-          merged.thumbnail = m.thumbnail;
-          merged.thumbnailAtMs = m.thumbnailAtMs;
-          merged.motion = m.motion;
-        }
-        if (m.burst) merged.burst = m.burst;
-      }
+      // Thứ tự gộp: Firestore media (ảnh lưu lâu dài / phiên cũ) → ảnh cuối đã thấy → RTDB live mới nhất
+      applyMediaRecord(merged, firestoreMedia.get(st.id));
+      applyMediaRecord(merged, lastKnownMedia.get(st.id));
+      applyMediaRecord(merged, rtdbMedia.get(st.id));
       return merged;
     });
     list.sort((a, b) => (a.joinedAtMs || 0) - (b.joinedAtMs || 0));
@@ -279,7 +335,7 @@ export function listenSessionStudents(sessionId, cb) {
   };
 
   const emit = () => {
-    if (!ready) return;
+    if (!ready || cancelled) return;
     if (!hasEmitted) {
       flush();
       return;
@@ -303,8 +359,33 @@ export function listenSessionStudents(sessionId, cb) {
   let unsubPresence = () => {};
 
   if (isProctorRtdbReady()) {
+    // 1) Tải 1 lần duy nhất ảnh lưu trong Firestore `media/` (khôi phục ảnh phiên cũ & phiên đã kết thúc)
+    getDocs(collection(db, SESSIONS, sessionId, MEDIA))
+      .then((snap) => {
+        if (cancelled || snap.empty) return;
+        const map = new Map();
+        snap.docs.forEach((d) => {
+          const { expireAt, ...rest } = d.data(); // eslint-disable-line no-unused-vars
+          map.set(d.id, rest);
+        });
+        firestoreMedia = map;
+        emit();
+      })
+      .catch((err) => console.warn('[examSession] load archived media warning:', err?.message));
+
+    // 2) Lắng nghe ảnh live từ RTDB (0 lượt đọc Firestore) + giữ lại ảnh cuối nếu HS thoát đột ngột
     unsubMedia = listenProctorRtdbMedia(sessionId, (map) => {
-      media = map;
+      rtdbMedia = map;
+      for (const [uid, data] of map.entries()) {
+        if (data?.thumbnail || data?.burst) {
+          const prev = lastKnownMedia.get(uid) || {};
+          lastKnownMedia.set(uid, {
+            ...prev,
+            ...(data.thumbnail ? { thumbnail: data.thumbnail, thumbnailAtMs: data.thumbnailAtMs || Date.now(), motion: data.motion } : {}),
+            ...(data.burst ? { burst: data.burst } : {}),
+          });
+        }
+      }
       emit();
     });
     unsubPresence = listenProctorRtdbPresence(sessionId, (map) => {
@@ -315,7 +396,7 @@ export function listenSessionStudents(sessionId, cb) {
     unsubMedia = onSnapshot(
       query(collection(db, SESSIONS, sessionId, MEDIA)),
       (snap) => {
-        media = new Map(snap.docs.map((d) => {
+        firestoreMedia = new Map(snap.docs.map((d) => {
           const { expireAt, ...rest } = d.data(); // eslint-disable-line no-unused-vars
           return [d.id, rest];
         }));
@@ -326,6 +407,7 @@ export function listenSessionStudents(sessionId, cb) {
   }
 
   return () => {
+    cancelled = true;
     if (timerId) clearTimeout(timerId);
     unsubStudents();
     unsubMedia();
@@ -580,47 +662,61 @@ export async function uploadThumbnail({ sessionId, studentId, dataUrl }) {
 
 /* ------------------------------------------------------------
    ẢNH CAMERA nằm ở doc RIÊNG: examSessions/{sid}/media/{studentId}
-   • Heartbeat (cập nhật mỗi vài giây) chỉ ghi doc `students` nhỏ, không đẩy lại ảnh
-     → giảm hẳn lượt đọc/băng thông khi giáo viên nghe nhiều học sinh,
-     → không chạm giới hạn 1MB/doc.
-   • `expireAt` dùng cho Firestore TTL → thật sự tự xóa theo lời hứa trong form.
-     Bật 1 lần:  gcloud firestore fields ttls update expireAt --collection-group=media --enable-ttl
+   • Lúc đang thi: đẩy ảnh live sang RTDB (0 lượt đọc/ghi Firestore), đồng thời
+     chỉ sao lưu 1 ảnh đại diện vào Firestore `media/` ở lần đầu và mỗi 3 phút
+     (hoặc khi nộp bài) → tiết kiệm ~99% chi phí Firestore nhưng Báo cáo phiên
+     thi sau khi kết thúc vẫn luôn có đầy đủ ảnh học sinh!
+   • `expireAt` dùng cho Firestore TTL → tự xóa theo hạn lưu trữ.
    ------------------------------------------------------------ */
-const MEDIA = 'media';
-const DEFAULT_RETENTION_DAYS = 30;
-const expireAtFrom = (days) => Timestamp.fromMillis(Date.now() + (Number(days) || DEFAULT_RETENTION_DAYS) * 86400000);
-
-export async function uploadThumbnailV2({ sessionId, studentId, dataUrl, motion = false, retentionDays }) {
+async function persistMediaBackupToFirestore({ sessionId, studentId, dataUrl, motion = false, retentionDays }) {
   if (!sessionId || !studentId || !dataUrl) return;
-  // Đẩy ảnh camera sang Firebase Realtime Database → 0 lượt ghi & 0 lượt đọc Firestore!
-  if (isProctorRtdbReady()) {
-    const ok = await uploadThumbnailRtdb({ sessionId, studentId, dataUrl, motion });
-    if (ok) return;
-  }
   try {
     await setDoc(doc(db, SESSIONS, sessionId, MEDIA, studentId), {
       thumbnail: dataUrl,
       thumbnailAt: serverTimestamp(),
       thumbnailAtMs: serverNow(),
-      motion,
+      motion: Boolean(motion),
       expireAt: expireAtFrom(retentionDays),
     }, { merge: true });
   } catch (e) {
-    console.warn('[examSession] uploadThumbnailV2 failed:', e.message);
+    console.warn('[examSession] persistMediaBackupToFirestore warning:', e?.message);
   }
+}
+
+export async function uploadThumbnailV2({ sessionId, studentId, dataUrl, motion = false, retentionDays }) {
+  if (!sessionId || !studentId || !dataUrl) return;
+  const key = `${sessionId}:${studentId}`;
+  const nowMs = Date.now();
+  lastLocalThumbnail.set(key, { dataUrl, motion: Boolean(motion), atMs: nowMs, retentionDays });
+
+  // Đẩy ảnh camera live sang Firebase Realtime Database
+  if (isProctorRtdbReady()) {
+    const ok = await uploadThumbnailRtdb({ sessionId, studentId, dataUrl, motion });
+    if (ok) {
+      // Sao lưu thưa (lần đầu + tối đa 3 phút/lần) sang Firestore `media/` để không mất ảnh khi HS thoát sớm
+      const lastBackup = lastFirestoreThumbBackupAt.get(key) || 0;
+      if (nowMs - lastBackup >= FIRESTORE_THUMB_BACKUP_INTERVAL_MS) {
+        lastFirestoreThumbBackupAt.set(key, nowMs);
+        persistMediaBackupToFirestore({ sessionId, studentId, dataUrl, motion, retentionDays });
+      }
+      return;
+    }
+  }
+  await persistMediaBackupToFirestore({ sessionId, studentId, dataUrl, motion, retentionDays });
 }
 
 export async function uploadBurst({ sessionId, studentId, frames, reason = '', retentionDays }) {
   if (!sessionId || !studentId || !Array.isArray(frames) || frames.length === 0) return;
   const cleanFrames = frames.filter(Boolean).slice(0, 6);
   if (cleanFrames.length === 0) return;
+  const atMs = serverNow();
   if (isProctorRtdbReady()) {
-    const ok = await uploadBurstRtdb({ sessionId, studentId, frames: cleanFrames, reason });
-    if (ok) return;
+    await uploadBurstRtdb({ sessionId, studentId, frames: cleanFrames, reason });
   }
+  // Burst chỉ xảy ra khi có vi phạm → luôn sao lưu vào Firestore `media/` để GV xem lại trong Báo cáo phiên thi
   try {
     await setDoc(doc(db, SESSIONS, sessionId, MEDIA, studentId), {
-      burst: { frames: cleanFrames, reason, at: serverNow() },
+      burst: { frames: cleanFrames, reason, at: atMs },
       expireAt: expireAtFrom(retentionDays),
     }, { merge: true });
   } catch (e) {
@@ -712,6 +808,17 @@ export async function reportViolation({
    ============================================================ */
 export async function markStudentSubmitted({ sessionId, studentId }) {
   if (!sessionId || !studentId) return;
+  // Lưu ảnh camera cuối cùng vào Firestore `media/` trước khi học sinh rời phòng thi (RTDB onDisconnect sẽ dọn node live)
+  const cachedThumb = lastLocalThumbnail.get(`${sessionId}:${studentId}`);
+  if (cachedThumb?.dataUrl) {
+    persistMediaBackupToFirestore({
+      sessionId,
+      studentId,
+      dataUrl: cachedThumb.dataUrl,
+      motion: cachedThumb.motion,
+      retentionDays: cachedThumb.retentionDays,
+    });
+  }
   const ref = doc(db, SESSIONS, sessionId, 'students', studentId);
   const sref = doc(db, SESSIONS, sessionId);
   try {
@@ -840,15 +947,55 @@ export async function setStudentForceSubmit({ sessionId, studentId, reason = 'te
 
 export async function getStudentInSession(sessionId, studentId) {
   if (!sessionId || !studentId) return null;
-  const snap = await getDoc(doc(db, SESSIONS, sessionId, 'students', studentId));
+  const [snap, mediaSnap] = await Promise.all([
+    getDoc(doc(db, SESSIONS, sessionId, 'students', studentId)),
+    getDoc(doc(db, SESSIONS, sessionId, MEDIA, studentId)).catch(() => null),
+  ]);
   if (!snap.exists()) return null;
-  return { id: snap.id, ...snap.data() };
+  const st = { id: snap.id, ...snap.data() };
+  if (mediaSnap?.exists()) {
+    const m = mediaSnap.data();
+    if (m.thumbnail && !st.thumbnail) {
+      st.thumbnail = m.thumbnail;
+      st.thumbnailAtMs = m.thumbnailAtMs || m.thumbnailAt?.toMillis?.() || st.thumbnailAtMs || 0;
+      if (typeof m.motion === 'boolean') st.motion = m.motion;
+    }
+    if (m.burst && !st.burst) st.burst = m.burst;
+  }
+  return st;
 }
 
 export async function getSessionStudents(sessionId) {
   if (!sessionId) return [];
-  const snap = await getDocs(collection(db, SESSIONS, sessionId, 'students'));
-  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const [snap, mediaSnap, rtdbMedia] = await Promise.all([
+    getDocs(collection(db, SESSIONS, sessionId, 'students')),
+    getDocs(collection(db, SESSIONS, sessionId, MEDIA)).catch(() => null),
+    isProctorRtdbReady() ? readProctorRtdbMediaOnce(sessionId).catch(() => new Map()) : Promise.resolve(new Map()),
+  ]);
+  const fsMedia = new Map();
+  if (mediaSnap && !mediaSnap.empty) {
+    mediaSnap.docs.forEach((d) => {
+      const { expireAt, ...rest } = d.data(); // eslint-disable-line no-unused-vars
+      fsMedia.set(d.id, rest);
+    });
+  }
+  const list = snap.docs.map((d) => {
+    const st = { id: d.id, ...d.data() };
+    for (const src of [fsMedia.get(d.id), rtdbMedia.get(d.id)]) {
+      if (!src) continue;
+      const srcTs = src.thumbnailAtMs || src.thumbnailAt?.toMillis?.() || 0;
+      const curTs = st.thumbnailAtMs || st.thumbnailAt?.toMillis?.() || 0;
+      if (src.thumbnail && (!st.thumbnail || srcTs >= curTs)) {
+        st.thumbnail = src.thumbnail;
+        st.thumbnailAtMs = srcTs || curTs;
+        if (typeof src.motion === 'boolean') st.motion = src.motion;
+      }
+      if (src.burst && (!st.burst || (src.burst.at || 0) >= (st.burst.at || 0))) {
+        st.burst = src.burst;
+      }
+    }
+    return st;
+  });
   list.sort((a, b) => (a.joinedAtMs || 0) - (b.joinedAtMs || 0));
   return list;
 }

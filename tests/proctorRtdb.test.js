@@ -8,6 +8,7 @@ vi.mock('../src/lib/firebase.js', () => ({
 import {
   isProctorRtdbReady,
   initProctorRtdbSession,
+  readProctorRtdbMediaOnce,
   cleanupProctorRtdbSession,
   uploadThumbnailRtdb,
   uploadBurstRtdb,
@@ -22,6 +23,9 @@ describe('proctorRtdb graceful fallback when RTDB unavailable', () => {
   it('reports not ready and returns false/noop safely', async () => {
     expect(isProctorRtdbReady()).toBe(false);
     expect(await initProctorRtdbSession({ sessionId: 's1', teacherId: 't1' })).toBe(false);
+    const archived = await readProctorRtdbMediaOnce('s1');
+    expect(archived).toBeInstanceOf(Map);
+    expect(archived.size).toBe(0);
     await expect(cleanupProctorRtdbSession('s1')).resolves.toBeUndefined();
     expect(await uploadThumbnailRtdb({ sessionId: 's1', studentId: 'u1', dataUrl: 'data:image/jpeg;base64,abc' })).toBe(false);
     expect(await uploadBurstRtdb({ sessionId: 's1', studentId: 'u1', frames: ['data:image/jpeg;base64,abc'] })).toBe(false);

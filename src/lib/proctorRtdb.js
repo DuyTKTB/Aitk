@@ -10,6 +10,7 @@
    ============================================================ */
 import {
   ref,
+  get,
   set,
   update,
   push,
@@ -44,6 +45,22 @@ export async function initProctorRtdbSession({ sessionId, teacherId }) {
   } catch (e) {
     console.warn('[proctorRtdb] initProctorRtdbSession warning:', e?.message);
     return false;
+  }
+}
+
+export async function readProctorRtdbMediaOnce(sessionId) {
+  if (!rtdb || !sessionId) return new Map();
+  try {
+    const snap = await get(proctorRef(sessionId, 'media'));
+    const val = snap.val() || {};
+    const map = new Map();
+    for (const [uid, data] of Object.entries(val)) {
+      if (data && typeof data === 'object') map.set(uid, data);
+    }
+    return map;
+  } catch (e) {
+    console.warn('[proctorRtdb] readProctorRtdbMediaOnce warning:', e?.message);
+    return new Map();
   }
 }
 

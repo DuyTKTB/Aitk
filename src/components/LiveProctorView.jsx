@@ -87,6 +87,26 @@ function aiSeverityOf(st) {
   if (total >= 1) return { level: 'med', label: 'Trung bình', color: '#f59e0b' };
   return { level: 'low', label: 'An toàn / Nhẹ', color: '#10b981' };
 }
+function resolveStudentImage(st) {
+  if (!st) return null;
+  if (st.thumbnail) {
+    return { src: st.thumbnail, at: st.thumbnailAtMs || 0, source: 'camera' };
+  }
+  const burstFrames = Array.isArray(st.burst?.frames) ? st.burst.frames.filter(Boolean) : [];
+  if (burstFrames.length > 0) {
+    return { src: burstFrames[burstFrames.length - 1], at: st.burst.at || 0, source: 'burst' };
+  }
+  const viols = st.violations || [];
+  for (let i = viols.length - 1; i >= 0; i -= 1) {
+    const v = viols[i];
+    const src = v?.snapshotUrl || v?.meta?.inlineThumb || null;
+    if (src) {
+      return { src, at: v.at || 0, source: 'violation', violationType: v.type };
+    }
+  }
+  return null;
+}
+
 function camState(st, now, cameraEnabled = false) {
   if (st.status === 'submitted' || st.status === 'kicked') return 'done';
   if (!isStudentOnline(st, now)) return 'off';
@@ -123,6 +143,7 @@ function useBeep(enabled) {
    CAM CARD
    ============================================================ */
 const CamCard = memo(function CamCard({ st, now, total, pinned, highlight, cameraEnabled = true, isEnded = false, onOpen, onPin }) {
+  const [failedSrc, setFailedSrc] = useState(null);
   const online = !isEnded && isStudentOnline(st, now);
   const viol = latestViolation(st);
   const hard = viol?.severity === 'hard';
@@ -132,6 +153,8 @@ const CamCard = memo(function CamCard({ st, now, total, pinned, highlight, camer
   const since = secondsSinceUpdate(st, now);
   const burstFresh = Array.isArray(st.burst?.frames) && st.burst.frames.length > 0 && now - (st.burst.at || 0) < 30000;
   const progress = total > 0 ? Math.min(100, Math.round(((st.answered || 0) / total) * 100)) : null;
+  const resolvedImg = resolveStudentImage(st);
+  const displaySrc = resolvedImg?.src && resolvedImg.src !== failedSrc ? resolvedImg.src : null;
 
   // Khi phòng thi KHÔNG bật camera → hiển thị thẻ thí sinh gọn sạch thay cho hộp camera gạch chéo vô lý
   if (!cameraEnabled) {
@@ -191,10 +214,36 @@ const CamCard = memo(function CamCard({ st, now, total, pinned, highlight, camer
     <div className={cls}>
       <button type="button" className="vt-cam-open" onClick={() => onOpen(st)} aria-label={`${st.studentName} — ${st.status}`}>
         <div className="vt-cam-thumb">
-          {st.thumbnail ? (
-            <img src={st.thumbnail} alt="" loading="lazy" decoding="async" />
+          {displaySrc ? (
+            <img
+              src={displaySrc}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailedSrc(displaySrc)}
+            />
           ) : (
             <div className="vt-cam-none"><IcoCameraOff size={24} /></div>
+          )}
+
+          {displaySrc && resolvedImg?.source !== 'camera' && (
+            <span
+              style={{
+                position: 'absolute',
+                right: 8,
+                bottom: 8,
+                padding: '2px 7px',
+                borderRadius: 999,
+                fontSize: '0.66rem',
+                fontWeight: 700,
+                background: 'rgba(15, 23, 42, 0.72)',
+                color: '#fff',
+                backdropFilter: 'blur(4px)',
+                zIndex: 2,
+              }}
+            >
+              Ảnh vi phạm
+            </span>
           )}
 
           <span className={'vt-cam-live' + (online ? ' on' : '')}>
@@ -237,10 +286,10 @@ const CamCard = memo(function CamCard({ st, now, total, pinned, highlight, camer
           {burstFresh && (
             <span className="vt-cam-burst"><IcoBroadcast size={11} /> {st.burst.frames.length}</span>
           )}
-          {state === 'stale' && (
+          {!isEnded && state === 'stale' && (
             <div className="vt-cam-stale"><IcoCameraOff size={18} /><span>Mất hình {since}s</span></div>
           )}
-          {state === 'off' && st.thumbnail && (
+          {!isEnded && state === 'off' && displaySrc && (
             <div className="vt-cam-stale"><IcoWifiOff size={18} /><span>Mất kết nối</span></div>
           )}
         </div>
@@ -292,7 +341,8 @@ function StudentModal({ sessionId, teacherId, student, total, cameraEnabled = fa
   const quickWarns = cameraEnabled
     ? QUICK_WARNS
     : QUICK_WARNS.filter((w) => !w.includes('khuôn mặt'));
-  const showCamShot = cameraEnabled || Boolean(student.thumbnail);
+  const resolvedImg = resolveStudentImage(student);
+  const showCamShot = cameraEnabled || Boolean(resolvedImg);
 
   /* Kết nối Video trực tiếp WebRTC P2P (24–30 FPS mượt) khi giáo viên mở xem thí sinh online */
   useEffect(() => {
@@ -379,8 +429,8 @@ function StudentModal({ sessionId, teacherId, student, total, cameraEnabled = fa
                   muted
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                 />
-              ) : student.thumbnail ? (
-                <img src={student.thumbnail} alt="" />
+              ) : resolvedImg?.src ? (
+                <img src={resolvedImg.src} alt="" />
               ) : (
                 <div className="vt-cam-none big"><IcoCameraOff size={44} /><p>Chưa có ảnh từ camera</p></div>
               )}
@@ -468,9 +518,12 @@ function StudentModal({ sessionId, teacherId, student, total, cameraEnabled = fa
                 </div>
               )}
 
-              {liveState !== 'live' && student.thumbnailAtMs && (
-                <span className="vt-sm-time"><IcoClock size={11} /> {fmtClock(student.thumbnailAtMs)}</span>
-              )}
+              {liveState !== 'live' && resolvedImg?.at ? (
+                <span className="vt-sm-time">
+                  <IcoClock size={11} /> {fmtClock(resolvedImg.at)}
+                  {resolvedImg.source !== 'camera' ? ' · Ảnh vi phạm' : ''}
+                </span>
+              ) : null}
               <div className="vt-sm-nav">
                 <button type="button" className="vt-icon-btn" onClick={onPrev} aria-label="Học sinh trước"><IcoArrowLeft size={16} /></button>
                 <span>{index + 1}/{count}</span>
@@ -782,7 +835,7 @@ export default function LiveProctorView({ sessionId, onBack, className: classNam
   const coarseNow = Math.floor(now / 5000) * 5000;
   const remaining = session ? timeRemaining(session, now) : 0;
   const isEnded = session?.status === 'ended';
-  const cameraEnabled = (cameraMode && cameraMode !== 'off') || students.some((s) => Boolean(s.thumbnail));
+  const cameraEnabled = (cameraMode && cameraMode !== 'off') || students.some((s) => Boolean(resolveStudentImage(s)));
   const cameraModeLabel = cameraMode === 'required'
     ? 'Camera bắt buộc'
     : cameraMode === 'optional'
